@@ -7,8 +7,10 @@ using AwesomeAssertions;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Publishing;
 
 namespace Elastic.Documentation.Navigation.Tests.Assembler;
 
@@ -21,7 +23,7 @@ public class PublishEnvironmentSitePathTests
 			{
 				Uri = "https://www.elastic.co",
 				PathPrefix = pathPrefix,
-				FeatureFlags = new() { ["ASSEMBLER_API_EXPLORER"] = apiExplorer }
+				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = apiExplorer }
 			}
 		);
 
@@ -49,7 +51,7 @@ public class PublishEnvironmentSitePathTests
 	public void IsolatedResolver_LegacyApiUrls_MatchesWhatProdServes()
 	{
 		// Isolated builds link API pages to www.elastic.co, so their form must flip with prod's flag at the cutover.
-		var config = AssemblyConfiguration.Deserialize(
+		var config = AssemblyLoader.Deserialize(
 			File.ReadAllText(Path.Join(Paths.WorkingDirectoryRoot.FullName, "config", "assembler.yml"))
 		);
 		var prodServesLegacy = !config.Environments["prod"].ToFeatureFlags().AssemblerApiExplorerEnabled;
