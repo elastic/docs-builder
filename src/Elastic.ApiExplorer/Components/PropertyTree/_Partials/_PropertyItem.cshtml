@@ -9,12 +9,9 @@
 		{
 			@(await RenderPartialAsync<_MapKeyLabel, string?>(Model.TooltipPath))
 		}
-		else if (Model.TooltipPath is { } path)
-		{
-			<code data-tooltip="@path" data-tooltip-theme="mono">@Model.Name</code>
-		}
 		else
 		{
+			@* The name's path tooltip reads the path from the permalink's label (tooltip.ts), so a row prints it once. *@
 			<code>@Model.Name</code>
 		}
 		@(await RenderPartialAsync<_SchemaType, TypeAnnotation>(Model.Type))
