@@ -1,5 +1,7 @@
 // Page feedback: a reaction, then reasons and an optional comment. The server renders the whole widget, hidden;
 // this module reveals it and sends the feedback. Hooks are data attributes, never styling classes.
+import { waitForWafSdk } from '../waf'
+
 const commentMaxLength = 2000
 const reactionSaveDelay = 400
 const draftPrefix = 'docs-page-feedback:'
@@ -231,12 +233,16 @@ class PageFeedback {
     }
 
     private async put(payload: Record<string, unknown>) {
-        const response = await fetch(`${this.api}/${this.feedbackId}`, {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        })
+        const waf = await waitForWafSdk()
+        const response = await (waf?.fetch ?? fetch)(
+            `${this.api}/${this.feedbackId}`,
+            {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            }
+        )
         if (!response.ok)
             throw new Error(
                 `Feedback request failed with status ${response.status}`

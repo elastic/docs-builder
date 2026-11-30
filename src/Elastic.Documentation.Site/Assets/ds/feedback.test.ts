@@ -1,3 +1,4 @@
+import { config } from '../config'
 import { initFeedback } from './feedback'
 import type { Mock } from 'vitest'
 
@@ -52,7 +53,11 @@ describe('initFeedback', () => {
         initFeedback()
     })
 
-    afterEach(() => vi.useRealTimers())
+    afterEach(() => {
+        vi.useRealTimers()
+        delete config.wafIntegrationUrl
+        delete window.AwsWafIntegration
+    })
 
     it('reveals the widget once the script runs', () => {
         expect($<HTMLElement>('[data-feedback]').hidden).toBe(false)
@@ -109,6 +114,21 @@ describe('initFeedback', () => {
             pageTitle: 'Page',
             reaction: 'thumbsDown',
         })
+    })
+
+    it('sends the request through the AWS WAF SDK when one is configured', async () => {
+        config.wafIntegrationUrl = 'https://waf.example/jsapi.js'
+        const wafFetch = vi.fn(async () => ({ ok: true, status: 204 }))
+        window.AwsWafIntegration = {
+            fetch: wafFetch as unknown as typeof fetch,
+            getToken: vi.fn(async () => 'token'),
+        }
+
+        click('[data-feedback-reaction="thumbsUp"]')
+        await vi.advanceTimersByTimeAsync(450)
+
+        expect(wafFetch).toHaveBeenCalledTimes(1)
+        expect(fetchMock).not.toHaveBeenCalled()
     })
 
     it('sends the reasons, the version and the trimmed comment, then says thanks', async () => {

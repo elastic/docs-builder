@@ -130,7 +130,7 @@ groups or targeted Bot Control, and the docs web ACLs use common Bot Control. `j
 loads `challenge.js`, which defines `AwsWafIntegration` a little later, so
 `waitForWafSdk` in `Assets/waf.ts` waits up to 5 seconds for the global.
 
-The `<page-feedback>` component sends the `PUT` through `AwsWafIntegration.fetch`. If the
+The `<page-feedback>` component and the design-system widget (`Assets/ds/feedback.ts`) send the `PUT` through `AwsWafIntegration.fetch`. If the
 SDK doesn't appear in time, the submit shows the normal error state instead of sending
 an unchallenged request.
 
