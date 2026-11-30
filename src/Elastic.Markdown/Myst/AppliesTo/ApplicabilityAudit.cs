@@ -162,7 +162,7 @@ public static class ApplicabilityAudit
 					yield return new Tag(line, "directive-option", line == block.Line ? source : lines[line].TrimStart(), scope);
 					break;
 				case AppliesToRole role:
-					yield return new Tag(role.Line, "inline", InlineText(lines, role), scope);
+					yield return new Tag(role.Line, role.IsAlternative ? "inline-alternative" : "inline", InlineText(lines, role), scope);
 					break;
 			}
 		}

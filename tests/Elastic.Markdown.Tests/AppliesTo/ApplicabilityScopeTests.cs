@@ -6,6 +6,7 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Versions;
 using Elastic.Markdown.Myst.AppliesTo;
@@ -120,6 +121,45 @@ public class ApplicabilityScopeTests() : ApplicabilityScopeFixture(
 	}
 
 	private static ApplicabilityScope ScopeOf(MarkdownObject element) => ApplicabilityScopeResolver.GetScope(element)!;
+}
+
+public class InlineApplicabilityAlternativeTests() : ApplicabilityScopeFixture(
+	"""
+	---
+	applies_to:
+	  stack: ga 9.4+
+	  serverless: ga
+	---
+	# Example
+
+	- {applies_to_alternative}`stack: serverless` Use a Serverless project.
+	- {applies_to_alternative}`stack: 9.3+` Use a Stack deployment.
+
+	{applies_to}`stack: 9.4+, unavailable serverless` This feature is available on Stack.
+	"""
+)
+{
+	[Test]
+	public void InlineAlternatives_SelectOneScopeAndKeepThePageVersionFloor()
+	{
+		var roles = Document.Descendants<AppliesToRole>().ToArray();
+		if (!FeatureFlags.AppliesToV2Enabled)
+		{
+			roles.Should().ContainSingle();
+			return;
+		}
+
+		var systems = new Dictionary<VersioningSystemId, VersioningSystem>(roles[0].BuildContext.VersionsConfiguration.VersioningSystems);
+		systems[VersioningSystemId.Stack] = systems[VersioningSystemId.Stack] with { Current = new SemVersion(9, 4, 0) };
+		var versions = new VersionsConfiguration { VersioningSystems = systems };
+		var summaries = roles.Select(role => MarkdownApplicabilitySummary.ForTag(role.AppliesTo!, versions, role)!).ToArray();
+		summaries.Select(summary => summary.Label).Should().Equal("Serverless", "Elastic 9.4+", "Serverless · Elastic 9.4+");
+		summaries.Select(summary => summary.ServerlessUnavailable).Should().Equal(false, false, true);
+		summaries[1].Details.Should().ContainSingle().Which.Text.Should().StartWith("Elastic 9.4 or later");
+
+		ApplicabilityScopeResolver.GetScope(roles[0])!.Effective!.Numbered.Should().BeNull();
+		ApplicabilityScopeResolver.GetScope(roles[1])!.Effective!.Projects.Should().BeNull();
+	}
 }
 
 public class ApplicabilityAuditTests() : ApplicabilityScopeFixture(
