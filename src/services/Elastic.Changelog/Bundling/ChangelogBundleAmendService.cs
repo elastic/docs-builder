@@ -904,6 +904,8 @@ public class ChangelogBundleAmendService(
 			.Directory
 			.GetFiles(directory, $"{baseName}.amend-*.y*ml")
 			.Where(file => string.Equals(fileSystem.Path.GetExtension(file), extension, StringComparison.OrdinalIgnoreCase))
+			// Same naming rule as BundleLoader: only .amend-{N} and .amend-notes, never e.g. .amend-draft
+			.Where(BundleAmendMerger.IsAmendFile)
 			.OrderBy(BundleAmendMerger.GetAmendMergeOrder)
 			.ToList();
 

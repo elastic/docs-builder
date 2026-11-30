@@ -285,6 +285,95 @@ public class BundleValidationTests() : RenderChangelogTestBase()
 			);
 	}
 
+	[Test]
+	public async Task AmendDescription_ReplacesParentIntro_NotesSidecarDoesNot()
+	{
+		// Arrange — the numbered amend replaces the intro; the scrubber-owned .amend-notes never does
+		var bundleDir = CreateBundleDir();
+
+		var bundleFile = FileSystem.Path.Join(bundleDir, "bundle.yaml");
+		// language=yaml
+		var parentHeader =
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			description: Original intro.
+			""";
+		await WriteBundleAsync(bundleFile, CreateResolvedBundleContent(parentHeader, ("1000000001-feature.yaml", ChangelogFeature1)));
+
+		// language=yaml
+		const string numberedAmend =
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			description: Amended intro.
+			""";
+		await WriteBundleAsync(FileSystem.Path.Join(bundleDir, "bundle.amend-1.yaml"), numberedAmend);
+
+		// language=yaml
+		const string notesAmend =
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			description: Notes sidecar intro that must be ignored.
+			""";
+		await WriteBundleAsync(FileSystem.Path.Join(bundleDir, "bundle.amend-notes.yaml"), notesAmend);
+
+		var input = CreateRenderInput(bundleFile);
+
+		// Act
+		var result = await Service.RenderChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		// Assert
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+
+		var outputDir = input.Output ?? throw new InvalidOperationException("Output must be set");
+		FileSystem
+			.File
+			.ReadAllText(FileSystem.Path.Join(outputDir, "9.2.0", "index.md"))
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			## 9.2.0 [elastic-release-notes-9.2.0]
+
+			Amended intro.
+			### Features and enhancements [elastic-9.2.0-features-enhancements]
+			* Feature one. [#101](https://github.com/elastic/elastic/pull/101)
+			"""
+			);
+	}
+
+	[Test]
+	public async Task NonAmendSibling_WithAmendPrefix_IsNotMerged()
+	{
+		// Arrange — bundle.amend-draft.yaml is not an {N} or notes sidecar, so it must stay out of the merge
+		var bundleDir = CreateBundleDir();
+
+		var bundleFile = FileSystem.Path.Join(bundleDir, "bundle.yaml");
+		await WriteBundleAsync(bundleFile, CreateResolvedBundleContent(BundleHeader, ("1000000001-feature.yaml", ChangelogFeature1)));
+		await WriteBundleAsync(
+			FileSystem.Path.Join(bundleDir, "bundle.amend-draft.yaml"),
+			CreateResolvedBundleContent(BundleHeader, ("1000000002-enhancement.yaml", ChangelogFeature2))
+		);
+
+		var input = CreateRenderInput(bundleFile);
+
+		// Act
+		var result = await Service.RenderChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		// Assert
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+
+		var outputDir = input.Output ?? throw new InvalidOperationException("Output must be set");
+		var index = FileSystem.File.ReadAllText(FileSystem.Path.Join(outputDir, "9.2.0", "index.md"));
+		index.Should().Contain("Feature one").And.NotContain("Feature two");
+	}
+
 	private string CreateBundleDir()
 	{
 		var bundleDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
