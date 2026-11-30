@@ -19,6 +19,7 @@ public static class ApplicabilityKeys
 	public const string Eck = "eck";
 	public const string Ess = "ess";
 	public const string Ech = "ech";
+	public const string Ecloud = "ecloud";
 	public const string Self = "self";
 
 	public const string Elasticsearch = "elasticsearch";

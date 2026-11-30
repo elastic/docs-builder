@@ -83,28 +83,19 @@ public class ApplicableToViewModel
 	{
 		if (CompactSummary is { } summary)
 		{
-			var line = summary.Details.Count == 1 ? summary.Details[0] : null;
-			var lifecycleName = line is { VisibleStatus.Length: > 0 } && !summary.ServerlessUnavailable
-				? ProductLifecycleInfo.GetShortName(line.Lifecycle)
-				: "";
-			var data = new ApplicabilityRenderer.ApplicabilityRenderData(
-				"",
-				"",
-				new ApplicabilityRenderer.PopoverData(
-					null,
-					[.. summary.Details.Select(line => new ApplicabilityRenderer.PopoverAvailabilityItem(line.Text, null))],
-					null,
-					false,
-					null
-				),
-				lifecycleName.ToLowerInvariant(),
-				lifecycleName,
-				lifecycleName.Length > 0,
-				ShowVersion: false,
-				HasMultipleLifecycles: ShowTooltip && summary.Details.Select(detail => detail.Lifecycle).Distinct().Skip(1).Any()
-			);
+			if (summary.HasOnlyOrchestratorBadges)
+				return summary
+					.OrchestratorBadges
+					.Select(
+						badge => CompactItem(
+							badge.Unavailable ? $"{badge.InlineLabel} (unavailable)" : badge.InlineLabel,
+							badge.Details,
+							badge.Unavailable
+						)
+					)
+					.ToArray();
 			var label = summary.ServerlessUnavailable ? summary.Label.Insert("Serverless".Length, " (unavailable)") : summary.Label;
-			return [new ApplicabilityItem(label, Applicability.Available, data, ApplicabilityMappings.Stack)];
+			return [CompactItem(label, summary.Details, summary.ServerlessUnavailable)];
 		}
 
 		var rawItems = BadgePlacement switch
@@ -115,6 +106,29 @@ public class ApplicableToViewModel
 		};
 
 		return RenderGroupedItems(rawItems).ToArray();
+	}
+
+	private ApplicabilityItem CompactItem(string label, IReadOnlyList<ApplicabilitySummaryLine> details, bool unavailable)
+	{
+		var line = details.Count == 1 ? details[0] : null;
+		var lifecycleName = line is { VisibleStatus.Length: > 0 } && !unavailable ? ProductLifecycleInfo.GetShortName(line.Lifecycle) : "";
+		var data = new ApplicabilityRenderer.ApplicabilityRenderData(
+			"",
+			"",
+			new ApplicabilityRenderer.PopoverData(
+				null,
+				[.. details.Select(detail => new ApplicabilityRenderer.PopoverAvailabilityItem(detail.Text, null))],
+				null,
+				false,
+				null
+			),
+			lifecycleName.ToLowerInvariant(),
+			lifecycleName,
+			lifecycleName.Length > 0,
+			ShowVersion: false,
+			HasMultipleLifecycles: ShowTooltip && details.Select(detail => detail.Lifecycle).Distinct().Skip(1).Any()
+		);
+		return new ApplicabilityItem(label, Applicability.Available, data, ApplicabilityMappings.Stack);
 	}
 
 	private List<RawApplicabilityItem> CollectCombinedRaw()

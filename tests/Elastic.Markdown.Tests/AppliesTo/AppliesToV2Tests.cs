@@ -225,6 +225,62 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
+	public void CloudOrchestrationDoesNotInferHostedOrServerless()
+	{
+		var current = Read("orchestration: { ecloud: preview }");
+		var legacy = Read("orchestration: { cloud: preview }");
+
+		current.Resolved!.Orchestration.Keys.Should().Equal("ecloud");
+		legacy.Resolved!.Orchestration.Keys.Should().Equal("ecloud");
+		current.Resolved.Projects.Should().BeNull();
+		current.Resolved.Deployments.Should().BeNull();
+	}
+
+	[Test]
+	public async Task OrchestratorPanelShowsIndependentBadgesWithoutAnExpander()
+	{
+		var source = Read("orchestration: { ece: 'ga 4.2+', ech: ga, ecloud: preview, serverless: unavailable, self: '' }");
+		var summary = ApplicabilitySummary.Create(source, Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+		var panel = new HtmlParser().ParseDocument(html).QuerySelector(".applies-to-summary")!;
+
+		panel.QuerySelector(".metadata-box-title")!.TextContent.Should().Be("Orchestrator");
+		panel.QuerySelectorAll("details, summary, .metadata-box-toggle").Should().BeEmpty();
+		panel
+			.QuerySelectorAll(".metadata-badge > span:first-child, .metadata-badge > del")
+			.Select(badge => badge.TextContent)
+			.Should()
+			.Equal("Elastic Cloud Enterprise 4.2+", "Elastic Cloud Hosted", "Elastic Cloud", "Elastic Cloud Serverless", "Self-managed");
+		panel.QuerySelector("del")!.ParentElement!.GetAttribute("data-tooltip").Should().Be("Not available on Elastic Cloud Serverless");
+		summary
+			.ToMarkdown()
+			.Should()
+			.Contain("Elastic Cloud administration (preview).")
+			.And
+			.Contain("Elastic Cloud Hosted administration (generally available).");
+	}
+
+	[Test]
+	public void InlineOrchestrationKeepsCloudOfferingsSeparate()
+	{
+		var source = Read("orchestration: { ecloud: preview, ech: ga, serverless: unavailable }");
+		var summary = ApplicabilitySummary.Create(source, Versions, isPage: false)!;
+		var items = new ApplicableToViewModel
+		{
+			AppliesTo = source,
+			CompactSummary = summary,
+			Inline = true,
+			VersionsConfig = Versions
+		}.GetApplicabilityItems().ToArray();
+
+		items.Select(item => item.Key).Should().Equal("Elastic Cloud", "Hosted", "Serverless administration (unavailable)");
+		items.Select(item => item.RenderData.LifecycleName).Should().Equal("Preview", "", "");
+		items.Should().OnlyContain(item => item.RenderData.PopoverData!.AvailabilityItems!.Length == 1);
+	}
+
+	[Test]
 	[Arguments("stack: ga\nserverless: ga")]
 	[Arguments("stack: <9.0+, serverless")]
 	public async Task PageSummaryListsUnrestrictedDeploymentAndProjectTypes(string yaml)

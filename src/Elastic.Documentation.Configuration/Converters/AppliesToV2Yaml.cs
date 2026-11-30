@@ -14,7 +14,7 @@ internal static class AppliesToV2Yaml
 {
 	public const string OrchestrationKey = "orchestration";
 	private const string VersionKey = "version";
-	internal const string Cloud = "cloud";
+	private const string LegacyCloud = "cloud";
 	private const string BeforeNine = "<9.0+";
 	private static readonly string[] ProjectKeys = [Elasticsearch, Observability, Security, VectorDb];
 	private static readonly string[] DeploymentKeys = [Ech, Ece, Eck, Self];
@@ -212,10 +212,10 @@ internal static class AppliesToV2Yaml
 		}
 		foreach (var (key, entry) in mapping)
 		{
-			if (key is not (Ece or Eck or Ech or Serverless or Cloud))
+			if (key is not (Ece or Eck or Ecloud or Ech or Serverless or Self or LegacyCloud))
 			{
 				diagnostics.Add(
-					(Severity.Error, $"Unknown orchestration environment '{key}'. Valid values are ece, eck, ech, serverless, and cloud.")
+					(Severity.Error, $"Unknown orchestration environment '{key}'. Valid values are ece, eck, ecloud, ech, serverless, and self.")
 				);
 				continue;
 			}
@@ -240,8 +240,9 @@ internal static class AppliesToV2Yaml
 					diagnostics.Add((Severity.Error, $"Invalid orchestration availability '{token}' for '{key}'."));
 			}
 			ValidateRanges($"orchestration.{key}", entries, diagnostics);
-			if (entries.Count > 0)
-				result[key] = new AppliesCollection(entries.OrderDescending().ToArray());
+			var canonical = key == LegacyCloud ? Ecloud : key;
+			if (entries.Count > 0 && !result.TryAdd(canonical, new AppliesCollection(entries.OrderDescending().ToArray())))
+				diagnostics.Add((Severity.Error, $"Duplicate orchestration environment '{canonical}'."));
 		}
 		return result;
 	}

@@ -28,6 +28,10 @@
 	display: none;
 }
 
+.metadata-box-heading-static {
+	cursor: default;
+}
+
 .metadata-box-intro {
 	display: flex;
 	flex: 1 1 auto;

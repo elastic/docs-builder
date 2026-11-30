@@ -18,6 +18,13 @@ public enum ApplicabilitySummaryGroup
 
 public sealed record ApplicabilityHeaderBadge(string Label, string? Status = null, string? Help = null);
 
+public sealed record OrchestratorBadge(
+	ApplicabilityHeaderBadge Header,
+	string InlineLabel,
+	IReadOnlyList<ApplicabilitySummaryLine> Details,
+	bool Unavailable
+);
+
 public sealed record ApplicabilitySummaryLine(string Text, bool Available = true)
 {
 	public ApplicabilitySummaryGroup Group { get; init; }
@@ -35,6 +42,9 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
 	public IReadOnlyList<ApplicabilityHeaderBadge> StackVersionBadges { get; init; } = [];
+	public IReadOnlyList<OrchestratorBadge> OrchestratorBadges { get; init; } = [];
+	public bool HasOnlyOrchestratorBadges =>
+		OrchestratorBadges.Count > 0 && Details.All(detail => detail.Group == ApplicabilitySummaryGroup.Orchestration);
 	public string StackVersions => string.Join(", ", StackVersionBadges.Select(badge => badge.Label));
 	public ApplicabilityHeaderBadge ServerlessBadge { get; init; } = new("Serverless");
 	public bool HasEarlierStackVersions { get; init; }
@@ -243,30 +253,43 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			}
 		}
 
+		var orchestratorBadges = new List<OrchestratorBadge>();
 		foreach (var (key, values) in scope.Orchestration)
 		{
-			var (shortName, name, id) = key switch
+			var (shortName, name, scopeName, id) = key switch
 			{
-				ApplicabilityKeys.Ece => ("ECE", "Elastic Cloud Enterprise", VersioningSystemId.Ece),
-				ApplicabilityKeys.Eck => ("ECK", "Elastic Cloud on Kubernetes", VersioningSystemId.Eck),
-				ApplicabilityKeys.Ech => ("Hosted", "Elastic Cloud Hosted administration", VersioningSystemId.Ess),
+				ApplicabilityKeys.Ece => ("ECE", "Elastic Cloud Enterprise", "Elastic Cloud Enterprise", VersioningSystemId.Ece),
+				ApplicabilityKeys.Eck => ("ECK", "Elastic Cloud on Kubernetes", "Elastic Cloud on Kubernetes", VersioningSystemId.Eck),
+				ApplicabilityKeys.Ech => ("Hosted", "Elastic Cloud Hosted", "Elastic Cloud Hosted administration", VersioningSystemId.None),
 				ApplicabilityKeys.Serverless =>
-					("Serverless administration", "Elastic Cloud Serverless project administration", VersioningSystemId.Serverless),
-				_ => ("Elastic Cloud", "Elastic Cloud account administration", VersioningSystemId.Serverless)
+					("Serverless administration", "Elastic Cloud Serverless", "Elastic Cloud Serverless project administration", VersioningSystemId.None),
+				ApplicabilityKeys.Self => ("Self-managed", "Self-managed", "Self-managed administration", VersioningSystemId.None),
+				ApplicabilityKeys.Ecloud => ("Elastic Cloud", "Elastic Cloud", "Elastic Cloud administration", VersioningSystemId.None),
+				_ => (key, key, key, VersioningSystemId.None)
 			};
-			var versioning = versions.GetVersioningSystem(id);
-			labels.Add(
-				$"{shortName} {string.Join(", ", values.Select(a => ShortVersion(a, versioning)).Where(v => v.Length > 0).Distinct())}".TrimEnd()
-			);
+			var versioning = id == VersioningSystemId.None ? VersioningSystem.None : versions.GetVersioningSystem(id);
+			var current = values.FirstOrDefault(a => !IsFuture(a, versioning)) ?? values.First();
+			var version = ShortVersion(current, versioning).TrimStart('=');
+			var inlineLabel = $"{shortName} {version}".TrimEnd();
+			var headerLabel = $"{name} {version}".TrimEnd();
+			var header = IsFuture(current, versioning)
+				? new ApplicabilityHeaderBadge(headerLabel)
+				: HeaderBadge(headerLabel, current.Lifecycle, scopeName, BecameGa(current, values));
+			var platformDetails = new List<ApplicabilitySummaryLine>();
 			foreach (var applicability in values)
 			{
 				var future = IsFuture(applicability, versioning);
-				details.Add(FormatLine(future ? name : LongVersion(name, applicability), applicability.Lifecycle, "in", future) with
-				{
-					Group = ApplicabilitySummaryGroup.Orchestration,
-					BecameGenerallyAvailable = BecameGa(applicability, values)
-				});
+				platformDetails.Add(FormatLine(
+					future ? scopeName : LongVersion(scopeName, applicability),
+					applicability.Lifecycle,
+					"in",
+					future
+				) with
+				{ Group = ApplicabilitySummaryGroup.Orchestration, BecameGenerallyAvailable = BecameGa(applicability, values) });
 			}
+			labels.Add(inlineLabel);
+			details.AddRange(platformDetails);
+			orchestratorBadges.Add(new OrchestratorBadge(header, inlineLabel, platformDetails, IsUnavailable(current)));
 		}
 
 		if (source.Product is not null || source.ProductApplicability is not null)
@@ -305,6 +328,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details)
 			{
 				StackVersionBadges = stackVersionBadges,
+				OrchestratorBadges = orchestratorBadges,
 				ServerlessBadge = serverlessBadge,
 				HasEarlierStackVersions = hasEarlierStackVersions,
 				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),

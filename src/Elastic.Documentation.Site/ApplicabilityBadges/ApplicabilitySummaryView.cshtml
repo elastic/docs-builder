@@ -1,6 +1,38 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
 @using Elastic.Documentation.Svg
 @inherits RazorSlice<ApplicabilitySummary>
+@if (Model.HasOnlyOrchestratorBadges)
+{
+	<div class="metadata-box applies-to-summary">
+		<div class="metadata-box-heading metadata-box-heading-static">
+			<span class="metadata-box-intro">
+				<span class="metadata-box-title">Orchestrator</span>
+				@foreach (var orchestrator in Model.OrchestratorBadges)
+				{
+					var badge = orchestrator.Header;
+					var history = orchestrator.Details.Count > 1 ? string.Join(" ", orchestrator.Details.Select(detail => detail.Text)) : null;
+					var badgeHelp = orchestrator.Unavailable ? $"Not available on {badge.Label}" : badge.Status is null ? history : null;
+					<span class="metadata-badge @(orchestrator.Unavailable ? "metadata-unavailable" : null)" tabindex="@(badgeHelp is null ? null : "0")" data-tooltip="@badgeHelp">
+						@if (orchestrator.Unavailable)
+						{
+							<del>@badge.Label</del><span class="sr-only"> unavailable</span>
+						}
+						else
+						{
+							<span>@badge.Label</span>
+							@if (badge.Status is { Length: > 0 } status)
+							{
+								var help = history ?? badge.Help;
+								<span class="@(help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(help is null ? null : "0")" data-tooltip="@help">(@status)</span>
+							}
+						}
+					</span>
+				}
+			</span>
+		</div>
+	</div>
+	return;
+}
 @{
 	var rows = Model.Details.GroupBy(line => line.Group)
 		.OrderBy(row => row.Key == ApplicabilitySummaryGroup.Deployments ? 0 :
