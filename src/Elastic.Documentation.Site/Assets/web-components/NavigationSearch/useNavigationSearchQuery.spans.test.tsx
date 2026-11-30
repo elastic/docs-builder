@@ -1,3 +1,4 @@
+import { config } from '../../config'
 import { resetCooldownStore } from '../../test-utils/stores'
 import { navigationSearchStore } from './navigationSearch.store'
 import { useNavigationSearchQuery } from './useNavigationSearchQuery'
@@ -126,6 +127,7 @@ describe('navigation_search spans', () => {
         navigationSearchStore.getState().actions.clearSearchTerm()
         resetCooldownStore()
         onlineManager.setOnline(true)
+        history.pushState({}, '', '/')
     })
 
     afterEach(() => {
@@ -252,6 +254,20 @@ describe('navigation_search spans', () => {
         await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
         expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(searchSpans()).toHaveLength(1)
+    })
+
+    it('emits no span when an htmx swap moves the same term to another API scope', async () => {
+        const root = config.rootPath.replace(/\/$/, '')
+        history.pushState({}, '', `${root}/api/elasticsearch/`)
+        const { result, rerender } = renderSearch('india')
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+        history.pushState({}, '', `${root}/api/kibana/`)
+        rerender()
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+        await waitFor(() => expect(result.current.isFetching).toBe(false))
+
         expect(searchSpans()).toHaveLength(1)
     })
 })

@@ -74,8 +74,8 @@ export type SearchResponse = z.infer<typeof SearchResponse>
 
 export type TypeFilter = 'all' | 'docs' | 'api'
 
-// The search this tab last reported. A fetch of the same search that nobody typed (a refetch after the tab
-// remounts, or after the network comes back) is not a new user search, so it gets no span.
+// The search this tab last reported, as the term and page the reader typed. A fetch of it that nobody typed (a
+// refetch after a remount, or after an htmx swap moves the box to another API scope) is not a new search.
 let lastTracedSearchKey: string | null = null
 
 // The delay is react-query's default backoff, which it does not export.
@@ -201,12 +201,7 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
                 return SearchResponse.parse(await response.json())
             }
 
-            const searchKey = JSON.stringify([
-                debouncedSearchTerm.toLowerCase(),
-                pageNumber,
-                typeFilter,
-                apiPage,
-            ])
+            const searchKey = `${debouncedSearchTerm.toLowerCase()}|${pageNumber}`
             if (searchKey === lastTracedSearchKey) {
                 return withRetries(fetchResults, signal)
             }
