@@ -92,13 +92,14 @@
 			};
 			var heading = row.Key switch
 			{
+				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Project types:",
 				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
 				ApplicabilitySummaryGroup.Deployments => "Deployment types:",
 				ApplicabilitySummaryGroup.Versions => "Stack versions:",
 				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
 				_ => "Products:"
 			};
-			<div class="metadata-row @(isProjectRow ? "metadata-row-projects" : null) @(alternative ? "metadata-row-alternative" : null)" tabindex="@(isProjectRow ? "0" : null)">
+			<div class="metadata-row @(alternative ? "metadata-row-alternative" : null)">
 				<dt>
 					@if (alternative)
 					{
@@ -119,7 +120,7 @@
 					}
 					<span>@heading</span>
 				</dt>
-				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)">
+				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)" tabindex="@(isProjectRow ? "0" : null)">
 					@foreach (var line in row.OrderBy(line => line.Unavailable))
 					{
 						var name = line.DisplayName ?? (line.Types.Count == 0 ? line.Text : null);

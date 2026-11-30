@@ -160,6 +160,7 @@
 .metadata-box .metadata-box-rows {
 	--metadata-label-width: 11.25rem;
 	--metadata-type-gap: 6px;
+	container: applicability-details / inline-size;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
@@ -171,7 +172,7 @@
 }
 
 .metadata-box .metadata-box-rows-stack {
-	--metadata-label-width: 14.5rem;
+	--metadata-label-width: 14rem;
 }
 
 .metadata-box .metadata-row {
@@ -183,6 +184,7 @@
 
 .metadata-box .metadata-row > dt {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 	min-block-size: 22px;
@@ -192,6 +194,7 @@
 }
 
 .metadata-row-scope {
+	flex: none;
 	padding: 2px 7px;
 	font-variant-numeric: tabular-nums;
 }
@@ -240,10 +243,6 @@
 
 .metadata-project-values {
 	flex-wrap: nowrap;
-}
-
-.metadata-box .metadata-row-projects {
-	grid-template-columns: var(--metadata-label-width) max-content;
 	overflow-x: auto;
 	white-space: nowrap;
 }
@@ -262,6 +261,7 @@
 }
 
 .metadata-project-values .metadata-value {
+	flex: none;
 	flex-wrap: nowrap;
 }
 
@@ -286,15 +286,15 @@
 .metadata-box-heading:focus-visible,
 .metadata-badge-earlier:focus-visible,
 .metadata-scope-restriction:focus-visible,
-.metadata-row-projects:focus-visible,
+.metadata-project-values:focus-visible,
 .metadata-lifecycle:focus-visible {
 	outline: 2px solid var(--color-focus-ring, var(--color-blue-elastic));
 	outline-offset: 2px;
 	border-radius: 3px;
 }
 
-@media (max-width: 510px) {
-	.metadata-box .metadata-row:not(.metadata-row-projects) {
+@container applicability-details (max-width: 38rem) {
+	.metadata-box .metadata-row {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }

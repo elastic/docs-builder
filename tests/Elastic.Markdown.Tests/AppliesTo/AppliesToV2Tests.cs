@@ -198,11 +198,11 @@ public class AppliesToV2Tests
 		);
 
 		html.Should().Contain(">Elastic Stack:</span>").And.Contain("More details");
-		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
+		html.Should().Contain(">Project types:</span>").And.Contain("Deployment types:").And.Contain(">or</span>");
 		html
 			.IndexOf("Deployment types:", StringComparison.Ordinal)
 			.Should()
-			.BeLessThan(html.IndexOf("Serverless project types:", StringComparison.Ordinal));
+			.BeLessThan(html.IndexOf("Project types:", StringComparison.Ordinal));
 		html.Split("metadata-row-scope").Should().HaveCount(3);
 		html.Should().Contain("metadata-detail-badge\">Observability</span>").And.Contain("metadata-detail-badge\">Security</span>");
 		html.Should().Contain("metadata-detail-badge\">ECH</span>").And.Contain("metadata-detail-badge\">ECE</span>");
