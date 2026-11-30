@@ -60,9 +60,11 @@ products:
 
 When the command writes the note, it checks the published bundle registry for each product and version and prints one hint per version:
 
-- The version is already released: once uploaded, the scrubber attaches the note to the published release.
+- The version has a published bundle: after upload, the scrubber attaches the note to it. The scrubber skips a bundle whose entries carry no `file` annotations (a legacy or hand-authored bundle), so the registry alone cannot promise attachment.
 - The version has no published bundle yet: the note is included when that release is bundled.
-- The registry cannot be read: the hint says so. The note is still written; an unreachable registry never fails the command.
+- The registry cannot be read, or the changelog CDN URL is not valid: the hint says so. The note is still written; an unreachable registry or a misconfigured URL never fails the command.
+
+The registry is read once per product, however many versions the note lists.
 
 Upload is the same as for other changelog YAML files.
 The scrubber writes two indexes per note:

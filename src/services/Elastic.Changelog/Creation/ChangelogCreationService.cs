@@ -226,8 +226,9 @@ public class ChangelogCreationService(
 	}
 
 	/// <summary>
-	/// Tells the author, per product and version, whether the note attaches to a release that already shipped or waits for
-	/// the next bundle. Purely informational: an unreachable registry never fails note creation.
+	/// Tells the author, per product and version, whether a bundle for that release is published or still to come.
+	/// Purely informational: an unreachable registry or a misconfigured CDN URL never fails note creation, but it is reported.
+	/// The registry is read once per product, however many versions the note lists.
 	/// </summary>
 	private static async Task ReportNoteReleaseStatusAsync(
 		IDiagnosticsCollector collector,
@@ -238,28 +239,30 @@ public class ChangelogCreationService(
 	{
 		var baseUri = ChangelogCdn.ResolveBaseUri();
 		if (baseUri is null)
+		{
+			collector.EmitHint(
+				string.Empty,
+				$"Could not check whether the releases are published: {ChangelogCdn.BaseUrlEnvironmentVariable} is not an absolute http(s) URL."
+			);
 			return;
+		}
 
 		foreach (var product in input.Products.Where(p => !string.IsNullOrWhiteSpace(p.Product)))
 		{
-			foreach (var version in product.Versions)
-			{
-				var status = await fetcher.GetVersionStatusAsync(baseUri, product.Product!, version, ctx).ConfigureAwait(false);
-				var message = status switch
-				{
-					Published =>
-						$"{product.Product} {version} is already released: once uploaded, the scrubber attaches this note to the published release.",
-					NotPublished =>
-						$"{product.Product} {version} has no published bundle yet: the note is included when that release is bundled.",
-					RegistryUnavailable unavailable =>
-						$"Could not tell whether {product.Product} {version} is released: {unavailable.Reason}",
-					_ => string.Empty
-				};
-				if (message.Length > 0)
-					collector.EmitHint(string.Empty, message);
-			}
+			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product.Product!, product.Versions, ctx).ConfigureAwait(false);
+			foreach (var (version, status) in statuses)
+				collector.EmitHint(string.Empty, DescribeReleaseStatus($"{product.Product} {version}", status));
 		}
 	}
+
+	private static string DescribeReleaseStatus(string release, ReleaseStatus status) => status switch
+	{
+		Published =>
+			$"{release} has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.",
+		NotPublished => $"{release} has no published bundle yet: the note is included when that release is bundled.",
+		RegistryUnavailable unavailable => $"Could not tell whether {release} is released: {unavailable.Reason}",
+		_ => $"Could not tell whether {release} is released."
+	};
 
 	/// <summary>
 	/// Writes a single changelog from fully populated fields without GitHub fetches or splitting

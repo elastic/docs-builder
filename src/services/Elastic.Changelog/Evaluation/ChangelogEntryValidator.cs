@@ -41,6 +41,11 @@ public static class ChangelogEntryValidator
 	/// Valid product IDs (already normalised to lower-kebab-case) from products.yml.
 	/// Null means skip product membership check.
 	/// </param>
+	/// <param name="filenamePrNumber">PR number parsed from the file name, when there is one.</param>
+	/// <param name="isNote">
+	/// True for a <c>note-*</c> file: every product must list the release <c>versions</c> the note applies to,
+	/// where an entry file may not list any.
+	/// </param>
 	/// <remarks>
 	/// When <c>products.available</c> in the repository's <c>changelog.yml</c> lists products, an entry may only use
 	/// those, and the error lists only them. The loader already checks that list against products.yml. Without the
@@ -53,7 +58,8 @@ public static class ChangelogEntryValidator
 		ChangelogConfiguration config,
 		ChangelogEntryType? labelDerivedType,
 		IReadOnlySet<string>? knownProducts,
-		int? filenamePrNumber = null
+		int? filenamePrNumber = null,
+		bool isNote = false
 	)
 	{
 		var findings = new List<EntryFileFinding>();
@@ -138,9 +144,11 @@ public static class ChangelogEntryValidator
 					}
 				}
 
-				// versions: not allowed on entries
+				// versions: required on notes, not allowed on entries
 #pragma warning disable CS0618
-				if (product.Versions is { Count: > 0 })
+				if (isNote && product.Versions is not { Count: > 0 })
+					findings.Add(Error(filePath, $"products[{i}].versions is required in a note: list the release versions it applies to"));
+				else if (!isNote && product.Versions is { Count: > 0 })
 					findings.Add(Error(filePath, "products[].versions is only valid in changelog note files (note-*.yaml)"));
 
 				// obsolete target:

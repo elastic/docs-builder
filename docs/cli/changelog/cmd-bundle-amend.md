@@ -14,9 +14,10 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 `changelog bundle-amend` only amends a **released** bundle. A bundle counts as released when it is listed in the product's published bundle registry (`bundle/{product}/registry.json` on the changelog CDN).
 
 - **Unreleased bundle.** For a local parent, the command reads the registry of each product in the parent bundle and fails when none lists the parent's file name. To change an unreleased version, add or edit its changelog files; the release bundle picks them up. A CDN locator parent already comes from the registry.
-- **Registry unavailable.** The command fails when the registry cannot be read (a network error or an unsupported schema version). It never assumes the bundle is released. A product that has no registry at all has no published bundles, so the bundle counts as unreleased.
+- **Registry unavailable.** The command fails when the registry cannot be read (a network error, an unsupported schema version, or a registry with a missing or invalid bundle list). It never assumes the bundle is released. A product that has no registry at all has no published bundles, so the bundle counts as unreleased.
+- **Published amends.** For a local parent, the command also downloads the amends that are already published for the bundle. They count as part of the effective bundle for the duplicate check and for the next amend number, so a checkout that holds only the parent cannot repeat an entry or reuse a number.
 - **Dry run.** `--dry-run` runs the same checks.
-- **Added entries.** Each `--add` file must list the parent bundle's product, must not already be in the effective bundle with the same content, and must pass the entry checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found.
+- **Added entries.** Each `--add` file must list the parent bundle's product and must not repeat the content of an entry that is already in the effective bundle, even under another file name. It also passes the field checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found. That includes the `pr:` field matching the PR number at the start of the file name, and every product being a known product. A `note-*` file is checked as a note: it lists `versions` and has no PR number in its name.
 
 Add a note to a version that has not shipped, or to one that has, with [](/cli/changelog/note.md). Notes need no amend.
 

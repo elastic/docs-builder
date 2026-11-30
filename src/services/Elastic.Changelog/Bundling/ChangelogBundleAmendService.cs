@@ -111,8 +111,10 @@ public class ChangelogBundleAmendService(
 			if (parent is null)
 				return false;
 
-			if (!await EnsureParentReleasedAsync(parent, input.BundlePath, collector, ctx))
+			var releasedParent = await EnsureParentReleasedAsync(parent, input.BundlePath, collector, ctx);
+			if (releasedParent is null)
 				return false;
+			parent = releasedParent;
 
 			ChangelogConfiguration? changelogConfig = null;
 			if (_configLoader != null)
@@ -217,7 +219,7 @@ public class ChangelogBundleAmendService(
 							collector,
 							addSource,
 							entry,
-							new AddedEntryContext(parentBundle, effectiveEntries, entries, changelogConfig)
+							new AddedEntryContext(parentBundle, effectiveEntries, entries, changelogConfig, KnownProductIds())
 						)
 					)
 						return false;
@@ -859,7 +861,12 @@ public class ChangelogBundleAmendService(
 		}
 	}
 
-	private async Task<bool> EnsureParentReleasedAsync(
+	/// <summary>
+	/// Confirms that a local parent is released, and returns it with the amend sidecars that are already published, so that
+	/// duplicate checks and the next amend number see them even when the checkout holds only the parent.
+	/// A CDN parent already comes with its sidecars.
+	/// </summary>
+	private async Task<ResolvedParent?> EnsureParentReleasedAsync(
 		ResolvedParent parent,
 		string bundlePath,
 		IDiagnosticsCollector collector,
@@ -868,13 +875,13 @@ public class ChangelogBundleAmendService(
 	{
 		// A CDN parent was fetched through the registry, which already requires the bundle to be listed.
 		if (parent.IsCdn)
-			return true;
+			return parent;
 
 		var products = parent.Bundle.Products.Select(p => p.ProductId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
 		if (products.Count == 0)
 		{
 			collector.EmitError(bundlePath, "The parent bundle declares no products, so its release status cannot be checked.");
-			return false;
+			return null;
 		}
 
 		var baseUri = ChangelogCdn.ResolveBaseUri();
@@ -884,7 +891,7 @@ public class ChangelogBundleAmendService(
 				string.Empty,
 				$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
 			);
-			return false;
+			return null;
 		}
 
 		var unavailable = new List<RegistryUnavailable>();
@@ -893,8 +900,14 @@ public class ChangelogBundleAmendService(
 			var status = await _bundleFetcher.GetBundleStatusAsync(baseUri, product, parent.FileName, ctx).ConfigureAwait(false);
 			switch (status)
 			{
-				case Published:
-					return true;
+				case Published published:
+					return await WithPublishedAmendsAsync(
+						parent,
+						new PublishedLocation(baseUri, published.Product),
+						bundlePath,
+						collector,
+						ctx
+					);
 				case RegistryUnavailable registryUnavailable:
 					unavailable.Add(registryUnavailable);
 					break;
@@ -909,7 +922,7 @@ public class ChangelogBundleAmendService(
 				bundlePath,
 				$"Cannot confirm that '{parent.FileName}' was released: {string.Join(" ", unavailable.Select(u => u.Reason))}"
 			);
-			return false;
+			return null;
 		}
 
 		collector.EmitError(
@@ -917,14 +930,47 @@ public class ChangelogBundleAmendService(
 			$"'{parent.FileName}' has not been released: it is not listed in the published bundle registry for {string.Join(", ", products)}. " +
 				"A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
 		);
-		return false;
+		return null;
+	}
+
+	private IReadOnlySet<string>? KnownProductIds() =>
+		configurationContext?.ProductsConfiguration.Products is { Count: > 0 } products
+			? products.Keys.Select(k => k.Replace('_', '-')).ToHashSet(StringComparer.OrdinalIgnoreCase)
+			: null;
+
+	private readonly record struct PublishedLocation(Uri BaseUri, string Product);
+
+	private async Task<ResolvedParent?> WithPublishedAmendsAsync(
+		ResolvedParent parent,
+		PublishedLocation location,
+		string bundlePath,
+		IDiagnosticsCollector collector,
+		Cancel ctx
+	)
+	{
+		var errors = new List<string>();
+		var amends = await _bundleFetcher.FetchPublishedAmendsAsync(
+			location.BaseUri,
+			location.Product,
+			parent.FileName,
+			errors.Add,
+			ctx
+		).ConfigureAwait(false);
+		if (amends is null)
+		{
+			collector.EmitError(bundlePath, $"Cannot read the published amends of '{parent.FileName}': {string.Join(" ", errors)}");
+			return null;
+		}
+
+		return parent with { CdnAmends = [.. amends.Select(a => (a.FileName, a.Content))] };
 	}
 
 	private readonly record struct AddedEntryContext(
 		Bundle ParentBundle,
 		IReadOnlyList<BundledEntry> EffectiveEntries,
 		IReadOnlyList<BundledEntry> AlreadyAdded,
-		ChangelogConfiguration? Config
+		ChangelogConfiguration? Config,
+		IReadOnlySet<string>? KnownProducts
 	);
 
 	private static bool ValidateAddedEntry(
@@ -934,7 +980,7 @@ public class ChangelogBundleAmendService(
 		AddedEntryContext context
 	)
 	{
-		var valid = ValidateEntryFields(collector, source, context.Config);
+		var valid = ValidateEntryFields(collector, source, context);
 
 		var parentProducts = context.ParentBundle.Products.Select(p => p.ProductId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var entryProducts = (entry.Products ?? []).Select(p => p.ProductId).ToList();
@@ -947,29 +993,37 @@ public class ChangelogBundleAmendService(
 			valid = false;
 		}
 
-		var duplicate = context
-			.EffectiveEntries
-			.Concat(context.AlreadyAdded)
-			.Any(
-				e => string.Equals(e.File?.Name, source.FileName, StringComparison.OrdinalIgnoreCase) && string.Equals(
-					e.File?.Checksum,
-					entry.File?.Checksum,
-					StringComparison.OrdinalIgnoreCase
-				)
-			);
-		if (duplicate)
+		var checksum = entry.File?.Checksum;
+		var duplicateOf = string.IsNullOrWhiteSpace(checksum)
+			? null
+			: context
+				.EffectiveEntries
+				.Concat(context.AlreadyAdded)
+				.FirstOrDefault(e => string.Equals(e.File?.Checksum, checksum, StringComparison.OrdinalIgnoreCase));
+		if (duplicateOf is not null)
 		{
-			collector.EmitError(source.DisplayPath, $"'{source.FileName}' is already in the bundle with identical content.");
+			collector.EmitError(
+				source.DisplayPath,
+				string.Equals(duplicateOf.File?.Name, source.FileName, StringComparison.OrdinalIgnoreCase)
+					? $"'{source.FileName}' is already in the bundle with identical content."
+					: $"'{source.FileName}' has identical content to '{duplicateOf.File?.Name}', which is already in the bundle."
+			);
 			valid = false;
 		}
 
 		return valid;
 	}
 
-	private static bool ValidateEntryFields(IDiagnosticsCollector collector, SourcedChangelog source, ChangelogConfiguration? config)
+	private static bool ValidateEntryFields(IDiagnosticsCollector collector, SourcedChangelog source, AddedEntryContext context)
 	{
-		if (config is null || source.Content is null)
+		if (context.Config is null || source.Content is null)
 			return true;
+
+		// A note has no PR number in its name and lists versions; an entry file starts with its PR number.
+		var isNote = source.FileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase);
+		int? filenamePrNumber = !isNote && ChangelogEntryValidator.TryParseFilenameAsPrNumber(source.FileName, out var prNumber)
+			? prNumber
+			: null;
 
 		var dto = SharpYaml.YamlSerializer.Deserialize<ChangelogEntryDto>(
 			ReleaseNotesSerialization.NormalizeYaml(source.Content),
@@ -982,9 +1036,11 @@ public class ChangelogBundleAmendService(
 		foreach (var finding in ChangelogEntryValidator.Validate(
 			source.DisplayPath,
 			dto,
-			config,
+			context.Config,
 			labelDerivedType: null,
-			knownProducts: null
+			knownProducts: context.KnownProducts,
+			filenamePrNumber: filenamePrNumber,
+			isNote: isNote
 		))
 		{
 			if (finding.Severity == FindingSeverity.Error)

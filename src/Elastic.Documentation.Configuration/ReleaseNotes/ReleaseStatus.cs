@@ -18,3 +18,12 @@ public sealed record RegistryUnavailable(string Product, string Reason);
 /// (<c>bundle/{product}/registry.json</c>). Amends only apply to a <see cref="Published"/> bundle.
 /// </summary>
 public readonly union ReleaseStatus(Published, NotPublished, RegistryUnavailable);
+
+internal sealed record RegistryLoaded(ChangelogRegistry Registry);
+
+internal sealed record RegistryMissing;
+
+internal sealed record RegistryUnreadable(string Reason);
+
+/// <summary>The outcome of reading a product's bundle registry, before it is turned into a <see cref="ReleaseStatus"/>.</summary>
+internal readonly union RegistryRead(RegistryLoaded, RegistryMissing, RegistryUnreadable);
