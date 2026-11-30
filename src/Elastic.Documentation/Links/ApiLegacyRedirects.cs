@@ -43,6 +43,8 @@ public static class ApiLegacyRedirects
 		["/docs/api/doc/kibana/topic/topic-kibana-spaces"] = "/docs/api/kibana/spaces",
 		["/docs/api/doc/kibana/v8/topic/topic-kibana-spaces"] = "/docs/api/kibana/v8/spaces",
 		["/docs/api/doc/kibana/v9/topic/topic-kibana-spaces"] = "/docs/api/kibana/v9/spaces",
+		["/docs/api/doc/kibana-serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
+		["/docs/api/doc/serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
 		["/docs/api/doc/cloud/topic/topic-authentication"] = "/docs/api/cloud/authentication",
 		["/docs/api/doc/cloud-billing/topic/topic-authentication"] = "/docs/api/cloud-billing/authentication",
 		["/docs/api/doc/kibana/v9/group/endpoint-significant_events"] = "/docs/api/kibana/v9/group/endpoint-streams",
