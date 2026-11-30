@@ -396,38 +396,75 @@ public class ChangelogEntryValidationService(
 		return normalized.StartsWith("./", StringComparison.Ordinal) ? normalized[2..] : normalized;
 	}
 
+	/// <summary>
+	/// Summarizes where each note lands. The registry of a product is read once, however many notes and versions of that product
+	/// the PR holds.
+	/// </summary>
 	private async Task<List<NoteSummary>> SummarizeNotesAsync(Dictionary<string, ChangelogEntryDto?> entriesByFile, Cancel ctx)
 	{
-		var baseUri = ChangelogCdn.ResolveBaseUri();
-		var summaries = new List<NoteSummary>();
-		foreach (var (relPath, dto) in entriesByFile.Where(e => IsNoteFile(e.Key) && e.Value is not null))
-		{
-			var releases = new List<NoteRelease>();
-			foreach (var product in dto!.Products ?? [])
-			{
-				foreach (var version in product.Versions ?? [])
-				{
-					var state = await NoteReleaseStateAsync(baseUri, product.Product, version, ctx);
-					releases.Add(new NoteRelease { Product = product.Product ?? string.Empty, Version = version, State = state });
-				}
-			}
-			summaries.Add(new NoteSummary { File = relPath, Releases = releases });
-		}
+		var notes = entriesByFile.Where(e => IsNoteFile(e.Key) && e.Value is not null).Select(e => (File: e.Key, Dto: e.Value!)).ToList();
+		var statuses = await ReadNoteReleaseStatusesAsync(notes.Select(n => n.Dto), ctx);
 
-		return summaries;
+		return [
+			.. notes.Select(
+				note => new NoteSummary
+				{
+					File = note.File,
+					Releases =
+					[
+						.. (note.Dto.Products ?? []).SelectMany(
+							product => (product.Versions ?? []).Select(
+								version => new NoteRelease
+								{
+									Product = product.Product ?? string.Empty,
+									Version = version,
+									State = statuses.TryGetValue((product.Product ?? string.Empty, version), out var state)
+										? state
+										: NoteReleaseState.Unknown
+								}
+							)
+						)
+					]
+				}
+			)
+		];
 	}
 
-	private async Task<NoteReleaseState> NoteReleaseStateAsync(Uri? baseUri, string? product, string version, Cancel ctx)
+	private async Task<Dictionary<(string Product, string Version), NoteReleaseState>> ReadNoteReleaseStatusesAsync(
+		IEnumerable<ChangelogEntryDto> notes,
+		Cancel ctx
+	)
 	{
-		if (releaseStatusFetcher is null || baseUri is null || string.IsNullOrWhiteSpace(product))
-			return NoteReleaseState.Unknown;
+		var states = new Dictionary<(string Product, string Version), NoteReleaseState>();
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (releaseStatusFetcher is null || baseUri is null)
+			return states;
 
-		return await releaseStatusFetcher.GetVersionStatusAsync(baseUri, product, version, ctx) switch
+		var versionsByProduct = notes
+			.SelectMany(n => n.Products ?? [])
+			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
+			.GroupBy(p => p.Product!, StringComparer.Ordinal)
+			.ToDictionary(
+				g => g.Key,
+				g => g.SelectMany(p => p.Versions ?? []).Distinct(StringComparer.Ordinal).ToList(),
+				StringComparer.Ordinal
+			);
+
+		foreach (var (product, versions) in versionsByProduct)
 		{
-			Published => NoteReleaseState.Released,
-			NotPublished => NoteReleaseState.Unreleased,
-			_ => NoteReleaseState.Unknown
-		};
+			var statuses = await releaseStatusFetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx);
+			foreach (var (version, status) in statuses)
+			{
+				states[(product, version)] = status switch
+				{
+					Published => NoteReleaseState.Released,
+					NotPublished => NoteReleaseState.Unreleased,
+					_ => NoteReleaseState.Unknown
+				};
+			}
+		}
+
+		return states;
 	}
 
 	private readonly record struct FileSummaries(List<NoteSummary> Notes, List<AmendSummary> Amends);

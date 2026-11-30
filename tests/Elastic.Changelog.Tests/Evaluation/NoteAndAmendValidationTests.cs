@@ -297,6 +297,24 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.Equal(("9.3.0", NoteReleaseState.Released), ("9.4.0", NoteReleaseState.Unreleased));
 	}
 
+	[Test]
+	public async Task Notes_SeveralNotesAndVersionsOfOneProduct_ReadTheRegistryOnce()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/changelog/note-a.yml", NoteYaml);
+		await WriteFile("docs/changelog/note-b.yml", NoteYaml.Replace("Known issue with aggregations", "Another known issue"));
+		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0"));
+
+		var result = await Validate(
+			new CdnChangelogFetcher(LoggerFactory, FileSystem, handler),
+			"docs/changelog/note-a.yml",
+			"docs/changelog/note-b.yml"
+		);
+
+		result.Should().BeTrue();
+		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
+	}
+
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────
 
 	private static string Registry(params string[] files) => Registry([.. files.Select(f => (f, (string?)null))]);
