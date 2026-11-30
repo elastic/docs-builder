@@ -96,6 +96,23 @@ The browser discards the id and the key when the questionnaire is submitted. Fee
 given after a refresh gets a new id and key, and is stored as a new document.
 
 Documents written before this change have the browser's UUID as their `_id`.
+The API stores every new write under a hash, also for a request without a
+`feedbackKey`, so a known `_id` can't replace one of those earlier documents.
+
+### Feedback in flight during a deploy
+
+A reader's reaction and their questionnaire land in the same document only when
+both writes derive the same `_id`. They derive different ones in two cases:
+
+- The two writes reach different API versions, one that stores under the id in the
+  path and one that stores under the hash. This can happen while the API is being
+  deployed or rolled back.
+- The site is rolled back while a reader has a draft open. The earlier bundle
+  rewrites the draft without the key, so later writes for that draft carry none.
+
+Each case leaves two documents for that reader: one with the reaction alone and one
+with the full feedback. The reader sees no error. Deploying the API before the
+site keeps the first case to readers who are mid-feedback during the API deploy.
 
 ## Provision the index
 
