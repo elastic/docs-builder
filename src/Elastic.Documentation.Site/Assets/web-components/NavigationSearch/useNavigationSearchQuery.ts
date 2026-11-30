@@ -23,6 +23,7 @@ import {
     useNavigationSearchCooldownActions,
     useIsNavigationSearchCooldownActive,
 } from './useNavigationSearchCooldown'
+import { context } from '@opentelemetry/api'
 import {
     keepPreviousData,
     useQuery,
@@ -72,6 +73,45 @@ export type SearchResponse = z.infer<typeof SearchResponse>
 
 export type TypeFilter = 'all' | 'docs' | 'api'
 
+// The search this tab last reported. A fetch of the same search that nobody typed (a refetch after the tab
+// remounts, or after the network comes back) is not a new user search, so it gets no span.
+let lastTracedSearchKey: string | null = null
+
+// The delay is react-query's default backoff, which it does not export.
+const retryDelay = (failureCount: number, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+        const onAbort = () => {
+            clearTimeout(timer)
+            reject(signal.reason)
+        }
+        const timer = setTimeout(
+            () => {
+                signal.removeEventListener('abort', onAbort)
+                resolve()
+            },
+            Math.min(1000 * 2 ** failureCount, 30000)
+        )
+        signal.addEventListener('abort', onAbort, { once: true })
+    })
+
+// Retries live here, not in react-query, so the attempts of one search share one span. A timer does not carry
+// the active span across, so each attempt re-enters the context captured when the search started.
+const withRetries = async <T>(
+    attempt: () => Promise<T>,
+    signal: AbortSignal
+): Promise<T> => {
+    const searchContext = context.active()
+    for (let failureCount = 0; ; failureCount++) {
+        try {
+            return await context.with(searchContext, attempt)
+        } catch (error) {
+            if (signal.aborted || !shouldRetry(failureCount, error as ApiError))
+                throw error
+            await retryDelay(failureCount, signal)
+        }
+    }
+}
+
 export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
     const searchTerm = useSearchTerm()
     const pageNumber = usePageNumber() + 1
@@ -119,14 +159,7 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
                 })
             }
 
-            return traceSpan('navigation_search', async (span) => {
-                // Track Navigation Search query (even if backend response is cached by CloudFront)
-                span.setAttribute(
-                    ATTR_NAVIGATION_SEARCH_QUERY,
-                    debouncedSearchTerm
-                )
-                span.setAttribute('navigation_search.page', pageNumber)
-
+            const fetchResults = async () => {
                 const params = new URLSearchParams({
                     q: debouncedSearchTerm,
                     page: pageNumber.toString(),
@@ -146,8 +179,28 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
                 if (!response.ok) {
                     throw await createApiErrorFromResponse(response)
                 }
-                const data = await response.json()
-                const searchResponse = SearchResponse.parse(data)
+                return SearchResponse.parse(await response.json())
+            }
+
+            const searchKey = JSON.stringify([
+                debouncedSearchTerm.toLowerCase(),
+                pageNumber,
+                typeFilter,
+                apiPage,
+            ])
+            if (searchKey === lastTracedSearchKey) {
+                return withRetries(fetchResults, signal)
+            }
+
+            return traceSpan('navigation_search', async (span) => {
+                // Track Navigation Search query (even if backend response is cached by CloudFront)
+                span.setAttribute(
+                    ATTR_NAVIGATION_SEARCH_QUERY,
+                    debouncedSearchTerm
+                )
+                span.setAttribute('navigation_search.page', pageNumber)
+
+                const searchResponse = await withRetries(fetchResults, signal)
 
                 // Add result metrics to span
                 span.setAttribute(
@@ -173,15 +226,19 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
                     })
                 }
 
+                lastTracedSearchKey = searchKey
                 return searchResponse
             })
         },
         enabled: shouldEnable,
         refetchOnWindowFocus: false,
+        // A tab that wakes up or changes network would otherwise re-run the last search with nobody there.
+        refetchOnReconnect: false,
         refetchOnMount: !isCooldownActive,
         placeholderData: keepPreviousData,
         staleTime: 1000 * 60 * 5, // 5 minutes
-        retry: shouldRetry,
+        // Retries run inside the single span, see withRetries.
+        retry: false,
     })
 
     const cancelQuery = useCallback(() => {
