@@ -246,7 +246,7 @@ public class AppliesToV2Tests
 		);
 		var panel = new HtmlParser().ParseDocument(html).QuerySelector(".applies-to-summary")!;
 
-		panel.QuerySelector(".metadata-box-title")!.TextContent.Should().Be("Orchestrator");
+		panel.QuerySelector(".metadata-box-title")!.TextContent.Should().Be("Orchestrators:");
 		panel.QuerySelectorAll("details, summary, .metadata-box-toggle").Should().BeEmpty();
 		panel
 			.QuerySelectorAll(".metadata-badge > span:first-child, .metadata-badge > del")
