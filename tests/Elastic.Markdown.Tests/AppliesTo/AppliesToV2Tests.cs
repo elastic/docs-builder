@@ -12,6 +12,7 @@ using Elastic.Documentation.Versions;
 using Elastic.Markdown.Exporters;
 using Elastic.Markdown.Myst;
 using Elastic.Markdown.Myst.AppliesTo;
+using RazorSlices;
 using SharpYaml;
 
 namespace Elastic.Markdown.Tests.AppliesTo;
@@ -176,6 +177,28 @@ public class AppliesToV2Tests
 		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, unavailable serverless"), Versions, isPage: true)!;
 		summary.ServerlessUnavailable.Should().BeTrue();
 		summary.Details.Select(line => line.Text).Should().Contain("Unavailable in Elastic Cloud Serverless.");
+	}
+
+	[Test]
+	public async Task PageSummaryRendersThePrototypeBoxAndScopeRows()
+	{
+		var source = Read(
+			"""
+			stack:
+			  version: serverless, 9.5+
+			  project: observability, security
+			  deployment: preview ech, ga ece
+			"""
+		);
+		var summary = ApplicabilitySummary.Create(source, Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+
+		html.Should().Contain("This page applies to").And.Contain("metadata-box-heading").And.Contain(" open");
+		html.Should().Contain(">Versions</dt>").And.Contain(">Deployments</dt>");
+		html.Should().Contain("Observability and Security projects").And.Contain("Elastic Cloud Hosted (preview)");
+		html.Should().Contain("Lifecycle details for").And.NotContain("<a ");
 	}
 
 	[Test]

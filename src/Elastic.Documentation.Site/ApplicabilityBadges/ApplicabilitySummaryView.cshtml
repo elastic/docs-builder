@@ -1,20 +1,59 @@
-@inherits RazorSlice<Elastic.Documentation.Site.ApplicabilityBadges.ApplicabilitySummary>
+@using Elastic.Documentation.Site.ApplicabilityBadges
+@inherits RazorSlice<ApplicabilitySummary>
+@{
+	var rows = Model.Details.GroupBy(line => line.Group).OrderBy(row => row.Key).ToArray();
+}
 
-<details class="applies-to-summary">
-	<summary>
-		@if (Model.ServerlessUnavailable)
-		{
-			<del>Serverless</del><text> (unavailable)@(Model.Label["Serverless".Length..])</text>
-		}
-		else
-		{
-			@Model.Label
-		}
+<details class="metadata-box applies-to-summary" open>
+	<summary class="metadata-box-heading">
+		<span class="metadata-box-title">This page applies to</span>
+		<span class="metadata-box-scope">
+			@if (Model.ServerlessUnavailable)
+			{
+				<del>Serverless</del><text> (unavailable)@(Model.Label["Serverless".Length..])</text>
+			}
+			else
+			{
+				@Model.Label
+			}
+		</span>
+		<span class="metadata-box-chevron" aria-hidden="true"></span>
 	</summary>
-	<ul>
-		@foreach (var detail in Model.Details)
+	<dl class="metadata-box-rows">
+		@if (Model.StackLabel is not null && rows.All(row => row.Key != ApplicabilitySummaryGroup.Versions))
 		{
-			<li>@detail.Text</li>
+			<div class="metadata-row">
+				<dt>Versions</dt>
+				<dd>@Model.StackLabel</dd>
+			</div>
 		}
-	</ul>
+		@foreach (var row in rows)
+		{
+			<div class="metadata-row">
+				<dt>@row.Key</dt>
+				<dd class="metadata-values">
+					@foreach (var line in row.OrderBy(line => line.UnavailableSubject is not null))
+					{
+						<div class="metadata-value">
+							@if (line.UnavailableSubject is { } unavailable)
+							{
+								<span><del>@unavailable</del> (unavailable)</span>
+							}
+							else
+							{
+								<span>@line.Text</span>
+							}
+							@if (line.Help is { } help)
+							{
+								<details class="metadata-help">
+									<summary aria-label="Lifecycle details for @line.Text">?</summary>
+									<div class="metadata-help-text">@help</div>
+								</details>
+							}
+						</div>
+					}
+				</dd>
+			</div>
+		}
+	</dl>
 </details>

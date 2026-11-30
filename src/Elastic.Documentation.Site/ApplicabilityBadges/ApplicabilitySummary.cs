@@ -8,11 +8,26 @@ using Elastic.Documentation.Versions;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
 
-public sealed record ApplicabilitySummaryLine(string Text, bool Available = true);
+public enum ApplicabilitySummaryGroup
+{
+	Versions,
+	Deployments,
+	Orchestration,
+	Products
+}
+
+public sealed record ApplicabilitySummaryLine(string Text, bool Available = true)
+{
+	public ApplicabilitySummaryGroup Group { get; init; }
+	public string? UnavailableSubject { get; init; }
+	public string? Help { get; init; }
+}
 
 /// <summary>Shared availability wording for the HTML summary, popovers, and Markdown.</summary>
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
+	public string? StackLabel { get; init; }
+
 	public static ApplicabilitySummary? Create(
 		ApplicableTo source,
 		VersionsConfiguration versions,
@@ -27,6 +42,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var labels = new List<string>();
 		var details = new List<ApplicabilitySummaryLine>();
 		var excludesServerless = false;
+		var serverlessGroup = scope.Deployments is null ? ApplicabilitySummaryGroup.Versions : ApplicabilitySummaryGroup.Deployments;
 		if (scope.Projects is { } projects)
 		{
 			labels.Add("Serverless");
@@ -34,7 +50,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			{
 				excludesServerless = all.All(IsUnavailable);
 				foreach (var status in all)
-					AddLine(details, "Elastic Cloud Serverless", status.Lifecycle, "in");
+					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with { Group = serverlessGroup });
 			}
 			else
 			{
@@ -47,12 +63,12 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				];
 				foreach (var group in projectTypes.Where(p => p.Scope is not null).GroupBy(p => p.Scope!))
 					foreach (var status in group.Key)
-						AddLine(
-							details,
+						details.Add(FormatLine(
 							$"Elastic Cloud Serverless for {JoinNames(group.Select(p => p.Name))} projects",
 							status.Lifecycle,
 							"in"
-						);
+						) with
+						{ Group = serverlessGroup });
 			}
 		}
 
@@ -64,18 +80,20 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			("self-managed Elastic deployments", scope.Deployments?.Self, ApplicabilityMappings.Self)
 		];
 
+		string? stackLabel = null;
 		if (scope.Numbered is { } stack)
 		{
 			var versioning = versions.GetVersioningSystem(VersioningSystemId.Stack);
 			var releases = stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct();
-			labels.Add($"Elastic {string.Join(", ", releases)}".TrimEnd());
+			stackLabel = $"Elastic {string.Join(", ", releases)}".TrimEnd();
+			labels.Add(stackLabel);
 			foreach (var applicability in stack)
 			{
 				var future = IsFuture(applicability, versioning);
 				var name = future ? "Elastic" : LongVersion("Elastic", applicability, isPage);
 				if (!scope.ExactDeployments || scope.Deployments is null)
 				{
-					AddLine(details, name, applicability.Lifecycle, "in", future);
+					details.Add(FormatLine(name, applicability.Lifecycle, "in", future));
 					continue;
 				}
 
@@ -86,7 +104,10 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				{
 					var status = group.Key == ProductLifecycle.Unspecified ? applicability.Lifecycle : group.Key;
 					var environments = JoinNames(group.Select(d => d.Name));
-					AddLine(details, $"{name} on {environments}", status, "in", future);
+					details.Add(FormatLine($"{name} on {environments}", status, "in", future) with
+					{
+						Group = ApplicabilitySummaryGroup.Deployments
+					});
 				}
 			}
 		}
@@ -103,7 +124,10 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				foreach (var status in applicability)
 				{
 					var future = IsFuture(status, versioning);
-					AddLine(details, future ? name : LongVersion(name, status), status.Lifecycle, "on", future);
+					details.Add(FormatLine(future ? name : LongVersion(name, status), status.Lifecycle, "on", future) with
+					{
+						Group = ApplicabilitySummaryGroup.Deployments
+					});
 				}
 			}
 		}
@@ -126,7 +150,10 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			foreach (var applicability in values)
 			{
 				var future = IsFuture(applicability, versioning);
-				AddLine(details, future ? name : LongVersion(name, applicability), applicability.Lifecycle, "in", future);
+				details.Add(FormatLine(future ? name : LongVersion(name, applicability), applicability.Lifecycle, "in", future) with
+				{
+					Group = ApplicabilitySummaryGroup.Orchestration
+				});
 			}
 		}
 
@@ -143,11 +170,17 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				labels.Add($"{item.Key} {item.RenderData.Version}".TrimEnd());
 				var product = item.ApplicabilityDefinition.DisplayName.Replace("&nbsp;", " ");
 				foreach (var availability in item.RenderData.PopoverData?.AvailabilityItems ?? [])
-					details.Add(new ApplicabilitySummaryLine($"{product} ({availability.Text.ToLowerInvariant()})."));
+					details.Add(new ApplicabilitySummaryLine($"{product} ({availability.Text.ToLowerInvariant()}).")
+					{
+						Group = ApplicabilitySummaryGroup.Products,
+						Help = availability.LifecycleDescription
+					});
 			}
 		}
 
-		return details.Count == 0 ? null : new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details);
+		return details.Count == 0
+			? null
+			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details) { StackLabel = stackLabel };
 	}
 
 	public string ToMarkdown()
@@ -161,13 +194,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		return string.Join("\n\n", sections);
 	}
 
-	private static void AddLine(
-		List<ApplicabilitySummaryLine> lines,
-		string name,
-		ProductLifecycle status,
-		string preposition,
-		bool future = false
-	)
+	private static ApplicabilitySummaryLine FormatLine(string name, ProductLifecycle status, string preposition, bool future = false)
 	{
 		if (future && status != ProductLifecycle.Unavailable)
 		{
@@ -177,8 +204,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				ProductLifecycle.Removed => "removal planned",
 				_ => "planned"
 			};
-			lines.Add(new ApplicabilitySummaryLine($"{name} ({planned}).", false));
-			return;
+			return new ApplicabilitySummaryLine($"{name} ({planned}).", false);
 		}
 		var wording = status switch
 		{
@@ -186,12 +212,14 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			ProductLifecycle.Unspecified => $"{name}.",
 			_ => $"{name} ({ProductLifecycleInfo.GetDisplayText(status).ToLowerInvariant()})."
 		};
-		lines.Add(
-			new ApplicabilitySummaryLine(
-				wording,
-				status is not (ProductLifecycle.Unavailable or ProductLifecycle.Removed or ProductLifecycle.Planned or ProductLifecycle.Discontinued)
-			)
-		);
+		return new ApplicabilitySummaryLine(
+			wording,
+			status is not (ProductLifecycle.Unavailable or ProductLifecycle.Removed or ProductLifecycle.Planned or ProductLifecycle.Discontinued)
+		)
+		{
+			UnavailableSubject = status == ProductLifecycle.Unavailable ? name : null,
+			Help = LifecycleDescriptions.GetDescriptionWithProduct(status, !future, name)
+		};
 	}
 
 	private static bool IsUnavailable(Applicability applicability) => applicability.Lifecycle == ProductLifecycle.Unavailable;

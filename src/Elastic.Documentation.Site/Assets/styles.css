@@ -4,6 +4,7 @@
 @import './fonts.css';
 @import './theme.css';
 @import './markdown/applies-to.css';
+@import './markdown/metadata-box.css' layer(components);
 @import './markdown/typography.css';
 @import './markdown/list.css';
 @import './markdown/related-learning.css';

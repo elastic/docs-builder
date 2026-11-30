@@ -71,6 +71,7 @@
 @import './ds/patterns/codex.css' layer(ds.pages);
 @import './ds/patterns/elastic-nav.css';
 @import '../Components/Markdown/Prose/prose.css' layer(ds.components);
+@import './markdown/metadata-box.css' layer(ds.components);
 @import '../Components/Primitives/AppliesPopover/applies-popover.css'
 	layer(ds.components);
 @import '../Components/Chrome/Feedback/feedback.css' layer(ds.components);
