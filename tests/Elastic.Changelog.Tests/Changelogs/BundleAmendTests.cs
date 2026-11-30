@@ -508,32 +508,15 @@ public class BundleAmendTests : ChangelogTestBase
 		var result = await Service.AmendBundle(amendCollector, input, ct);
 
 		result.Should().BeFalse();
+		// The exception is appended to the message for the verbose log; a snapshot of it would hold stack frames and line numbers
 		amendCollector
 			.Diagnostics
-			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot(
-				"""
-			error {repo}/Guid_1/bundle.amend-1.yaml Couldn't read 'bundle.amend-1.yaml': it isn't valid YAML.
-			SharpYaml.YamlException: (Lin: 1, Col: 10, Chr: 27) - (Lin: 1, Col: 11, Chr: 28): Expected a StartMapping token but found 'StartSequence'.
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadValue49(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 38236
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadMemberValue51(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 48436
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.<ReadObjectCore34>g__ReadMember|495_1(String key, Boolean isExplicitKey, Mark& keyStart, Mark& keyEnd, <>c__DisplayClass495_0&) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 28806
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadObjectCore34(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 29173
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadValue34(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 28704
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadMemberValue30(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 47576
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.<ReadObjectCore10>g__ReadMember|332_1(String key, Boolean isExplicitKey, Mark& keyStart, Mark& keyEnd, <>c__DisplayClass332_0&) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 13584
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadObjectCore10(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 13643
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.ReadValue10(YamlReader reader, RuntimeCustomConverterCache runtimeConverters) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 13374
-			   at Elastic.Documentation.Configuration.Serialization.YamlStaticContext.GeneratedTypeInfo10.Read(YamlReader reader) in {repo}/.artifacts/obj/Elastic.Documentation.Configuration/debug/SharpYaml.SourceGenerator/SharpYaml.SourceGeneration.YamlSerializerContextGenerator/YamlStaticContext.g.cs:line 878
-			   at SharpYaml.YamlTypeInfo`1.ReadAsObject(YamlReader reader)
-			   at SharpYaml.YamlSerializer.ReadDocument(YamlTypeInfo typeInfo, YamlReader reader)
-			   at SharpYaml.YamlSerializer.DeserializeCore(YamlTypeInfo typeInfo, String yaml)
-			   at SharpYaml.YamlSerializer.Deserialize(String yaml, Type returnType, YamlSerializerOptions options)
-			   at SharpYaml.YamlSerializer.Deserialize[T](String yaml, YamlSerializerOptions options)
-			   at Elastic.Documentation.Configuration.ReleaseNotes.ReleaseNotesSerialization.DeserializeBundle(String yaml, String sourceName) in {repo}/src/Elastic.Documentation.Configuration/ReleaseNotes/ReleaseNotesSerialization.cs:line 78
-			   at Elastic.Changelog.Bundling.ChangelogBundleAmendService.LoadExistingAmendBundlesAsync(ResolvedParent parent, String writeDirectory, IDiagnosticsCollector collector, CancellationToken ctx) in {repo}/src/services/Elastic.Changelog/Bundling/ChangelogBundleAmendService.cs:line 745
-			"""
+			.ContainSingle(
+				d => d.Severity == Severity.Error && d.Message.StartsWith(
+					"Couldn't read 'bundle.amend-1.yaml': it isn't valid YAML.",
+					StringComparison.Ordinal
+				)
 			);
 
 		var amendFiles = ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath);
