@@ -38,9 +38,12 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 	public string? Help { get; init; }
 }
 
+public sealed record ApplicabilityInlinePart(string Label, string? Unavailability = null);
+
 /// <summary>Shared availability wording for the HTML summary, popovers, and Markdown.</summary>
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
+	public IReadOnlyList<ApplicabilityInlinePart> InlineParts { get; init; } = [];
 	public IReadOnlyList<ApplicabilityHeaderBadge> StackVersionBadges { get; init; } = [];
 	public IReadOnlyList<OrchestratorBadge> OrchestratorBadges { get; init; } = [];
 	public bool HasOnlyOrchestratorBadges =>
@@ -70,6 +73,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var details = new List<ApplicabilitySummaryLine>();
 		var serverlessBadge = new ApplicabilityHeaderBadge("Serverless");
 		var excludesServerless = false;
+		string? inlineServerlessLabel = null;
+		string? inlineStackLabel = null;
 		IReadOnlyList<string> excludedProjects = [];
 		if (scope.Projects is { } projects)
 		{
@@ -125,11 +130,14 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					}
 				}
 				excludesServerless = scope.IsNewSyntax && details.Count > 0 && details.All(line => line.Unavailable);
-				if (scope.IsNewSyntax)
+				if (scope.IsNewSyntax || details.Any(line => line.Available))
 					excludedProjects = projectTypes.Where(p => p.Scope is null).Select(p => p.Label).ToArray();
 			}
 			var selectedProjects = projectTypes.Where(p => p.Scope is not null).Select(p => p.Label).ToArray();
-			labels.Add(!isPage && !excludesServerless && selectedProjects is [var project] ? $"Serverless {project}" : "Serverless");
+			inlineServerlessLabel = !isPage && !excludesServerless && selectedProjects is [var project]
+				? $"Serverless {project}"
+				: "Serverless";
+			labels.Add(inlineServerlessLabel);
 		}
 
 		(string Name, AppliesCollection? Scope, ApplicabilityMappings.ApplicabilityDefinition Mapping)[] deployments =
@@ -164,6 +172,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					.ToArray()
 				: [];
 			var deploymentLabel = selectedDeployments is [var deployment] ? deployment : null;
+			if (!isPage && stack.Count > 0)
+				inlineStackLabel = InlineStackVersion(stack, stackVersioning);
 			labels.Add(
 				isPage || (stack.Count == 1 && releases.Length > 0)
 					? $"{deploymentLabel ?? "Elastic"} {releases}".TrimEnd()
@@ -323,15 +333,44 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			}
 		}
 
+		var label = string.Join(" · ", labels);
+		IReadOnlyList<ApplicabilityInlinePart> inlineParts = [];
+		if (!isPage && orchestratorBadges.Count == 0 && source.Product is null && source.ProductApplicability is null)
+		{
+			var excludesStack = inlineStackLabel is not null && stack!.All(IsUnavailable);
+			if (inlineStackLabel is not null && inlineServerlessLabel is not null)
+			{
+				var (stackPart, serverlessPart) = InlineStackAndServerless(
+					inlineStackLabel,
+					inlineServerlessLabel,
+					stack!,
+					stackVersioning!,
+					scope.Projects!
+				);
+				label = $"{stackPart}, {serverlessPart}";
+				if (excludesStack || excludesServerless)
+					inlineParts =
+					[
+						new(stackPart, excludesStack ? $"Not available on {inlineStackLabel}" : null),
+						new(serverlessPart, excludesServerless ? "Not available on Serverless" : null)
+					];
+			}
+			else if (excludesStack)
+				inlineParts = [new(inlineStackLabel!, $"Not available on {inlineStackLabel}")];
+			else if (excludesServerless && scope.Deployments is null)
+				inlineParts = [new("Serverless", "Not available on Serverless")];
+		}
 		return details.Count == 0
 			? null
-			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details)
+			: new ApplicabilitySummary(label, excludesServerless, details)
 			{
 				StackVersionBadges = stackVersionBadges,
 				OrchestratorBadges = orchestratorBadges,
+				InlineParts = inlineParts,
 				ServerlessBadge = serverlessBadge,
 				HasEarlierStackVersions = hasEarlierStackVersions,
-				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
+				StackBadge = scope.Numbered is not null
+					|| (scope.Projects is not null && scope.Deployments is null && orchestratorBadges.Count == 0),
 				HasServerless = scope.Projects is not null,
 				HasProjectLimits = hasProjectLimits,
 				HasDeploymentLimits = !hideUnreleasedStack && hasDeploymentLimits,
@@ -339,6 +378,53 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				ExcludedDeployments = excludedDeployments
 			};
 	}
+
+	private static Applicability CurrentStackRelease(AppliesCollection stack, VersioningSystem system) =>
+		stack.FirstOrDefault(entry => !IsFuture(entry, system)) ?? stack.First();
+
+	private static string InlineStackVersion(AppliesCollection stack, VersioningSystem system)
+	{
+		var release = CurrentStackRelease(stack, system);
+		var version = release.Version is { Kind: VersionSpecKind.Range } range && stack.Any(entry => IsFuture(entry, system))
+			? $"{VersionName(range.Min, range.ShowMinPatch)}+"
+			: ShortVersion(release, system).TrimStart('=');
+		return $"Elastic Stack {version}".TrimEnd();
+	}
+
+	private static (string Stack, string Serverless) InlineStackAndServerless(
+		string stackLabel,
+		string serverlessLabel,
+		AppliesCollection stack,
+		VersioningSystem system,
+		ServerlessProjectApplicability projects
+	)
+	{
+		var stackLifecycle = CurrentStackRelease(stack, system).Lifecycle;
+		ProductLifecycle[] projectLifecycles =
+		[
+			.. new[] { projects.Elasticsearch, projects.Observability, projects.Security, projects.VectorDatabase }
+				.OfType<AppliesCollection>()
+				.SelectMany(history => history.Select(entry => entry.Lifecycle))
+				.Distinct()
+		];
+		var serverlessLifecycle = projectLifecycles is [var lifecycle] ? lifecycle : ProductLifecycle.Unspecified;
+		var statusDiffers = stackLifecycle != serverlessLifecycle;
+		var showGa = statusDiffers && IsVisibleInlineLifecycle(stackLifecycle) && IsVisibleInlineLifecycle(serverlessLifecycle);
+		if (!statusDiffers)
+			return (stackLabel, WithLifecycle(serverlessLabel, serverlessLifecycle, showGa: false));
+		return (WithLifecycle(stackLabel, stackLifecycle, showGa), WithLifecycle(serverlessLabel, serverlessLifecycle, showGa));
+	}
+
+	private static bool IsVisibleInlineLifecycle(ProductLifecycle lifecycle) =>
+		lifecycle is not (ProductLifecycle.Unspecified or ProductLifecycle.Unavailable);
+
+	private static string WithLifecycle(string label, ProductLifecycle lifecycle, bool showGa) =>
+		!IsVisibleInlineLifecycle(lifecycle) || (lifecycle == ProductLifecycle.GenerallyAvailable && !showGa)
+			? label
+			: $"{label} ({InlineLifecycleName(lifecycle)})";
+
+	private static string InlineLifecycleName(ProductLifecycle lifecycle) =>
+		lifecycle == ProductLifecycle.GenerallyAvailable ? "GA" : ProductLifecycleInfo.GetShortName(lifecycle).ToLowerInvariant();
 
 	private static ApplicabilityHeaderBadge HeaderBadge(string label, ProductLifecycle lifecycle, string scope, bool becameGa = false) =>
 		lifecycle == ProductLifecycle.Unspecified || (lifecycle == ProductLifecycle.GenerallyAvailable && !becameGa)

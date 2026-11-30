@@ -498,6 +498,39 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
+	[Arguments("stack: preview 9.2-9.6, ga 9.7+, ga serverless", "Elastic Stack 9.2+ (preview), Serverless (GA)")]
+	[Arguments("stack: preview 9.2-9.3, ga 9.4+, ga serverless", "Elastic Stack 9.4+, Serverless")]
+	[Arguments("stack: preview 9.4+, preview serverless", "Elastic Stack 9.4+, Serverless (preview)")]
+	public void InlineStackAndServerlessShowTheCurrentReleaseWithLifecycleHistory(string tag, string label)
+	{
+		var summary = ApplicabilitySummary.Create(Read(tag), Versions, isPage: false)!;
+		summary.Label.Should().Be(label);
+		summary.Details.Should().Contain(line => line.Lifecycle == ProductLifecycle.TechnicalPreview);
+	}
+
+	[Test]
+	[Arguments("serverless: unavailable", "Serverless", "Not available on Serverless")]
+	[Arguments("stack: 9.4+, unavailable serverless", "Serverless", "Not available on Serverless")]
+	[Arguments("stack: unavailable 9.4+, serverless", "Elastic Stack 9.4+", "Not available on Elastic Stack 9.4+")]
+	public async Task InlineAvailabilityCrossesOnlyTheExplicitExclusion(string tag, string label, string tooltip)
+	{
+		var source = Read(tag);
+		var view = new ApplicableToViewModel
+		{
+			AppliesTo = source,
+			CompactSummary = ApplicabilitySummary.Create(source, Versions, isPage: false),
+			Inline = true,
+			VersionsConfig = Versions
+		};
+		var html = await ApplicableToComponent.Create(view).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+		var excluded = new HtmlParser().ParseDocument(html).QuerySelectorAll(".applicability-exclusion del").Single();
+		excluded.TextContent.Should().Be(label);
+		excluded.ParentElement!.GetAttribute("data-tooltip").Should().Be(tooltip);
+	}
+
+	[Test]
 	public void ServerlessRemovalHidesAnUnreleasedStackRemoval()
 	{
 		var summary = ApplicabilitySummary.Create(Read("stack: removed 99.9+, removed serverless"), Versions, isPage: false)!;

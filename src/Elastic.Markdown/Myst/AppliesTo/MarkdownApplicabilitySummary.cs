@@ -29,6 +29,7 @@ internal static class MarkdownApplicabilitySummary
 		{
 			Numbered = local.Numbered is null ? null : effective.Numbered,
 			Projects = local.Projects is null ? null : effective.Projects,
+			Orchestration = local.Orchestration.Count == 0 ? local.Orchestration : effective.Orchestration,
 			Deployments = local.Deployments ?? (local.Numbered is null ? null : WithoutInheritedLifecycle(effective.Deployments)),
 			ExactDeployments = effective.ExactDeployments
 		};
@@ -38,7 +39,7 @@ internal static class MarkdownApplicabilitySummary
 			displayed = WithoutRepeatedLifecycle(displayed, enclosing);
 
 		var summary = ApplicabilitySummary.Create(source, versions, isPage: false, resolved: displayed);
-		if (summary is null && (local.Numbered is not null || local.Projects is not null))
+		if (summary is null && (local.Numbered is not null || local.Projects is not null || local.Orchestration.Count > 0))
 			return new ApplicabilitySummary("Unavailable in this scope", false, [new("Unavailable in this scope.", false)]);
 		return summary;
 	}

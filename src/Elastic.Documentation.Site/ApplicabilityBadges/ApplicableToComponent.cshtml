@@ -3,6 +3,28 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
 @inherits RazorSlice<Elastic.Documentation.Site.ApplicabilityBadges.ApplicableToViewModel>
 
+@if (Model.CompactSummary is { InlineParts.Count: > 0 } summary)
+{
+	<span class="applicability-exclusion metadata-unavailable">
+		@for (var index = 0; index < summary.InlineParts.Count; index++)
+		{
+			var part = summary.InlineParts[index];
+			if (index > 0)
+			{
+				<text>, </text>
+			}
+			if (part.Unavailability is { } message)
+			{
+				<span tabindex="0" data-tooltip="@message"><del>@part.Label</del><span class="sr-only"> unavailable</span></span>
+			}
+			else
+			{
+				<span>@part.Label</span>
+			}
+		}
+	</span>
+	return;
+}
 @if (Model.DesignSystem)
 {
 	foreach (var item in Model.GetApplicabilityItems())

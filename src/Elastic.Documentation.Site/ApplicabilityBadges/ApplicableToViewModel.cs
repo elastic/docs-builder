@@ -94,7 +94,9 @@ public class ApplicableToViewModel
 						)
 					)
 					.ToArray();
-			var label = summary.ServerlessUnavailable ? summary.Label.Insert("Serverless".Length, " (unavailable)") : summary.Label;
+			var label = summary.ServerlessUnavailable
+				? summary.Label.Replace("Serverless", "Serverless (unavailable)", StringComparison.Ordinal)
+				: summary.Label;
 			return [CompactItem(label, summary.Details, summary.ServerlessUnavailable)];
 		}
 

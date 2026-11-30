@@ -17,7 +17,10 @@ public sealed record ApplicabilityScope(
 	ResolvedApplicability? Enclosing,
 	ResolvedApplicability? Local,
 	ResolvedApplicability? Effective
-);
+)
+{
+	internal bool ExcludesNumberedAlternative { get; init; }
+}
 
 public static class ApplicabilityScopeResolver
 {
@@ -99,6 +102,12 @@ public static class ApplicabilityScopeResolver
 				};
 			else if (local is { Numbered: not null, Projects: null })
 				scope = scope with { Effective = effective with { Projects = UnavailableProjects } };
+			if (local is { Numbered: null, Deployments: null, Projects: not null })
+				scope = scope with
+				{
+					Effective = scope.Effective with { Numbered = null, Deployments = null },
+					ExcludesNumberedAlternative = true
+				};
 		}
 		SetScope(block, scope);
 		if (block is ContainerBlock container)
@@ -120,7 +129,8 @@ public static class ApplicabilityScopeResolver
 
 	private static void SetScope(MarkdownObject element, ApplicabilityScope scope) => element.SetData(ScopeKey, scope);
 
-	private static ApplicabilityScope Inherit(ApplicabilityScope parent) => new(null, parent.Effective, null, parent.Effective);
+	private static ApplicabilityScope Inherit(ApplicabilityScope parent) =>
+		new(null, parent.Effective, null, parent.Effective) { ExcludesNumberedAlternative = parent.ExcludesNumberedAlternative };
 
 	private static ApplicabilityScope ChildScope(ApplicabilityScope parent, ApplicableTo? source)
 	{
@@ -128,7 +138,13 @@ public static class ApplicabilityScopeResolver
 			return Inherit(parent);
 		var local = ResolvedApplicability.Resolve(source, isPage: false);
 		var enclosing = parent.Effective;
-		return new ApplicabilityScope(source, enclosing, local, enclosing is null ? local : Restrict(enclosing, local));
+		var effective = enclosing is null ? local : Restrict(enclosing, local);
+		if (parent.ExcludesNumberedAlternative)
+			effective = effective with { Numbered = null, Deployments = null };
+		return new ApplicabilityScope(source, enclosing, local, effective)
+		{
+			ExcludesNumberedAlternative = parent.ExcludesNumberedAlternative
+		};
 	}
 
 	private static ResolvedApplicability Restrict(ResolvedApplicability enclosing, ResolvedApplicability local) =>
@@ -137,9 +153,27 @@ public static class ApplicabilityScopeResolver
 			Numbered = RestrictVersions(enclosing.Numbered, local.Numbered),
 			Projects = RestrictProjects(enclosing.Projects, local.Projects),
 			Deployments = RestrictDeployments(enclosing, local),
-			Orchestration = local.Orchestration.Count > 0 ? local.Orchestration : enclosing.Orchestration,
+			Orchestration = RestrictOrchestration(enclosing.Orchestration, local.Orchestration),
 			ExactDeployments = local.Deployments is null ? enclosing.ExactDeployments : local.ExactDeployments || enclosing.ExactDeployments
 		};
+
+	private static IReadOnlyDictionary<string, AppliesCollection> RestrictOrchestration(
+		IReadOnlyDictionary<string, AppliesCollection> enclosing,
+		IReadOnlyDictionary<string, AppliesCollection> local
+	)
+	{
+		if (enclosing.Count == 0 || local.Count == 0)
+			return local.Count > 0 ? local : enclosing;
+		var result = new Dictionary<string, AppliesCollection>();
+		foreach (var (key, history) in local)
+		{
+			if (enclosing.TryGetValue(key, out var parent) && RestrictVersions(parent, history) is { Count: > 0 } intersection)
+				result.Add(key, intersection);
+			else if (history.All(entry => IsExcluded(entry.Lifecycle)))
+				result.Add(key, history);
+		}
+		return result;
+	}
 
 	private static ServerlessProjectApplicability? RestrictProjects(
 		ServerlessProjectApplicability? enclosing,
@@ -226,7 +260,12 @@ public static class ApplicabilityScopeResolver
 
 		var showMinPatch = min == local.Min ? local.ShowMinPatch : enclosing.ShowMinPatch;
 		var showMaxPatch = Equals(max, rightEnd) ? local.ShowMaxPatch : enclosing.ShowMaxPatch;
-		overlap = max is null ? VersionSpec.GreaterThanOrEqual(min, showMinPatch) : VersionSpec.Range(min, max, showMinPatch, showMaxPatch);
+		overlap = max switch
+		{
+			null => VersionSpec.GreaterThanOrEqual(min, showMinPatch),
+			_ when min == max => VersionSpec.Exact(min, showMinPatch || showMaxPatch),
+			_ => VersionSpec.Range(min, max, showMinPatch, showMaxPatch)
+		};
 		return true;
 	}
 

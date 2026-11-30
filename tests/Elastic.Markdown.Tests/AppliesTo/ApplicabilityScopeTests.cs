@@ -113,6 +113,7 @@ public class ApplicabilityScopeTests() : ApplicabilityScopeFixture(
 		var second = ScopeOf(items[1].Descendants<AppliesToRole>().Single());
 		first.Effective!.Projects!.Security.Should().NotBeNull();
 		first.Effective.Projects.Observability.Should().BeNull();
+		first.Effective.Numbered.Should().BeNull();
 		second.Effective!.Projects!.Observability.Should().NotBeNull();
 		second.Effective.Projects.Security.Should().BeNull();
 
