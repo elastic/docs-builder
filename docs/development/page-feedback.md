@@ -55,6 +55,17 @@ The banner sits outside `#main-container`, which boosted navigation swaps. After
 each swap `api-beta-banner.ts` replaces, inserts or removes the banner to match
 the new page, so the dialog always reports the page the reader is on.
 
+## Page URL validation
+
+The API stores `pageUrl` only when it is a site-relative path: it starts with one
+`/`, has at most 2048 characters, and contains no whitespace, control character or
+backslash. A browser drops tabs and line breaks from a URL and reads a backslash
+as a slash, so a path with those characters could turn into a link to another
+site wherever the stored URL is shown as a link.
+
+The API does not check that the page exists, and stores `pageTitle` as sent. Treat
+both as reader input in anything that displays them.
+
 ## Provision the index
 
 `PageFeedbackMapping` defines the mapping with `Elastic.Mapping` attributes.

@@ -57,6 +57,46 @@ Content-Type: application/json
   "reaction": "thumbsUp"
 }
 
+### page url that is protocol relative once a browser drops the tab
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/\t/example.org",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp"
+}
+
+### page url that is protocol relative once a browser drops the line break
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/\n/example.org",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp"
+}
+
+### page url that is protocol relative once a browser reads the backslash as a slash
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/\\example.org",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp"
+}
+
+### page url with a space
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/docs/test page",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp"
+}
+
 ### page url that is absolute
 PUT /docs/_api/v1/page-feedback/{{$guid}}
 Content-Type: application/json

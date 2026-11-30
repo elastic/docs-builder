@@ -61,6 +61,54 @@ content-type: application/problem+json
   "traceId": "{trace-id}"
 }
 
+## page url that is protocol relative once a browser drops the tab: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "traceId": "{trace-id}"
+}
+
+## page url that is protocol relative once a browser drops the line break: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "traceId": "{trace-id}"
+}
+
+## page url that is protocol relative once a browser reads the backslash as a slash: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "traceId": "{trace-id}"
+}
+
+## page url with a space: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "traceId": "{trace-id}"
+}
+
 ## page url that is absolute: PUT /docs/_api/v1/page-feedback/{{$guid}}
 status: 400 Bad Request
 content-type: application/problem+json

@@ -409,12 +409,17 @@ public static class MappingsExtension
 			&& request.PageUrl.Length <= 2048
 			&& request.PageUrl.StartsWith('/')
 			&& !request.PageUrl.StartsWith("//", StringComparison.Ordinal)
+			&& !request.PageUrl.Any(IsUnsafeInPagePath)
 			&& Uri.TryCreate(request.PageUrl, UriKind.Relative, out _)
 			&& !string.IsNullOrWhiteSpace(request.PageTitle)
 			&& request.PageTitle.Length <= 500
 			&& request.Reaction is PageFeedbackReaction.ThumbsUp or PageFeedbackReaction.ThumbsDown
 			&& (request.Comment is null || request.Comment.Length <= 2000)
 			&& IsValidFeedbackDetails(request);
+
+	// A browser drops tabs and line breaks from a URL and reads a backslash as a slash, so "/\t/host" and "/\\host"
+	// would link to another site wherever the stored page URL is shown as a link.
+	private static bool IsUnsafeInPagePath(char c) => char.IsControl(c) || char.IsWhiteSpace(c) || c == '\\';
 
 	private static bool IsValidFeedbackDetails(PageFeedbackRequest request)
 	{
