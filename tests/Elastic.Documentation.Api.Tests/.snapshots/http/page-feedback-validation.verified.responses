@@ -412,6 +412,21 @@ status: 204 No Content
 ## unknown property is ignored: PUT /docs/_api/v1/page-feedback/{{$guid}}
 status: 204 No Content
 
+## feedback key in the body: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 204 No Content
+
+## feedback key that is not a guid: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "Failed to read parameter \"PageFeedbackRequest request\" from the request body as JSON.",
+  "traceId": "{trace-id}"
+}
+
 ## empty object: PUT /docs/_api/v1/page-feedback/{{$guid}}
 status: 400 Bad Request
 content-type: application/problem+json

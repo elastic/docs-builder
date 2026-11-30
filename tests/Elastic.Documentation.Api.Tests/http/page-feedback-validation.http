@@ -476,6 +476,28 @@ Content-Type: application/json
   "extra": "x"
 }
 
+### feedback key in the body
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/docs/test-page",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp",
+  "feedbackKey": "c2a8e5d1-6f04-4b7a-8d39-1e5f7a9b0c24"
+}
+
+### feedback key that is not a guid
+PUT /docs/_api/v1/page-feedback/{{$guid}}
+Content-Type: application/json
+
+{
+  "pageUrl": "/docs/test-page",
+  "pageTitle": "Test page",
+  "reaction": "thumbsUp",
+  "feedbackKey": "not-a-guid"
+}
+
 ### empty object
 PUT /docs/_api/v1/page-feedback/{{$guid}}
 Content-Type: application/json

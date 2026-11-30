@@ -390,11 +390,11 @@ public static class MappingsExtension
 				var pageUrlForLog = SanitizeForLog(request.PageUrl);
 				if (!await feedbackService.UpsertFeedbackAsync(record, ctx))
 				{
-					logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", feedbackId, pageUrlForLog);
+					logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
 					return FeedbackUnavailable();
 				}
 
-				logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", feedbackId, pageUrlForLog);
+				logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
 				return Results.NoContent();
 			})
 			.DisableAntiforgery()

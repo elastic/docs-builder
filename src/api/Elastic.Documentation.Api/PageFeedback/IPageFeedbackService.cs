@@ -2,6 +2,10 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
+
 namespace Elastic.Documentation.Api.PageFeedback;
 
 public interface IPageFeedbackService
@@ -10,7 +14,7 @@ public interface IPageFeedbackService
 }
 
 public record PageFeedbackRecord(
-	Guid FeedbackId,
+	string FeedbackId,
 	string PageUrl,
 	string PageTitle,
 	PageFeedbackReaction Reaction,
@@ -19,9 +23,15 @@ public record PageFeedbackRecord(
 	string? Comment
 )
 {
+	// Whoever knows the key can replace the feedback, so the key is never stored or logged: the record's id is a
+	// one-way hash of it. The page is part of the hash, so a key can't replace feedback on another page.
+	public static string DeriveId(Guid key, string pageUrl) =>
+		Base64Url.EncodeToString(SHA256.HashData(Encoding.UTF8.GetBytes($"page-feedback/v1\n{key:D}\n{pageUrl}")));
+
+	// Clients that predate feedbackKey send their key as the id in the path.
 	public static PageFeedbackRecord From(Guid feedbackId, PageFeedbackRequest request) =>
 		new(
-			feedbackId,
+			DeriveId(request.FeedbackKey ?? feedbackId, request.PageUrl),
 			request.PageUrl,
 			request.PageTitle,
 			request.Reaction,

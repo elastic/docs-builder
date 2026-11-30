@@ -5,9 +5,9 @@ navigation_title: Page feedback
 # Page feedback
 
 The documentation site records page-level reactions and optional comments in the
-`page-feedback-v1-{environment}` Elasticsearch index. The API uses the feedback
-identifier as the document `_id`, so later comment submissions and reaction
-changes replace the same document.
+`page-feedback-v1-{environment}` Elasticsearch index. The API derives the document
+`_id` from a key the browser keeps, so later comment submissions and reaction
+changes replace the same document. See [Feedback identity](#feedback-identity).
 
 The thumbs-up or thumbs-down selection writes a document with the reaction after
 a short debounce, so quickly changing the selection records only the final
@@ -65,6 +65,28 @@ site wherever the stored URL is shown as a link.
 
 The API does not check that the page exists, and stores `pageTitle` as sent. Treat
 both as reader input in anything that displays them.
+
+## Feedback identity
+
+The browser creates two random UUIDs for each feedback: an id for the request path
+and a `feedbackKey` for the request body. It keeps both in the draft and sends
+them with every write. Whoever knows the key can replace the feedback, so the key
+travels in the body and the API never stores or logs it.
+
+The document `_id`, also stored as `feedback_id`, is a SHA-256 hash of the key and
+the page URL. This has two effects:
+
+- Sending the same key again for the same page replaces the same document, so a
+  reader can change their answer and retries create no duplicates.
+- A key can't replace feedback on another page.
+
+The API and the site deploy independently, so the key is optional. When a request
+has no `feedbackKey`, the API uses the id in the path as the key. A site bundle
+that predates the key keeps working with a new API, and a new bundle keeps working
+with an API that ignores the field. A draft saved before keys existed keeps
+sending no key, because its first write was made under the id alone.
+
+Documents written before this change have the browser's UUID as their `_id`.
 
 ## Provision the index
 

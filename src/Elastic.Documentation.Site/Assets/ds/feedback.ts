@@ -8,8 +8,13 @@ const draftPrefix = 'docs-page-feedback:'
 
 type Reaction = 'thumbsUp' | 'thumbsDown'
 
+// Whoever knows the key can replace the feedback, so it goes in the request body and never in the URL.
+// A draft saved before keys existed has none and stays that way: its first write was made under the id alone.
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 interface Draft {
     feedbackId: string
+    feedbackKey?: string
     reaction: Reaction
     reasons: string[]
     comment: string
@@ -30,6 +35,10 @@ function readDraft(pageUrl: string, known: Set<string>): Draft | null {
         }
         return {
             feedbackId: parsed.feedbackId,
+            ...(typeof parsed.feedbackKey === 'string' &&
+            uuid.test(parsed.feedbackKey)
+                ? { feedbackKey: parsed.feedbackKey }
+                : {}),
             reaction: parsed.reaction,
             reasons: Array.isArray(parsed.reasons)
                 ? parsed.reasons.filter((r) => known.has(r))
@@ -73,6 +82,7 @@ class PageFeedback {
     private readonly thanks: HTMLElement
     private readonly buttons: HTMLButtonElement[]
     private readonly feedbackId: string
+    private readonly feedbackKey: string | undefined
     private reaction: Reaction | null = null
     private saving = false
     private initialSave: Promise<void> = Promise.resolve()
@@ -106,6 +116,7 @@ class PageFeedback {
         )
         const draft = readDraft(this.pageUrl, known)
         this.feedbackId = draft?.feedbackId ?? crypto.randomUUID()
+        this.feedbackKey = draft ? draft.feedbackKey : crypto.randomUUID()
 
         this.buttons.forEach((button) =>
             button.addEventListener('click', () =>
@@ -225,6 +236,7 @@ class PageFeedback {
         if (this.reaction) {
             writeDraft(this.pageUrl, {
                 feedbackId: this.feedbackId,
+                ...(this.feedbackKey ? { feedbackKey: this.feedbackKey } : {}),
                 reaction: this.reaction,
                 reasons: this.selected(),
                 comment: text,
@@ -232,7 +244,10 @@ class PageFeedback {
         }
     }
 
-    private async put(payload: Record<string, unknown>) {
+    private async put(feedback: Record<string, unknown>) {
+        const payload = this.feedbackKey
+            ? { ...feedback, feedbackKey: this.feedbackKey }
+            : feedback
         const waf = await waitForWafSdk()
         const response = await (waf?.fetch ?? fetch)(
             `${this.api}/${this.feedbackId}`,

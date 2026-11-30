@@ -137,12 +137,19 @@ const REASON_VALUES = new Set<Reason>([
     ...NEGATIVE_REASONS.map((option) => option.value),
 ])
 
+// Whoever knows the key can replace the feedback, so it goes in the request body and never in the URL.
+// A draft saved before keys existed has none and stays that way: its first write was made under the id alone.
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 interface FeedbackDraft {
     feedbackId: string
+    feedbackKey?: string
     reaction: Reaction
     reasons: Reason[]
     comment: string
 }
+
+type FeedbackIdentity = Pick<FeedbackDraft, 'feedbackId' | 'feedbackKey'>
 
 const draftKey = (pageUrl: string) => `${DRAFT_STORAGE_PREFIX}${pageUrl}`
 
@@ -170,6 +177,10 @@ const readDraft = (pageUrl: string): FeedbackDraft | null => {
 
         return {
             feedbackId: parsed.feedbackId,
+            ...(typeof parsed.feedbackKey === 'string' &&
+            UUID.test(parsed.feedbackKey)
+                ? { feedbackKey: parsed.feedbackKey }
+                : {}),
             reaction: parsed.reaction,
             reasons,
             comment:
@@ -231,9 +242,10 @@ const ThumbIcon = ({ down = false }: { down?: boolean }) => (
 )
 
 const submitFeedback = async (
-    feedbackId: string,
-    payload: PageFeedbackPayload
+    { feedbackId, feedbackKey }: FeedbackIdentity,
+    feedback: PageFeedbackPayload
 ) => {
+    const payload = feedbackKey ? { ...feedback, feedbackKey } : feedback
     const waf = await waitForWafSdk()
     const response = await (waf?.fetch ?? fetch)(
         `${config.apiBasePath}/v1/page-feedback/${feedbackId}`,
@@ -267,8 +279,16 @@ export const PageFeedback = ({
         ((shouldSave: boolean) => void) | null
     >(null)
     const [draft] = useState(() => readDraft(pageUrl))
-    const [feedbackId] = useState(
-        () => draft?.feedbackId ?? crypto.randomUUID()
+    const [identity] = useState<FeedbackIdentity>(() =>
+        draft
+            ? {
+                  feedbackId: draft.feedbackId,
+                  feedbackKey: draft.feedbackKey,
+              }
+            : {
+                  feedbackId: crypto.randomUUID(),
+                  feedbackKey: crypto.randomUUID(),
+              }
     )
     const [reaction, setReaction] = useState<Reaction | null>(
         () => draft?.reaction ?? null
@@ -291,14 +311,14 @@ export const PageFeedback = ({
 
     useEffect(() => {
         if (showThanks || !reaction) return
-        writeDraft(pageUrl, { feedbackId, reaction, reasons, comment })
-    }, [pageUrl, feedbackId, reaction, reasons, comment, showThanks])
+        writeDraft(pageUrl, { ...identity, reaction, reasons, comment })
+    }, [pageUrl, identity, reaction, reasons, comment, showThanks])
 
     useEffect(() => () => pendingReactionSaveRef.current?.(false), [])
 
     const saveInitialReaction = async (nextReaction: Reaction) => {
         try {
-            await submitFeedback(feedbackId, {
+            await submitFeedback(identity, {
                 pageUrl,
                 pageTitle,
                 reaction: nextReaction,
@@ -372,7 +392,7 @@ export const PageFeedback = ({
         try {
             pendingReactionSaveRef.current?.(false)
             await initialSaveRef.current
-            await submitFeedback(feedbackId, payload)
+            await submitFeedback(identity, payload)
             clearDraft(pageUrl)
             setShowThanks(true)
         } catch {

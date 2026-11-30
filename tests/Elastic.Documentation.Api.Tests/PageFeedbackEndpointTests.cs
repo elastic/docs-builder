@@ -36,12 +36,14 @@ public partial class PageFeedbackEndpointTests
 			SharedFactory.Value.Dispose();
 	}
 
-	// The id is replaced by its own text, so a record stored under another id than the request's fails the snapshot.
 	[GeneratedRegex("\"traceId\": \"[^\"]+\"")]
 	private static partial Regex TraceId();
 
-	private static SnapshotOptions ScrubFeedbackId(Guid feedbackId) =>
-		new SnapshotOptions().Scrub(text => text.Replace(feedbackId.ToString(), "{feedback-id}", StringComparison.OrdinalIgnoreCase));
+	// Only the id derived from the request's key and page is replaced, so a record stored under another id fails the snapshot.
+	private static SnapshotOptions ScrubFeedbackId(Guid key) =>
+		new SnapshotOptions().Scrub(
+			text => text.Replace(PageFeedbackRecord.DeriveId(key, "/docs/test-page"), "{feedback-id}", StringComparison.Ordinal)
+		);
 
 	private static HttpClient CreateClient(IPageFeedbackService feedbackService)
 	{
@@ -301,6 +303,62 @@ public partial class PageFeedbackEndpointTests
 
 		response.StatusCode.Should().Be(HttpStatusCode.MethodNotAllowed);
 		A.CallTo(() => feedbackService.UpsertFeedbackAsync(A<PageFeedbackRecord>._, A<CancellationToken>._)).MustNotHaveHappened();
+	}
+
+	[Test]
+	public void DeriveId_KnownKeyAndPage_IsStable() =>
+		PageFeedbackRecord
+			.DeriveId(Guid.Parse("00000000-0000-4000-8000-000000000001"), "/docs/test-page")
+			.Should()
+			.MatchInlineSnapshot("QXtlk3zHT-2KmLkm5FaCNI5vUis2l1mFNbPbLmWNKaw");
+
+	[Test]
+	public void DeriveId_SameKeyOnAnotherPage_IsAnotherId()
+	{
+		var key = Guid.NewGuid();
+
+		PageFeedbackRecord.DeriveId(key, "/docs/a").Should().NotBe(PageFeedbackRecord.DeriveId(key, "/docs/b"));
+	}
+
+	[Test]
+	public async Task Put_WithoutFeedbackKey_DerivesTheIdFromThePathAndNeverStoresIt()
+	{
+		var pathId = Guid.NewGuid();
+
+		var recorded = await PutAndCaptureAsync(pathId, ValidPayload);
+
+		recorded.FeedbackId.Should().Be(PageFeedbackRecord.DeriveId(pathId, "/docs/test-page"));
+		recorded.FeedbackId.Should().NotContainEquivalentOf(pathId.ToString());
+	}
+
+	[Test]
+	public async Task Put_WithFeedbackKey_DerivesTheIdFromTheKeyWhateverThePathId()
+	{
+		var key = Guid.NewGuid();
+		var payload = ValidPayload.Replace("\"pageUrl\"", $"\"feedbackKey\": \"{key}\", \"pageUrl\"", StringComparison.Ordinal);
+
+		var first = await PutAndCaptureAsync(Guid.NewGuid(), payload);
+		var second = await PutAndCaptureAsync(Guid.NewGuid(), payload);
+
+		first.FeedbackId.Should().Be(PageFeedbackRecord.DeriveId(key, "/docs/test-page"));
+		second.FeedbackId.Should().Be(first.FeedbackId);
+	}
+
+	private static async Task<PageFeedbackRecord> PutAndCaptureAsync(Guid pathId, string payload)
+	{
+		var feedbackService = A.Fake<IPageFeedbackService>();
+		PageFeedbackRecord? recorded = null;
+		A
+			.CallTo(() => feedbackService.UpsertFeedbackAsync(A<PageFeedbackRecord>._, A<CancellationToken>._))
+			.Invokes((PageFeedbackRecord record, CancellationToken _) => recorded = record)
+			.Returns(Task.FromResult(true));
+		using var client = CreateClient(feedbackService);
+		using var request = CreateRequest(pathId, payload);
+
+		using var response = await client.SendAsync(request, TestContext.Current!.Execution.CancellationToken);
+
+		response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+		return recorded!;
 	}
 
 	private const string ValidPayload = /*lang=json,strict*/

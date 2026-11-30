@@ -5,13 +5,16 @@ import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 const feedbackId = '00000000-0000-4000-8000-000000000001'
+const feedbackKey = '00000000-0000-4000-8000-000000000002'
 const successfulResponse = { ok: true, status: 204 } as Response
 const failedResponse = { ok: false, status: 503 } as Response
 
 describe('PageFeedback', () => {
     beforeEach(() => {
         sessionStorage.clear()
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(feedbackId)
+        vi.spyOn(crypto, 'randomUUID')
+            .mockReturnValueOnce(feedbackId)
+            .mockReturnValue(feedbackKey)
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(successfulResponse))
     })
 
@@ -38,6 +41,7 @@ describe('PageFeedback', () => {
                         pageUrl: '/docs/test-page',
                         pageTitle: 'Test page',
                         reaction: 'thumbsUp',
+                        feedbackKey,
                     }),
                 })
             )
@@ -176,6 +180,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['inaccurate', 'outOfDate'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -213,6 +218,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['missingInformation'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -494,6 +500,52 @@ describe('PageFeedback', () => {
         )
     })
 
+    it('sends no key for a draft saved before keys existed', async () => {
+        const user = userEvent.setup()
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/test-page',
+            JSON.stringify({
+                feedbackId: 'saved-id',
+                reaction: 'thumbsUp',
+                reasons: ['accurate'],
+                comment: '',
+            })
+        )
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+        const [url, init] = vi.mocked(global.fetch).mock.calls[0]
+        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
+        expect(JSON.parse(init!.body as string)).not.toHaveProperty(
+            'feedbackKey'
+        )
+    })
+
+    it('keeps the key of a restored draft', async () => {
+        const user = userEvent.setup()
+        const savedKey = '00000000-0000-4000-8000-000000000009'
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/test-page',
+            JSON.stringify({
+                feedbackId: 'saved-id',
+                feedbackKey: savedKey,
+                reaction: 'thumbsUp',
+                reasons: ['accurate'],
+                comment: '',
+            })
+        )
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+        const [url, init] = vi.mocked(global.fetch).mock.calls[0]
+        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
+        expect(JSON.parse(init!.body as string).feedbackKey).toBe(savedKey)
+    })
+
     describe('AWS WAF token', () => {
         const sdkUrl = 'https://waf.example/jsapi.js'
 
@@ -537,6 +589,7 @@ describe('PageFeedback', () => {
                             pageUrl: '/docs/test-page',
                             pageTitle: 'Test page',
                             reaction: 'thumbsUp',
+                            feedbackKey,
                         }),
                     })
                 )
