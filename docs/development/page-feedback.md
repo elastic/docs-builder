@@ -99,8 +99,11 @@ The browser discards the id and the key when the questionnaire is submitted. Fee
 given after a refresh gets a new id and key, and is stored as a new document.
 
 Documents written before this change have the browser's UUID as their `_id`.
-The API stores every new write under a hash, also for a request without a
-`feedbackKey`, so a known `_id` can't replace one of those earlier documents.
+This API version stores every write under a hash, also for a request without a
+`feedbackKey`, so it never replaces one of those earlier documents. An earlier API
+version stores under the id in the path. A known `_id` can therefore still replace
+an earlier document while an instance of that version receives writes, during a
+rolling deploy or after a rollback.
 
 ### Feedback in flight during a deploy
 
