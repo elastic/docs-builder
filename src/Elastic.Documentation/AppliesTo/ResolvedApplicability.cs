@@ -16,6 +16,7 @@ public sealed record ResolvedApplicability
 	public bool IsNewSyntax { get; init; }
 	public bool ExplicitServerless { get; init; }
 	public bool HasVersionList { get; init; }
+	public ProductLifecycle? StackServerlessLifecycle { get; init; }
 
 	/// <summary>A legacy deployment list can be sparse. Keep the unspecified deployments in scope.</summary>
 	public bool ExactDeployments { get; init; }

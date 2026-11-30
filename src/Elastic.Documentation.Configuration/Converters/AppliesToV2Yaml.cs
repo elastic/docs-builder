@@ -142,6 +142,7 @@ internal static class AppliesToV2Yaml
 			IsNewSyntax = true,
 			ExplicitServerless = !omitted && serverless is not null,
 			HasVersionList = !omitted,
+			StackServerlessLifecycle = serverless?.Lifecycle,
 			ExactDeployments = true
 		};
 	}

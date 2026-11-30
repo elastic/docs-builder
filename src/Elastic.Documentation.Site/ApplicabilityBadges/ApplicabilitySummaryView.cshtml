@@ -3,11 +3,11 @@
 @inherits RazorSlice<ApplicabilitySummary>
 @{
 	var rows = Model.Details.GroupBy(line => line.Group)
-		.OrderBy(row => row.Key is ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments ? 0 :
+		.OrderBy(row => row.Key == ApplicabilitySummaryGroup.Deployments ? 0 :
 			row.Key == ApplicabilitySummaryGroup.Serverless ? 1 : 2)
 		.ThenBy(row => row.Key)
 		.ToArray();
-	var stackAvailable = rows.Any(row => (row.Key is ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments) && row.Any(line => line.Available));
+	var stackAvailable = rows.Any(row => row.Key == ApplicabilitySummaryGroup.Deployments && row.Any(line => line.Available));
 	var restrictionIcon = new HtmlString(EuiSvgIcons.GetIcon("warning") ?? "");
 	const string projectRestriction = "Requires specific project types";
 	const string deploymentRestriction = "Requires specific deployment types";
@@ -26,10 +26,14 @@
 						&lt;9.0<span class="sr-only"> (see the docs for your version)</span>
 					</span>
 				}
-				@if (Model.StackVersions is { Length: > 0 } versions)
+				@foreach (var badge in Model.StackVersionBadges)
 				{
 					<span class="metadata-badge metadata-badge-versions">
-						<span>@versions</span>
+						<span>@badge.Label</span>
+						@if (badge.Status is { Length: > 0 } status)
+						{
+							<span class="@(badge.Help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(badge.Help is null ? null : "0")" data-tooltip="@badge.Help">(@status)</span>
+						}
 						@if (Model.HasDeploymentLimits)
 						{
 							<span class="metadata-scope-restriction" tabindex="0" data-tooltip="@deploymentRestriction">
@@ -48,7 +52,11 @@
 						}
 						else
 						{
-							<span>Serverless</span>
+							<span>@Model.ServerlessBadge.Label</span>
+							@if (Model.ServerlessBadge.Status is { Length: > 0 } status)
+							{
+								<span class="@(Model.ServerlessBadge.Help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(Model.ServerlessBadge.Help is null ? null : "0")" data-tooltip="@Model.ServerlessBadge.Help">(@status)</span>
+							}
 						}
 						@if (Model.HasProjectLimits)
 						{
@@ -78,7 +86,7 @@
 			var alternative = isProjectRow && stackAvailable && row.Any(line => line.Available);
 			var rowScope = row.Key switch
 			{
-				ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments => Model.StackVersions,
+				ApplicabilitySummaryGroup.Deployments => Model.StackVersions,
 				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Serverless",
 				_ => null
 			};
@@ -95,7 +103,6 @@
 				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Project types:",
 				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
 				ApplicabilitySummaryGroup.Deployments => "Deployment types:",
-				ApplicabilitySummaryGroup.Versions => "Stack versions:",
 				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
 				_ => "Products:"
 			};

@@ -251,10 +251,10 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
-	[Arguments("", true)]
-	[Arguments("  deployment: ech\n", true)]
-	[Arguments("  deployment: ga ech, preview ece\n", false)]
-	public async Task PageSummaryShowsGaOnlyForTheScopeWithAPreviousLifecycle(string deployments, bool showGa)
+	[Arguments("", false)]
+	[Arguments("  deployment: ech\n", false)]
+	[Arguments("  deployment: ga ech, preview ece\n", true)]
+	public async Task PageSummaryMovesVersionLifecyclesToHeaderBadges(string deployments, bool showsOverrides)
 	{
 		var source = Read("stack:\n  version: ga 9.5+, preview =9.4, ga serverless\n" + deployments);
 		var summary = ApplicabilitySummary.Create(source, Versions, isPage: true)!;
@@ -262,9 +262,36 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Contains(">Generally available</span>").Should().Be(showGa);
-		html.Split(">Generally available</span>").Should().HaveCount(showGa ? 2 : 1);
-		html.Should().Contain(">Preview</span>");
+		var document = new HtmlParser().ParseDocument(html);
+		var header = document.QuerySelector(".metadata-box-intro")!;
+		header.QuerySelectorAll(".metadata-lifecycle").Select(status => status.TextContent).Should().Equal("(GA)", "(Preview)");
+		var details = document.QuerySelector(".metadata-box-rows")!;
+		details.QuerySelector("dt > span:last-child")!.TextContent.Should().Be("Deployment types:");
+		details.TextContent.Contains("Generally available").Should().Be(showsOverrides);
+		details.TextContent.Contains("Preview").Should().Be(showsOverrides);
+	}
+
+	[Test]
+	public async Task PageSummaryMovesOnlyTheAuthoredServerlessLifecycleToTheHeader()
+	{
+		var summary =
+			ApplicabilitySummary.Create(
+				Read("stack: { version: 'preview 9.5+, preview serverless', project: 'security, beta observability' }"),
+				Versions,
+				isPage: true
+			)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+		var document = new HtmlParser().ParseDocument(html);
+
+		document
+			.QuerySelectorAll("summary .metadata-lifecycle")
+			.Select(status => status.TextContent)
+			.Should()
+			.Equal("(Preview)", "(Preview)");
+		document.QuerySelectorAll(".metadata-box-rows .metadata-lifecycle").Select(status => status.TextContent).Should().Equal("Beta");
+		summary.ToMarkdown().Should().Contain("Elastic 9.5 or later (preview).");
 	}
 
 	[Test]
@@ -397,6 +424,39 @@ public class AppliesToV2Tests
 		item.Key.Should().Be(label);
 		item.RenderData.LifecycleName.Should().Be(lifecycle);
 		summary.ToMarkdown().Should().Contain(detail);
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public void ServerlessAvailabilityHidesTheFirstFutureStackRelease(bool isPage)
+	{
+		var summary =
+			ApplicabilitySummary.Create(Read("stack: { version: 'preview 99.9+, serverless', deployment: ech }"), Versions, isPage)!;
+
+		summary.Label.Should().Be("Serverless");
+		summary.StackVersionBadges.Should().BeEmpty();
+		summary.HasDeploymentLimits.Should().BeFalse();
+		summary.Details.Select(detail => detail.Group).Should().Equal(ApplicabilitySummaryGroup.Serverless);
+		summary.ToMarkdown().Should().NotContain("planned");
+	}
+
+	[Test]
+	public void ServerlessRemovalHidesAnUnreleasedStackRemoval()
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: removed 99.9+, removed serverless"), Versions, isPage: false)!;
+
+		summary.Label.Should().Be("Serverless");
+		summary.ToMarkdown().Should().Be("Elastic Cloud Serverless (removed).");
+	}
+
+	[Test]
+	public void FutureStackChangeRemainsVisibleAlongsideReleasedStackAndServerless()
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: preview 99.9+, ga =9.5, serverless"), Versions, isPage: true)!;
+
+		summary.Details.Should().Contain(detail => detail.Text == "Elastic (planned).");
+		summary.ToMarkdown().Should().Contain("Elastic 9.5 (generally available).");
 	}
 
 	[Test]

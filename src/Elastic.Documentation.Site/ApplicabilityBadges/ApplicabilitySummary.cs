@@ -11,11 +11,12 @@ namespace Elastic.Documentation.Site.ApplicabilityBadges;
 public enum ApplicabilitySummaryGroup
 {
 	Serverless,
-	Versions,
 	Deployments,
 	Orchestration,
 	Products
 }
+
+public sealed record ApplicabilityHeaderBadge(string Label, string? Status = null, string? Help = null);
 
 public sealed record ApplicabilitySummaryLine(string Text, bool Available = true)
 {
@@ -33,7 +34,9 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 /// <summary>Shared availability wording for the HTML summary, popovers, and Markdown.</summary>
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
-	public string? StackVersions { get; init; }
+	public IReadOnlyList<ApplicabilityHeaderBadge> StackVersionBadges { get; init; } = [];
+	public string StackVersions => string.Join(", ", StackVersionBadges.Select(badge => badge.Label));
+	public ApplicabilityHeaderBadge ServerlessBadge { get; init; } = new("Serverless");
 	public bool HasEarlierStackVersions { get; init; }
 	public bool StackBadge { get; init; }
 	public bool HasServerless { get; init; }
@@ -55,10 +58,18 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var scope = resolved ?? ResolvedApplicability.Resolve(source, isPage, sourcePath);
 		var labels = new List<string>();
 		var details = new List<ApplicabilitySummaryLine>();
+		var serverlessBadge = new ApplicabilityHeaderBadge("Serverless");
 		var excludesServerless = false;
 		IReadOnlyList<string> excludedProjects = [];
 		if (scope.Projects is { } projects)
 		{
+			var all = projects.AllProjects;
+			var serverlessLifecycle = scope.IsNewSyntax
+				? scope.StackServerlessLifecycle
+				: all is { Count: 1 } ? all.Single().Lifecycle : null;
+			if (isPage && serverlessLifecycle is { } lifecycle and not ProductLifecycle.Unavailable)
+				serverlessBadge = HeaderBadge("Serverless", lifecycle, "Elastic Cloud Serverless");
+
 			(string Name, string Label, AppliesCollection? Scope)[] projectTypes =
 			[
 				("Elasticsearch", "Elasticsearch", projects.Elasticsearch),
@@ -66,18 +77,22 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				("Security", "Security", projects.Security),
 				("Elasticsearch Vector Database", "VectorDB", projects.VectorDatabase)
 			];
-			if (projects.AllProjects is { } all)
+			if (all is not null)
 			{
 				excludesServerless = all.All(IsUnavailable);
 				var projectLabels = projectTypes.Select(p => p.Label).ToArray();
 				foreach (var status in all)
-					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with
+				{
+					var line = FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in");
+					details.Add(line with
 					{
 						Group = ApplicabilitySummaryGroup.Serverless,
 						Types = projectLabels,
 						DisplayName = "",
-						BecameGenerallyAvailable = BecameGa(status, all)
+						BecameGenerallyAvailable = BecameGa(status, all),
+						Status = serverlessBadge.Status is not null && status.Lifecycle == serverlessLifecycle ? null : line.Status
 					});
+				}
 			}
 			else
 			{
@@ -86,13 +101,18 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					var projectNames = JoinNames(group.Select(p => p.Name));
 					var projectLabels = group.Select(p => p.Label).ToArray();
 					foreach (var status in group.Key)
-						details.Add(FormatLine($"Elastic Cloud Serverless for {projectNames} projects", status.Lifecycle, "in") with
+					{
+						var line = FormatLine($"Elastic Cloud Serverless for {projectNames} projects", status.Lifecycle, "in");
+						details.Add(line with
 						{
 							Group = ApplicabilitySummaryGroup.Serverless,
 							DisplayName = null,
 							Types = projectLabels,
-							BecameGenerallyAvailable = BecameGa(status, group.Key)
+							BecameGenerallyAvailable = BecameGa(status, group.Key) ||
+								(serverlessBadge.Status is not null && status.Lifecycle != serverlessLifecycle),
+							Status = serverlessBadge.Status is not null && status.Lifecycle == serverlessLifecycle ? null : line.Status
 						});
+					}
 				}
 				excludesServerless = scope.IsNewSyntax && details.Count > 0 && details.All(line => line.Unavailable);
 				if (scope.IsNewSyntax)
@@ -115,13 +135,18 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var hasDeploymentLimits = excludedDeployments.Length > 0 || deployments.Any(d => d.Scope?.Any(IsUnavailable) == true);
 		var hasProjectLimits = !excludesServerless && (excludedProjects.Count > 0 || details.Any(line => line.Unavailable));
 
-		string? stackVersions = null;
+		var stackVersionBadges = new List<ApplicabilityHeaderBadge>();
 		var hasEarlierStackVersions = false;
-		if (scope.Numbered is { } stack)
+		var stack = scope.Numbered;
+		var stackVersioning = stack is null ? null : versions.GetVersioningSystem(VersioningSystemId.Stack);
+		var hideUnreleasedStack = stack is not null
+			&& stackVersioning is not null
+			&& details.Any(line => line.Available || line.Lifecycle is ProductLifecycle.Removed or ProductLifecycle.Discontinued)
+			&& stack.All(entry => IsFuture(entry, stackVersioning));
+		if (stack is not null && stackVersioning is not null && !hideUnreleasedStack)
 		{
 			var defaultDeploymentTypes = deployments.Where(d => d.Scope is null).Select(d => ShortDeployment(d.Mapping)).ToArray();
-			var versioning = versions.GetVersioningSystem(VersioningSystemId.Stack);
-			var releases = string.Join(", ", stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct());
+			var releases = string.Join(", ", stack.Select(a => ShortVersion(a, stackVersioning, isPage)).Distinct());
 			var selectedDeployments = !isPage && source.Resolved?.Deployments is not null
 				? deployments
 					.Where(d => d.Scope?.Any(a => IsAvailable(a.Lifecycle)) == true)
@@ -134,30 +159,38 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					? $"{deploymentLabel ?? "Elastic"} {releases}".TrimEnd()
 					: deploymentLabel ?? "Elastic Stack"
 			);
-			stackVersions = isPage
-				? string.Join(", ", stack.Select(a => PageStackVersion(a, versioning)).Where(v => v.Length > 0).Distinct())
-				: releases;
 			hasEarlierStackVersions = isPage
 				&& stack.Any(a => IsAvailable(a.Lifecycle) && a.Version is null or AllVersionsSpec or { Min.Major: < 9 });
 			foreach (var applicability in stack)
 			{
-				var future = IsFuture(applicability, versioning);
+				var future = IsFuture(applicability, stackVersioning);
 				var stackName = !isPage && applicability.Version is null or AllVersionsSpec ? "Elastic Stack" : "Elastic";
 				var name = future ? stackName : LongVersion(stackName, applicability, isPage);
 				var becameGa = BecameGa(applicability, stack);
-				var release = stack.Count > 1 && !future ? ShortVersion(applicability, versioning, broadStack: true) : null;
+				var headerStatus = false;
+				if (isPage && PageStackVersion(applicability, stackVersioning) is { Length: > 0 } version)
+				{
+					var badge = future
+						? new ApplicabilityHeaderBadge(version)
+						: HeaderBadge(version, applicability.Lifecycle, name, becameGa);
+					if (!stackVersionBadges.Contains(badge))
+						stackVersionBadges.Add(badge);
+					headerStatus = badge.Status is not null;
+				}
+				var release = stack.Count > 1 && !future ? ShortVersion(applicability, stackVersioning, broadStack: true) : null;
 				if (!scope.ExactDeployments || scope.Deployments is null)
 				{
-					var line = FormatLine(name, applicability.Lifecycle, "in", future) with
+					var line = FormatLine(name, applicability.Lifecycle, "in", future);
+					line = line with
 					{
-						Group = ApplicabilitySummaryGroup.Versions,
-						BecameGenerallyAvailable = becameGa
+						Group = ApplicabilitySummaryGroup.Deployments,
+						BecameGenerallyAvailable = becameGa,
+						Status = headerStatus ? null : line.Status
 					};
 					if (isPage || scope.ExactDeployments)
 					{
 						line = line with
 						{
-							Group = ApplicabilitySummaryGroup.Deployments,
 							DisplayName = defaultDeploymentTypes.Length == 0 ? line.DisplayName : release,
 							Types = defaultDeploymentTypes
 						};
@@ -173,18 +206,21 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				{
 					var status = group.Key == ProductLifecycle.Unspecified ? applicability.Lifecycle : group.Key;
 					var environments = JoinNames(group.Select(d => d.Name));
-					details.Add(FormatLine($"{name} on {environments}", status, "in", future) with
+					var line = FormatLine($"{name} on {environments}", status, "in", future);
+					details.Add(line with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
 						DisplayName = release,
 						Types = [.. group.Select(d => ShortDeployment(d.Mapping))],
-						BecameGenerallyAvailable = group.Key == ProductLifecycle.Unspecified && becameGa
+						BecameGenerallyAvailable = (group.Key == ProductLifecycle.Unspecified && becameGa) ||
+							(headerStatus && status != applicability.Lifecycle),
+						Status = headerStatus && status == applicability.Lifecycle ? null : line.Status
 					});
 				}
 			}
 		}
 
-		if (!scope.ExactDeployments)
+		if (!scope.ExactDeployments && !hideUnreleasedStack)
 		{
 			foreach (var (name, applicability, mapping) in deployments)
 			{
@@ -268,16 +304,26 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			? null
 			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details)
 			{
-				StackVersions = stackVersions,
+				StackVersionBadges = stackVersionBadges,
+				ServerlessBadge = serverlessBadge,
 				HasEarlierStackVersions = hasEarlierStackVersions,
 				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
 				HasServerless = scope.Projects is not null,
 				HasProjectLimits = hasProjectLimits,
-				HasDeploymentLimits = hasDeploymentLimits,
+				HasDeploymentLimits = !hideUnreleasedStack && hasDeploymentLimits,
 				ExcludedServerlessProjects = excludedProjects,
 				ExcludedDeployments = excludedDeployments
 			};
 	}
+
+	private static ApplicabilityHeaderBadge HeaderBadge(string label, ProductLifecycle lifecycle, string scope, bool becameGa = false) =>
+		lifecycle == ProductLifecycle.Unspecified || (lifecycle == ProductLifecycle.GenerallyAvailable && !becameGa)
+			? new(label)
+			: new(
+				label,
+				ProductLifecycleInfo.GetShortName(lifecycle),
+				LifecycleDescriptions.GetDescriptionWithProduct(lifecycle, true, scope)
+			);
 
 	public string ToMarkdown()
 	{
