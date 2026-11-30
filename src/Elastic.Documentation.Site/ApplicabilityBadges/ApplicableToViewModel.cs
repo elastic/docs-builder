@@ -83,6 +83,10 @@ public class ApplicableToViewModel
 	{
 		if (CompactSummary is { } summary)
 		{
+			var line = summary.Details.Count == 1 ? summary.Details[0] : null;
+			var lifecycleName = line is { VisibleStatus.Length: > 0 } && !summary.ServerlessUnavailable
+				? ProductLifecycleInfo.GetShortName(line.Lifecycle)
+				: "";
 			var data = new ApplicabilityRenderer.ApplicabilityRenderData(
 				"",
 				"",
@@ -93,10 +97,11 @@ public class ApplicableToViewModel
 					false,
 					null
 				),
-				"",
-				"",
-				false,
-				false
+				lifecycleName.ToLowerInvariant(),
+				lifecycleName,
+				lifecycleName.Length > 0,
+				ShowVersion: false,
+				HasMultipleLifecycles: ShowTooltip && summary.Details.Select(detail => detail.Lifecycle).Distinct().Skip(1).Any()
 			);
 			var label = summary.ServerlessUnavailable ? summary.Label.Insert("Serverless".Length, " (unavailable)") : summary.Label;
 			return [new ApplicabilityItem(label, Applicability.Available, data, ApplicabilityMappings.Stack)];

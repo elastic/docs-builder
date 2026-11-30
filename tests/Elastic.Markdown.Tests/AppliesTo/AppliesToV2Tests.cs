@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions.TestingHelpers;
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration.Versions;
@@ -103,6 +105,16 @@ public class AppliesToV2Tests
 		var page = ResolvedApplicability.Resolve(legacy, isPage: true);
 		page.Projects!.AllProjects!.Single().Lifecycle.Should().Be(ProductLifecycle.Unavailable);
 		page.ExplicitServerless.Should().BeFalse();
+	}
+
+	[Test]
+	public void BlankLegacyStackSelectsNumberedReleasesInBodyTags()
+	{
+		var source = Read("stack:");
+		var local = ResolvedApplicability.Resolve(source, isPage: false);
+		local.Numbered.Should().NotBeNull();
+		local.Projects.Should().BeNull();
+		ApplicabilitySummary.Create(source, Versions, isPage: false)!.Details.Select(line => line.Text).Should().Equal("Elastic Stack.");
 	}
 
 	[Test]
@@ -213,6 +225,32 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
+	[Arguments("stack: ga\nserverless: ga")]
+	[Arguments("stack: <9.0+, serverless")]
+	public async Task PageSummaryListsUnrestrictedDeploymentAndProjectTypes(string yaml)
+	{
+		var summary = ApplicabilitySummary.Create(Read(yaml), Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+		var rows = new HtmlParser().ParseDocument(html).QuerySelectorAll(".metadata-row");
+
+		rows.Select(row => row.QuerySelector("dt > span:last-child")!.TextContent).Should().Equal("Deployment types:", "Project types:");
+		rows[0].QuerySelector(".metadata-row-scope")!.TextContent.Trim().Should().Be("9.0+");
+		rows[0]
+			.QuerySelectorAll(".metadata-detail-badge")
+			.Select(badge => badge.TextContent)
+			.Should()
+			.Equal("ECH", "ECE", "ECK", "self-managed");
+		rows[1]
+			.QuerySelectorAll(".metadata-detail-badge")
+			.Select(badge => badge.TextContent)
+			.Should()
+			.Equal("Elasticsearch", "Observability", "Security", "VectorDB");
+		summary.ToMarkdown().Should().Contain("Elastic versions from before 9.0 onward").And.Contain("Elastic Cloud Serverless");
+	}
+
+	[Test]
 	[Arguments("", true)]
 	[Arguments("  deployment: ech\n", true)]
 	[Arguments("  deployment: ga ech, preview ece\n", false)]
@@ -272,11 +310,13 @@ public class AppliesToV2Tests
 		html.Should().Contain("metadata-detail-badge metadata-unavailable\"><del>ECE</del>");
 		html.Contains("metadata-detail-badge metadata-unavailable\"><del>ECK</del>").Should().Be(exact);
 		html.Contains("metadata-detail-badge metadata-unavailable\"><del>self-managed</del>").Should().Be(exact);
+		html.Contains("metadata-detail-badge\">ECK</span>").Should().Be(!exact);
+		html.Contains("metadata-detail-badge\">self-managed</span>").Should().Be(!exact);
 		html.Split("metadata-value-separated").Should().HaveCount(2);
 	}
 
 	[Test]
-	public async Task PageSummaryStrikesThroughUnavailableServerlessOnly()
+	public async Task PageSummaryStrikesThroughUnavailableServerlessAndItsProjectTypes()
 	{
 		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, unavailable serverless"), Versions, isPage: true)!;
 		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
@@ -290,6 +330,12 @@ public class AppliesToV2Tests
 			.Contain("<del>Serverless</del>")
 			.And
 			.Contain("metadata-badge-earlier");
+		new HtmlParser()
+			.ParseDocument(html)
+			.QuerySelectorAll(".metadata-project-values .metadata-detail-badge del")
+			.Select(badge => badge.TextContent)
+			.Should()
+			.Equal("Elasticsearch", "Observability", "Security", "VectorDB");
 		html
 			.Should()
 			.Contain("metadata-detail-badge\">self-managed</span>")
@@ -318,8 +364,39 @@ public class AppliesToV2Tests
 		var local = ResolvedApplicability.Resolve(source, isPage: false);
 		var scope = new ApplicabilityScope(source, enclosing, local, enclosing);
 		var summary = MarkdownApplicabilitySummary.Create(source, Versions, scope)!;
-		summary.Label.Should().Be("Serverless · Elastic 9.5+");
+		summary.Label.Should().Be("Elastic 9.5+");
 		summary.Details.Select(line => line.Text).Should().Equal("Elastic 9.5 or later on Elastic Cloud Hosted.");
+	}
+
+	[Test]
+	[Arguments("stack: preview 9.4+", "stack: preview 9.5+", "Elastic 9.5+", "Elastic 9.5 or later.", "")]
+	[Arguments("stack: preview 9.4+", "stack: beta 9.5+", "Elastic 9.5+", "Elastic 9.5 or later (beta).", "Beta")]
+	[Arguments("stack: preview 9.4+", "stack: ga 9.5+, preview =9.4", "Elastic Stack", "Elastic 9.5 or later (generally available).", "")]
+	[Arguments("serverless: preview", "stack: { version: 'preview serverless', project: security }", "Serverless Security", "Elastic Cloud Serverless for Security projects.", "")]
+	[Arguments("stack: { version: '9.4+', deployment: 'preview ech, preview ece' }", "stack: { version: '9.5+', deployment: 'preview ece' }", "ECE 9.5+", "Elastic 9.5 or later on Elastic Cloud Enterprise.", "")]
+	public void BodySummaryKeepsScopeAndShowsOnlyNewLifecycle(
+		string parentYaml,
+		string childYaml,
+		string label,
+		string detail,
+		string lifecycle
+	)
+	{
+		var enclosing = ResolvedApplicability.Resolve(Read(parentYaml), isPage: true);
+		var source = Read(childYaml);
+		var local = ResolvedApplicability.Resolve(source, isPage: false);
+		var summary = MarkdownApplicabilitySummary.Create(source, Versions, new ApplicabilityScope(source, enclosing, local, local))!;
+		var item = new ApplicableToViewModel
+		{
+			AppliesTo = source,
+			CompactSummary = summary,
+			Inline = true,
+			VersionsConfig = Versions
+		}.GetApplicabilityItems().Single();
+
+		item.Key.Should().Be(label);
+		item.RenderData.LifecycleName.Should().Be(lifecycle);
+		summary.ToMarkdown().Should().Contain(detail);
 	}
 
 	[Test]

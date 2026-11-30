@@ -59,28 +59,28 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		IReadOnlyList<string> excludedProjects = [];
 		if (scope.Projects is { } projects)
 		{
-			labels.Add("Serverless");
+			(string Name, string Label, AppliesCollection? Scope)[] projectTypes =
+			[
+				("Elasticsearch", "Elasticsearch", projects.Elasticsearch),
+				("Observability", "Observability", projects.Observability),
+				("Security", "Security", projects.Security),
+				("Elasticsearch Vector Database", "VectorDB", projects.VectorDatabase)
+			];
 			if (projects.AllProjects is { } all)
 			{
 				excludesServerless = all.All(IsUnavailable);
+				var projectLabels = projectTypes.Select(p => p.Label).ToArray();
 				foreach (var status in all)
 					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with
 					{
 						Group = ApplicabilitySummaryGroup.Serverless,
-						Types = IsUnavailable(status) ? [] : ["All"],
+						Types = projectLabels,
 						DisplayName = "",
 						BecameGenerallyAvailable = BecameGa(status, all)
 					});
 			}
 			else
 			{
-				(string Name, string Label, AppliesCollection? Scope)[] projectTypes =
-				[
-					("Elasticsearch", "Elasticsearch", projects.Elasticsearch),
-					("Observability", "Observability", projects.Observability),
-					("Security", "Security", projects.Security),
-					("Elasticsearch Vector Database", "VectorDB", projects.VectorDatabase)
-				];
 				foreach (var group in projectTypes.Where(p => p.Scope is not null).GroupBy(p => p.Scope!))
 				{
 					var projectNames = JoinNames(group.Select(p => p.Name));
@@ -98,6 +98,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				if (scope.IsNewSyntax)
 					excludedProjects = projectTypes.Where(p => p.Scope is null).Select(p => p.Label).ToArray();
 			}
+			var selectedProjects = projectTypes.Where(p => p.Scope is not null).Select(p => p.Label).ToArray();
+			labels.Add(!isPage && !excludesServerless && selectedProjects is [var project] ? $"Serverless {project}" : "Serverless");
 		}
 
 		(string Name, AppliesCollection? Scope, ApplicabilityMappings.ApplicabilityDefinition Mapping)[] deployments =
@@ -117,9 +119,21 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var hasEarlierStackVersions = false;
 		if (scope.Numbered is { } stack)
 		{
+			var defaultDeploymentTypes = deployments.Where(d => d.Scope is null).Select(d => ShortDeployment(d.Mapping)).ToArray();
 			var versioning = versions.GetVersioningSystem(VersioningSystemId.Stack);
 			var releases = string.Join(", ", stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct());
-			labels.Add($"Elastic {releases}".TrimEnd());
+			var selectedDeployments = !isPage && source.Resolved?.Deployments is not null
+				? deployments
+					.Where(d => d.Scope?.Any(a => IsAvailable(a.Lifecycle)) == true)
+					.Select(d => ShortDeployment(d.Mapping))
+					.ToArray()
+				: [];
+			var deploymentLabel = selectedDeployments is [var deployment] ? deployment : null;
+			labels.Add(
+				isPage || (stack.Count == 1 && releases.Length > 0)
+					? $"{deploymentLabel ?? "Elastic"} {releases}".TrimEnd()
+					: deploymentLabel ?? "Elastic Stack"
+			);
 			stackVersions = isPage
 				? string.Join(", ", stack.Select(a => PageStackVersion(a, versioning)).Where(v => v.Length > 0).Distinct())
 				: releases;
@@ -128,7 +142,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			foreach (var applicability in stack)
 			{
 				var future = IsFuture(applicability, versioning);
-				var name = future ? "Elastic" : LongVersion("Elastic", applicability, isPage);
+				var stackName = !isPage && applicability.Version is null or AllVersionsSpec ? "Elastic Stack" : "Elastic";
+				var name = future ? stackName : LongVersion(stackName, applicability, isPage);
 				var becameGa = BecameGa(applicability, stack);
 				var release = stack.Count > 1 && !future ? ShortVersion(applicability, versioning, broadStack: true) : null;
 				if (!scope.ExactDeployments || scope.Deployments is null)
@@ -138,13 +153,13 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 						Group = ApplicabilitySummaryGroup.Versions,
 						BecameGenerallyAvailable = becameGa
 					};
-					if (scope.ExactDeployments && scope.Deployments is null)
+					if (isPage || scope.ExactDeployments)
 					{
 						line = line with
 						{
 							Group = ApplicabilitySummaryGroup.Deployments,
-							DisplayName = release,
-							Types = [.. deployments.Select(d => ShortDeployment(d.Mapping))]
+							DisplayName = defaultDeploymentTypes.Length == 0 ? line.DisplayName : release,
+							Types = defaultDeploymentTypes
 						};
 					}
 					details.Add(line);

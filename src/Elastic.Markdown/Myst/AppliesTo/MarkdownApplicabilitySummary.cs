@@ -34,16 +34,67 @@ internal static class MarkdownApplicabilitySummary
 		};
 		if (local.Deployments is not null)
 			displayed = displayed with { Deployments = effective.Deployments };
+		if (scope.Enclosing is { } enclosing)
+			displayed = WithoutRepeatedLifecycle(displayed, enclosing);
 
 		var summary = ApplicabilitySummary.Create(source, versions, isPage: false, resolved: displayed);
 		if (summary is null && (local.Numbered is not null || local.Projects is not null))
 			return new ApplicabilitySummary("Unavailable in this scope", false, [new("Unavailable in this scope.", false)]);
-		if (summary is null || scope is not { Local.Numbered: not null, Local.Projects: null, Effective.Projects: { } inherited })
-			return summary;
+		return summary;
+	}
 
-		// The compact label identifies both release streams. The detail remains about the local change.
-		var unavailable = inherited.AllProjects?.All(a => a.Lifecycle == ProductLifecycle.Unavailable) == true;
-		return summary with { Label = $"Serverless · {summary.Label}", ServerlessUnavailable = unavailable };
+	private static ResolvedApplicability WithoutRepeatedLifecycle(ResolvedApplicability local, ResolvedApplicability enclosing) =>
+		local with
+		{
+			Numbered = WithoutRepeatedLifecycle(local.Numbered, enclosing.Numbered),
+			Projects = local.Projects is { } projects && enclosing.Projects is { } parentProjects
+				? new ServerlessProjectApplicability
+				{
+					Elasticsearch = WithoutRepeatedLifecycle(projects.Elasticsearch, parentProjects.Elasticsearch),
+					Observability = WithoutRepeatedLifecycle(projects.Observability, parentProjects.Observability),
+					Security = WithoutRepeatedLifecycle(projects.Security, parentProjects.Security),
+					VectorDatabase = WithoutRepeatedLifecycle(projects.VectorDatabase, parentProjects.VectorDatabase)
+				}
+				: local.Projects,
+			Deployments = local.Deployments is { } deployments && enclosing.Deployments is { } parentDeployments
+				? new DeploymentApplicability
+				{
+					Ess = WithoutRepeatedLifecycle(deployments.Ess, parentDeployments.Ess),
+					Ece = WithoutRepeatedLifecycle(deployments.Ece, parentDeployments.Ece),
+					Eck = WithoutRepeatedLifecycle(deployments.Eck, parentDeployments.Eck),
+					Self = WithoutRepeatedLifecycle(deployments.Self, parentDeployments.Self)
+				}
+				: local.Deployments,
+			Orchestration = local.Orchestration.ToDictionary(
+				entry => entry.Key,
+				entry => WithoutRepeatedLifecycle(entry.Value, enclosing.Orchestration.GetValueOrDefault(entry.Key))!
+			)
+		};
+
+	private static AppliesCollection? WithoutRepeatedLifecycle(AppliesCollection? local, AppliesCollection? enclosing)
+	{
+		if (local?.FirstOrDefault() is not { Lifecycle: var lifecycle } || enclosing is null)
+			return local;
+		if (lifecycle is ProductLifecycle.Unspecified or ProductLifecycle.Planned || ApplicabilityScopeResolver.IsExcluded(lifecycle))
+			return local;
+		// Keep local lifecycle transitions. A repeated lifecycle must cover every release in the child scope.
+		if (local.Any(entry => entry.Lifecycle != lifecycle || !LifecycleCovers(entry, enclosing)))
+			return local;
+		return new AppliesCollection([.. local.Select(entry => entry with { Lifecycle = ProductLifecycle.Unspecified })]);
+	}
+
+	private static bool LifecycleCovers(Applicability local, AppliesCollection enclosing)
+	{
+		var covered = false;
+		foreach (var entry in enclosing)
+		{
+			if (!ApplicabilityScopeResolver.TryIntersect(entry.Version, local.Version, out var overlap))
+				continue;
+			if (entry.Lifecycle != local.Lifecycle)
+				return false;
+			covered |= Equals(overlap, local.Version);
+		}
+		return covered;
 	}
 
 	private static DeploymentApplicability? WithoutInheritedLifecycle(DeploymentApplicability? inherited)

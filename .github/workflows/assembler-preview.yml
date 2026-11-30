@@ -128,6 +128,9 @@ jobs:
           export APPLIES_TO_BASE_REF="$(git -C "$content_checkout" rev-parse FETCH_HEAD)"
           # Build the POC checkout while resolving links with the published link-index branch.
           cp "$XDG_DATA_HOME/assembler-preview.yml" config/assembler.yml
+          # This branch previews narrative applicability. Its older narrative checkout still
+          # declares the Kibana APIs that current Kibana declares itself.
+          yq -i '.environments.preview.feature_flags.ASSEMBLER_API_EXPLORER = false' config/assembler.yml
           dotnet run --project src/tooling/docs-builder -- assembler build --skip-private-repositories --environment preview --no-assume-build
           {
             printf '### Assembler preview revisions\n\n'

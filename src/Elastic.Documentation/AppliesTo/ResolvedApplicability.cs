@@ -28,7 +28,8 @@ public sealed record ResolvedApplicability
 
 	public static ResolvedApplicability Resolve(ApplicableTo source, bool isPage, string? sourcePath = null)
 	{
-		var scope = source.Resolved ?? FromLegacy(source, isPage, sourcePath);
+		// A blank legacy Stack tag uses the broad default in front matter and selects numbered releases in body tags.
+		var scope = source.Resolved is { } resolved && (isPage || resolved.IsNewSyntax) ? resolved : FromLegacy(source, isPage, sourcePath);
 		return isPage && scope.Numbered is not null && scope.Projects is null ? scope with { Projects = AllProjects(Unavailable) } : scope;
 	}
 

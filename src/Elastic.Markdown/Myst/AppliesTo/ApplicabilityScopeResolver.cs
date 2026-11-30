@@ -199,7 +199,7 @@ public static class ApplicabilityScopeResolver
 		return new AppliesCollection([.. effective.Distinct().OrderDescending()]);
 	}
 
-	private static bool TryIntersect(VersionSpec? enclosing, VersionSpec? local, out VersionSpec? overlap)
+	internal static bool TryIntersect(VersionSpec? enclosing, VersionSpec? local, out VersionSpec? overlap)
 	{
 		overlap = local;
 		if (enclosing is null or AllVersionsSpec)
