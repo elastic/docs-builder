@@ -2,8 +2,12 @@
 @using Elastic.Documentation.Svg
 @inherits RazorSlice<ApplicabilitySummary>
 @{
-	var rows = Model.Details.GroupBy(line => line.Group).OrderBy(row => row.Key).ToArray();
-	var serverlessAvailable = rows.Any(row => row.Key == ApplicabilitySummaryGroup.Serverless && row.Any(line => line.Available));
+	var rows = Model.Details.GroupBy(line => line.Group)
+		.OrderBy(row => row.Key is ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments ? 0 :
+			row.Key == ApplicabilitySummaryGroup.Serverless ? 1 : 2)
+		.ThenBy(row => row.Key)
+		.ToArray();
+	var stackAvailable = rows.Any(row => (row.Key is ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments) && row.Any(line => line.Available));
 	var restrictionIcon = new HtmlString(EuiSvgIcons.GetIcon("warning") ?? "");
 	const string projectRestriction = "Requires specific project types";
 	const string deploymentRestriction = "Requires specific deployment types";
@@ -67,11 +71,18 @@
 			<span class="metadata-box-chevron" aria-hidden="true"></span>
 		</span>
 	</summary>
-	<dl class="metadata-box-rows">
+	<dl class="metadata-box-rows @(Model.StackBadge ? "metadata-box-rows-stack" : null)">
 		@foreach (var row in rows)
 		{
 			var isProjectRow = row.Key == ApplicabilitySummaryGroup.Serverless;
-			var alternative = row.Key == ApplicabilitySummaryGroup.Deployments && serverlessAvailable && row.Any(line => line.Available);
+			var alternative = isProjectRow && stackAvailable && row.Any(line => line.Available);
+			var rowScope = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Versions or ApplicabilitySummaryGroup.Deployments => Model.StackVersions,
+				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Serverless",
+				_ => null
+			};
+			var scopeUnavailable = isProjectRow && Model.ServerlessUnavailable;
 			var dividerPending = row.Any(line => line.Available && line.Types.Count > 0);
 			var excludedTypes = row.Key switch
 			{
@@ -87,13 +98,26 @@
 				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
 				_ => "Products:"
 			};
-			<div class="metadata-row @(isProjectRow ? "metadata-row-projects" : alternative ? "metadata-row-alternative" : null)" tabindex="@(isProjectRow ? "0" : null)">
+			<div class="metadata-row @(isProjectRow ? "metadata-row-projects" : null) @(alternative ? "metadata-row-alternative" : null)" tabindex="@(isProjectRow ? "0" : null)">
 				<dt>
 					@if (alternative)
 					{
-						<span class="metadata-alternative">or</span>
+						<span class="metadata-alternative"><span>or</span></span>
 					}
-					@heading
+					@if (rowScope is { Length: > 0 })
+					{
+						<span class="metadata-badge metadata-row-scope @(scopeUnavailable ? "metadata-unavailable" : null)">
+							@if (scopeUnavailable)
+							{
+								<del>@rowScope</del><span class="sr-only"> unavailable</span>
+							}
+							else
+							{
+								@rowScope
+							}
+						</span>
+					}
+					<span>@heading</span>
 				</dt>
 				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)">
 					@foreach (var line in row.OrderBy(line => line.Unavailable))
