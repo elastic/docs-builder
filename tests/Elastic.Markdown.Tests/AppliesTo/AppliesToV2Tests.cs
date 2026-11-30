@@ -195,7 +195,7 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("This page applies to Elastic Stack:").And.Contain("More details");
+		html.Should().Contain(">Elastic Stack:</span>").And.Contain("More details");
 		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
 		html.Should().Contain("Observability, Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
 		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>");

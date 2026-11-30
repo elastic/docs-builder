@@ -13,11 +13,9 @@
 <details class="metadata-box applies-to-summary">
 	<summary class="metadata-box-heading">
 		<span class="metadata-box-intro">
-			<span class="metadata-box-title">
-				@(Model.StackBadge ? "This page applies to Elastic Stack:" : "This page applies to:")
-			</span>
 			@if (Model.StackBadge)
 			{
+				<span class="metadata-box-title">Elastic Stack:</span>
 				@if (Model.HasEarlierStackVersions)
 				{
 					<span class="metadata-badge metadata-badge-versions metadata-badge-earlier" tabindex="0" data-tooltip="@earlierVersionHelp">
