@@ -106,4 +106,18 @@ public class AmendFingerprintTests
 			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Products = [new ProductReference { ProductId = "kibana" }] }]))
 		}.Should().AllSatisfy(changed => changed.Should().NotBe(baseline));
 	}
+
+	[Test]
+	public void Compute_OneAreaWithACommaVersusTwoAreas_ChangesTheFingerprint() =>
+		AmendFingerprint
+			.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts,rules"] }]))
+			.Should()
+			.NotBe(AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts", "rules"] }])));
+
+	[Test]
+	public void Compute_AreaOrder_DoesNotMatter() =>
+		AmendFingerprint
+			.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts", "rules"] }]))
+			.Should()
+			.Be(AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["rules", "alerts"] }])));
 }

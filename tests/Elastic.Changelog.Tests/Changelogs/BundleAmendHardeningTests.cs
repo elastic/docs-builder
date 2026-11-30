@@ -395,6 +395,170 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			);
 	}
 
+	// ── a history for each product tree ───────────────────────────────────────────────────────
+
+	private static string ExclusionAmend(string fileName, string checksum, params string[] products)
+	{
+		var list = string.Join("\n", products.Select(p => $"  - product: {p}\n    target: 9.3.0\n    repo: {p}\n    owner: elastic"));
+		return $"products:\n{list}\nexclude-entries:\n  - file:\n      name: {fileName}\n      checksum: {checksum}\n";
+	}
+
+	[Test]
+	public async Task Amend_NotesSidecarsThatDifferBetweenTrees_AreNotAConflict()
+	{
+		// The scrubber builds .amend-notes for each tree from the late notes of that product, so the trees can differ
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-notes.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-notes.yaml", AmendYaml("note-a.yml", "aaa111", "elasticsearch", "kibana"))
+			.WithFile("kibana", "9.3.0.amend-notes.yaml", AmendYaml("note-b.yml", "bbb222", "elasticsearch", "kibana"));
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-1.yaml");
+	}
+
+	[Test]
+	public async Task Amend_AmendInATreeWithoutTheParent_ReservesItsNumber()
+	{
+		// Only elasticsearch lists the parent; kibana lists amend-1 without it. The upload still writes to kibana.
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml").WithProductRegistry("kibana", "9.3.0.amend-1.yaml");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeTrue();
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-2.yaml");
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges."
+			);
+	}
+
+	private StubBundleRegistryHandler OneTreeRemovedTheEntry() =>
+		// elasticsearch's amend-1 removed existing.yaml; kibana has no amend, so it still has the entry
+		StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("elasticsearch", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile(
+				"elasticsearch",
+				"9.3.0.amend-1.yaml",
+				ExclusionAmend("existing.yaml", ChangelogBundlingService.ComputeSha1(ExistingEntry), "elasticsearch", "kibana")
+			);
+
+	[Test]
+	public async Task Amend_EntryThatOneTreeRemovedButAnotherKept_IsADuplicateInTheOther()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: ChangelogBundlingService.ComputeSha1(ExistingEntry));
+
+		var result = await Service(OneTreeRemovedTheEntry()).AmendBundle(
+			Collector,
+			ArgumentsFor(bundlePath, await WriteChangelogAsync(ExistingEntry, "copy.yaml")),
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/copy.yaml 'copy.yaml' is already part of 9.3.0 (as 'existing.yaml'), so there is nothing to add."
+			);
+		AmendFiles(bundlePath).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Amend_RemoveEntryThatOneTreeAlreadyRemoved_StillRemovesItFromTheOther()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: ChangelogBundlingService.ComputeSha1(ExistingEntry));
+
+		var result = await Service(OneTreeRemovedTheEntry()).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+		var amend = await FileSystem.File.ReadAllTextAsync(AmendFiles(bundlePath).Single(), Ct);
+		amend.Should().Contain("exclude-entries").And.Contain("name: existing.yaml");
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-2.yaml");
+	}
+
+	[Test]
+	public async Task Amend_RemoveEntryThatEveryTreeAlreadyRemoved_IsSkippedWithAWarning()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: ChangelogBundlingService.ComputeSha1(ExistingEntry));
+		var excluding = ExclusionAmend("existing.yaml", ChangelogBundlingService.ComputeSha1(ExistingEntry), "elasticsearch", "kibana");
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", excluding)
+			.WithFile("kibana", "9.3.0.amend-1.yaml", excluding);
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				AddFiles = [await WriteChangelogAsync(LateEntry)],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning {repo}/Guid_1/existing.yaml 'existing.yaml' is already removed by an earlier amend, so it is skipped."
+			);
+	}
+
+	[Test]
+	public async Task Amend_CdnParentOfAMultiProductBundle_ReadsItsOwnRegistryOnceAndCountsTheOtherTree()
+	{
+		var localParent = await WriteParentAsync("elasticsearch", "kibana");
+		var parentYaml = await FileSystem.File.ReadAllTextAsync(localParent, Ct);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.yaml", parentYaml)
+			.WithFile("kibana", "9.3.0.amend-1.yaml", AmendYaml("other.yaml", "def456", "elasticsearch", "kibana"));
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = "/bundle/elasticsearch/9.3.0.yaml",
+				AddFiles = [await WriteChangelogAsync(LateEntry)],
+				ForceLocal = true,
+				Output = outputDir
+			},
+			Ct
+		);
+
+		result.Should().BeTrue($"Errors: {string.Join("; ", Collector.Diagnostics.Select(d => d.Message))}");
+		FileSystem.Directory.GetFiles(outputDir).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-2.yaml");
+		handler.RequestedPaths.Count(p => p == "/bundle/elasticsearch/registry.json").Should().Be(1);
+		handler.RequestedPaths.Should().Contain("/bundle/kibana/registry.json");
+	}
+
 	// ── helpers ───────────────────────────────────────────────────────────────────────────────
 
 	// language=yaml

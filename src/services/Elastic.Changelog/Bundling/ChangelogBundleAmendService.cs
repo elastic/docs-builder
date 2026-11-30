@@ -129,7 +129,6 @@ public class ChangelogBundleAmendService(
 			var (amendsOk, existingAmends) = await LoadExistingAmendBundlesAsync(parent, writeDirectory, collector, ctx);
 			if (!amendsOk)
 				return false;
-			var existingAmendBundles = existingAmends.All;
 			var nextAmendNumber = existingAmends.NextNumber;
 
 			var parentBundle = parent.Bundle;
@@ -187,12 +186,21 @@ public class ChangelogBundleAmendService(
 			if (removeSources is null)
 				return false;
 
-			var effectiveEntries = BundleAmendMerger.MergeEntries(parentBundle.Entries, existingAmendBundles);
-			var appliedExclusionKeys = BundleAmendMerger.CollectAppliedExclusionKeys(existingAmendBundles);
+			// Each product tree has its own history, so the bundle looks different in each: an entry that one tree's amend removed is still in
+			// another's. The checks below look at every tree.
+			var treeViews = existingAmends
+				.Trees
+				.Select(
+					t => new TreeView(
+						t.Product,
+						BundleAmendMerger.MergeEntries(parentBundle.Entries, t.All),
+						BundleAmendMerger.CollectAppliedExclusionKeys(t.All)
+					)
+				)
+				.ToList();
 			var exclusionContext = new ExclusionContext(
-				effectiveEntries,
-				appliedExclusionKeys,
-				NotesOnlyFileNames(effectiveEntries, BundleAmendMerger.MergeEntries(parentBundle.Entries, existingAmends.Numbered)),
+				treeViews,
+				NotesOnlyFileNames(parentBundle, existingAmends.Trees),
 				input.Force,
 				AmendMessages.VersionOf(parentBundle.Products, parent.FileName)
 			);
@@ -208,13 +216,15 @@ public class ChangelogBundleAmendService(
 
 				var entry = ((RemoveExclusionResult.Add)exclusion).Entry;
 				excludeEntries.Add(entry);
-				_ = appliedExclusionKeys.Add(BundleAmendMerger.BuildExclusionKey(entry));
+				foreach (var view in treeViews)
+					_ = view.AppliedKeys.Add(BundleAmendMerger.BuildExclusionKey(entry));
 			}
 
 			// An entry removed in this run is no longer in the bundle once the amend applies, so a renamed copy is not a duplicate of it.
-			var duplicateScope = effectiveEntries.Where(
-				e => !excludeEntries.Any(x => BundleAmendMerger.EntryMatchesExclusion(e, x))
-			).ToList();
+			var duplicateScope = treeViews
+				.SelectMany(v => v.Effective)
+				.Where(e => !excludeEntries.Any(x => BundleAmendMerger.EntryMatchesExclusion(e, x)))
+				.ToList();
 			var entries = new List<BundledEntry>();
 			if (addSources.Count > 0)
 			{
@@ -689,7 +699,7 @@ public class ChangelogBundleAmendService(
 				Extension = _fileSystem.Path.GetExtension(fetched.Value.FileName),
 				IsCdn = true,
 				CdnProduct = product,
-				CdnAmends = [.. fetched.Value.AmendSidecars.Select(a => (a.FileName, a.Content))]
+				PublishedAmends = [new TreeAmends(product, [.. fetched.Value.AmendSidecars.Select(a => (a.FileName, a.Content))])]
 			};
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
@@ -737,15 +747,20 @@ public class ChangelogBundleAmendService(
 		return _fileSystem.Directory.GetCurrentDirectory();
 	}
 
-	private sealed record ExistingAmends(List<Bundle> All, List<Bundle> Numbered, int NextNumber)
+	/// <summary>The amends of one product tree: the published ones with the local ones next to the parent, in the order they apply.</summary>
+	private sealed record TreeHistory(string Product, List<Bundle> All, List<Bundle> Numbered);
+
+	private sealed record ExistingAmends(IReadOnlyList<TreeHistory> Trees, int NextNumber)
 	{
-		public static ExistingAmends None { get; } = new([], [], 0);
+		public static ExistingAmends None { get; } = new([], 0);
 	}
 
 	/// <summary>
-	/// Loads the amends that exist for the parent: the published ones and the ones next to the parent on disk. The next amend number
-	/// follows the highest of them. A local sidecar that differs from the published sidecar of the same name is an error: the local copy
-	/// would silently stand in for the published one.
+	/// Loads the amends that exist for the parent, per product tree: the published ones and the ones next to the parent on disk, which
+	/// apply to every tree because the upload writes one file to all of them. The next amend number follows the highest number in any
+	/// tree, also in a tree that lists amends without the parent. A local amend that differs from the published amend of the same name
+	/// is an error: the local copy would silently stand in for the published one. The <c>.amend-notes</c> sidecar is the scrubber's, built
+	/// for each tree, so a local copy of it is not compared.
 	/// </summary>
 	private async Task<(bool Ok, ExistingAmends Amends)> LoadExistingAmendBundlesAsync(
 		ResolvedParent parent,
@@ -754,15 +769,7 @@ public class ChangelogBundleAmendService(
 		Cancel ctx
 	)
 	{
-		var byFileName = new Dictionary<string, Bundle>(StringComparer.OrdinalIgnoreCase);
-
-		foreach (var (fileName, content) in parent.CdnAmends)
-		{
-			if (!TryDeserializeAmend(fileName, content, collector, out var bundle) || bundle is null)
-				return (false, ExistingAmends.None);
-			byFileName[fileName] = bundle;
-		}
-
+		var local = new Dictionary<string, (string Path, Bundle Bundle)>(StringComparer.OrdinalIgnoreCase);
 		var siblingParentPath = parent.IsCdn ? _fileSystem.Path.Join(writeDirectory, parent.FileName) : parent.LocalPath!;
 		foreach (var amendPath in DiscoverAmendFiles(_fileSystem, siblingParentPath))
 		{
@@ -772,18 +779,7 @@ public class ChangelogBundleAmendService(
 				if (content is null)
 					return (false, ExistingAmends.None);
 
-				var fileName = _fileSystem.Path.GetFileName(amendPath);
-				var local = ReleaseNotesSerialization.DeserializeBundle(content);
-				if (
-					byFileName.TryGetValue(fileName, out var published)
-					&& AmendFingerprint.Compute(published) != AmendFingerprint.Compute(local)
-				)
-				{
-					collector.EmitError(amendPath, AmendMessages.LocalAmendOutOfDate(fileName));
-					return (false, ExistingAmends.None);
-				}
-
-				byFileName[fileName] = local;
+				local[_fileSystem.Path.GetFileName(amendPath)] = (amendPath, ReleaseNotesSerialization.DeserializeBundle(content));
 			}
 			catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 			{
@@ -793,13 +789,53 @@ public class ChangelogBundleAmendService(
 			}
 		}
 
-		var orderedNames = byFileName.Keys.OrderBy(BundleAmendMerger.GetAmendMergeOrder).ToList();
-		var nextNumber = orderedNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max() + 1;
-		return (true, new ExistingAmends(
-			[.. orderedNames.Select(name => byFileName[name])],
-			[.. orderedNames.Where(name => !BundleAmendMerger.IsNotesAmendFile(name)).Select(name => byFileName[name])],
-			nextNumber
-		));
+		// Without a published amend there is one history: the local amends next to the parent.
+		var published = parent.PublishedAmends.Count > 0 ? parent.PublishedAmends : [new TreeAmends(string.Empty, [])];
+		var trees = new List<TreeHistory>();
+		var allNames = new HashSet<string>(parent.ReservedAmendNames, StringComparer.OrdinalIgnoreCase);
+		foreach (var tree in published)
+		{
+			var byFileName = new Dictionary<string, Bundle>(StringComparer.OrdinalIgnoreCase);
+			foreach (var (fileName, content) in tree.Amends)
+			{
+				if (!TryDeserializeAmend(fileName, content, collector, out var bundle) || bundle is null)
+					return (false, ExistingAmends.None);
+				byFileName[fileName] = bundle;
+			}
+
+			foreach (var (fileName, (amendPath, localBundle)) in local)
+			{
+				if (BundleAmendMerger.IsNotesAmendFile(fileName))
+				{
+					// The scrubber's file: the published copy of this tree wins.
+					if (!byFileName.ContainsKey(fileName))
+						byFileName[fileName] = localBundle;
+					continue;
+				}
+
+				if (
+					byFileName.TryGetValue(fileName, out var publishedCopy)
+					&& AmendFingerprint.Compute(publishedCopy) != AmendFingerprint.Compute(localBundle)
+				)
+				{
+					collector.EmitError(amendPath, AmendMessages.LocalAmendOutOfDate(fileName));
+					return (false, ExistingAmends.None);
+				}
+
+				byFileName[fileName] = localBundle;
+			}
+
+			var orderedNames = byFileName.Keys.OrderBy(BundleAmendMerger.GetAmendMergeOrder).ToList();
+			allNames.UnionWith(orderedNames);
+			trees.Add(new TreeHistory(
+				tree.Product,
+				[.. orderedNames.Select(name => byFileName[name])],
+				[.. orderedNames.Where(name => !BundleAmendMerger.IsNotesAmendFile(name)).Select(name => byFileName[name])]
+			));
+		}
+
+		var nextNumber = allNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max() + 1;
+		return (true, new ExistingAmends(trees, nextNumber));
 	}
 
 	/// <summary>Reads a file; a file that can't be opened is reported as that, not as invalid YAML.</summary>
@@ -849,32 +885,57 @@ public class ChangelogBundleAmendService(
 		public required bool IsCdn { get; init; }
 		public string? LocalPath { get; init; }
 		public string? CdnProduct { get; init; }
-		public IReadOnlyList<(string FileName, string Content)> CdnAmends { get; init; } = [];
+		/// <summary>The published amends of each product tree that the amend is uploaded to. Each tree has its own history, so they stay apart.</summary>
+		public IReadOnlyList<TreeAmends> PublishedAmends { get; init; } = [];
+
+		/// <summary>Amend names that a product tree lists without the parent. The upload still writes there, so their numbers are taken.</summary>
+		public IReadOnlyList<string> ReservedAmendNames { get; init; } = [];
 	}
 
+	private sealed record TreeAmends(string Product, IReadOnlyList<(string FileName, string Content)> Amends);
+
+	/// <summary>One product tree as the amend will find it: its entries, and the exclusions its numbered amends already applied.</summary>
+	private sealed record TreeView(string Product, IReadOnlyList<BundledEntry> Effective, HashSet<string> AppliedKeys);
+
 	private readonly record struct ExclusionContext(
-		IReadOnlyList<BundledEntry> EffectiveEntries,
-		HashSet<string> AppliedExclusionKeys,
+		IReadOnlyList<TreeView> Trees,
 		HashSet<string> NotesOnlyFileNames,
 		bool Force,
 		string Version
 	);
 
-	/// <summary>File names of entries that only the scrubber-owned <c>.amend-notes</c> sidecar brings into the bundle.</summary>
-	private static HashSet<string> NotesOnlyFileNames(IReadOnlyList<BundledEntry> all, IReadOnlyList<BundledEntry> withoutNotes)
+	/// <summary>
+	/// File names of entries that only the scrubber-owned <c>.amend-notes</c> sidecar brings into the bundle, in a tree where no numbered
+	/// amend or parent has them.
+	/// </summary>
+	private static HashSet<string> NotesOnlyFileNames(Bundle parent, IReadOnlyList<TreeHistory> trees)
 	{
-		var numbered = withoutNotes.Select(e => e.File?.Name).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-		return all
-			.Select(e => e.File?.Name)
-			.OfType<string>()
-			.Where(name => !numbered.Contains(name))
-			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		static IEnumerable<string> Names(IEnumerable<BundledEntry> entries) => entries.Select(e => e.File?.Name).OfType<string>();
+
+		var withNotes = trees.SelectMany(t => Names(BundleAmendMerger.MergeEntries(parent.Entries, t.All))).ToHashSet(
+			StringComparer.OrdinalIgnoreCase
+		);
+		var numbered = trees.SelectMany(t => Names(BundleAmendMerger.MergeEntries(parent.Entries, t.Numbered))).ToHashSet(
+			StringComparer.OrdinalIgnoreCase
+		);
+		withNotes.ExceptWith(numbered);
+		return withNotes;
+	}
+
+	/// <summary>
+	/// Whether an exclusion is already in force wherever the entry still is: in every tree that has the entry, a prior amend (or this run)
+	/// excluded it, or, when no tree has it any more, some tree's amend excluded it.
+	/// </summary>
+	private static bool IsAlreadyRemoved(ExclusionContext context, BundledEntry exclusion)
+	{
+		var key = BundleAmendMerger.BuildExclusionKey(exclusion);
+		var holding = context.Trees.Where(t => t.Effective.Any(e => BundleAmendMerger.EntryMatchesExclusion(e, exclusion))).ToList();
+		return holding.Count > 0 ? holding.All(t => t.AppliedKeys.Contains(key)) : context.Trees.Any(t => t.AppliedKeys.Contains(key));
 	}
 
 	private RemoveExclusionResult? BuildExclusionEntry(IDiagnosticsCollector collector, SourcedChangelog source, ExclusionContext context)
 	{
-		var effectiveEntries = context.EffectiveEntries;
-		var appliedExclusionKeys = context.AppliedExclusionKeys;
+		var effectiveEntries = context.Trees.SelectMany(t => t.Effective).ToList();
 		var force = context.Force;
 		var fileName = source.FileName;
 
@@ -889,8 +950,7 @@ public class ChangelogBundleAmendService(
 
 		var strictExclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = fileChecksum } };
 
-		var exclusionKey = BundleAmendMerger.BuildExclusionKey(strictExclusion);
-		if (!string.IsNullOrEmpty(fileChecksum) && appliedExclusionKeys.Contains(exclusionKey))
+		if (!string.IsNullOrEmpty(fileChecksum) && IsAlreadyRemoved(context, strictExclusion))
 		{
 			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
 			return RemoveExclusionResult.Skip.Instance;
@@ -928,17 +988,14 @@ public class ChangelogBundleAmendService(
 		}
 
 		var exclusionChecksum = matchedEntry.File?.Checksum ?? fileChecksum;
-		var appliedKey = BundleAmendMerger.BuildExclusionKey(new BundledEntry
-		{
-			File = new BundledFile { Name = fileName, Checksum = exclusionChecksum }
-		});
-		if (appliedExclusionKeys.Contains(appliedKey))
+		var exclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = exclusionChecksum } };
+		if (IsAlreadyRemoved(context, exclusion))
 		{
 			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
 			return RemoveExclusionResult.Skip.Instance;
 		}
 
-		return new RemoveExclusionResult.Add(new BundledEntry { File = new BundledFile { Name = fileName, Checksum = exclusionChecksum } });
+		return new RemoveExclusionResult.Add(exclusion);
 	}
 
 	private abstract record RemoveExclusionResult
@@ -1022,10 +1079,15 @@ public class ChangelogBundleAmendService(
 		if (!ReportReleaseLookup(parent, bundlePath, lookup, collector))
 			return null;
 
-		return await WithPublishedAmendsAsync(parent, new PublishedAmendsRequest(baseUri, lookup.Published, bundlePath), collector, ctx);
+		return await WithPublishedAmendsAsync(
+			parent,
+			new PublishedAmendsRequest(baseUri, lookup.Published, lookup.NotPublished, bundlePath),
+			collector,
+			ctx
+		);
 	}
 
-	private sealed record ProductLookup(List<Published> Published, List<string> NotPublished, List<RegistryUnavailable> Unavailable);
+	private sealed record ProductLookup(List<Published> Published, List<NotPublished> NotPublished, List<RegistryUnavailable> Unavailable);
 
 	private async Task<ProductLookup> LookUpProductsAsync(string parentFileName, IReadOnlyList<string> products, Uri baseUri, Cancel ctx)
 	{
@@ -1040,8 +1102,8 @@ public class ChangelogBundleAmendService(
 				case RegistryUnavailable registryUnavailable:
 					lookup.Unavailable.Add(registryUnavailable);
 					break;
-				case NotPublished:
-					lookup.NotPublished.Add(product);
+				case NotPublished notPublished:
+					lookup.NotPublished.Add(notPublished);
 					break;
 			}
 		}
@@ -1079,7 +1141,7 @@ public class ChangelogBundleAmendService(
 		{
 			collector.EmitWarning(
 				bundlePath,
-				AmendMessages.NotReleasedForProducts(parent.Bundle.Products, parent.FileName, lookup.NotPublished)
+				AmendMessages.NotReleasedForProducts(parent.Bundle.Products, parent.FileName, lookup.NotPublished.Select(n => n.Product))
 			);
 		}
 
@@ -1091,11 +1153,19 @@ public class ChangelogBundleAmendService(
 			? products.Keys.Select(k => k.Replace('_', '-')).ToHashSet(StringComparer.OrdinalIgnoreCase)
 			: null;
 
-	private readonly record struct PublishedAmendsRequest(Uri BaseUri, IReadOnlyList<Published> Published, string BundlePath);
+	private readonly record struct PublishedAmendsRequest(
+		Uri BaseUri,
+		IReadOnlyList<Published> Published,
+		IReadOnlyList<NotPublished> Orphans,
+		string BundlePath
+	);
 
 	/// <summary>
-	/// Downloads the published amends listed for the parent in every product tree and merges them with the CDN parent's own. An amend
-	/// that exists in two trees under one name must be the same amend: a different one would be overwritten by the upload.
+	/// Downloads the published amends listed for the parent in every product tree, next to the CDN parent's own, and keeps each tree's
+	/// amends apart: each tree has its own history. A numbered amend that exists in two trees under one name must be the same amend,
+	/// because the upload writes one file to every tree; a different one would be overwritten. The <c>.amend-notes</c> sidecar is
+	/// built by the changelog scrubber for each tree on its own, so it may differ between trees and is not compared. The amends that a
+	/// tree lists without the parent are not downloaded; their names only reserve their numbers.
 	/// </summary>
 	private async Task<ResolvedParent?> WithPublishedAmendsAsync(
 		ResolvedParent parent,
@@ -1104,22 +1174,22 @@ public class ChangelogBundleAmendService(
 		Cancel ctx
 	)
 	{
-		var collected = new Dictionary<string, PublishedAmend>(StringComparer.OrdinalIgnoreCase);
-		foreach (var (fileName, content) in parent.CdnAmends)
+		var numbered = new Dictionary<string, PublishedAmend>(StringComparer.OrdinalIgnoreCase);
+		var trees = new List<TreeAmends>();
+		foreach (var own in parent.PublishedAmends)
 		{
-			if (
-				!TryAddPublishedAmend(
-					collected,
-					new PublishedAmend(fileName, content, parent.CdnProduct ?? string.Empty),
-					request.BundlePath,
-					collector
-				)
-			)
-				return null;
+			foreach (var (fileName, content) in own.Amends.Where(a => !BundleAmendMerger.IsNotesAmendFile(a.FileName)))
+			{
+				if (!TryAddPublishedAmend(numbered, new PublishedAmend(fileName, content, own.Product), request.BundlePath, collector))
+					return null;
+			}
+
+			trees.Add(own);
 		}
 
 		foreach (var published in request.Published)
 		{
+			var downloaded = new List<(string FileName, string Content)>();
 			foreach (var file in published.Amends)
 			{
 				var errors = new List<string>();
@@ -1149,23 +1219,26 @@ public class ChangelogBundleAmendService(
 				}
 
 				if (
-					!TryAddPublishedAmend(
-						collected,
+					!BundleAmendMerger.IsNotesAmendFile(fetched.Value.FileName)
+					&& !TryAddPublishedAmend(
+						numbered,
 						new PublishedAmend(fetched.Value.FileName, fetched.Value.Content, published.Product),
 						request.BundlePath,
 						collector
 					)
 				)
 					return null;
+
+				downloaded.Add((fetched.Value.FileName, fetched.Value.Content));
 			}
+
+			trees.Add(new TreeAmends(published.Product, downloaded));
 		}
 
 		return parent with
 		{
-			CdnAmends =
-			[
-				.. collected.Values.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FileName)).Select(a => (a.FileName, a.Content))
-			]
+			PublishedAmends = trees,
+			ReservedAmendNames = [.. request.Orphans.SelectMany(o => o.Amends.Select(a => a.File))]
 		};
 	}
 
