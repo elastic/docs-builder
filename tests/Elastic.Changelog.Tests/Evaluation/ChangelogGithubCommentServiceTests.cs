@@ -765,4 +765,69 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 			)
 		).MustHaveHappenedOnceExactly();
 	}
+
+	[Test]
+	public async Task PostComment_PassingPrWithNotes_PostsTheNotesBodyInsteadOfDeletingTheComment()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			Notes =
+			[
+				new NoteSummary
+				{
+					File = "docs/changelog/note-known-issue.yml",
+					Releases = [new NoteRelease { Product = "elasticsearch", Version = "9.3.0", State = NoteReleaseState.Released }]
+				}
+			]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		var result = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		result.Should().BeTrue();
+		A.CallTo(
+			() => commentSvc.UpsertStickyCommentAsync(
+				"elastic",
+				"test-repo",
+				42,
+				A<string>.That.Contains("**Notes**"),
+				A<CancellationToken>._
+			)
+		).MustHaveHappenedOnceExactly();
+		A.CallTo(
+			() => commentSvc.DeleteStickyCommentAsync(A<string>._, A<string>._, A<int>._, A<CancellationToken>._)
+		).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task WriteAsync_LaterGateWithoutNotesOrAmends_KeepsTheEarlierSummaries()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			Notes = [new NoteSummary { File = "docs/changelog/note-a.yml", Releases = [] }],
+			Amends =
+			[
+				new AmendSummary
+				{
+					File = "docs/releases/9.3.0.amend-1.yaml",
+					Parent = "9.3.0.yaml",
+					Added = 1,
+					Removed = 0,
+					IntroReplaced = false
+				}
+			]
+		});
+
+		await WriteMetadata(BaseMetadata(status: "ok") with { Gate = ValidationGate.File });
+
+		var metadata = await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
+			MetadataPath,
+			CancellationToken.None
+		);
+		metadata!.Gate.Should().Be(ValidationGate.File);
+		metadata.Notes.Should().ContainSingle();
+		metadata.Amends.Should().ContainSingle();
+	}
 }

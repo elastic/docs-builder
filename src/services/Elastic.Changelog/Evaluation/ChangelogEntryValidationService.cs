@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Changelog.GitHub;
+using Elastic.Changelog.Uploading;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
@@ -25,12 +26,14 @@ public class ChangelogEntryValidationService(
 	IConfigurationContext configurationContext,
 	IGitHubPrService gitHubPrService,
 	IRunnerTempFileSystem fileSystem,
-	IEnvironmentVariables? env = null
+	IEnvironmentVariables? env = null,
+	CdnChangelogFetcher? releaseStatusFetcher = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogEntryValidationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
 	private readonly GithubDecisionMetadataWriter _metadataWriter = new(logFactory, fileSystem);
+	private readonly ChangelogAmendValidator _amendValidator = new(releaseStatusFetcher);
 
 	/// <summary>
 	/// Validates changelog entry files touched by the PR.
@@ -82,9 +85,11 @@ public class ChangelogEntryValidationService(
 
 		// ── Discover files ─────────────────────────────────────────────────────────────────────
 		IReadOnlyList<string> filesToValidate;
+		IReadOnlyList<string> amendFiles;
 		if (input.Files is { Length: > 0 })
 		{
 			filesToValidate = FilterChangelogFiles(input.Files, changelogDir);
+			amendFiles = FilterAmendFiles(input.Files, BundleScanDirectories(config));
 		}
 		else
 		{
@@ -98,9 +103,10 @@ public class ChangelogEntryValidationService(
 				return false;
 			}
 			filesToValidate = FilterChangelogFiles(changedFiles, changelogDir);
+			amendFiles = FilterAmendFiles(changedFiles, BundleScanDirectories(config));
 		}
 
-		if (filesToValidate.Count == 0)
+		if (filesToValidate.Count == 0 && amendFiles.Count == 0)
 		{
 			_logger.LogInformation("No changelog entry files to validate for PR #{PrNumber}", input.PrNumber);
 			if (input.RequireChangelogFile)
@@ -124,7 +130,12 @@ public class ChangelogEntryValidationService(
 			return true;
 		}
 
-		_logger.LogInformation("Validating {Count} changelog entry file(s) for PR #{PrNumber}", filesToValidate.Count, input.PrNumber);
+		_logger.LogInformation(
+			"Validating {Count} changelog entry or note file(s) and {AmendCount} amend file(s) for PR #{PrNumber}",
+			filesToValidate.Count,
+			amendFiles.Count,
+			input.PrNumber
+		);
 
 		// ── Known products ────────────────────────────────────────────────────────────────────
 		IReadOnlySet<string>? knownProducts = null;
@@ -138,10 +149,14 @@ public class ChangelogEntryValidationService(
 		var filenamePrNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 		foreach (var relPath in filesToValidate)
 		{
-			// Filename validation (must be <digits>[-<name>].yaml)
-			allFindings.AddRange(ChangelogEntryValidator.ValidateFilename(relPath));
-			if (ChangelogEntryValidator.TryParseFilenameAsPrNumber(relPath, out var fnPrNum))
-				filenamePrNumbers[relPath] = fnPrNum;
+			// Filename validation (must be <digits>[-<name>].yaml). A note is not tied to a PR, so it has no such rule.
+			var isNote = IsNoteFile(relPath);
+			if (!isNote)
+			{
+				allFindings.AddRange(ChangelogEntryValidator.ValidateFilename(relPath));
+				if (ChangelogEntryValidator.TryParseFilenameAsPrNumber(relPath, out var fnPrNum))
+					filenamePrNumbers[relPath] = fnPrNum;
+			}
 
 			var fullPath = fileSystem.Path.GetFullPath(relPath);
 			if (!fileSystem.File.Exists(fullPath))
@@ -163,7 +178,7 @@ public class ChangelogEntryValidationService(
 				if (dto is not null)
 				{
 					var fnNum = filenamePrNumbers.TryGetValue(relPath, out var n) ? n : (int?)null;
-					var findings = ChangelogEntryValidator.Validate(relPath, dto, config, labelDerivedType, knownProducts, fnNum);
+					var findings = ChangelogEntryValidator.Validate(relPath, dto, config, labelDerivedType, knownProducts, fnNum, isNote);
 					allFindings.AddRange(findings);
 				}
 			}
@@ -173,6 +188,30 @@ public class ChangelogEntryValidationService(
 			}
 
 			entriesByFile[relPath] = dto;
+		}
+
+		// ── Notes: where each one lands ────────────────────────────────────────────────────────
+		var noteSummaries = await SummarizeNotesAsync(entriesByFile, ctx);
+
+		// ── Amends: shape, published parent, immutability ─────────────────────────────────────
+		var amendSummaries = new List<AmendSummary>();
+		foreach (var amendPath in amendFiles)
+		{
+			var amendFullPath = fileSystem.Path.GetFullPath(amendPath);
+			if (!fileSystem.File.Exists(amendFullPath))
+			{
+				_logger.LogWarning("Amend file {Path} listed in PR diff but not found on disk; skipping", amendPath);
+				continue;
+			}
+
+			var amendResult = await _amendValidator.ValidateAsync(
+				amendPath,
+				await fileSystem.File.ReadAllTextAsync(amendFullPath, ctx),
+				ctx
+			);
+			allFindings.AddRange(amendResult.Findings);
+			if (amendResult.Summary is not null)
+				amendSummaries.Add(amendResult.Summary);
 		}
 
 		// ── Cross-repo PR existence check ────────────────────────────────────────────────────
@@ -295,12 +334,19 @@ public class ChangelogEntryValidationService(
 		}
 
 		var entryFindings = allFindings.Count > 0 ? allFindings : null;
-		await WriteMetadataAsync(input, hasErrors ? "entries-invalid" : "ok", entryFindings, defaultBranch, ctx);
+		await WriteMetadataAsync(
+			input,
+			hasErrors ? "entries-invalid" : "ok",
+			entryFindings,
+			defaultBranch,
+			ctx,
+			summaries: new FileSummaries(noteSummaries, amendSummaries)
+		);
 
 		return !hasErrors;
 	}
 
-	/// <summary>Filters a list of file paths to changelog entry files in the changelog dir (top level only, no note-* files).</summary>
+	/// <summary>Filters a list of file paths to changelog entry and note files in the changelog dir (top level only).</summary>
 	private static IReadOnlyList<string> FilterChangelogFiles(IEnumerable<string> files, string changelogDir)
 	{
 		var normalizedDir = changelogDir.TrimEnd('/');
@@ -320,12 +366,108 @@ public class ChangelogEntryValidationService(
 				&& !remainder.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)
 			)
 				return false;
-			// Skip note- files
-			if (remainder.StartsWith("note-", StringComparison.OrdinalIgnoreCase))
-				return false;
 			return true;
 		}).ToList();
 	}
+
+	private static bool IsNoteFile(string relPath) => Path.GetFileName(relPath).StartsWith("note-", StringComparison.OrdinalIgnoreCase);
+
+	private IReadOnlyList<string> BundleScanDirectories(ChangelogConfiguration config) =>
+		ChangelogUploadService.CollectBundleScanDirectories(null, config, fileSystem);
+
+	/// <summary>
+	/// Filters a list of file paths to amend files (<c>{parent}.amend-{N}</c> and <c>.amend-notes</c>) that sit directly in a
+	/// bundle directory. The <c>.amend-notes</c> sidecar is kept so that it is reported: only the scrubber may write it.
+	/// </summary>
+	private static IReadOnlyList<string> FilterAmendFiles(IEnumerable<string> files, IReadOnlyList<string> scanDirectories)
+	{
+		var directories = scanDirectories.Select(NormalizeDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return files
+			.Select(f => f.TrimStart('/'))
+			.Where(
+				f => BundleAmendMerger.IsAmendFile(f) && directories.Contains(NormalizeDirectory(Path.GetDirectoryName(f) ?? string.Empty))
+			)
+			.ToList();
+	}
+
+	private static string NormalizeDirectory(string directory)
+	{
+		var normalized = directory.Replace('\\', '/').Trim('/');
+		return normalized.StartsWith("./", StringComparison.Ordinal) ? normalized[2..] : normalized;
+	}
+
+	/// <summary>
+	/// Summarizes where each note lands. The registry of a product is read once, however many notes and versions of that product
+	/// the PR holds.
+	/// </summary>
+	private async Task<List<NoteSummary>> SummarizeNotesAsync(Dictionary<string, ChangelogEntryDto?> entriesByFile, Cancel ctx)
+	{
+		var notes = entriesByFile.Where(e => IsNoteFile(e.Key) && e.Value is not null).Select(e => (File: e.Key, Dto: e.Value!)).ToList();
+		var statuses = await ReadNoteReleaseStatusesAsync(notes.Select(n => n.Dto), ctx);
+
+		return [
+			.. notes.Select(
+				note => new NoteSummary
+				{
+					File = note.File,
+					Releases =
+					[
+						.. (note.Dto.Products ?? []).SelectMany(
+							product => (product.Versions ?? []).Select(
+								version => new NoteRelease
+								{
+									Product = product.Product ?? string.Empty,
+									Version = version,
+									State = statuses.TryGetValue((product.Product ?? string.Empty, version), out var state)
+										? state
+										: NoteReleaseState.Unknown
+								}
+							)
+						)
+					]
+				}
+			)
+		];
+	}
+
+	private async Task<Dictionary<(string Product, string Version), NoteReleaseState>> ReadNoteReleaseStatusesAsync(
+		IEnumerable<ChangelogEntryDto> notes,
+		Cancel ctx
+	)
+	{
+		var states = new Dictionary<(string Product, string Version), NoteReleaseState>();
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (releaseStatusFetcher is null || baseUri is null)
+			return states;
+
+		var versionsByProduct = notes
+			.SelectMany(n => n.Products ?? [])
+			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
+			.GroupBy(p => p.Product!, StringComparer.Ordinal)
+			.ToDictionary(
+				g => g.Key,
+				g => g.SelectMany(p => p.Versions ?? []).Distinct(StringComparer.Ordinal).ToList(),
+				StringComparer.Ordinal
+			);
+
+		foreach (var (product, versions) in versionsByProduct)
+		{
+			var statuses = await releaseStatusFetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx);
+			foreach (var (version, status) in statuses)
+			{
+				states[(product, version)] = status switch
+				{
+					Published => NoteReleaseState.Released,
+					NotPublished => NoteReleaseState.Unreleased,
+					_ => NoteReleaseState.Unknown
+				};
+			}
+		}
+
+		return states;
+	}
+
+	private readonly record struct FileSummaries(List<NoteSummary> Notes, List<AmendSummary> Amends);
 
 	private async Task WriteMetadataAsync(
 		ValidateEntriesArguments input,
@@ -334,7 +476,8 @@ public class ChangelogEntryValidationService(
 		string defaultBranch,
 		Cancel ctx,
 		ValidationGate gate = ValidationGate.Entries,
-		string? resolvedProducts = null
+		string? resolvedProducts = null,
+		FileSummaries? summaries = null
 	)
 	{
 		if (env?.IsRunningOnCI != true || input.PrNumber <= 0)
@@ -359,7 +502,9 @@ public class ChangelogEntryValidationService(
 			DefaultBranch = defaultBranch,
 			EntryFindings = entryFindings,
 			ResolvedProducts = resolvedProducts,
-			CommentOnSuccess = input.CommentOnSuccess
+			CommentOnSuccess = input.CommentOnSuccess,
+			Notes = summaries?.Notes,
+			Amends = summaries?.Amends
 		};
 
 		await _metadataWriter.WriteAsync(metadata, ctx);
