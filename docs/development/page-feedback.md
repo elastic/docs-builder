@@ -76,8 +76,9 @@ travels in the body and the API never stores or logs it.
 The document `_id`, also stored as `feedback_id`, is a SHA-256 hash of the key and
 the page URL. This has two effects:
 
-- Sending the same key again for the same page replaces the same document, so a
-  reader can change their answer and retries create no duplicates.
+- Sending the same key again for the same page replaces the same document. A
+  reader can change their reaction until they submit the questionnaire, and
+  retries create no duplicates.
 - A key can't replace feedback on another page.
 
 The API and the site deploy independently, so the key is optional. When a request
@@ -85,6 +86,9 @@ has no `feedbackKey`, the API uses the id in the path as the key. A site bundle
 that predates the key keeps working with a new API, and a new bundle keeps working
 with an API that ignores the field. A draft saved before keys existed keeps
 sending no key, because its first write was made under the id alone.
+
+The browser discards the id and the key when the questionnaire is submitted. Feedback
+given after a refresh gets a new id and key, and is stored as a new document.
 
 Documents written before this change have the browser's UUID as their `_id`.
 
