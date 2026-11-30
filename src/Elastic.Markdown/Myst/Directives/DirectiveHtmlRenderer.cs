@@ -617,6 +617,13 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 
 	private static void WriteAppliesSwitch(HtmlRenderer renderer, AppliesSwitchBlock block)
 	{
+		if (block.DisplayAsList)
+		{
+			_ = renderer.WriteLine("<ul>");
+			renderer.WriteChildren(block);
+			_ = renderer.WriteLine("</ul>");
+			return;
+		}
 		var slice = AppliesSwitchView.Create(new AppliesSwitchViewModel { DirectiveBlock = block });
 		RenderRazorSlice(slice, renderer);
 	}
@@ -627,7 +634,7 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 		// Use the pre-parsed AppliesTo from the block (implementing IBlockAppliesTo)
 		var appliesTo = block.AppliesTo
 			?? (block.AppliesToDefinition is not null ? ParseApplicableTo(block.AppliesToDefinition, block) : null);
-		var slice = AppliesItemView.Create(new AppliesItemViewModel
+		var model = new AppliesItemViewModel
 		{
 			DirectiveBlock = block,
 			Index = block.Index,
@@ -637,8 +644,26 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 			SyncKey = block.SyncKey,
 			AppliesSwitchGroupKey = block.AppliesSwitchGroupKey,
 			BuildContext = block.Build
-		});
-		RenderRazorSlice(slice, renderer);
+		};
+		if (!model.DisplayAsList)
+		{
+			RenderRazorSlice(AppliesItemView.Create(model), renderer);
+			return;
+		}
+
+		_ = renderer.Write("<li>");
+		RenderRazorSlice(AppliesItemLabel.Create(model), renderer);
+		var start = 0;
+		if (block.FirstOrDefault() is ParagraphBlock paragraph)
+		{
+			_ = renderer.Write(" ");
+			_ = renderer.WriteLeafInline(paragraph);
+			_ = renderer.WriteLine();
+			start = 1;
+		}
+		for (var i = start; i < block.Count; i++)
+			renderer.Write(block[i]);
+		_ = renderer.WriteLine("</li>");
 	}
 
 	private static ApplicableTo? ParseApplicableTo(string yaml, DirectiveBlock block)

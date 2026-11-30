@@ -98,13 +98,6 @@ You can add inline applies annotations to any line using the following syntax:
 This can live inline {applies_to}`section: <life-cycle> [version]`
 ```
 
-When list items describe the same requirement for different environments, use `{applies_to_alternative}` in the applicability v2 preview. Each badge identifies the environment or version for its own item.
-
-```markdown
-- {applies_to_alternative}`stack: serverless` Use a Serverless project.
-- {applies_to_alternative}`stack: 9.4+` Use a Stack deployment.
-```
-
 A specialized `{preview}` role exists to quickly mark something as a technical preview. It takes a required version number as an argument.
 
 ```markdown

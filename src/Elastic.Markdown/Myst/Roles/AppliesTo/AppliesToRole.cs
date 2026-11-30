@@ -6,7 +6,6 @@ using System.Diagnostics;
 using Elastic.Documentation;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Versions;
 using Elastic.Markdown.Diagnostics;
 using Markdig;
@@ -20,8 +19,6 @@ namespace Elastic.Markdown.Myst.Roles.AppliesTo;
 [DebuggerDisplay("{GetType().Name} Line: {Line}, Role: {Role}, Content: {Content}")]
 public class AppliesToRole : RoleLeaf, IApplicableToElement
 {
-	internal const string AlternativeRole = "{applies_to_alternative}";
-
 	public AppliesToRole(string role, string content, InlineProcessor parserContext) : base(role, content)
 	{
 		BuildContext = parserContext.GetContext().Build;
@@ -29,8 +26,6 @@ public class AppliesToRole : RoleLeaf, IApplicableToElement
 	}
 
 	public ApplicableTo? AppliesTo { get; }
-
-	internal bool IsAlternative => Role == AlternativeRole;
 
 	public BuildContext BuildContext { get; }
 
@@ -60,8 +55,7 @@ public class AppliesToRoleParser : RoleParser<AppliesToRole>
 	protected override AppliesToRole CreateRole(string role, string content, InlineProcessor parserContext) =>
 		new(role, content, parserContext);
 
-	protected override bool Matches(ReadOnlySpan<char> role) =>
-		role is "{applies_to}" || (role is AppliesToRole.AlternativeRole && FeatureFlags.AppliesToV2Enabled);
+	protected override bool Matches(ReadOnlySpan<char> role) => role is "{applies_to}";
 }
 
 public class PreviewRoleParser : RoleParser<AppliesToRole>

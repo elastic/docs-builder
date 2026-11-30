@@ -1,6 +1,6 @@
 # Applies switch
 
-The applies-switch directive creates tabbed content where each tab displays an applies_to badge instead of a text title. This is useful for showing content that varies by deployment type, version, or other applicability criteria.
+Use `{applies-switch}` to group alternatives for different deployments or versions. Each alternative displays an applicability badge. By default, readers select a tab to view an alternative.
 
 ## Basic usage
 
@@ -45,6 +45,24 @@ Content for Serverless
 ```
 :::::
 ::::::
+
+## Show alternatives together in a list
+
+To show all alternatives at once, set `:display: list`. Each `{applies-item}` becomes a bullet with its own applicability badge. The Markdown export also groups the alternatives as bullets.
+
+```markdown
+::::{applies-switch}
+:display: list
+
+:::{applies-item} serverless: ga
+Use a Serverless project.
+:::
+
+:::{applies-item} stack: 9.0+
+Use a Stack deployment.
+:::
+::::
+```
 
 ## Multiple `applies_to` definitions
 

@@ -6,9 +6,9 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Versions;
+using Elastic.Markdown.Helpers;
 using Elastic.Markdown.Myst.AppliesTo;
 using Elastic.Markdown.Myst.Directives.AppliesSwitch;
 using Elastic.Markdown.Myst.Roles.AppliesTo;
@@ -123,7 +123,7 @@ public class ApplicabilityScopeTests() : ApplicabilityScopeFixture(
 	private static ApplicabilityScope ScopeOf(MarkdownObject element) => ApplicabilityScopeResolver.GetScope(element)!;
 }
 
-public class InlineApplicabilityAlternativeTests() : ApplicabilityScopeFixture(
+public class AppliesSwitchListTests() : ApplicabilityScopeFixture(
 	"""
 	---
 	applies_to:
@@ -132,33 +132,62 @@ public class InlineApplicabilityAlternativeTests() : ApplicabilityScopeFixture(
 	---
 	# Example
 
-	- {applies_to_alternative}`stack: serverless` Use a Serverless project.
-	- {applies_to_alternative}`stack: 9.3+` Use a Stack deployment.
+	- A compatible environment.
 
-	{applies_to}`stack: 9.4+, unavailable serverless` This feature is available on Stack.
+	  ::::{applies-switch}
+	  :display: list
+
+	  :::{applies-item} serverless: ga
+	  Use a Serverless project.
+
+	  - Verify the project.
+	  :::
+
+	  :::{applies-item} stack: 9.3+
+	  Use a Stack deployment.
+	  :::
+	  ::::
+
+	- A shared prerequisite.
 	"""
 )
 {
-	[Test]
-	public void InlineAlternatives_SelectOneScopeAndKeepThePageVersionFloor()
+	public override async Task InitializeAsync()
 	{
-		var roles = Document.Descendants<AppliesToRole>().ToArray();
-		if (!FeatureFlags.AppliesToV2Enabled)
+		await base.InitializeAsync();
+		lock (Document)
 		{
-			roles.Should().ContainSingle();
-			return;
+			if (ApplicabilityScopeResolver.GetScope(Document) is null)
+				ApplicabilityScopeResolver.Resolve(Document, File.YamlFrontMatter?.AppliesTo);
 		}
+	}
 
-		var systems = new Dictionary<VersioningSystemId, VersioningSystem>(roles[0].BuildContext.VersionsConfiguration.VersioningSystems);
-		systems[VersioningSystemId.Stack] = systems[VersioningSystemId.Stack] with { Current = new SemVersion(9, 4, 0) };
-		var versions = new VersionsConfiguration { VersioningSystems = systems };
-		var summaries = roles.Select(role => MarkdownApplicabilitySummary.ForTag(role.AppliesTo!, versions, role)!).ToArray();
-		summaries.Select(summary => summary.Label).Should().Equal("Serverless", "Elastic 9.4+", "Serverless · Elastic 9.4+");
-		summaries.Select(summary => summary.ServerlessUnavailable).Should().Equal(false, false, true);
-		summaries[1].Details.Should().ContainSingle().Which.Text.Should().StartWith("Elastic 9.4 or later");
+	[Test]
+	public void ListAlternatives_SelectOneScopeAndKeepThePageVersionFloor()
+	{
+		var items = Document.Descendants<AppliesItemBlock>().ToArray();
+		ApplicabilityScopeResolver.GetScope(items[0])!.Effective!.Numbered.Should().BeNull();
+		var numbered = ApplicabilityScopeResolver.GetScope(items[1])!.Effective!;
+		numbered.Projects.Should().BeNull();
+		numbered.Numbered!.Single().Version!.ToString().Should().Be("9.4+");
+	}
 
-		ApplicabilityScopeResolver.GetScope(roles[0])!.Effective!.Numbered.Should().BeNull();
-		ApplicabilityScopeResolver.GetScope(roles[1])!.Effective!.Projects.Should().BeNull();
+	[Test]
+	public void ListAlternatives_RenderAsNestedBulletsInHtmlAndMarkdown()
+	{
+		Html.Should().Contain("Use a Serverless project.").And.Contain("Use a Stack deployment.").And.NotContain("applies-switch-input");
+		var markdown = DocumentationObjectPoolProvider.UseLlmMarkdownRenderer(
+			Set.Context,
+			Document,
+			static (renderer, document) => renderer.WriteChildren(document)
+		);
+		var rendered = Markdig.Markdown.Parse(markdown);
+		var list = rendered.OfType<ListBlock>().Single();
+		list.Count.Should().Be(2);
+		var alternatives = ((ListItemBlock)list[0]).OfType<ListBlock>().Single();
+		alternatives.Count.Should().Be(2);
+		((ListItemBlock)alternatives[0]).OfType<ListBlock>().Should().ContainSingle();
+		markdown.Should().Contain("Use a Stack deployment.").And.NotContain("<applies-switch");
 	}
 }
 

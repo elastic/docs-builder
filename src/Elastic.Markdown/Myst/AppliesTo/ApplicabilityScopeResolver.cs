@@ -7,7 +7,6 @@ using Elastic.Documentation.Versions;
 using Elastic.Markdown.Myst.Directives;
 using Elastic.Markdown.Myst.Directives.AppliesSwitch;
 using Elastic.Markdown.Myst.Directives.AppliesTo;
-using Elastic.Markdown.Myst.Roles.AppliesTo;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -85,8 +84,22 @@ public static class ApplicabilityScopeResolver
 			_ => null
 		};
 		var scope = ChildScope(parent, source);
-		if (block is AppliesItemBlock && scope is { Local: { Numbered: not null, Projects: null }, Effective: { } effective })
-			scope = scope with { Effective = effective with { Projects = UnavailableProjects } };
+		if (block is AppliesItemBlock && scope is { Local: { } local, Effective: { } effective })
+		{
+			if (block.Parent is AppliesSwitchBlock { DisplayAsList: true })
+				scope = scope with
+				{
+					Effective = effective with
+					{
+						Numbered = local.Numbered is null ? null : effective.Numbered,
+						Projects = local.Projects is null ? null : effective.Projects,
+						Deployments = local is { Numbered: null, Deployments: null } ? null : effective.Deployments,
+						Orchestration = local.Orchestration
+					}
+				};
+			else if (local is { Numbered: not null, Projects: null })
+				scope = scope with { Effective = effective with { Projects = UnavailableProjects } };
+		}
 		SetScope(block, scope);
 		if (block is ContainerBlock container)
 			ResolveRegion(container, scope);
@@ -99,21 +112,7 @@ public static class ApplicabilityScopeResolver
 		for (var inline = container.FirstChild; inline is not null; inline = inline.NextSibling)
 		{
 			if (inline is IApplicableToElement { AppliesTo: { } source })
-			{
-				var scope = ChildScope(parent, source);
-				if (inline is AppliesToRole { IsAlternative: true } && scope is { Local: { } local, Effective: { } effective })
-					scope = scope with
-					{
-						Effective = effective with
-						{
-							Numbered = local.Numbered is null ? null : effective.Numbered,
-							Projects = local.Projects is null ? null : effective.Projects,
-							Deployments = local is { Numbered: null, Deployments: null } ? null : effective.Deployments,
-							Orchestration = local.Orchestration
-						}
-					};
-				SetScope(inline, scope);
-			}
+				SetScope(inline, ChildScope(parent, source));
 			else if (inline is ContainerInline nested)
 				ResolveInline(nested, parent);
 		}

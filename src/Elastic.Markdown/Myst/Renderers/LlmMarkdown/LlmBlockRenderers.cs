@@ -9,6 +9,7 @@ using Elastic.Markdown.Myst.CodeBlocks;
 using Elastic.Markdown.Myst.Directives;
 using Elastic.Markdown.Myst.Directives.Admonition;
 using Elastic.Markdown.Myst.Directives.AgentSkill;
+using Elastic.Markdown.Myst.Directives.AppliesSwitch;
 using Elastic.Markdown.Myst.Directives.AppliesTo;
 using Elastic.Markdown.Myst.Directives.Contributors;
 using Elastic.Markdown.Myst.Directives.CsvInclude;
@@ -382,8 +383,7 @@ public class LlmListRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, ListB
 			{
 				renderer.WriteLine();
 				renderer.Write(continuationIndent);
-				// Preserve exact code block formatting, trim other content
-				renderer.Write(block is CodeBlock ? line : line.TrimStart());
+				renderer.Write(block is CodeBlock or AppliesSwitchBlock { DisplayAsList: true } ? line : line.TrimStart());
 			}
 			else if (i < lines.Length - 1)
 				renderer.WriteLine();
@@ -399,7 +399,7 @@ public class LlmListRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, ListB
 	{
 		var indentation = "";
 		var parent = listBlock.Parent;
-		while (parent != null)
+		while (parent is not null and not AppliesItemBlock { Parent: AppliesSwitchBlock { DisplayAsList: true } })
 		{
 			if (parent is ListItemBlock { Parent: ListBlock parentList })
 			{
@@ -484,6 +484,9 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 	{
 		switch (obj)
 		{
+			case AppliesSwitchBlock { DisplayAsList: true } appliesSwitch:
+				WriteAppliesList(renderer, appliesSwitch);
+				return;
 			case ImageBlock imageBlock:
 				WriteImageBlock(renderer, imageBlock);
 				return;
@@ -1157,6 +1160,41 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 			WriteChildrenWithIndentation(renderer, block, "  ");
 		renderer.Writer.WriteLine("</storybook>");
 		renderer.EnsureLine();
+	}
+
+	private static void WriteAppliesList(LlmMarkdownRenderer renderer, AppliesSwitchBlock block)
+	{
+		renderer.EnsureBlockSpacing();
+		foreach (var item in block.OfType<AppliesItemBlock>())
+		{
+			var applicability = LlmApplicabilityHelper.RenderForLlm(
+				item.AppliesTo,
+				renderer.BuildContext.VersionsConfiguration,
+				element: item
+			);
+			var body = DocumentationObjectPoolProvider.UseLlmMarkdownRenderer(
+				renderer.BuildContext,
+				renderer.LinkUrlRewriter,
+				item,
+				static (tmp, variant) => tmp.WriteChildren(variant)
+			);
+			renderer.Write("- ");
+			renderer.Write(string.IsNullOrEmpty(applicability) ? item.AppliesToDefinition ?? string.Empty : applicability);
+			using var lines = new StringReader(body);
+			if (item.FirstOrDefault() is ParagraphBlock && lines.ReadLine() is { Length: > 0 } firstLine)
+			{
+				renderer.Write(" ");
+				renderer.WriteLine(firstLine);
+			}
+			else
+			{
+				renderer.EnsureLine();
+				if (body.Length > 0)
+					renderer.WriteLine();
+			}
+			while (lines.ReadLine() is { } line)
+				renderer.WriteLine(string.IsNullOrWhiteSpace(line) ? string.Empty : "  " + line);
+		}
 	}
 
 	private static void WriteChildrenWithIndentation(LlmMarkdownRenderer renderer, Block container, string indent)
