@@ -240,6 +240,53 @@ public class ApplicabilityAuditTests() : ApplicabilityScopeFixture(
 	}
 }
 
+public class AlternativeListAuditTests() : ApplicabilityScopeFixture(
+	"""
+	---
+	applies_to:
+	  stack: ga 9.0+
+	  serverless: ga
+	---
+	# Review alternative content
+
+	- A compatible Elastic environment:
+	  - An Elastic Cloud Serverless project
+	  - An Elastic Cloud Hosted deployment
+
+	- Shared credentials
+	- An API key
+
+	- {applies_to}`stack: ga 9.4+` Use the new menu.
+	- {applies_to}`stack: ga 9.0-9.3` Use the previous menu.
+	- {applies_to}`serverless: unavailable` A limitation.
+
+	::::{applies-switch}
+	:display: list
+	:::{applies-item} serverless: ga
+	- On Serverless, open the project.
+	- On Elastic Cloud Hosted, open the deployment.
+	:::
+	::::
+	"""
+)
+{
+	[Test]
+	public async Task Audit_ReportsTaggedAndUntaggedListsWithSourceEvidence()
+	{
+		var document = await File.ParseFullAsync(Set.TryFindDocumentByRelativePath, CancellationToken.None);
+		ApplicabilityScopeResolver.Resolve(document, File.YamlFrontMatter?.AppliesTo);
+		var context = new ApplicabilityAuditContext(Set.Context, "test-content-sha");
+		var entries = await ApplicabilityAudit.InspectPageAsync(File, document, context, CancellationToken.None);
+		var candidates = entries.Where(entry => entry.Kind == "list-alternative-candidate").ToArray();
+		candidates.Select(entry => entry.Line).Should().Equal(9, 15);
+		candidates[0].Evidence.Should().Contain("shared-choice-lead-in").And.Contain("includes-untagged-bullets");
+		candidates[0].ListItems!.Select(item => item.ScopeCues.Single()).Should().Equal("serverless", "ech");
+		candidates[1].Evidence.Should().Contain("multiple-bullets-have-applicability-tags");
+		candidates[1].ListItems!.Select(item => item.Line).Should().Equal(15, 16);
+		candidates.Should().OnlyContain(entry => entry.ProposedInterpretation.Count == 0);
+	}
+}
+
 public abstract class ApplicabilityScopeFixture(string content) : InlineTest(content)
 {
 	protected override BuildContext CreateBuildContext(

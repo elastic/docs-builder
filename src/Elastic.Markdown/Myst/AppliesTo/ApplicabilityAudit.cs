@@ -26,6 +26,8 @@ public sealed record ApplicabilityAuditClause(string Scope, string Lifecycle, st
 	public string? Maximum { get; init; }
 }
 
+public sealed record ApplicabilityAuditListItem(int Line, string Text, IReadOnlyList<string> ScopeCues, bool Tagged);
+
 public sealed record ApplicabilityAuditEntry
 {
 	public required string ContentSha { get; init; }
@@ -39,6 +41,9 @@ public sealed record ApplicabilityAuditEntry
 	public required IReadOnlyList<ApplicabilityAuditClause> ProposedInterpretation { get; init; }
 	public required IReadOnlyList<string> Evidence { get; init; }
 	public required IReadOnlyList<string> Context { get; init; }
+
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public IReadOnlyList<ApplicabilityAuditListItem>? ListItems { get; init; }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
@@ -47,7 +52,7 @@ internal sealed partial class ApplicabilityAuditJsonContext : JsonSerializerCont
 
 internal sealed record ApplicabilityAuditContext(BuildContext Build, string ContentSha);
 
-public static class ApplicabilityAudit
+public static partial class ApplicabilityAudit
 {
 	private sealed record Source(string File, string[] Lines);
 
@@ -110,8 +115,9 @@ public static class ApplicabilityAudit
 		var entries = new List<ApplicabilityAuditEntry>();
 		foreach (var tag in Tags(document, lines, isPage: true))
 			entries.Add(Entry(page, source, tag));
+		entries.AddRange(AlternativeLists(document, page, source));
 		foreach (var include in document.Descendants<IncludeBlock>())
-			await CollectIncludeAsync(page, include, includePaths, entries, ctx);
+			await CollectIncludeAsync(page, include, includePaths, entries, InAppliesSwitch(include), ctx);
 		return entries.OrderBy(e => e.File, StringComparer.Ordinal).ThenBy(e => e.Line).ToArray();
 	}
 
@@ -120,6 +126,7 @@ public static class ApplicabilityAudit
 		IncludeBlock include,
 		HashSet<string> includePaths,
 		List<ApplicabilityAuditEntry> entries,
+		bool insideSwitch,
 		Cancel ctx
 	)
 	{
@@ -133,8 +140,10 @@ public static class ApplicabilityAudit
 			var source = new Source(relative, lines);
 			foreach (var tag in Tags(document, lines, isPage: false))
 				entries.Add(Entry(page, source, tag));
+			if (!insideSwitch)
+				entries.AddRange(AlternativeLists(document, page, source));
 			foreach (var nested in document.Descendants<IncludeBlock>())
-				await CollectIncludeAsync(page, nested, includePaths, entries, ctx);
+				await CollectIncludeAsync(page, nested, includePaths, entries, insideSwitch || InAppliesSwitch(nested), ctx);
 		}
 		finally
 		{
