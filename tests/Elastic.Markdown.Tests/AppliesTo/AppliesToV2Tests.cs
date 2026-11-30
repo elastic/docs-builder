@@ -195,11 +195,24 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("Applicability:").And.Contain(">Elastic Stack</span>").And.Contain("More details");
+		html.Should().Contain("This page applies to Elastic Stack:").And.Contain("More details");
 		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
 		html.Should().Contain("Observability, Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
 		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>");
 		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">Generally available</span>");
+	}
+
+	[Test]
+	[Arguments("<9.0+", "9.0+", true)]
+	[Arguments("8.19+", "9.0+", true)]
+	[Arguments("8.19-9.3", "9.0-9.3", true)]
+	[Arguments("=8.19", "", true)]
+	[Arguments("9.4+", "9.4+", false)]
+	[Arguments("unavailable 8.19+", "9.0+", false)]
+	public void PageSummarySeparatesEarlierStackVersions(string sourceVersion, string currentVersions, bool hasEarlierVersions)
+	{
+		var summary = ApplicabilitySummary.Create(Read($"stack: {sourceVersion}, serverless"), Versions, isPage: true)!;
+		(summary.StackVersions, summary.HasEarlierStackVersions).Should().Be((currentVersions, hasEarlierVersions));
 	}
 
 	[Test]
@@ -227,14 +240,14 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable");
+		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable").And.Contain("metadata-badge-earlier");
 		html
 			.Should()
 			.Contain("ECH, ECE, ECK, self-managed")
 			.And
 			.NotContain(">or</span>")
 			.And
-			.NotContain("data-tooltip=")
+			.NotContain("metadata-scope-restriction")
 			.And
 			.NotContain("Limited availability");
 	}

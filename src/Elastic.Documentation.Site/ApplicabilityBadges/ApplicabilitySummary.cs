@@ -30,6 +30,7 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
 	public string? StackVersions { get; init; }
+	public bool HasEarlierStackVersions { get; init; }
 	public bool StackBadge { get; init; }
 	public bool HasServerless { get; init; }
 	public bool HasProjectLimits { get; init; }
@@ -102,12 +103,17 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var hasProjectLimits = !excludesServerless && (excludedProjects.Count > 0 || details.Any(line => line.Unavailable));
 
 		string? stackVersions = null;
+		var hasEarlierStackVersions = false;
 		if (scope.Numbered is { } stack)
 		{
 			var versioning = versions.GetVersioningSystem(VersioningSystemId.Stack);
-			var releases = stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct();
-			stackVersions = string.Join(", ", releases);
-			labels.Add($"Elastic {stackVersions}".TrimEnd());
+			var releases = string.Join(", ", stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct());
+			labels.Add($"Elastic {releases}".TrimEnd());
+			stackVersions = isPage
+				? string.Join(", ", stack.Select(a => PageStackVersion(a, versioning)).Where(v => v.Length > 0).Distinct())
+				: releases;
+			hasEarlierStackVersions = isPage
+				&& stack.Any(a => IsAvailable(a.Lifecycle) && a.Version is null or AllVersionsSpec or { Min.Major: < 9 });
 			foreach (var applicability in stack)
 			{
 				var future = IsFuture(applicability, versioning);
@@ -227,6 +233,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details)
 			{
 				StackVersions = stackVersions,
+				HasEarlierStackVersions = hasEarlierStackVersions,
 				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
 				HasServerless = scope.Projects is not null,
 				HasProjectLimits = hasProjectLimits,
@@ -270,10 +277,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			ProductLifecycle.Unspecified => $"{name}.",
 			_ => $"{name} ({ProductLifecycleInfo.GetDisplayText(status).ToLowerInvariant()})."
 		};
-		return new ApplicabilitySummaryLine(
-			wording,
-			status is not (ProductLifecycle.Unavailable or ProductLifecycle.Removed or ProductLifecycle.Planned or ProductLifecycle.Discontinued)
-		)
+		return new ApplicabilitySummaryLine(wording, IsAvailable(status))
 		{
 			DisplayName = name,
 			Status = status == ProductLifecycle.Unspecified ? null : ProductLifecycleInfo.GetDisplayText(status),
@@ -299,6 +303,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 
 	private static bool IsUnavailable(Applicability applicability) => applicability.Lifecycle == ProductLifecycle.Unavailable;
 
+	private static bool IsAvailable(ProductLifecycle status) =>
+		status is not (ProductLifecycle.Unavailable or ProductLifecycle.Removed or ProductLifecycle.Planned or ProductLifecycle.Discontinued);
+
 	private static bool IsFuture(Applicability applicability, VersioningSystem system) =>
 		system.IsVersioned() && applicability.Version is not (null or AllVersionsSpec) && applicability.Version.Min > system.Current;
 
@@ -313,6 +320,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			? broadStack ? "<9.0+" : ""
 			: applicability.Version.ToString().Replace("!", "");
 	}
+
+	private static string PageStackVersion(Applicability applicability, VersioningSystem system) => applicability.Version switch
+	{
+		null or AllVersionsSpec => "9.0+",
+		{ Min.Major: >= 9 } => ShortVersion(applicability, system),
+		{ Kind: VersionSpecKind.GreaterThanOrEqual } => "9.0+",
+		{ Max: { Major: >= 9 } max } range =>
+			VersionSpec.Range(new SemVersion(9, 0, 0), max, showMaxPatch: range.ShowMaxPatch).ToString().Replace("!", ""),
+		_ => ""
+	};
 
 	private static string LongVersion(string name, Applicability applicability, bool broadStack = false)
 	{
