@@ -16,9 +16,15 @@ public class AppliesSwitchBlock(DirectiveBlockParser parser, ParserContext conte
 	public override string Directive => "applies-switch";
 
 	public int Index { get; set; }
+	public bool DisplayAsList => Prop("display") == "list";
 	public string GetGroupKey() => Prop("group") ?? "applies-switches";
 
-	public override void FinalizeAndValidate(ParserContext context) => Index = FindIndex();
+	public override void FinalizeAndValidate(ParserContext context)
+	{
+		Index = FindIndex();
+		if (Prop("display") is { } display and not ("tabs" or "list"))
+			this.EmitError($"Unknown applies-switch display '{display}'. Use 'tabs' or 'list'.");
+	}
 
 	private int _index = -1;
 
@@ -76,6 +82,9 @@ public class AppliesItemBlock(DirectiveBlockParser parser, ParserContext context
 		try
 		{
 			var applicableTo = YamlSerialization.Deserialize<ApplicableTo>(yaml, Build.ProductsConfiguration);
+			// Legacy blank Stack applies-items describe the numbered alternative.
+			if (applicableTo?.Resolved is { IsNewSyntax: false })
+				return applicableTo with { Resolved = null };
 			return applicableTo;
 		}
 		catch (Exception e) when (e is FormatException or InvalidOperationException or YamlException)

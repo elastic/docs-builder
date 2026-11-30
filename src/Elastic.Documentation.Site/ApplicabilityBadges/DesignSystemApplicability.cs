@@ -23,7 +23,7 @@ internal static class DesignSystemApplicability
 			LifecycleText = data.BadgeLifecycleText,
 			ShowLifecycleName = data.ShowLifecycleName,
 			ShowVersion = data.ShowVersion,
-			HasMultipleLifecycles = data.HasMultipleLifecycles,
+			HasMultipleLifecycles = data.HasMultipleLifecycles || item.OpenDetailsOnClick,
 			Block = !view.Inline,
 			Popover = popover is null
 				? null

@@ -1,0 +1,211 @@
+@using Elastic.Documentation.Site.ApplicabilityBadges
+@using Elastic.Documentation.Svg
+@inherits RazorSlice<ApplicabilitySummary>
+@if (Model.HasOnlyOrchestratorBadges)
+{
+	<div class="metadata-box applies-to-summary">
+		<div class="metadata-box-heading metadata-box-heading-static">
+			<span class="metadata-box-intro">
+				<span class="metadata-box-title">Orchestrators:</span>
+				@foreach (var orchestrator in Model.OrchestratorBadges)
+				{
+					var badge = orchestrator.Header;
+					var history = orchestrator.Details.Count > 1 ? string.Join(" ", orchestrator.Details.Select(detail => detail.Text)) : null;
+					var badgeHelp = orchestrator.Unavailable ? $"Not available on {badge.Label}" : badge.Status is null ? history : null;
+					<span class="metadata-badge @(orchestrator.Unavailable ? "metadata-unavailable" : null)" tabindex="@(badgeHelp is null ? null : "0")" data-tooltip="@badgeHelp">
+						@if (orchestrator.Unavailable)
+						{
+							<del>@badge.Label</del><span class="sr-only"> unavailable</span>
+						}
+						else
+						{
+							<span>@badge.Label</span>
+							@if (badge.Status is { Length: > 0 } status)
+							{
+								var help = history ?? badge.Help;
+								<span class="@(help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(help is null ? null : "0")" data-tooltip="@help">(@status)</span>
+							}
+						}
+					</span>
+				}
+			</span>
+		</div>
+	</div>
+	return;
+}
+@{
+	var rows = Model.Details.GroupBy(line => line.Group)
+		.OrderBy(row => row.Key == ApplicabilitySummaryGroup.Deployments ? 0 :
+			row.Key == ApplicabilitySummaryGroup.Serverless ? 1 : 2)
+		.ThenBy(row => row.Key)
+		.ToArray();
+	var stackAvailable = rows.Any(row => row.Key == ApplicabilitySummaryGroup.Deployments && row.Any(line => line.Available));
+	var restrictionIcon = new HtmlString(EuiSvgIcons.GetIcon("warning") ?? "");
+	const string projectRestriction = "Requires specific project types";
+	const string deploymentRestriction = "Requires specific deployment types";
+	const string earlierVersionHelp = "This functionality exists in versions before 9.0. For those releases, refer to the docs for your version.";
+}
+
+<details class="metadata-box applies-to-summary">
+	<summary class="metadata-box-heading">
+		<span class="metadata-box-intro">
+			@if (Model.StackBadge)
+			{
+				<span class="metadata-box-title">Elastic Stack:</span>
+				@if (Model.HasEarlierStackVersions)
+				{
+					<span class="metadata-badge metadata-badge-versions metadata-badge-earlier" tabindex="0" data-tooltip="@earlierVersionHelp">
+						&lt;9.0<span class="sr-only"> (see the docs for your version)</span>
+					</span>
+				}
+				@foreach (var badge in Model.StackVersionBadges)
+				{
+					<span class="metadata-badge metadata-badge-versions">
+						<span>@badge.Label</span>
+						@if (badge.Status is { Length: > 0 } status)
+						{
+							<span class="@(badge.Help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(badge.Help is null ? null : "0")" data-tooltip="@badge.Help">(@status)</span>
+						}
+						@if (Model.HasDeploymentLimits)
+						{
+							<span class="metadata-scope-restriction" tabindex="0" data-tooltip="@deploymentRestriction">
+								<span aria-hidden="true">@restrictionIcon</span>
+								<span class="sr-only">. @deploymentRestriction.</span>
+							</span>
+						}
+					</span>
+				}
+				@if (Model.HasServerless)
+				{
+					<span class="metadata-badge @(Model.ServerlessUnavailable ? "metadata-unavailable" : null)">
+						@if (Model.ServerlessUnavailable)
+						{
+							<del>Serverless</del><span class="sr-only"> unavailable</span>
+						}
+						else
+						{
+							<span>@Model.ServerlessBadge.Label</span>
+							@if (Model.ServerlessBadge.Status is { Length: > 0 } status)
+							{
+								<span class="@(Model.ServerlessBadge.Help is null ? "metadata-status" : "metadata-lifecycle")" tabindex="@(Model.ServerlessBadge.Help is null ? null : "0")" data-tooltip="@Model.ServerlessBadge.Help">(@status)</span>
+							}
+						}
+						@if (Model.HasProjectLimits)
+						{
+							<span class="metadata-scope-restriction" tabindex="0" data-tooltip="@projectRestriction">
+								<span aria-hidden="true">@restrictionIcon</span>
+								<span class="sr-only">. @projectRestriction.</span>
+							</span>
+						}
+					</span>
+				}
+			}
+			else
+			{
+				<span class="metadata-badge">@Model.Label</span>
+			}
+		</span>
+		<span class="metadata-box-toggle">
+			<span class="metadata-toggle-more">More details</span>
+			<span class="metadata-toggle-fewer">Fewer details</span>
+			<span class="metadata-box-chevron" aria-hidden="true"></span>
+		</span>
+	</summary>
+	<dl class="metadata-box-rows @(Model.StackBadge ? "metadata-box-rows-stack" : null)">
+		@foreach (var row in rows)
+		{
+			var isProjectRow = row.Key == ApplicabilitySummaryGroup.Serverless;
+			var alternative = isProjectRow && stackAvailable && row.Any(line => line.Available);
+			var rowScope = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Deployments => Model.StackVersions,
+				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Serverless",
+				_ => null
+			};
+			var scopeUnavailable = isProjectRow && Model.ServerlessUnavailable;
+			var dividerPending = row.Any(line => line.Available && line.Types.Count > 0);
+			var excludedTypes = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Serverless => Model.ExcludedServerlessProjects,
+				ApplicabilitySummaryGroup.Deployments => Model.ExcludedDeployments,
+				_ => Array.Empty<string>()
+			};
+			var heading = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Serverless when Model.HasServerless => "Project types:",
+				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
+				ApplicabilitySummaryGroup.Deployments => "Deployment types:",
+				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
+				_ => "Products:"
+			};
+			<div class="metadata-row @(alternative ? "metadata-row-alternative" : null)">
+				<dt>
+					@if (alternative)
+					{
+						<span class="metadata-alternative"><span>or</span></span>
+					}
+					@if (rowScope is { Length: > 0 })
+					{
+						<span class="metadata-badge metadata-row-scope @(scopeUnavailable ? "metadata-unavailable" : null)">
+							@if (scopeUnavailable)
+							{
+								<del>@rowScope</del><span class="sr-only"> unavailable</span>
+							}
+							else
+							{
+								@rowScope
+							}
+						</span>
+					}
+					<span>@heading</span>
+				</dt>
+				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)" tabindex="@(isProjectRow ? "0" : null)">
+					@foreach (var line in row.OrderBy(line => line.Unavailable))
+					{
+						var name = line.DisplayName ?? (line.Types.Count == 0 ? line.Text : null);
+						var startsUnavailableGroup = dividerPending && line.Unavailable && line.Types.Count > 0;
+						if (startsUnavailableGroup)
+							dividerPending = false;
+						<span class="metadata-value @(startsUnavailableGroup ? "metadata-value-separated" : null)">
+							@foreach (var type in line.Types)
+							{
+								@if (line.Unavailable)
+								{
+									<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
+								}
+								else
+								{
+									<span class="metadata-badge metadata-detail-badge">@type</span>
+								}
+							}
+							@if (name is { Length: > 0 })
+							{
+								<span>@name</span>
+							}
+							@if (line.VisibleStatus is { Length: > 0 } status && (!line.Unavailable || line.Types.Count == 0))
+							{
+								@if (line.Help is { Length: > 0 } help)
+								{
+									<span class="metadata-lifecycle" tabindex="0" data-tooltip="@help">@status</span>
+								}
+								else
+								{
+									<span class="metadata-status">@status</span>
+								}
+							}
+						</span>
+					}
+					@if (excludedTypes.Count > 0)
+					{
+						<span class="metadata-value @(dividerPending ? "metadata-value-separated" : null)">
+							@foreach (var type in excludedTypes)
+							{
+								<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
+							}
+						</span>
+					}
+				</dd>
+			</div>
+		}
+	</dl>
+</details>

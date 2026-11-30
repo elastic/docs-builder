@@ -6,12 +6,14 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO.Abstractions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Navigation;
 using Elastic.Markdown.Helpers;
 using Elastic.Markdown.Myst;
+using Elastic.Markdown.Myst.AppliesTo;
 using Elastic.Markdown.Myst.Directives;
 using Elastic.Markdown.Myst.Directives.Changelog;
 using Elastic.Markdown.Myst.Directives.Hub;
@@ -31,6 +33,7 @@ namespace Elastic.Markdown.IO;
 public record MarkdownFile : DocumentationFile, ITableOfContentsScope, IDocumentationFile
 {
 	private readonly IFileInfo _configurationFile;
+	private readonly string _checkoutDirectory;
 
 	private readonly IReadOnlyDictionary<string, string> _globalSubstitutions;
 
@@ -47,6 +50,7 @@ public record MarkdownFile : DocumentationFile, ITableOfContentsScope, IDocument
 		MarkdownParser = parser;
 		Collector = build.Collector;
 		_configurationFile = build.Configuration.SourceFile;
+		_checkoutDirectory = build.FileSystem.Paths.CheckoutDirectory.FullName;
 		_globalSubstitutions = build.Configuration.Substitutions;
 		//may be updated by DocumentationGroup.ProcessTocItems
 		//todo refactor mutability of MarkdownFile as a whole
@@ -142,8 +146,46 @@ public record MarkdownFile : DocumentationFile, ITableOfContentsScope, IDocument
 	{
 		var document = await GetMinimalParseDocumentAsync(ctx);
 		ReadDocumentInstructions(document, documentationFileLookup);
+		await ValidatePageApplicabilityAsync(document, ctx);
 		ValidateAnchorRemapping();
 		return document;
+	}
+
+	private async Task ValidatePageApplicabilityAsync(MarkdownDocument document, Cancel ctx)
+	{
+		if (
+			!FeatureFlags.AppliesToV2Enabled
+			|| YamlFrontMatter?.AppliesTo is not { } appliesTo
+			|| document.FirstOrDefault() is not YamlFrontMatterBlock
+			|| !SourceFile.Exists
+		)
+			return;
+		var scope = ResolvedApplicability.Resolve(appliesTo, isPage: true, sourcePath: RelativePath);
+		if (scope is not { HasVersionList: true, ExplicitServerless: false, Numbered: not null })
+			return;
+		var baseline = Environment.GetEnvironmentVariable("APPLIES_TO_BASE_REF");
+		if (!scope.IsNewSyntax && string.IsNullOrWhiteSpace(baseline))
+			return;
+		var source = await SourceFile.FileSystem.File.ReadAllLinesAsync(FilePath, ctx);
+		if (ApplicabilityAudit.FindFrontmatterTag(source) is not { } tag)
+			return;
+		if (
+			scope.IsNewSyntax
+			|| await ApplicabilityPageChange.HasChangedAsync(
+				new ApplicabilityBaseline(baseline, _checkoutDirectory),
+				FilePath,
+				tag.Text,
+				ctx
+			)
+		)
+			Collector.Write(new Diagnostic
+			{
+				Severity = Severity.Error,
+				File = FilePath,
+				Line = tag.Line + 1,
+				RuleId = "applies-to-page-serverless",
+				Message = "Add 'serverless' or 'unavailable serverless' to the page's explicit Stack version list."
+			});
 	}
 
 	public async Task<MarkdownDocument> ParseFullAsync(Func<string, DocumentationFile?> documentationFileLookup, Cancel ctx)
@@ -153,6 +195,8 @@ public record MarkdownFile : DocumentationFile, ITableOfContentsScope, IDocument
 
 		var document = await GetParseDocumentAsync(ctx);
 		RelatedLearningBlock.InsertHeadings(document);
+		if (FeatureFlags.AppliesToV2Enabled)
+			ApplicabilityScopeResolver.Resolve(document, YamlFrontMatter?.AppliesTo, RelativePath);
 		return document;
 	}
 

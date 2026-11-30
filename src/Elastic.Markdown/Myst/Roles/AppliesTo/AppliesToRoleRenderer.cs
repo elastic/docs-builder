@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Elastic.Documentation.AppliesTo;
+using Elastic.Markdown.Myst.AppliesTo;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using RazorSlices;
@@ -26,8 +27,15 @@ public class AppliesToRoleHtmlRenderer : HtmlObjectRenderer<AppliesToRole>
 		{
 			AppliesTo = appliesTo,
 			Inline = true,
+			CompactInlineDetails = true,
 			VersionsConfig = role.BuildContext.VersionsConfiguration,
-			DesignSystem = role.BuildContext.Configuration.Features.NavigationPreviewEnabled
+			DesignSystem = role.BuildContext.Configuration.Features.NavigationPreviewEnabled,
+			CompactSummary = MarkdownApplicabilitySummary.ForTag(
+				appliesTo,
+				role.BuildContext.VersionsConfiguration,
+				role,
+				shortenStackLabel: true
+			)
 		};
 
 		var slice = ApplicableToRole.Create(viewModel);

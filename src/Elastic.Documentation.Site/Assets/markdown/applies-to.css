@@ -101,6 +101,97 @@
 		}
 	}
 
+	.applies applies-to-popover.compact-applicability .applicable-separator {
+		display: none;
+	}
+
+	.applies.applies-inline:has(applies-to-popover.compact-applicability) {
+		max-inline-size: 100%;
+	}
+
+	.applies.applies-inline applies-to-popover.compact-applicability {
+		max-inline-size: 100%;
+
+		.applicable-info {
+			padding-block: 3px;
+			color: var(--color-text, var(--color-ink-dark));
+			font-weight: 550;
+			line-height: 1.4;
+		}
+
+		.applicable-name,
+		.applicable-meta {
+			font-size: 0.75em;
+			white-space: normal;
+		}
+
+		.applicable-ellipsis {
+			margin-inline-start: 0.2em;
+			background: var(--color-surface-sunken, var(--color-grey-10));
+		}
+
+		.applicable-ellipsis__dot {
+			background: var(--color-text, var(--color-grey-80));
+		}
+	}
+
+	.applies .applicable-info.applicable-info--details-toggle {
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--color-blue-elastic);
+			outline-offset: 2px;
+		}
+	}
+
+	.euiPopover__panel .compact-availability-heading {
+		margin: -16px -16px 0;
+		padding: 11px 16px;
+		border-block-end: 1px solid var(--color-border, var(--color-grey-20));
+		border-radius: 6px 6px 0 0;
+		background: color-mix(
+			in srgb,
+			var(--color-accent, var(--color-blue-elastic)) 7%,
+			var(--color-surface, white)
+		);
+	}
+
+	.compact-availability-list {
+		display: grid;
+		gap: 9px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+
+		li + li {
+			padding-block-start: 9px;
+			border-block-start: 1px solid
+				var(--color-border, var(--color-grey-20));
+		}
+
+		.compact-availability-planned {
+			padding: 7px 9px;
+			border: 0;
+			border-radius: 4px;
+			background: var(--color-surface-sunken, var(--color-grey-10));
+		}
+
+		li > span {
+			color: var(--color-text, var(--color-ink-dark));
+			font-weight: 550;
+		}
+
+		li > p {
+			margin: 2px 0 0;
+			color: color-mix(
+				in srgb,
+				var(--color-text, var(--color-ink-dark)) 54%,
+				var(--color-text-muted, var(--color-grey-90))
+			);
+			font-size: 12px;
+		}
+	}
+
 	.applicable-ellipsis {
 		@apply bg-grey-20 inline-flex h-full items-center gap-0.5 rounded-md px-0.5 py-1;
 	}

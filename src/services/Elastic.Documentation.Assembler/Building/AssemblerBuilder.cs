@@ -18,6 +18,7 @@ using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Serialization;
 using Elastic.Markdown;
 using Elastic.Markdown.Exporters;
+using Elastic.Markdown.Myst.AppliesTo;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Building;
@@ -79,6 +80,8 @@ public class AssemblerBuilder(
 			{
 				var result = await BuildAsync(set, markdownExporters.ToArray(), documentInferrer, ctx);
 				CollectRedirects(redirects, result.Redirects, checkout.Repository.Name, set.DocumentationSet.CrossLinkResolver);
+				if (checkout.Repository is NarrativeRepository && ApplicabilityAudit.OutputPath is { Length: > 0 } auditPath)
+					await ApplicabilityAudit.WriteAsync(set.DocumentationSet, auditPath, ctx);
 			}
 			catch (Exception e) when (e.Message.Contains("Can not locate docset.yml file in"))
 			{

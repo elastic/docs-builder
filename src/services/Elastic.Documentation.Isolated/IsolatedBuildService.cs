@@ -24,6 +24,7 @@ using Elastic.Documentation.Services;
 using Elastic.Markdown;
 using Elastic.Markdown.Exporters;
 using Elastic.Markdown.IO;
+using Elastic.Markdown.Myst.AppliesTo;
 using Microsoft.Extensions.Logging;
 using Nullean.ScopedFileSystem;
 using static System.StringComparison;
@@ -240,6 +241,8 @@ public class IsolatedBuildService(
 			apiSections.Attach(openApiGenerator);
 
 		var result = await generator.GenerateAll(ctx);
+		if (ApplicabilityAudit.OutputPath is { Length: > 0 } auditPath)
+			await ApplicabilityAudit.WriteAsync(set, auditPath, ctx);
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);

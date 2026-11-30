@@ -3,17 +3,40 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
 @inherits RazorSlice<Elastic.Documentation.Site.ApplicabilityBadges.ApplicableToViewModel>
 
-@if (Model.DesignSystem)
+@if (Model.CompactSummary is { InlineParts.Count: > 0 } summary)
 {
-	foreach (var item in Model.GetApplicabilityItems())
-	{
-		@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))
-	}
+	<span class="applicability-exclusion metadata-unavailable">
+		@for (var index = 0; index < summary.InlineParts.Count; index++)
+		{
+			var part = summary.InlineParts[index];
+			var separator = index + 1 == summary.InlineParts.Count ? null : ",";
+			if (part.Unavailability is { } message)
+			{
+				<span tabindex="0" data-tooltip="@message"><del>@part.Label</del><span class="sr-only"> unavailable</span>@separator</span>
+			}
+			else
+			{
+				<span class="applicability-included">@part.Label@separator</span>
+			}
+		}
+	</span>
 	return;
 }
 @foreach (var item in Model.GetApplicabilityItems())
 {
+	if (item.Tooltip is { } tooltip)
+	{
+		<span class="applicability-tooltip" tabindex="0" data-tooltip="@tooltip">@item.Key</span>
+		continue;
+	}
+	if (Model.DesignSystem)
+	{
+		@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))
+		continue;
+	}
 	<applies-to-popover
+		open-details-on-click="@(item.OpenDetailsOnClick ? "true" : null)"
+		class="@(Model.CompactSummary is null ? null : "compact-applicability")"
 		badge-key="@item.Key.NullIfEmpty()"
 		badge-lifecycle-text="@item.RenderData.BadgeLifecycleText.NullIfEmpty()"
 		badge-version="@item.RenderData.Version.NullIfEmpty()"

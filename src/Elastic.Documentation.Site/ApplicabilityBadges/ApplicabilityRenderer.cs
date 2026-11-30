@@ -18,7 +18,13 @@ public static class ApplicabilityRenderer
 	public record PopoverAvailabilityItem(
 		[property: JsonPropertyName("text")] string Text,
 		[property: JsonPropertyName("lifecycleDescription")] string? LifecycleDescription
-	);
+	)
+	{
+		[JsonPropertyName("planned"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+		public bool Planned { get; init; }
+
+		internal Applicability? SourceApplicability { get; init; }
+	}
 
 	/// <summary>
 	/// Structured data for the popover content, to be serialized as JSON and rendered by the frontend.
@@ -226,7 +232,10 @@ public static class ApplicabilityRenderer
 		var isReleased = IsVersionReleased(applicability, versioningSystem);
 		var lifecycleDescription = LifecycleDescriptions.GetDescriptionWithProduct(applicability.Lifecycle, isReleased, productName);
 
-		return new PopoverAvailabilityItem(Text: availabilityText, LifecycleDescription: lifecycleDescription);
+		return new PopoverAvailabilityItem(Text: availabilityText, LifecycleDescription: lifecycleDescription)
+		{
+			SourceApplicability = applicability
+		};
 	}
 
 	/// <summary>

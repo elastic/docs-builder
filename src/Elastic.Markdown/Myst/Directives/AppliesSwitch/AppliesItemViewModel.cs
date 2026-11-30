@@ -17,4 +17,5 @@ public class AppliesItemViewModel : DirectiveViewModel
 	public required string? SyncKey { get; init; }
 	public required string? AppliesSwitchGroupKey { get; init; }
 	public required BuildContext BuildContext { get; init; }
+	public bool DisplayAsList => DirectiveBlock.Parent is AppliesSwitchBlock { DisplayAsList: true };
 }

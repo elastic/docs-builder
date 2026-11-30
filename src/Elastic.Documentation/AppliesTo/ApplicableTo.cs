@@ -50,6 +50,9 @@ public record ApplicableTo
 
 	public ProductApplicability? ProductApplicability { get; set; }
 
+	[YamlIgnore, JsonIgnore]
+	public ResolvedApplicability? Resolved { get; set; }
+
 	[JsonIgnore]
 	public ApplicabilityDiagnosticsCollection? Diagnostics { get; set; }
 
@@ -138,7 +141,7 @@ public record ApplicableTo
 			});
 	}
 
-	internal static string LifecycleName(ProductLifecycle lc) => lc switch
+	public static string LifecycleName(ProductLifecycle lc) => lc switch
 	{
 		ProductLifecycle.TechnicalPreview => "preview",
 		ProductLifecycle.Experimental => "experimental",
@@ -195,6 +198,17 @@ public record ApplicableTo
 			if (hasContent)
 				_ = sb.Append(", ");
 			_ = sb.Append("products: ").Append(ProductApplicability);
+			hasContent = true;
+		}
+
+		if (Resolved is { Orchestration.Count: > 0 } scope)
+		{
+			if (hasContent)
+				_ = sb.Append(", ");
+			_ = sb.Append("orchestration: ").AppendJoin(
+				", ",
+				scope.Orchestration.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}")
+			);
 		}
 
 		return sb.ToString();

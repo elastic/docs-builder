@@ -1,8 +1,18 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
+@using Elastic.Markdown.Myst.AppliesTo
 @inherits RazorSlice<Elastic.Markdown.Myst.Directives.Admonition.AdmonitionViewModel>
+@{
+	var compact = Model.AppliesTo is { } appliesTo
+		? MarkdownApplicabilitySummary.ForTag(appliesTo, Model.BuildContext.VersionsConfiguration, Model.DirectiveBlock)
+		: null;
+}
 <details class="dropdown @Model.Classes" id="@Model.CrossReferenceName" open="@Model.Open">
 	<summary class="dropdown-title">
-		<div class="dropdown-title__container">
+		<div class="@(compact is null ? "dropdown-title__container" : "dropdown-title__container dropdown-title__container--compact")">
+			@if (compact is not null)
+			{
+				<span class="dropdown-title__summary-text">@Model.Title</span>
+			}
 			@if (Model.AppliesTo is not null)
 			{
 				<span class="applies applies-dropdown">
@@ -11,12 +21,19 @@
 						AppliesTo = Model.AppliesTo,
 						Inline = true,
 						ShowTooltip = false,
-						VersionsConfig = Model.BuildContext.VersionsConfiguration
+						VersionsConfig = Model.BuildContext.VersionsConfiguration,
+						CompactSummary = compact
 					}))
 				</span>
-				<span class="dropdown-title__separator"></span>
+				@if (compact is null)
+				{
+					<span class="dropdown-title__separator"></span>
+				}
 			}
-			<span class="dropdown-title__summary-text">@Model.Title</span>
+			@if (compact is null)
+			{
+				<span class="dropdown-title__summary-text">@Model.Title</span>
+			}
 		</div>
 		<div class="dropdown-title__icon">
 			<svg

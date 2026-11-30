@@ -572,7 +572,10 @@ public partial class DocumentationGenerator
 	{
 		await DocumentationSet.ResolveDirectoryTree(ctx);
 		var document = await markdown.ParseFullAsync(DocumentationSet.TryFindDocumentByRelativePath, ctx);
-		return LlmMarkdownExporter.ConvertToLlmMarkdown(document, DocumentationSet.Context);
+		var context = DocumentationSet.Context;
+		var body = LlmMarkdownExporter.ConvertToLlmMarkdown(document, context);
+		var summary = LlmMarkdownExporter.GetPageApplicability(markdown, context);
+		return summary is null ? body : LlmMarkdownExporter.AddPageApplicability(body, markdown.Title, summary);
 	}
 
 	public async Task<RenderResult> RenderLayout(MarkdownFile markdown, Cancel ctx)

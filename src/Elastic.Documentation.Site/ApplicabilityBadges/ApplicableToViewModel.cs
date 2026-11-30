@@ -32,6 +32,8 @@ public class ApplicableToViewModel
 
 	/// <summary>Renders the badge with the design-system component instead of the legacy React element. Set when NAVIGATION_PREVIEW is on.</summary>
 	public bool DesignSystem { get; init; }
+	public ApplicabilitySummary? CompactSummary { get; init; }
+	public bool CompactInlineDetails { get; init; }
 
 	private static readonly Dictionary<Func<DeploymentApplicability, AppliesCollection?>, ApplicabilityMappings.ApplicabilityDefinition> DeploymentMappings = new()
 	{
@@ -80,6 +82,27 @@ public class ApplicableToViewModel
 
 	public IReadOnlyCollection<ApplicabilityItem> GetApplicabilityItems()
 	{
+		if (CompactSummary is { } summary)
+		{
+			if (summary.HasOnlyOrchestratorBadges)
+				return summary
+					.OrchestratorBadges
+					.Select(
+						badge => CompactItem(
+							badge.Unavailable ? $"{badge.InlineLabel} (unavailable)" : badge.InlineLabel,
+							badge.Details,
+							badge.Unavailable
+						)
+					)
+					.ToArray();
+			var label = summary.ServerlessUnavailable
+				? summary.Label.Replace("Serverless", "Serverless (unavailable)", StringComparison.Ordinal)
+				: summary.Label;
+			return [
+				CompactItem(label, summary.Details, summary.ServerlessUnavailable, summary.HasProjectLimits || summary.HasDeploymentLimits)
+			];
+		}
+
 		var rawItems = BadgePlacement switch
 		{
 			ApplicabilityBadgePlacement.StackRow => CollectStackRowRaw(),
@@ -88,6 +111,52 @@ public class ApplicableToViewModel
 		};
 
 		return RenderGroupedItems(rawItems).ToArray();
+	}
+
+	private ApplicabilityItem CompactItem(
+		string label,
+		IReadOnlyList<ApplicabilitySummaryLine> details,
+		bool unavailable,
+		bool restricted = false
+	)
+	{
+		var line = details.Count == 1 ? details[0] : null;
+		var openOnClick = CompactInlineDetails && ShowTooltip && (restricted || line is null || line.VisibleStatus is not null);
+		var tooltip = CompactInlineDetails && ShowTooltip && !openOnClick ? line?.Text : null;
+		var orderedDetails = openOnClick ? details.OrderBy(detail => detail.PlannedText is not null) : details.AsEnumerable();
+		var lifecycleName = line is { VisibleStatus.Length: > 0 } && !unavailable ? ProductLifecycleInfo.GetShortName(line.Lifecycle) : "";
+		var lifecycleText = lifecycleName.Length == 0
+			? ""
+			: $"({(lifecycleName == "GA" ? lifecycleName : lifecycleName.ToLowerInvariant())})";
+		var data = new ApplicabilityRenderer.ApplicabilityRenderData(
+			lifecycleText,
+			"",
+			new ApplicabilityRenderer.PopoverData(
+				null,
+				[
+					.. orderedDetails.Select(
+						detail => new ApplicabilityRenderer.PopoverAvailabilityItem(
+							openOnClick ? detail.PlannedText ?? detail.Text : detail.Text,
+							openOnClick && (detail.PlannedText is not null || detail.VisibleStatus is null) ? null : detail.Help
+						)
+						{ Planned = openOnClick && detail.PlannedText is not null }
+					)
+				],
+				null,
+				false,
+				null
+			),
+			lifecycleName.ToLowerInvariant(),
+			lifecycleName,
+			ShowLifecycleName: false,
+			ShowVersion: false,
+			HasMultipleLifecycles: ShowTooltip && details.Select(detail => detail.Lifecycle).Distinct().Skip(1).Any()
+		);
+		return new ApplicabilityItem(label, Applicability.Available, data, ApplicabilityMappings.Stack)
+		{
+			OpenDetailsOnClick = openOnClick,
+			Tooltip = tooltip
+		};
 	}
 
 	private List<RawApplicabilityItem> CollectCombinedRaw()
