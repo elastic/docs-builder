@@ -10,6 +10,7 @@ namespace Elastic.Documentation.Site.ApplicabilityBadges;
 
 public enum ApplicabilitySummaryGroup
 {
+	Serverless,
 	Versions,
 	Deployments,
 	Orchestration,
@@ -19,14 +20,18 @@ public enum ApplicabilitySummaryGroup
 public sealed record ApplicabilitySummaryLine(string Text, bool Available = true)
 {
 	public ApplicabilitySummaryGroup Group { get; init; }
-	public string? UnavailableSubject { get; init; }
+	public string? DisplayName { get; init; }
+	public string? Status { get; init; }
+	public bool Unavailable { get; init; }
 	public string? Help { get; init; }
 }
 
 /// <summary>Shared availability wording for the HTML summary, popovers, and Markdown.</summary>
 public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailable, IReadOnlyList<ApplicabilitySummaryLine> Details)
 {
-	public string? StackLabel { get; init; }
+	public string? StackVersions { get; init; }
+	public bool StackBadge { get; init; }
+	public bool HasServerless { get; init; }
 
 	public static ApplicabilitySummary? Create(
 		ApplicableTo source,
@@ -42,7 +47,6 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var labels = new List<string>();
 		var details = new List<ApplicabilitySummaryLine>();
 		var excludesServerless = false;
-		var serverlessGroup = scope.Deployments is null ? ApplicabilitySummaryGroup.Versions : ApplicabilitySummaryGroup.Deployments;
 		if (scope.Projects is { } projects)
 		{
 			labels.Add("Serverless");
@@ -50,7 +54,11 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			{
 				excludesServerless = all.All(IsUnavailable);
 				foreach (var status in all)
-					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with { Group = serverlessGroup });
+					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with
+					{
+						Group = ApplicabilitySummaryGroup.Serverless,
+						DisplayName = IsUnavailable(status) ? "" : "All"
+					});
 			}
 			else
 			{
@@ -62,13 +70,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					("Elasticsearch Vector Database", projects.VectorDatabase)
 				];
 				foreach (var group in projectTypes.Where(p => p.Scope is not null).GroupBy(p => p.Scope!))
+				{
+					var projectNames = JoinNames(group.Select(p => p.Name));
 					foreach (var status in group.Key)
-						details.Add(FormatLine(
-							$"Elastic Cloud Serverless for {JoinNames(group.Select(p => p.Name))} projects",
-							status.Lifecycle,
-							"in"
-						) with
-						{ Group = serverlessGroup });
+						details.Add(FormatLine($"Elastic Cloud Serverless for {projectNames} projects", status.Lifecycle, "in") with
+						{
+							Group = ApplicabilitySummaryGroup.Serverless,
+							DisplayName = projectNames
+						});
+				}
+				excludesServerless = scope.IsNewSyntax && details.Count > 0 && details.All(line => line.Unavailable);
 			}
 		}
 
@@ -80,33 +91,53 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			("self-managed Elastic deployments", scope.Deployments?.Self, ApplicabilityMappings.Self)
 		];
 
-		string? stackLabel = null;
+		string? stackVersions = null;
 		if (scope.Numbered is { } stack)
 		{
 			var versioning = versions.GetVersioningSystem(VersioningSystemId.Stack);
 			var releases = stack.Select(a => ShortVersion(a, versioning, isPage)).Distinct();
-			stackLabel = $"Elastic {string.Join(", ", releases)}".TrimEnd();
-			labels.Add(stackLabel);
+			stackVersions = string.Join(", ", releases);
+			labels.Add($"Elastic {stackVersions}".TrimEnd());
 			foreach (var applicability in stack)
 			{
 				var future = IsFuture(applicability, versioning);
 				var name = future ? "Elastic" : LongVersion("Elastic", applicability, isPage);
 				if (!scope.ExactDeployments || scope.Deployments is null)
 				{
-					details.Add(FormatLine(name, applicability.Lifecycle, "in", future));
+					var line = FormatLine(name, applicability.Lifecycle, "in", future);
+					if (scope.ExactDeployments && scope.Deployments is null)
+					{
+						line = line with
+						{
+							Group = ApplicabilitySummaryGroup.Deployments,
+							DisplayName = WithRelease(
+								string.Join(", ", deployments.Select(d => ShortDeployment(d.Mapping))),
+								applicability,
+								versioning,
+								stack.Count
+							)
+						};
+					}
+					details.Add(line);
 					continue;
 				}
 
 				foreach (var group in deployments
 					.Where(d => d.Scope is not null)
-					.SelectMany(d => d.Scope!.Select(a => (d.Name, a.Lifecycle)))
+					.SelectMany(d => d.Scope!.Select(a => (d.Name, d.Mapping, a.Lifecycle)))
 					.GroupBy(d => d.Lifecycle))
 				{
 					var status = group.Key == ProductLifecycle.Unspecified ? applicability.Lifecycle : group.Key;
 					var environments = JoinNames(group.Select(d => d.Name));
 					details.Add(FormatLine($"{name} on {environments}", status, "in", future) with
 					{
-						Group = ApplicabilitySummaryGroup.Deployments
+						Group = ApplicabilitySummaryGroup.Deployments,
+						DisplayName = WithRelease(
+							string.Join(", ", group.Select(d => ShortDeployment(d.Mapping))),
+							applicability,
+							versioning,
+							stack.Count
+						)
 					});
 				}
 			}
@@ -126,7 +157,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					var future = IsFuture(status, versioning);
 					details.Add(FormatLine(future ? name : LongVersion(name, status), status.Lifecycle, "on", future) with
 					{
-						Group = ApplicabilitySummaryGroup.Deployments
+						Group = ApplicabilitySummaryGroup.Deployments,
+						DisplayName = future ? ShortDeployment(mapping) : LongVersion(ShortDeployment(mapping), status)
 					});
 				}
 			}
@@ -173,14 +205,21 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					details.Add(new ApplicabilitySummaryLine($"{product} ({availability.Text.ToLowerInvariant()}).")
 					{
 						Group = ApplicabilitySummaryGroup.Products,
-						Help = availability.LifecycleDescription
+						Help = availability.LifecycleDescription,
+						DisplayName = availability.LifecycleDescription is not null ? product : null,
+						Status = availability.LifecycleDescription is not null ? availability.Text : null
 					});
 			}
 		}
 
 		return details.Count == 0
 			? null
-			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details) { StackLabel = stackLabel };
+			: new ApplicabilitySummary(string.Join(" · ", labels), excludesServerless, details)
+			{
+				StackVersions = stackVersions,
+				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
+				HasServerless = scope.Projects is not null
+			};
 	}
 
 	public string ToMarkdown()
@@ -204,7 +243,13 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				ProductLifecycle.Removed => "removal planned",
 				_ => "planned"
 			};
-			return new ApplicabilitySummaryLine($"{name} ({planned}).", false);
+			return new ApplicabilitySummaryLine($"{name} ({planned}).", false)
+			{
+				DisplayName = name,
+				Status = char.ToUpperInvariant(planned[0]) + planned[1..],
+				Help = LifecycleDescriptions.GetDescriptionWithProduct(status, isReleased: false, name)
+					?? "This functionality is planned for a future release."
+			};
 		}
 		var wording = status switch
 		{
@@ -217,10 +262,27 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			status is not (ProductLifecycle.Unavailable or ProductLifecycle.Removed or ProductLifecycle.Planned or ProductLifecycle.Discontinued)
 		)
 		{
-			UnavailableSubject = status == ProductLifecycle.Unavailable ? name : null,
-			Help = LifecycleDescriptions.GetDescriptionWithProduct(status, !future, name)
+			DisplayName = name,
+			Status = status == ProductLifecycle.Unspecified ? null : ProductLifecycleInfo.GetShortName(status),
+			Unavailable = status == ProductLifecycle.Unavailable,
+			Help = status switch
+			{
+				ProductLifecycle.Planned => "This functionality is planned for a future release.",
+				ProductLifecycle.Development => "This functionality is still in development.",
+				ProductLifecycle.Discontinued => "Elastic no longer offers this functionality.",
+				ProductLifecycle.Unavailable => null,
+				_ => LifecycleDescriptions.GetDescriptionWithProduct(status, !future, name)
+			}
 		};
 	}
+
+	private static string ShortDeployment(ApplicabilityMappings.ApplicabilityDefinition deployment) =>
+		deployment == ApplicabilityMappings.Self ? "self-managed" : deployment.Key;
+
+	private static string WithRelease(string environments, Applicability applicability, VersioningSystem versioning, int versionCount) =>
+		versionCount > 1 && !IsFuture(applicability, versioning)
+			? $"{environments} ({ShortVersion(applicability, versioning, broadStack: true)})"
+			: environments;
 
 	private static bool IsUnavailable(Applicability applicability) => applicability.Lifecycle == ProductLifecycle.Unavailable;
 

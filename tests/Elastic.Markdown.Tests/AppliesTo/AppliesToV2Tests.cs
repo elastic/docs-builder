@@ -195,10 +195,22 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("This page applies to").And.Contain("metadata-box-heading").And.Contain(" open");
-		html.Should().Contain(">Versions</dt>").And.Contain(">Deployments</dt>");
-		html.Should().Contain("Observability and Security projects").And.Contain("Elastic Cloud Hosted (preview)");
-		html.Should().Contain("Lifecycle details for").And.NotContain("<a ");
+		html.Should().Contain("This page applies to:").And.Contain(">Elastic Stack</span>").And.Contain("More details");
+		html.Should().Contain("Serverless project types:").And.Contain("Deployed with:").And.Contain(">or</span>");
+		html.Should().Contain("Observability and Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
+		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">GA</span>");
+	}
+
+	[Test]
+	public async Task PageSummaryStrikesThroughUnavailableServerlessOnly()
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, unavailable serverless"), Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+
+		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable");
+		html.Should().Contain("ECH, ECE, ECK, self-managed").And.NotContain(">or</span>").And.NotContain("data-tooltip=");
 	}
 
 	[Test]

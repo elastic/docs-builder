@@ -2,55 +2,94 @@
 @inherits RazorSlice<ApplicabilitySummary>
 @{
 	var rows = Model.Details.GroupBy(line => line.Group).OrderBy(row => row.Key).ToArray();
+	var serverlessAvailable = rows.Any(row => row.Key == ApplicabilitySummaryGroup.Serverless && row.Any(line => line.Available));
 }
 
-<details class="metadata-box applies-to-summary" open>
+<details class="metadata-box applies-to-summary">
 	<summary class="metadata-box-heading">
-		<span class="metadata-box-title">This page applies to</span>
-		<span class="metadata-box-scope">
-			@if (Model.ServerlessUnavailable)
-			{
-				<del>Serverless</del><text> (unavailable)@(Model.Label["Serverless".Length..])</text>
-			}
-			else
-			{
-				@Model.Label
-			}
+		<span class="metadata-box-intro">
+			<span class="metadata-box-title">This page applies to:</span>
+			<span class="metadata-badge">
+				@if (Model.StackBadge)
+				{
+					<span class="metadata-badge-product">Elastic Stack</span>
+					@if (Model.HasServerless || Model.StackVersions is { Length: > 0 })
+					{
+						<span class="metadata-badge-scope">
+							@if (Model.HasServerless)
+							{
+								@if (Model.ServerlessUnavailable)
+								{
+									<span class="metadata-badge-excluded"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
+								}
+								else
+								{
+									<span>Serverless</span>
+								}
+							}
+							@if (Model.StackVersions is { Length: > 0 } versions)
+							{
+								@if (Model.HasServerless)
+								{
+									<span class="metadata-badge-separator">,</span>
+								}
+								<span class="metadata-badge-versions">@versions</span>
+							}
+						</span>
+					}
+				}
+				else
+				{
+					<span class="metadata-badge-product">@Model.Label</span>
+				}
+			</span>
 		</span>
-		<span class="metadata-box-chevron" aria-hidden="true"></span>
+		<span class="metadata-box-toggle">
+			<span class="metadata-toggle-more">More details</span>
+			<span class="metadata-toggle-fewer">Fewer details</span>
+			<span class="metadata-box-chevron" aria-hidden="true"></span>
+		</span>
 	</summary>
 	<dl class="metadata-box-rows">
-		@if (Model.StackLabel is not null && rows.All(row => row.Key != ApplicabilitySummaryGroup.Versions))
-		{
-			<div class="metadata-row">
-				<dt>Versions</dt>
-				<dd>@Model.StackLabel</dd>
-			</div>
-		}
 		@foreach (var row in rows)
 		{
-			<div class="metadata-row">
-				<dt>@row.Key</dt>
-				<dd class="metadata-values">
-					@foreach (var line in row.OrderBy(line => line.UnavailableSubject is not null))
+			var alternative = row.Key == ApplicabilitySummaryGroup.Deployments && serverlessAvailable && row.Any(line => line.Available);
+			var heading = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
+				ApplicabilitySummaryGroup.Deployments => "Deployed with:",
+				ApplicabilitySummaryGroup.Versions => "Stack versions:",
+				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
+				_ => "Products:"
+			};
+			<div class="metadata-row @(alternative ? "metadata-row-alternative" : null)">
+				<dt>
+					@if (alternative)
 					{
-						<div class="metadata-value">
-							@if (line.UnavailableSubject is { } unavailable)
+						<span class="metadata-alternative">or</span>
+					}
+					@heading
+				</dt>
+				<dd class="metadata-values">
+					@foreach (var line in row.OrderBy(line => line.Unavailable))
+					{
+						<span class="metadata-value">
+							@if ((line.DisplayName ?? line.Text) is { Length: > 0 } name)
 							{
-								<span><del>@unavailable</del> (unavailable)</span>
+								<span>@name</span>
 							}
-							else
+							@if (line.Status is { Length: > 0 } status)
 							{
-								<span>@line.Text</span>
+								@if (line.Help is { Length: > 0 } help)
+								{
+									<span class="metadata-lifecycle" tabindex="0" data-tooltip="@help">@status</span>
+								}
+								else
+								{
+									<span class="metadata-status">@status</span>
+								}
 							}
-							@if (line.Help is { } help)
-							{
-								<details class="metadata-help">
-									<summary aria-label="Lifecycle details for @line.Text">?</summary>
-									<div class="metadata-help-text">@help</div>
-								</details>
-							}
-						</div>
+						</span>
 					}
 				</dd>
 			</div>
