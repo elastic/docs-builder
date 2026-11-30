@@ -40,7 +40,7 @@ An amend is valid when:
 - every added entry has a title, a type and a product that the amend declares, and every exclusion names a file;
 - a published amend of the same name has the same content. A published amend is immutable, so the error names the next free number.
 
-The comment lists each note and amend with its effect. See [](/cli/changelog/cmd-bundle-amend.md) for creating amends and [](/cli/changelog/cmd-note.md) for notes.
+The comment lists each note and amend with its effect. See [](/cli/changelog/bundle-amend.md) for creating amends and [](/cli/changelog/note.md) for notes.
 
 :::{note}
 `--require` counts only entry files. A PR that adds only a note or an amend still needs an entry file that references the PR when the check requires one.
