@@ -33,7 +33,10 @@ public class ChangelogEntryValidationService(
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogEntryValidationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
 	private readonly GithubDecisionMetadataWriter _metadataWriter = new(logFactory, fileSystem);
-	private readonly ChangelogAmendValidator _amendValidator = new(releaseStatusFetcher);
+	private readonly ChangelogAmendValidator _amendValidator = new(
+		releaseStatusFetcher,
+		logFactory.CreateLogger<ChangelogAmendValidator>()
+	);
 
 	/// <summary>
 	/// Validates changelog entry files touched by the PR.

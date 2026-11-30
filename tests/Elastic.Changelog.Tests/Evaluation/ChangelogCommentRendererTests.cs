@@ -207,7 +207,7 @@ public class ChangelogCommentRendererTests
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
 		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
-		body.Should().Contain("validation failed");
+		body.Should().Contain("❌ **Changelog check failed** — fix the issues below and push again.").And.NotContain("validation failed");
 	}
 
 	[Test]
@@ -634,10 +634,10 @@ public class ChangelogCommentRendererTests
 			✅ **Changelog notes and amends are valid**
 
 			**Notes**
-			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released, so the scrubber attaches the note to it after upload; `elasticsearch 9.4.0` is not released yet, so the note ships with that release; `kibana 9.3.0` could not be checked against the published bundles
+			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released: this note is added to its published release notes when the PR merges. `elasticsearch 9.4.0` isn't released yet. The note will be included in its release notes. I couldn't check whether `kibana 9.3.0` is released. This doesn't block the PR.
 
 			**Amends**
-			- [`docs/releases/9.3.0.amend-1.yaml`](https://github.com/elastic/test-repo/blob/main/docs/releases/9.3.0.amend-1.yaml): amends `9.3.0.yaml` and adds 1 entry, removes 2 entries, replaces the intro. It is uploaded when the PR merges.
+			- [`docs/releases/9.3.0.amend-1.yaml`](https://github.com/elastic/test-repo/blob/main/docs/releases/9.3.0.amend-1.yaml): Changes the `9.3.0` release notes: adds 1 entry, removes 2 entries, replaces the intro. Published when the PR merges.
 			"""
 		);
 	}
@@ -652,7 +652,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("amends `9.3.0.yaml` and changes nothing");
+		body.Should().Contain("Doesn't change the `9.3.0` release notes.");
 	}
 
 	[Test]
@@ -673,7 +673,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("removes 1 entry (2 exclusions match no entry in the bundle)");
+		body.Should().Contain("removes 1 entry (2 files named in it aren't in the release notes)");
 	}
 
 	[Test]
@@ -694,7 +694,11 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("requests removing 2 entries").And.NotContain("removes 2");
+		body
+			.Should()
+			.Contain("asks to remove 2 entries (couldn't check them against the published release notes)")
+			.And
+			.NotContain("removes 2");
 	}
 
 	[Test]
@@ -715,7 +719,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("removes nothing (1 exclusion matches no entry in the bundle)");
+		body.Should().Contain("removes nothing (1 file named in it isn't in the release notes)");
 	}
 
 	[Test]

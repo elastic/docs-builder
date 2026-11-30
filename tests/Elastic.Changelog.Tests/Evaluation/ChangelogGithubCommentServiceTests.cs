@@ -237,7 +237,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 				A<string>._,
 				A<string>._,
 				A<int>._,
-				A<string>.That.Contains("validation failed"),
+				A<string>.That.Contains("Changelog check failed"),
 				A<CancellationToken>._
 			)
 		).MustHaveHappenedOnceExactly();
@@ -620,7 +620,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 		MustHaveUpserted(
 			commentSvc,
 			body => body.Contains("Changelog entry files are valid**, with warnings") && body.Contains("title exceeds 80 characters") &&
-				!body.Contains("validation failed")
+				!body.Contains("check failed")
 		);
 	}
 
@@ -640,7 +640,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 
 		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
 
-		MustHaveUpserted(commentSvc, body => body.Contains("validation failed") && body.Contains("title is required"));
+		MustHaveUpserted(commentSvc, body => body.Contains("Changelog check failed") && body.Contains("title is required"));
 	}
 
 	[Test]
@@ -660,7 +660,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 			commentSvc,
 			body => body.Contains("notes and amends are valid**, with warnings") && body.Contains("**Notes**") && body.Contains(
 				"**Warnings**"
-			) && !body.Contains("validation failed")
+			) && !body.Contains("check failed")
 		);
 	}
 

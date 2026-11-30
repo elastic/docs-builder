@@ -88,8 +88,8 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-				hint  elasticsearch 9.3.0 has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.
-				hint  elasticsearch 9.4.0 has no published bundle yet: the note is included when that release is bundled.
+				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.
+				hint  9.4.0 isn't released yet. The note will be included in its release notes.
 				"""
 			);
 	}
@@ -130,7 +130,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"hint  Could not tell whether elasticsearch 9.3.0 is released: Could not fetch the changelog registry from https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json: Response status code does not indicate success: 500 (Internal Server Error)."
+				"hint  Couldn't check whether 9.3.0 is released because the release notes service didn't respond. This doesn't stop the note from being created."
 			);
 	}
 
@@ -161,7 +161,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"hint  Could not tell whether elasticsearch 9.3.0 is released: The changelog registry at https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json has a missing or invalid bundle list."
+				"hint  Couldn't check whether 9.3.0 is released because the release notes service returned unexpected data. This doesn't stop the note from being created."
 			);
 	}
 
@@ -195,10 +195,10 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			hint  elasticsearch 9.3.0 has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.
-			hint  elasticsearch 9.4.0 has no published bundle yet: the note is included when that release is bundled.
-			hint  elasticsearch 9.5.0 has no published bundle yet: the note is included when that release is bundled.
-			"""
+				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.
+				hint  9.4.0 isn't released yet. The note will be included in its release notes.
+				hint  9.5.0 isn't released yet. The note will be included in its release notes.
+				"""
 			);
 	}
 
@@ -253,7 +253,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 				.ToSnapshotText()
 				.Should()
 				.MatchInlineSnapshot(
-					"hint  Could not check whether the releases are published: DOCS_BUILDER_CHANGELOG_CDN is not an absolute http(s) URL."
+					"hint  Couldn't check whether the releases are published: DOCS_BUILDER_CHANGELOG_CDN isn't a valid URL. Unset it, or set it to a full https:// address. The note is still created."
 				);
 		}
 		finally

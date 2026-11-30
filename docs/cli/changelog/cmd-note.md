@@ -58,11 +58,15 @@ products:
 
 ## After creation
 
-When the command writes the note, it checks the published bundle registry for each product and version and prints one hint per version:
+When the command writes the note, it checks whether each version you listed is released and prints one hint per version:
 
-- The version has a published bundle: after upload, the scrubber attaches the note to it. The scrubber skips a bundle whose entries carry no `file` annotations (a legacy or hand-authored bundle), so the registry alone cannot promise attachment.
-- The version has no published bundle yet: the note is included when that release is bundled.
-- The registry cannot be read, or the changelog CDN URL is not valid: the hint says so. The note is still written; an unreachable registry or a misconfigured URL never fails the command.
+- `9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.`
+- `9.4.0 isn't released yet. The note will be included in its release notes.`
+- `Couldn't check whether 9.3.0 is released because the release notes service didn't respond. This doesn't stop the note from being created.` The hint also covers unexpected data from the service. When `DOCS_BUILDER_CHANGELOG_CDN` is not a valid URL, the hint says to unset it or set it to a full `https://` address.
+
+The note is always written; a check that cannot run never fails the command. The version is named without the product, unless the note lists more than one product.
+
+The first hint is a promise with one exception. After upload, the changelog scrubber adds the note to the published release notes of a version that has already shipped. It skips a release whose entries have no `file` annotations (a legacy or hand-authored release notes file), because it cannot tell which entries are already included. The check cannot see that, so it cannot promise attachment for such a release.
 
 The registry is read once per product, however many versions the note lists and however many `--products` arguments name the product, and each release gets one hint.
 

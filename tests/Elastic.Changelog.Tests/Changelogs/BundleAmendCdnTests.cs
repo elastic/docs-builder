@@ -199,7 +199,7 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error existing.yaml Bundle contains 'existing.yaml' but with a different checksum than the sourced changelog. Re-create the bundle or use --force to remove by file name only."
+				"error existing.yaml 'existing.yaml' is in the 9.3.0 release notes, but its content has changed since. Use --force to remove it by file name anyway."
 			);
 	}
 

@@ -574,7 +574,7 @@ public class CdnChangelogFetcherTests
 		);
 
 		named.Should().BeNull();
-		errors.Should().ContainSingle(e => e.Contains("missing.yaml") && e.Contains("not listed"));
+		errors.Should().Equal("'missing.yaml' isn't published for elasticsearch. Check the file name.");
 		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
 	}
 
@@ -1028,6 +1028,107 @@ public class CdnChangelogFetcherTests
 
 	private static HttpResponseMessage Yaml(string body) =>
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "text/yaml") };
+
+	// ── wording of the errors for a published release notes file ──────────────────────────────
+
+	private async Task<IReadOnlyList<string>> NamedBundleErrorsAsync(
+		Func<HttpRequestMessage, HttpResponseMessage> respond,
+		string product = "elasticsearch",
+		string file = "9.3.0.yaml"
+	)
+	{
+		var (errors, _, emitError, _) = Diagnostics();
+		using var fetcher = CreateFetcher(new StubHandler(respond));
+
+		var named = await fetcher.FetchNamedBundleAsync(
+			BaseUri,
+			product,
+			file,
+			emitError,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		named.Should().BeNull();
+		return errors;
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_ServiceDoesNotRespond_SaysTryAgainAndLogsTheUrl()
+	{
+		var errors = await NamedBundleErrorsAsync(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+		errors.Should().Equal(
+			"Couldn't get the published release notes for elasticsearch because the release notes service didn't respond. Try again in a few minutes."
+		);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_ServiceReturnsNothingUsable_SaysItIsUnexpected()
+	{
+		var errors = await NamedBundleErrorsAsync(_ => Json("null"));
+
+		errors.Should().Equal(
+			"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
+		);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_RegistryFromANewerDocsBuilder_SaysToUpdate()
+	{
+		var errors = await NamedBundleErrorsAsync(_ => Json(/*lang=json,strict*/ """{ "schema_version": 99, "bundles": [] }"""));
+
+		errors.Should().Equal(
+			"This version of docs-builder is too old to read the release notes service. Update docs-builder and try again."
+		);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_InvalidNames_SayWhatIsWrong()
+	{
+		(await NamedBundleErrorsAsync(_ => Json("null"), product: "bad product")).Should().Equal(
+			"'bad product' isn't a valid product name."
+		);
+		(await NamedBundleErrorsAsync(_ => Json("null"), file: "../9.3.0.yaml")).Should().Equal(
+			"'../9.3.0.yaml' isn't a valid release notes file name."
+		);
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_RegistryFromANewerDocsBuilder_SaysToUpdate()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => Json(/*lang=json,strict*/ """{ "schema_version": 99, "bundles": [] }""")));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"elasticsearch",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		status
+			.Value
+			.Should()
+			.BeOfType<RegistryUnavailable>()
+			.Which
+			.Reason
+			.Should()
+			.Be("this version of docs-builder is too old to read the release notes service; update docs-builder");
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_InvalidProduct_SaysSo()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => Json("null")));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"bad product",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		status.Value.Should().BeOfType<RegistryUnavailable>().Which.Reason.Should().Be("'bad product' isn't a valid product name");
+	}
 
 	private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
 	{

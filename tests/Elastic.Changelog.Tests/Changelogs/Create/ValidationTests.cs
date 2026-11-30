@@ -84,9 +84,7 @@ public class ValidationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot(
-				"error  Product 'invalid-product' is not in the list of available products from config/products.yml. Available products: cloud-hosted, cloud-serverless, elasticsearch, kibana, security"
-			);
+			.MatchInlineSnapshot("error  'invalid-product' isn't a known product. Check the spelling.");
 	}
 
 	[Test]
@@ -113,7 +111,7 @@ public class ValidationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Type 'invalid-type' is not in the list of available types. Available types: invalid, feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other"
+				"error  'invalid-type' isn't enabled in this repository. Add invalid-type: under pivot.types in docs/changelog.yml."
 			);
 	}
 

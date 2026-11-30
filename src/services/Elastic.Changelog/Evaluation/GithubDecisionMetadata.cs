@@ -99,6 +99,8 @@ public record AmendSummary
 	public required string File { get; init; }
 	/// <summary>File name of the parent bundle, for example <c>9.3.0.yaml</c>.</summary>
 	public required string Parent { get; init; }
+	/// <summary>The release version the amend is about, for example <c>9.3.0</c>. Absent in older metadata, where the parent name stands in.</summary>
+	public string? Version { get; init; }
 	public required int Added { get; init; }
 	/// <summary>
 	/// Exclusions that name an entry in the bundle. When <see cref="RemovalsUnchecked"/> is set the published bundle could not be read,

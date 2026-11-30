@@ -102,7 +102,13 @@ docs-builder changelog bundle-amend \
   --output ./docs/releases
 ```
 
-This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases`. Upload is a separate step; the sidecar is uploaded like any other bundle YAML:
+This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases` and says so:
+
+```text
+Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. It's published when the PR merges.
+```
+
+Commit the file in a pull request. With the release notes workflow, the amend is validated on the PR and published when the PR merges. Without it, upload the file like any other bundle YAML:
 
 ```sh
 docs-builder changelog upload \

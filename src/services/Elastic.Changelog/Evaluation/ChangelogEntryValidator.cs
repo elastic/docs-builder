@@ -115,7 +115,8 @@ public static class ChangelogEntryValidator
 			findings.Add(Error(filePath, "products is required"));
 		else
 		{
-			for (var i = 0; i < entry.Products.Count; i++)
+			var productCount = entry.Products.Count;
+			for (var i = 0; i < productCount; i++)
 			{
 				var product = entry.Products[i];
 				if (string.IsNullOrWhiteSpace(product.Product))
@@ -152,16 +153,26 @@ public static class ChangelogEntryValidator
 				// versions: required on notes, not allowed on entries
 #pragma warning disable CS0618
 				if (isNote && product.Versions is not { Count: > 0 })
-					findings.Add(Error(filePath, $"products[{i}].versions is required in a note: list the release versions it applies to"));
+					findings.Add(
+						Error(
+							filePath,
+							$"This note doesn't say which {(productCount > 1 ? $"{product.Product} " : string.Empty)}releases it applies to. Add the versions under versions:, for example versions: [9.3.0]."
+						)
+					);
 				else if (isNote && !(product.Versions ?? []).Any(IsConcreteVersion))
 					findings.Add(
 						Error(
 							filePath,
-							$"products[{i}].versions lists no concrete release version: a wildcard does not say which release the note applies to"
+							"This note only lists '*', which doesn't name a release. Replace it with real versions, for example versions: [9.3.0]."
 						)
 					);
 				else if (!isNote && product.Versions is { Count: > 0 })
-					findings.Add(Error(filePath, "products[].versions is only valid in changelog note files (note-*.yaml)"));
+					findings.Add(
+						Error(
+							filePath,
+							"versions is only used in notes. Remove it, or rename the file to start with note- if it is a note."
+						)
+					);
 
 				// obsolete target:
 				if (product.Target is not null)

@@ -79,7 +79,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error {repo}/Guid_1/late.yaml 'late.yaml' is already in the bundle with identical content.");
+			.MatchInlineSnapshot("error {repo}/Guid_1/late.yaml 'late.yaml' is already part of 9.3.0, so there is nothing to add.");
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
@@ -100,7 +100,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml The published amend '9.3.0.amend-1.yaml' differs between the elasticsearch and kibana trees. Upload would overwrite one of them; resolve the difference before amending this bundle."
+				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.amend-1.yaml' is published with different contents for elasticsearch and kibana, so this release can't be amended safely. Ask the docs team to bring them in line."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -122,7 +122,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml Cannot read the published amends of '9.3.0.yaml' in every product tree it is uploaded to: kibana: Could not fetch the changelog registry from https://d10xozp44eyz7q.cloudfront.net/bundle/kibana/registry.json: Response status code does not indicate success: 500 (Internal Server Error)."
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't check the existing amends of 9.3.0 (kibana: the release notes service didn't respond). Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -141,7 +141,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' is not listed in the published bundle registry for kibana. The amend is uploaded to those products without a published parent."
+				"warning {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges."
 			);
 		AmendFiles(bundlePath).Should().HaveCount(1);
 	}
@@ -165,7 +165,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml Cannot read the published amend '9.3.0.amend-1.yaml' of '9.3.0.yaml' in the elasticsearch tree: Could not fetch changelog bundle '9.3.0.amend-1.yaml' for 'elasticsearch' from https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/9.3.0.amend-1.yaml: The request was canceled due to the configured HttpClient.Timeout."
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't check the existing amends of 9.3.0 (elasticsearch: the release notes service didn't respond). Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -184,7 +184,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml Cannot confirm that '9.3.0.yaml' was released: The changelog registry at https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json has a missing or invalid bundle list."
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't check whether 9.3.0 is released because the release notes service returned unexpected data. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 	}
 
@@ -209,7 +209,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.amend-1.yaml The local amend '9.3.0.amend-1.yaml' differs from the published amend of the same name. Restore the published copy or move the local file away, then run the command again."
+				"error {repo}/Guid_1/9.3.0.amend-1.yaml Your copy of '9.3.0.amend-1.yaml' doesn't match the published one. Restore it (git checkout -- {repo}/Guid_1/9.3.0.amend-1.yaml) or delete it, then run the command again."
 			);
 	}
 
@@ -274,7 +274,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/note-known-issue.yml Changelog 'note-known-issue.yml' exists only in the .amend-notes sidecar, which the changelog scrubber owns. A numbered amend cannot remove it: the renderer applies the sidecar after the numbered amends, so the entry would stay. No changelog command removes it."
+				"error {repo}/Guid_1/note-known-issue.yml 'note-known-issue.yml' was added to 9.3.0 automatically and can't be removed with an amend. Ask the docs team to remove it."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -321,7 +321,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/renamed.yaml 'renamed.yaml' has identical content to 'existing.yaml', which is already in the bundle."
+				"error {repo}/Guid_1/renamed.yaml 'renamed.yaml' is already part of 9.3.0 (as 'existing.yaml'), so there is nothing to add."
 			);
 	}
 
@@ -354,7 +354,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/note-known-issue.yml products[0].versions lists no concrete release version: a wildcard does not say which release the note applies to"
+				"error {repo}/Guid_1/note-known-issue.yml This note only lists '*', which doesn't name a release. Replace it with real versions, for example versions: [9.3.0]."
 			);
 	}
 

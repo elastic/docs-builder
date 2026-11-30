@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.Changelog.Bundling;
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
@@ -89,7 +90,10 @@ public class ChangelogCreationService(
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogCreationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
-	private readonly CreateChangelogArgumentsValidator _validator = new(configurationContext);
+	private readonly CreateChangelogArgumentsValidator _validator = new(
+		configurationContext,
+		logFactory.CreateLogger<CreateChangelogArgumentsValidator>()
+	);
 	private readonly PrInfoProcessor _prProcessor = new(githubPrService, logFactory.CreateLogger<PrInfoProcessor>());
 	private readonly IssueInfoProcessor _issueProcessor = new(githubPrService, logFactory.CreateLogger<IssueInfoProcessor>());
 	private readonly ChangelogFileWriter _fileWriter = new(fileSystem, logFactory.CreateLogger<ChangelogFileWriter>());
@@ -242,7 +246,7 @@ public class ChangelogCreationService(
 		{
 			collector.EmitHint(
 				string.Empty,
-				$"Could not check whether the releases are published: {ChangelogCdn.BaseUrlEnvironmentVariable} is not an absolute http(s) URL."
+				$"Couldn't check whether the releases are published: {AmendMessages.BadCdnSetting()} The note is still created."
 			);
 			return;
 		}
@@ -253,23 +257,26 @@ public class ChangelogCreationService(
 			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
 			.GroupBy(p => p.Product!, StringComparer.Ordinal)
 			.Select(g => (Product: g.Key, Versions: g.SelectMany(p => p.Versions).Distinct(StringComparer.Ordinal).ToList()))
-			.Where(g => g.Versions.Count > 0);
+			.Where(g => g.Versions.Count > 0)
+			.ToList();
 
+		// The version names the release; the product is added only when the note covers more than one.
+		var withProduct = versionsByProduct.Count > 1;
 		foreach (var (product, versions) in versionsByProduct)
 		{
 			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx).ConfigureAwait(false);
 			foreach (var (version, status) in statuses)
-				collector.EmitHint(string.Empty, DescribeReleaseStatus($"{product} {version}", status));
+				collector.EmitHint(string.Empty, DescribeReleaseStatus(withProduct ? $"{product} {version}" : version, status));
 		}
 	}
 
 	private static string DescribeReleaseStatus(string release, ReleaseStatus status) => status switch
 	{
-		Published =>
-			$"{release} has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.",
-		NotPublished => $"{release} has no published bundle yet: the note is included when that release is bundled.",
-		RegistryUnavailable unavailable => $"Could not tell whether {release} is released: {unavailable.Reason}",
-		_ => $"Could not tell whether {release} is released."
+		Published => $"{release} is already released. Once this note is uploaded it's added to the published {release} release notes.",
+		NotPublished => $"{release} isn't released yet. The note will be included in its release notes.",
+		RegistryUnavailable unavailable =>
+			$"Couldn't check whether {release} is released because {unavailable.Reason}. This doesn't stop the note from being created.",
+		_ => $"Couldn't check whether {release} is released. This doesn't stop the note from being created."
 	};
 
 	/// <summary>
