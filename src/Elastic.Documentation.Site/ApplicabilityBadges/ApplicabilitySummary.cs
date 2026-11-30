@@ -40,6 +40,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	public bool HasProjectLimits { get; init; }
 	public bool HasDeploymentLimits { get; init; }
 	public IReadOnlyList<string> ExcludedServerlessProjects { get; init; } = [];
+	public IReadOnlyList<string> ExcludedDeployments { get; init; } = [];
 
 	public static ApplicabilitySummary? Create(
 		ApplicableTo source,
@@ -106,8 +107,10 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			("Elastic Cloud on Kubernetes", scope.Deployments?.Eck, ApplicabilityMappings.Eck),
 			("self-managed Elastic deployments", scope.Deployments?.Self, ApplicabilityMappings.Self)
 		];
-		var hasDeploymentLimits = (scope.ExactDeployments && scope.Deployments is not null && deployments.Any(d => d.Scope is null))
-			|| deployments.Any(d => d.Scope?.Any(IsUnavailable) == true);
+		var excludedDeployments = scope.ExactDeployments && scope.Deployments is not null
+			? deployments.Where(d => d.Scope is null).Select(d => ShortDeployment(d.Mapping)).ToArray()
+			: [];
+		var hasDeploymentLimits = excludedDeployments.Length > 0 || deployments.Any(d => d.Scope?.Any(IsUnavailable) == true);
 		var hasProjectLimits = !excludesServerless && (excludedProjects.Count > 0 || details.Any(line => line.Unavailable));
 
 		string? stackVersions = null;
@@ -256,7 +259,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				HasServerless = scope.Projects is not null,
 				HasProjectLimits = hasProjectLimits,
 				HasDeploymentLimits = hasDeploymentLimits,
-				ExcludedServerlessProjects = excludedProjects
+				ExcludedServerlessProjects = excludedProjects,
+				ExcludedDeployments = excludedDeployments
 			};
 	}
 

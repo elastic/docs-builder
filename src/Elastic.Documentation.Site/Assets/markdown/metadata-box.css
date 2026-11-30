@@ -69,8 +69,30 @@
 	cursor: help;
 }
 
+.metadata-badge.metadata-unavailable {
+	color: var(--metadata-secondary);
+	background: var(--color-surface-sunken, var(--color-grey-10));
+}
+
 .metadata-unavailable del {
-	text-decoration-thickness: 2px;
+	position: relative;
+	text-decoration: none;
+}
+
+.metadata-unavailable del::after {
+	position: absolute;
+	inset: 0;
+	background: currentColor;
+	clip-path: polygon(0 calc(100% - 1px), 100% 0, 100% 1px, 0 100%);
+	content: '';
+	pointer-events: none;
+}
+
+@media (forced-colors: active) {
+	.metadata-unavailable del::after {
+		background: CanvasText;
+		forced-color-adjust: none;
+	}
 }
 
 .metadata-box .sr-only {

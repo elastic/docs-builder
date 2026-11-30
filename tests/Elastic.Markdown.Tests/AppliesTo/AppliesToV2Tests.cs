@@ -35,7 +35,9 @@ public class AppliesToV2Tests
 				Id = VersioningSystemId.Stack,
 				Base = new SemVersion(9, 0, 0),
 				Current = new SemVersion(9, 5, 0)
-			}
+			},
+			[VersioningSystemId.Ess] = VersioningSystem.None with { Id = VersioningSystemId.Ess },
+			[VersioningSystemId.Ece] = VersioningSystem.None with { Id = VersioningSystemId.Ece }
 		}
 	};
 
@@ -252,6 +254,21 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
+	[Arguments("stack: { version: 'serverless, 9.5+', deployment: 'ech, unavailable ece' }", true)]
+	[Arguments("stack: ga 9.5+\ndeployment: { ech: ga, ece: unavailable }", false)]
+	public async Task PageSummaryListsUnavailableDeployments(string yaml, bool exact)
+	{
+		var summary = ApplicabilitySummary.Create(Read(yaml), Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+
+		html.Should().Contain("metadata-detail-badge metadata-unavailable\"><del>ECE</del>");
+		html.Contains("metadata-detail-badge metadata-unavailable\"><del>ECK</del>").Should().Be(exact);
+		html.Contains("metadata-detail-badge metadata-unavailable\"><del>self-managed</del>").Should().Be(exact);
+	}
+
+	[Test]
 	public async Task PageSummaryStrikesThroughUnavailableServerlessOnly()
 	{
 		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, unavailable serverless"), Versions, isPage: true)!;
@@ -259,7 +276,13 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable").And.Contain("metadata-badge-earlier");
+		html
+			.Should()
+			.Contain("metadata-badge metadata-unavailable")
+			.And
+			.Contain("<del>Serverless</del>")
+			.And
+			.Contain("metadata-badge-earlier");
 		html
 			.Should()
 			.Contain("metadata-detail-badge\">self-managed</span>")

@@ -37,10 +37,10 @@
 				}
 				@if (Model.HasServerless)
 				{
-					<span class="metadata-badge">
+					<span class="metadata-badge @(Model.ServerlessUnavailable ? "metadata-unavailable" : null)">
 						@if (Model.ServerlessUnavailable)
 						{
-							<span class="metadata-unavailable"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
+							<del>Serverless</del><span class="sr-only"> unavailable</span>
 						}
 						else
 						{
@@ -72,6 +72,12 @@
 		{
 			var isProjectRow = row.Key == ApplicabilitySummaryGroup.Serverless;
 			var alternative = row.Key == ApplicabilitySummaryGroup.Deployments && serverlessAvailable && row.Any(line => line.Available);
+			var excludedTypes = row.Key switch
+			{
+				ApplicabilitySummaryGroup.Serverless => Model.ExcludedServerlessProjects,
+				ApplicabilitySummaryGroup.Deployments => Model.ExcludedDeployments,
+				_ => Array.Empty<string>()
+			};
 			var heading = row.Key switch
 			{
 				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
@@ -121,12 +127,9 @@
 							}
 						</span>
 					}
-					@if (isProjectRow)
+					@foreach (var type in excludedTypes)
 					{
-						@foreach (var project in Model.ExcludedServerlessProjects)
-						{
-							<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@project</del><span class="sr-only"> unavailable</span></span>
-						}
+						<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
 					}
 				</dd>
 			</div>
