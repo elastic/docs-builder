@@ -26,6 +26,7 @@ import {
 import { context } from '@opentelemetry/api'
 import {
     keepPreviousData,
+    onlineManager,
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query'
@@ -94,6 +95,23 @@ const retryDelay = (failureCount: number, signal: AbortSignal) =>
         signal.addEventListener('abort', onAbort, { once: true })
     })
 
+// Like react-query, a retry waits for the network instead of spending its attempts while the browser is offline.
+const untilOnline = (signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+        if (onlineManager.isOnline()) return resolve()
+        const onAbort = () => {
+            unsubscribe()
+            reject(signal.reason)
+        }
+        const unsubscribe = onlineManager.subscribe((online) => {
+            if (!online) return
+            unsubscribe()
+            signal.removeEventListener('abort', onAbort)
+            resolve()
+        })
+        signal.addEventListener('abort', onAbort, { once: true })
+    })
+
 // Retries live here, not in react-query, so the attempts of one search share one span. A timer does not carry
 // the active span across, so each attempt re-enters the context captured when the search started.
 const withRetries = async <T>(
@@ -108,6 +126,7 @@ const withRetries = async <T>(
             if (signal.aborted || !shouldRetry(failureCount, error as ApiError))
                 throw error
             await retryDelay(failureCount, signal)
+            await untilOnline(signal)
         }
     }
 }

@@ -234,4 +234,24 @@ describe('navigation_search spans', () => {
             searchSpans()[0].spanId,
         ])
     })
+
+    it('waits for the network before it retries a search that failed offline', async () => {
+        fetchMock.mockImplementationOnce(async () => {
+            onlineManager.setOnline(false)
+            throw new TypeError(
+                'NetworkError when attempting to fetch resource.'
+            )
+        })
+        const { result } = renderSearch('hotel')
+
+        // The first retry is due after 1 s. Offline, it must hold.
+        await new Promise((resolve) => setTimeout(resolve, 1300))
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+
+        onlineManager.setOnline(true)
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+        expect(fetchMock).toHaveBeenCalledTimes(2)
+        expect(searchSpans()).toHaveLength(1)
+    })
 })
