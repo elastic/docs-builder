@@ -70,8 +70,9 @@ both as reader input in anything that displays them.
 
 The browser creates two random UUIDs for each feedback: an id for the request path
 and a `feedbackKey` for the request body. It keeps both in the draft and sends
-them with every write. Whoever knows the key can replace the feedback, so the key
-travels in the body and the API never stores or logs it.
+them with every write. Whoever knows the key can replace the feedback, so the
+`feedbackKey` travels in the body, and the API neither stores it nor writes it to
+its logs.
 
 The document `_id`, also stored as `feedback_id`, is a SHA-256 hash of the key and
 the page URL. This has two effects:
@@ -86,6 +87,10 @@ has no `feedbackKey`, the API uses the id in the path as the key. A site bundle
 that predates the key keeps working with a new API, and a new bundle keeps working
 with an API that ignores the field. A draft saved before keys existed keeps
 sending no key, because its first write was made under the id alone.
+
+For a request without a `feedbackKey`, the id in the path is still what replaces
+the feedback, and it is part of the request URL. Treat request logs and traces
+that record the URL as sensitive for as long as such requests arrive.
 
 The browser discards the id and the key when the questionnaire is submitted. Feedback
 given after a refresh gets a new id and key, and is stored as a new document.
