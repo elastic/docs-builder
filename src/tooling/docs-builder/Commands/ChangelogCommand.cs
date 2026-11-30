@@ -2104,7 +2104,14 @@ internal sealed partial class ChangelogCommands(
 
 		var fileSystem = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
 		IGitHubPrService prService = new GitHubPrService(logFactory);
-		var service = new ChangelogEntryValidationService(logFactory, configurationContext, prService, fileSystem, environmentVariables);
+		var service = new ChangelogEntryValidationService(
+			logFactory,
+			configurationContext,
+			prService,
+			fileSystem,
+			environmentVariables,
+			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, new FileSystem())
+		);
 
 		var args = new ValidateEntriesArguments
 		{

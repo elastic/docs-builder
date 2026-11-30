@@ -447,6 +447,72 @@ internal static class ChangelogCommentRenderer
 	}
 
 	/// <summary>
+	/// Renders the body for a passing PR that adds notes or amends: where each note lands and what each amend does to its parent bundle.
+	/// </summary>
+	internal static string RenderNotesAndAmends(
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		string? owner,
+		string? repo,
+		string? defaultBranch
+	)
+	{
+		var parts = new List<string> { Title, "", "✅ **Changelog notes and amends are valid**" };
+
+		if (notes.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Notes**");
+			foreach (var note in notes.OrderBy(n => n.File, StringComparer.OrdinalIgnoreCase))
+				parts.Add($"- {FileLink(note.File, owner, repo, defaultBranch)}: {DescribeNoteReleases(note.Releases)}");
+		}
+
+		if (amends.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Amends**");
+			foreach (var amend in amends.OrderBy(a => a.File, StringComparer.OrdinalIgnoreCase))
+				parts.Add($"- {FileLink(amend.File, owner, repo, defaultBranch)}: {DescribeAmend(amend)}");
+		}
+
+		return Truncate(string.Join("\n", parts));
+	}
+
+	private static string DescribeNoteReleases(IReadOnlyList<NoteRelease> releases) =>
+		releases.Count == 0
+			? "no releases listed"
+			: string.Join("; ", releases.Select(r => $"{WrapInlineCode($"{r.Product} {r.Version}")} {DescribeState(r.State)}"));
+
+	private static string DescribeState(NoteReleaseState state) => state switch
+	{
+		NoteReleaseState.Released => "is released, so the scrubber attaches the note to it after upload",
+		NoteReleaseState.Unreleased => "is not released yet, so the note ships with that release",
+		_ => "could not be checked against the published bundles"
+	};
+
+	private static string DescribeAmend(AmendSummary amend)
+	{
+		var changes = new List<string>();
+		if (amend.Added > 0)
+			changes.Add($"adds {amend.Added} {(amend.Added == 1 ? "entry" : "entries")}");
+		if (amend.Removed > 0)
+			changes.Add($"removes {amend.Removed} {(amend.Removed == 1 ? "entry" : "entries")}");
+		if (amend.IntroReplaced)
+			changes.Add("replaces the intro");
+		var effect = changes.Count == 0 ? "changes nothing" : string.Join(", ", changes);
+		return $"amends {WrapInlineCode(amend.Parent)} and {effect}. It is uploaded when the PR merges.";
+	}
+
+	private static string FileLink(string filePath, string? owner, string? repo, string? defaultBranch)
+	{
+		if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo))
+			return WrapInlineCode(filePath);
+
+		var path = string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString));
+		return $"[{WrapInlineCode(filePath)}](https://github.com/{owner}/{repo}/blob/{defaultBranch ?? "main"}/{path})";
+	}
+
+	/// <summary>
 	/// Renders the Step 2 (file gate) body: informs the author that no changelog entry file
 	/// was found for their PR and suggests the expected file path.
 	/// When <paramref name="isFork"/> is <c>true</c>, appends copy-pasteable bash and

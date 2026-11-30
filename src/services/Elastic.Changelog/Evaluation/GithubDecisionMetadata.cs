@@ -61,6 +61,48 @@ public record GithubDecisionMetadata
 	public bool CommentOnSuccess { get; init; }
 	/// <summary>Whether the PR ends up in the release notes. Carried forward across later writes so the comment job sees the first gate's verdict.</summary>
 	public ReleaseNoteOutcome? Outcome { get; init; }
+	/// <summary>The <c>note-*</c> files the PR adds or changes and where each one lands. Carried forward across later writes.</summary>
+	public List<NoteSummary>? Notes { get; init; }
+	/// <summary>The numbered amend files the PR adds or changes and what each one does to its parent bundle. Carried forward across later writes.</summary>
+	public List<AmendSummary>? Amends { get; init; }
+}
+
+/// <summary>Whether a release that a note names has been published.</summary>
+public enum NoteReleaseState
+{
+	/// <summary>The release is published: after upload the scrubber attaches the note to it.</summary>
+	Released,
+	/// <summary>No bundle exists yet: the note is included when the release is bundled.</summary>
+	Unreleased,
+	/// <summary>The bundle registry could not be read.</summary>
+	Unknown
+}
+
+/// <summary>One product and version of a note, with the state of that release.</summary>
+public record NoteRelease
+{
+	public required string Product { get; init; }
+	public required string Version { get; init; }
+	public required NoteReleaseState State { get; init; }
+}
+
+/// <summary>A note file in the PR and the releases it applies to.</summary>
+public record NoteSummary
+{
+	public required string File { get; init; }
+	public required List<NoteRelease> Releases { get; init; }
+}
+
+/// <summary>An amend file in the PR and its effect on the parent bundle.</summary>
+public record AmendSummary
+{
+	public required string File { get; init; }
+	/// <summary>File name of the parent bundle, for example <c>9.3.0.yaml</c>.</summary>
+	public required string Parent { get; init; }
+	public required int Added { get; init; }
+	public required int Removed { get; init; }
+	/// <summary>The amend sets <c>description</c>, which replaces (or, when empty, clears) the bundle intro.</summary>
+	public required bool IntroReplaced { get; init; }
 }
 
 /// <summary>What will happen to a PR at bundling time, as far as the PR-time gates can tell.</summary>
@@ -127,4 +169,10 @@ public enum CommitOutcome
 [JsonSerializable(typeof(ReleaseNoteOutcome))]
 [JsonSerializable(typeof(EntryFinding))]
 [JsonSerializable(typeof(List<EntryFinding>))]
+[JsonSerializable(typeof(NoteSummary))]
+[JsonSerializable(typeof(List<NoteSummary>))]
+[JsonSerializable(typeof(NoteRelease))]
+[JsonSerializable(typeof(NoteReleaseState))]
+[JsonSerializable(typeof(AmendSummary))]
+[JsonSerializable(typeof(List<AmendSummary>))]
 public sealed partial class GithubDecisionMetadataJsonContext : JsonSerializerContext;

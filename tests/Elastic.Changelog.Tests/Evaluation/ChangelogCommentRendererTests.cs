@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
+using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
@@ -594,4 +595,55 @@ public class ChangelogCommentRendererTests
 			.RenderLabelsNeeded("type:bug", null, null, null)
 			.Should()
 			.Contain("🏷️ **Changelog label needed** — add a type label so we can determine this PR's release-notes status.");
+
+	[Test]
+	public void RenderNotesAndAmends_ListsWhereEachNoteLandsAndWhatEachAmendDoes()
+	{
+		List<NoteSummary> notes =
+		[
+			new()
+			{
+				File = "docs/changelog/note-known-issue-aggregations.yml",
+				Releases =
+				[
+					new() { Product = "elasticsearch", Version = "9.3.0", State = NoteReleaseState.Released },
+					new() { Product = "elasticsearch", Version = "9.4.0", State = NoteReleaseState.Unreleased },
+					new() { Product = "kibana", Version = "9.3.0", State = NoteReleaseState.Unknown }
+				]
+			}
+		];
+		List<AmendSummary> amends =
+		[
+			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 1, Removed = 2, IntroReplaced = true }
+		];
+
+		var body = ChangelogCommentRenderer.RenderNotesAndAmends(notes, amends, "elastic", "test-repo", "main");
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			✅ **Changelog notes and amends are valid**
+
+			**Notes**
+			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released, so the scrubber attaches the note to it after upload; `elasticsearch 9.4.0` is not released yet, so the note ships with that release; `kibana 9.3.0` could not be checked against the published bundles
+
+			**Amends**
+			- [`docs/releases/9.3.0.amend-1.yaml`](https://github.com/elastic/test-repo/blob/main/docs/releases/9.3.0.amend-1.yaml): amends `9.3.0.yaml` and adds 1 entry, removes 2 entries, replaces the intro. It is uploaded when the PR merges.
+			"""
+		);
+	}
+
+	[Test]
+	public void RenderNotesAndAmends_AmendWithoutChanges_SaysSo()
+	{
+		List<AmendSummary> amends =
+		[
+			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 0, Removed = 0, IntroReplaced = false }
+		];
+
+		var body = ChangelogCommentRenderer.RenderNotesAndAmends([], amends, null, null, null);
+
+		body.Should().Contain("amends `9.3.0.yaml` and changes nothing");
+	}
 }

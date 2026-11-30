@@ -83,6 +83,19 @@ public class ChangelogGithubCommentService(
 	{
 		var body = SelectBaseBody(metadata, metadataDir, owner, repo);
 
+		// A passing PR that adds notes or amends says where they land. One comment, so it takes the place of the success bodies below.
+		if (body is null && IsSuccess(metadata.Status) && (metadata.Notes is { Count: > 0 } || metadata.Amends is { Count: > 0 }))
+		{
+			_logger.LogInformation("Rendering notes-and-amends body for PR #{PrNumber}", metadata.PrNumber);
+			body = ChangelogCommentRenderer.RenderNotesAndAmends(
+				metadata.Notes ?? [],
+				metadata.Amends ?? [],
+				owner,
+				repo,
+				metadata.DefaultBranch
+			);
+		}
+
 		// Opt-in: a passing check (or a skipped PR) says whether the PR will be part of the release notes, one comment in place of the other bodies below.
 		if (
 			body is null
