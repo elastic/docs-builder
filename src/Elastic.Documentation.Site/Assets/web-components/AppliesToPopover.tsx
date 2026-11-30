@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 type PopoverAvailabilityItem = {
     text: string
     lifecycleDescription?: string
+    planned?: boolean
 }
 
 type PopoverData = {
@@ -32,6 +33,7 @@ type AppliesToPopoverProps = {
     popoverData?: PopoverData
     showPopover?: boolean
     isInline?: boolean
+    openDetailsOnClick?: boolean
 }
 
 const AppliesToPopover = ({
@@ -46,6 +48,7 @@ const AppliesToPopover = ({
     popoverData,
     showPopover = true,
     isInline = false,
+    openDetailsOnClick = false,
 }: AppliesToPopoverProps) => {
     const [isOpen, setIsOpen] = useState(false)
     const [isPinned, setIsPinned] = useState(false)
@@ -90,9 +93,7 @@ const AppliesToPopover = ({
     }, [isPinned])
 
     const handleClick = useCallback(() => {
-        // Only allow click/pin behavior on touch devices
-        // On desktop, the popover is tooltip-like (hover only)
-        if (!isTouchDevice) return
+        if (!isTouchDevice && !openDetailsOnClick) return
 
         if (showPopover && hasPopoverContent) {
             if (isPinned) {
@@ -105,7 +106,13 @@ const AppliesToPopover = ({
                 setIsOpen(true)
             }
         }
-    }, [showPopover, hasPopoverContent, isPinned, isTouchDevice])
+    }, [
+        showPopover,
+        hasPopoverContent,
+        isPinned,
+        isTouchDevice,
+        openDetailsOnClick,
+    ])
 
     const toggleItem = useCallback((index: number, e: React.MouseEvent) => {
         e.stopPropagation()
@@ -193,17 +200,20 @@ const AppliesToPopover = ({
     const showSeparator =
         badgeKey && (showLifecycleName || showVersion || badgeLifecycleText)
 
-    // Only show interactive attributes on touch devices
-    const isInteractive = showPopover && hasPopoverContent && isTouchDevice
+    const isInteractive =
+        showPopover &&
+        hasPopoverContent &&
+        (isTouchDevice || openDetailsOnClick)
 
     const badgeButton = (
         <span
             ref={badgeRef}
-            className={`applicable-info${showPopover && hasPopoverContent ? ' applicable-info--clickable' : ''}${isPinned ? ' applicable-info--pinned' : ''}`}
+            className={`applicable-info${showPopover && hasPopoverContent ? ' applicable-info--clickable' : ''}${isPinned ? ' applicable-info--pinned' : ''}${openDetailsOnClick ? ' applicable-info--details-toggle' : ''}`}
             onClick={handleClick}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            onMouseEnter={openDetailsOnClick ? undefined : handleMouseEnter}
+            onMouseLeave={openDetailsOnClick ? undefined : handleMouseLeave}
             role={isInteractive ? 'button' : undefined}
+            aria-expanded={openDetailsOnClick ? isOpen : undefined}
             tabIndex={isInteractive ? 0 : undefined}
             onKeyDown={(e) => {
                 if (isInteractive && (e.key === 'Enter' || e.key === ' ')) {
@@ -235,8 +245,8 @@ const AppliesToPopover = ({
                 ) : (
                     badgeLifecycleText
                 )}
-                {hasMultipleLifecycles && (
-                    <span className="applicable-ellipsis">
+                {(hasMultipleLifecycles || openDetailsOnClick) && (
+                    <span className="applicable-ellipsis" aria-hidden="true">
                         <span className="applicable-ellipsis__dot"></span>
                         <span className="applicable-ellipsis__dot"></span>
                         <span className="applicable-ellipsis__dot"></span>
@@ -344,6 +354,8 @@ const AppliesToPopover = ({
             id={popoverId}
             button={badgeButton}
             isOpen={isOpen}
+            ownFocus={!openDetailsOnClick}
+            aria-label={openDetailsOnClick ? 'Availability details' : undefined}
             closePopover={handleClosePopover}
             panelPaddingSize="none"
             anchorPosition="downLeft"
@@ -353,8 +365,9 @@ const AppliesToPopover = ({
                 vertical-align: ${isInline ? 'bottom' : 'baseline'};
             `}
             panelProps={{
-                onMouseEnter: handleMouseEnter,
-                onMouseLeave: handleMouseLeave,
+                ...(openDetailsOnClick ? { 'aria-modal': false } : {}),
+                onMouseEnter: openDetailsOnClick ? undefined : handleMouseEnter,
+                onMouseLeave: openDetailsOnClick ? undefined : handleMouseLeave,
                 css: css`
                     max-width: 420px;
                     z-index: 40 !important; /* Show below the main header if needed */
@@ -406,6 +419,11 @@ const AppliesToPopover = ({
                 {popoverData && popoverData.availabilityItems.length > 0 && (
                     <>
                         <p
+                            className={
+                                openDetailsOnClick
+                                    ? 'compact-availability-heading'
+                                    : undefined
+                            }
                             css={css`
                                 margin: 0 0 4px 0;
                             `}
@@ -421,15 +439,32 @@ const AppliesToPopover = ({
                                 Availability
                             </strong>
                         </p>
-                        <p
-                            css={css`
-                                margin: 0 0 8px 0;
-                                color: var(--color-grey-70, #535966);
-                                font-size: 13px;
-                            `}
-                        ></p>
-                        {popoverData.availabilityItems.map((item, index) =>
-                            renderAvailabilityItem(item, index)
+                        {openDetailsOnClick ? (
+                            <ul className="compact-availability-list">
+                                {popoverData.availabilityItems.map(
+                                    (item, index) => (
+                                        <li
+                                            key={index}
+                                            className={
+                                                item.planned
+                                                    ? 'compact-availability-planned'
+                                                    : undefined
+                                            }
+                                        >
+                                            <span>{item.text}</span>
+                                            {item.lifecycleDescription && (
+                                                <p>
+                                                    {item.lifecycleDescription}
+                                                </p>
+                                            )}
+                                        </li>
+                                    )
+                                )}
+                            </ul>
+                        ) : (
+                            popoverData.availabilityItems.map((item, index) =>
+                                renderAvailabilityItem(item, index)
+                            )
                         )}
                     </>
                 )}
@@ -510,6 +545,7 @@ customElements.define(
             popoverData: 'json',
             showPopover: 'boolean',
             isInline: 'boolean',
+            openDetailsOnClick: 'boolean',
         },
     })
 )

@@ -13,18 +13,28 @@ namespace Elastic.Markdown.Myst.AppliesTo;
 
 internal static class MarkdownApplicabilitySummary
 {
-	public static ApplicabilitySummary? ForTag(ApplicableTo source, VersionsConfiguration versions, MarkdownObject? element)
+	public static ApplicabilitySummary? ForTag(
+		ApplicableTo source,
+		VersionsConfiguration versions,
+		MarkdownObject? element,
+		bool shortenStackLabel = false
+	)
 	{
 		if (!FeatureFlags.AppliesToV2Enabled)
 			return null;
 		var scope = element is null ? null : ApplicabilityScopeResolver.GetScope(element);
-		return Create(source, versions, scope);
+		return Create(source, versions, scope, shortenStackLabel);
 	}
 
-	internal static ApplicabilitySummary? Create(ApplicableTo source, VersionsConfiguration versions, ApplicabilityScope? scope)
+	internal static ApplicabilitySummary? Create(
+		ApplicableTo source,
+		VersionsConfiguration versions,
+		ApplicabilityScope? scope,
+		bool shortenStackLabel = false
+	)
 	{
 		if (scope is not { Local: { } local, Effective: { } effective })
-			return ApplicabilitySummary.Create(source, versions, isPage: false);
+			return ApplicabilitySummary.Create(source, versions, isPage: false, shortenStackLabel: shortenStackLabel);
 
 		var displayed = local with
 		{
@@ -43,7 +53,13 @@ internal static class MarkdownApplicabilitySummary
 				displayed = displayed with { Numbered = null, Deployments = null };
 		}
 
-		var summary = ApplicabilitySummary.Create(source, versions, isPage: false, resolved: displayed);
+		var summary = ApplicabilitySummary.Create(
+			source,
+			versions,
+			isPage: false,
+			resolved: displayed,
+			shortenStackLabel: shortenStackLabel
+		);
 		if (summary is null && (local.Numbered is not null || local.Projects is not null || local.Orchestration.Count > 0))
 			return new ApplicabilitySummary("Unavailable in this scope", false, [new("Unavailable in this scope.", false)]);
 		return summary;

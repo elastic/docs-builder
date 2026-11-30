@@ -20,6 +20,9 @@ public static class ApplicabilityRenderer
 		[property: JsonPropertyName("lifecycleDescription")] string? LifecycleDescription
 	)
 	{
+		[JsonPropertyName("planned"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+		public bool Planned { get; init; }
+
 		internal Applicability? SourceApplicability { get; init; }
 	}
 

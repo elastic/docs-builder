@@ -36,6 +36,7 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 	public string? VisibleStatus => Lifecycle == ProductLifecycle.GenerallyAvailable && !BecameGenerallyAvailable ? null : Status;
 	public bool Unavailable { get; init; }
 	public string? Help { get; init; }
+	public string? PlannedText { get; init; }
 }
 
 public sealed record ApplicabilityInlinePart(string Label, string? Unavailability = null);
@@ -63,7 +64,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		VersionsConfiguration versions,
 		bool isPage,
 		string? sourcePath = null,
-		ResolvedApplicability? resolved = null
+		ResolvedApplicability? resolved = null,
+		bool shortenStackLabel = false
 	)
 	{
 		if (source == ApplicableTo.All || source == ApplicableTo.Default)
@@ -75,6 +77,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var excludesServerless = false;
 		string? inlineServerlessLabel = null;
 		string? inlineStackLabel = null;
+		string? inlineStackScope = null;
 		IReadOnlyList<string> excludedProjects = [];
 		if (scope.Projects is { } projects)
 		{
@@ -172,15 +175,18 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					.ToArray()
 				: [];
 			if (!isPage && stack.Count > 0)
-				inlineStackLabel = InlineStackVersion(stack, stackVersioning, selectedDeployments);
+				(inlineStackLabel, inlineStackScope) = InlineStackVersion(stack, stackVersioning, selectedDeployments, shortenStackLabel);
 			labels.Add(inlineStackLabel ?? $"Elastic {releases}".TrimEnd());
 			hasEarlierStackVersions = isPage
 				&& stack.Any(a => IsAvailable(a.Lifecycle) && a.Version is null or AllVersionsSpec or { Min.Major: < 9 });
 			foreach (var applicability in stack)
 			{
 				var future = IsFuture(applicability, stackVersioning);
-				var stackName = !isPage && applicability.Version is null or AllVersionsSpec ? "Elastic Stack" : "Elastic";
+				var stackName = !isPage && (shortenStackLabel || applicability.Version is null or AllVersionsSpec)
+					? "Elastic Stack"
+					: "Elastic";
 				var name = future ? stackName : LongVersion(stackName, applicability, isPage);
+				var plannedRelease = future ? PlannedRelease("Elastic Stack", applicability) : null;
 				var becameGa = BecameGa(applicability, stack);
 				var headerStatus = false;
 				if (isPage && PageStackVersion(applicability, stackVersioning) is { Length: > 0 } version)
@@ -195,7 +201,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				var release = stack.Count > 1 && !future ? ShortVersion(applicability, stackVersioning, broadStack: true) : null;
 				if (!scope.ExactDeployments || scope.Deployments is null)
 				{
-					var line = FormatLine(name, applicability.Lifecycle, "in", future);
+					var line = FormatLine(name, applicability.Lifecycle, "in", future, plannedRelease);
 					line = line with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
@@ -221,7 +227,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				{
 					var status = group.Key == ProductLifecycle.Unspecified ? applicability.Lifecycle : group.Key;
 					var environments = JoinNames(group.Select(d => d.Name));
-					var line = FormatLine($"{name} on {environments}", status, "in", future);
+					var plannedDeployment = plannedRelease is null ? null : $"{plannedRelease} on {environments}";
+					var line = FormatLine($"{name} on {environments}", status, "in", future, plannedDeployment);
 					details.Add(line with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
@@ -247,7 +254,13 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				foreach (var status in applicability)
 				{
 					var future = IsFuture(status, versioning);
-					details.Add(FormatLine(future ? name : LongVersion(name, status), status.Lifecycle, "on", future) with
+					details.Add(FormatLine(
+						future ? name : LongVersion(name, status),
+						status.Lifecycle,
+						"on",
+						future,
+						future ? PlannedRelease(name, status) : null
+					) with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
 						DisplayName = future ? null : ShortVersion(status, versioning),
@@ -288,7 +301,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					future ? scopeName : LongVersion(scopeName, applicability),
 					applicability.Lifecycle,
 					"in",
-					future
+					future,
+					future ? PlannedRelease(scopeName, applicability) : null
 				) with
 				{ Group = ApplicabilitySummaryGroup.Orchestration, BecameGenerallyAvailable = BecameGa(applicability, values) });
 			}
@@ -346,12 +360,12 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				if (excludesStack || excludesServerless)
 					inlineParts =
 					[
-						new(stackPart, excludesStack ? $"Not available on {inlineStackLabel}" : null),
+						new(stackPart, excludesStack ? $"Not available on {inlineStackScope}" : null),
 						new(serverlessPart, excludesServerless ? "Not available on Serverless" : null)
 					];
 			}
 			else if (excludesStack)
-				inlineParts = [new(inlineStackLabel!, $"Not available on {inlineStackLabel}")];
+				inlineParts = [new(inlineStackLabel!, $"Not available on {inlineStackScope}")];
 			else if (excludesServerless && scope.Deployments is null)
 				inlineParts = [new("Serverless", "Not available on Serverless")];
 		}
@@ -377,7 +391,12 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	private static Applicability CurrentStackRelease(AppliesCollection stack, VersioningSystem system) =>
 		stack.FirstOrDefault(entry => !IsFuture(entry, system)) ?? stack.First();
 
-	private static string InlineStackVersion(AppliesCollection stack, VersioningSystem system, string[] deployments)
+	private static (string Label, string Scope) InlineStackVersion(
+		AppliesCollection stack,
+		VersioningSystem system,
+		string[] deployments,
+		bool shortenStackLabel
+	)
 	{
 		var release = CurrentStackRelease(stack, system);
 		var version = release.Version is { Kind: VersionSpecKind.Range } range && stack.Any(entry => IsFuture(entry, system))
@@ -389,7 +408,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			[var first, var second] when version.Length == 0 => $"{first}, {second}",
 			_ => "Elastic Stack"
 		};
-		return $"{subject} {version}".TrimEnd();
+		var scope = $"{subject} {version}".TrimEnd();
+		if (!shortenStackLabel || subject != "Elastic Stack")
+			return (scope, scope);
+		var label = version switch
+		{
+			"" => "Stack",
+			"(planned)" => "Stack (planned)",
+			_ => version
+		};
+		return (label, scope);
 	}
 
 	private static (string Stack, string Serverless) InlineStackAndServerless(
@@ -447,7 +475,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		return string.Join("\n\n", sections);
 	}
 
-	private static ApplicabilitySummaryLine FormatLine(string name, ProductLifecycle status, string preposition, bool future = false)
+	private static string? PlannedRelease(string name, Applicability applicability) =>
+		applicability.Version is { } version ? $"{name} {VersionName(version.Min, version.ShowMinPatch)}" : null;
+
+	private static ApplicabilitySummaryLine FormatLine(
+		string name,
+		ProductLifecycle status,
+		string preposition,
+		bool future = false,
+		string? plannedRelease = null
+	)
 	{
 		if (future && status != ProductLifecycle.Unavailable)
 		{
@@ -457,10 +494,12 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				ProductLifecycle.Removed => "removal planned",
 				_ => "planned"
 			};
+			var plannedStatus = char.ToUpperInvariant(planned[0]) + planned[1..];
 			return new ApplicabilitySummaryLine($"{name} ({planned}).", false)
 			{
 				DisplayName = name,
-				Status = char.ToUpperInvariant(planned[0]) + planned[1..],
+				Status = plannedStatus,
+				PlannedText = plannedRelease is null ? null : $"{plannedStatus} for {plannedRelease}.",
 				Help = LifecycleDescriptions.GetDescriptionWithProduct(status, isReleased: false, name)
 					?? "This functionality is planned for a future release."
 			};

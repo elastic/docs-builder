@@ -27,9 +27,15 @@ public class AppliesToRoleHtmlRenderer : HtmlObjectRenderer<AppliesToRole>
 		{
 			AppliesTo = appliesTo,
 			Inline = true,
+			CompactInlineDetails = true,
 			VersionsConfig = role.BuildContext.VersionsConfiguration,
 			DesignSystem = role.BuildContext.Configuration.Features.NavigationPreviewEnabled,
-			CompactSummary = MarkdownApplicabilitySummary.ForTag(appliesTo, role.BuildContext.VersionsConfiguration, role)
+			CompactSummary = MarkdownApplicabilitySummary.ForTag(
+				appliesTo,
+				role.BuildContext.VersionsConfiguration,
+				role,
+				shortenStackLabel: true
+			)
 		};
 
 		var slice = ApplicableToRole.Create(viewModel);

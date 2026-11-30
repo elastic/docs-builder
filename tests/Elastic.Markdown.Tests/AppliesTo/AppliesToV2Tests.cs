@@ -545,6 +545,67 @@ public class AppliesToV2Tests
 	}
 
 	[Test]
+	[Arguments("stack: 9.5+", "9.5+", "Elastic Stack 9.5 or later.")]
+	[Arguments("stack: serverless, 9.5+", "9.5+, Serverless", "Elastic Stack 9.5 or later.")]
+	[Arguments("stack: preview <9.0+", "Stack", "Elastic Stack (preview).")]
+	[Arguments("stack: { version: 'serverless, 9.5+', deployment: ech }", "ECH 9.5+, Serverless", "Elastic Stack 9.5 or later on Elastic Cloud Hosted.")]
+	public void InlineRolesCanShortenTheStackLabelWhileKeepingScopeDetails(string tag, string label, string detail)
+	{
+		var summary = MarkdownApplicabilitySummary.Create(Read(tag), Versions, null, shortenStackLabel: true)!;
+		summary.Label.Should().Be(label);
+		summary.Details.Should().Contain(line => line.Text == detail);
+	}
+
+	[Test]
+	public void AbbreviatedUnavailableVersionNamesTheProductInItsTooltip()
+	{
+		var summary =
+			MarkdownApplicabilitySummary.Create(Read("stack: unavailable 9.4+, serverless"), Versions, null, shortenStackLabel: true)!;
+		summary
+			.InlineParts
+			.Single(part => part.Unavailability is not null)
+			.Should()
+			.Be(new ApplicabilityInlinePart("9.4+", "Not available on Elastic Stack 9.4+"));
+	}
+
+	[Test]
+	public void CompactVersionWithOneAvailableScopeOnlyNeedsATooltip()
+	{
+		var source = Read("stack: 9.5+");
+		var item = CompactInlineItem(source);
+		item.Tooltip.Should().Be("Elastic Stack 9.5 or later.");
+		item.OpenDetailsOnClick.Should().BeFalse();
+	}
+
+	[Test]
+	public void CompactVersionHistoryUsesClickDetailsWithThePlannedReleaseListedLast()
+	{
+		var source = Read("stack: preview 9.4-9.5, ga 99.9+, ga serverless");
+		var item = CompactInlineItem(source);
+		item.Tooltip.Should().BeNull();
+		item.OpenDetailsOnClick.Should().BeTrue();
+		item.RenderData.PopoverData!
+			.AvailabilityItems
+			.Select(line => line.Text)
+			.Should()
+			.Equal(
+				"Elastic Cloud Serverless (generally available).",
+				"Elastic Stack 9.4 through 9.5 (preview).",
+				"Planned for Elastic Stack 99.9."
+			);
+	}
+
+	private static ApplicabilityItem CompactInlineItem(ApplicableTo source) =>
+		new ApplicableToViewModel
+		{
+			AppliesTo = source,
+			CompactSummary = MarkdownApplicabilitySummary.Create(source, Versions, null, shortenStackLabel: true),
+			CompactInlineDetails = true,
+			Inline = true,
+			VersionsConfig = Versions
+		}.GetApplicabilityItems().Single();
+
+	[Test]
 	public void ServerlessRemovalHidesAnUnreleasedStackRemoval()
 	{
 		var summary = ApplicabilitySummary.Create(Read("stack: removed 99.9+, removed serverless"), Versions, isPage: false)!;

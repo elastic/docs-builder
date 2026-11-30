@@ -14,4 +14,6 @@ public record ApplicabilityItem(
 )
 {
 	public Applicability Applicability => PrimaryApplicability;
+	public bool OpenDetailsOnClick { get; init; }
+	public string? Tooltip { get; init; }
 }

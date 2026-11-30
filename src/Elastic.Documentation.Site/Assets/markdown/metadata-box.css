@@ -3,6 +3,11 @@
 	--metadata-ink: var(--color-text, var(--color-ink-dark));
 	--metadata-surface: var(--color-surface, var(--color-white));
 	--metadata-secondary: var(--color-text-muted, var(--color-grey-90));
+	--metadata-readable-muted: color-mix(
+		in srgb,
+		var(--metadata-ink) 65%,
+		var(--metadata-secondary)
+	);
 	margin: 16px 0 24px;
 	color: var(--metadata-ink);
 	background: var(--metadata-surface);
@@ -66,7 +71,7 @@
 }
 
 .metadata-badge-earlier {
-	color: var(--metadata-secondary);
+	color: var(--metadata-readable-muted);
 	background: var(--metadata-surface);
 	border-color: currentColor;
 	border-style: dotted;
@@ -74,20 +79,31 @@
 }
 
 .metadata-badge.metadata-unavailable {
-	color: var(--metadata-secondary);
+	color: var(--metadata-readable-muted);
 	background: var(--color-surface-sunken, var(--color-grey-10));
 }
 
-.applicability-exclusion {
+.applicability-exclusion,
+.applicability-tooltip {
 	display: inline-block;
 	padding: 3px 6px;
 	border: 1px solid var(--color-border, var(--color-grey-20));
 	border-radius: 4px;
 	background: var(--color-surface-sunken, var(--color-grey-10));
-	color: var(--color-text-muted, var(--color-grey-90));
-	font-size: 0.72em;
+	color: color-mix(
+		in srgb,
+		var(--color-text, var(--color-ink-dark)) 65%,
+		var(--color-text-muted, var(--color-grey-90))
+	);
+	font-size: 0.75em;
+	font-weight: 550;
 	line-height: 1.4;
 	cursor: help;
+}
+
+.applicability-tooltip {
+	background: var(--color-surface, white);
+	color: var(--color-text, var(--color-ink-dark));
 }
 
 .applicability-included {
@@ -145,7 +161,7 @@
 	align-items: center;
 	gap: 8px;
 	margin-inline-start: auto;
-	color: var(--metadata-secondary);
+	color: var(--metadata-readable-muted);
 	font-size: 13px;
 	font-weight: 600;
 	white-space: nowrap;
@@ -236,7 +252,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: var(--metadata-secondary);
+	color: var(--metadata-readable-muted);
 	font-size: 12px;
 }
 
@@ -249,6 +265,7 @@
 
 .metadata-alternative > span {
 	padding-inline: 7px;
+	font-weight: 600;
 	background: var(--metadata-surface);
 	border: 1px solid var(--metadata-border);
 	border-radius: 999px;

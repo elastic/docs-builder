@@ -22,17 +22,20 @@
 	</span>
 	return;
 }
-@if (Model.DesignSystem)
-{
-	foreach (var item in Model.GetApplicabilityItems())
-	{
-		@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))
-	}
-	return;
-}
 @foreach (var item in Model.GetApplicabilityItems())
 {
+	if (item.Tooltip is { } tooltip)
+	{
+		<span class="applicability-tooltip" tabindex="0" data-tooltip="@tooltip">@item.Key</span>
+		continue;
+	}
+	if (Model.DesignSystem)
+	{
+		@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))
+		continue;
+	}
 	<applies-to-popover
+		open-details-on-click="@(item.OpenDetailsOnClick ? "true" : null)"
 		class="@(Model.CompactSummary is null ? null : "compact-applicability")"
 		badge-key="@item.Key.NullIfEmpty()"
 		badge-lifecycle-text="@item.RenderData.BadgeLifecycleText.NullIfEmpty()"

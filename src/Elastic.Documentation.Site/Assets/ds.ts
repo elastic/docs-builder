@@ -24,6 +24,7 @@ import { initSearchPage } from './ds/search-page'
 import { initTabSync } from './ds/tabs'
 import { initToc } from './ds/toc'
 import { initVectorSizing } from './ds/vector-sizing'
+import { initTooltips } from './tooltip'
 
 // The filterable table is already framework-free, so the design system loads it as it is.
 async function loadFilterableTables(scope: ParentNode) {
@@ -69,6 +70,7 @@ function init(scope: ParentNode = document) {
 // The banner sits outside #main-container, so htmx:load does not reach a banner that navigation brings in.
 bindApiBetaBanner((banner) => init(banner))
 initDocsBarSync()
+initTooltips()
 initApiChromeSync()
 bindSearchShortcut()
 bindDrawerFocus()
