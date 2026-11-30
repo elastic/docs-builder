@@ -203,6 +203,7 @@ public class AppliesToV2Tests
 		html.Should().Contain("metadata-detail-badge\">ECH</span>").And.Contain("metadata-detail-badge\">ECE</span>");
 		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>");
 		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.NotContain(">Generally available</span>");
+		html.Split("metadata-value-separated").Should().HaveCount(3);
 		summary.ToMarkdown().Should().Contain("Elastic 9.5 or later on Elastic Cloud Enterprise (generally available).");
 	}
 
@@ -266,6 +267,7 @@ public class AppliesToV2Tests
 		html.Should().Contain("metadata-detail-badge metadata-unavailable\"><del>ECE</del>");
 		html.Contains("metadata-detail-badge metadata-unavailable\"><del>ECK</del>").Should().Be(exact);
 		html.Contains("metadata-detail-badge metadata-unavailable\"><del>self-managed</del>").Should().Be(exact);
+		html.Split("metadata-value-separated").Should().HaveCount(2);
 	}
 
 	[Test]
@@ -286,6 +288,8 @@ public class AppliesToV2Tests
 		html
 			.Should()
 			.Contain("metadata-detail-badge\">self-managed</span>")
+			.And
+			.NotContain("metadata-value-separated")
 			.And
 			.NotContain(">or</span>")
 			.And

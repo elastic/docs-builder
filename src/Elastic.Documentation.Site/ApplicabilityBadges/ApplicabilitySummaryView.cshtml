@@ -72,6 +72,7 @@
 		{
 			var isProjectRow = row.Key == ApplicabilitySummaryGroup.Serverless;
 			var alternative = row.Key == ApplicabilitySummaryGroup.Deployments && serverlessAvailable && row.Any(line => line.Available);
+			var dividerPending = row.Any(line => line.Available && line.Types.Count > 0);
 			var excludedTypes = row.Key switch
 			{
 				ApplicabilitySummaryGroup.Serverless => Model.ExcludedServerlessProjects,
@@ -98,7 +99,10 @@
 					@foreach (var line in row.OrderBy(line => line.Unavailable))
 					{
 						var name = line.DisplayName ?? (line.Types.Count == 0 ? line.Text : null);
-						<span class="metadata-value">
+						var startsUnavailableGroup = dividerPending && line.Unavailable && line.Types.Count > 0;
+						if (startsUnavailableGroup)
+							dividerPending = false;
+						<span class="metadata-value @(startsUnavailableGroup ? "metadata-value-separated" : null)">
 							@foreach (var type in line.Types)
 							{
 								@if (line.Unavailable)
@@ -127,9 +131,14 @@
 							}
 						</span>
 					}
-					@foreach (var type in excludedTypes)
+					@if (excludedTypes.Count > 0)
 					{
-						<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
+						<span class="metadata-value @(dividerPending ? "metadata-value-separated" : null)">
+							@foreach (var type in excludedTypes)
+							{
+								<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
+							}
+						</span>
 					}
 				</dd>
 			</div>

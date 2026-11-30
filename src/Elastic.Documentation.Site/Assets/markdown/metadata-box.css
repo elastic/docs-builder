@@ -222,6 +222,12 @@
 	gap: 5px;
 }
 
+.metadata-value-separated {
+	padding-inline-start: 8px;
+	border-inline-start: 1px solid
+		var(--color-border-control, var(--color-grey-40));
+}
+
 .metadata-project-values .metadata-value {
 	flex-wrap: nowrap;
 }
