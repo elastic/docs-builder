@@ -40,4 +40,7 @@ public enum ProductLifecycle
 	// dev (ditto, though it's uncertain whether it's ever used or still needed)
 	[JsonStringEnumMemberName("development")]
 	Development,
+
+	[JsonStringEnumMemberName("unspecified")]
+	Unspecified,
 }

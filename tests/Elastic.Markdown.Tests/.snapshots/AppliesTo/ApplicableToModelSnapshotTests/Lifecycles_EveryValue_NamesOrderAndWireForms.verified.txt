@@ -8,4 +8,5 @@ Unavailable          text: unavailable 9.1+   short: Unavailable   display: Unav
 Discontinued         text: discontinued 9.1+  short: Discontinued  display: Discontinued         order: 9 wire: discontinued
 Planned              text: planned 9.1+       short: Planned       display: Planned              order: 4 wire: planned
 Development          text: dev 9.1+           short: Development   display: Development          order: 8 wire: development
+Unspecified          text: 9.1+               short:               display: Available            order: 10 wire: unspecified
 undefined value: |999

@@ -33,6 +33,7 @@ text:
 yaml: stack: 9.0
 json: []
 text: 
+  error: Key 'stack': Quote a version such as '9.5', or add '+' to write it as a range.
 
 yaml: stack: 9
 json: []
@@ -45,6 +46,7 @@ text:
 yaml: stack: 1.5
 json: []
 text: 
+  error: Key 'stack': Quote a version such as '9.5', or add '+' to write it as a range.
 
 yaml: stack: {}
 json: []

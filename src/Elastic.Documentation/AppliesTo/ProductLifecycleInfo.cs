@@ -54,5 +54,6 @@ public static class ProductLifecycleInfo
 		[ProductLifecycle.Unavailable] = new("Unavailable", "Unavailable", 7),
 		[ProductLifecycle.Development] = new("Development", "Development", 8),
 		[ProductLifecycle.Discontinued] = new("Discontinued", "Discontinued", 9),
+		[ProductLifecycle.Unspecified] = new("", "Available", 10),
 	};
 }

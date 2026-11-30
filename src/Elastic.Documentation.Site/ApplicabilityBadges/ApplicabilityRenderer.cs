@@ -125,7 +125,8 @@ public static class ApplicabilityRenderer
 			PopoverData: popoverData,
 			LifecycleClass: badgeData.LifecycleClass,
 			LifecycleName: badgeData.LifecycleName,
-			ShowLifecycleName: badgeData.ShowLifecycleName || (string.IsNullOrEmpty(badgeData.BadgeLifecycleText) && hasMultipleLifecycles),
+			ShowLifecycleName: !string.IsNullOrEmpty(badgeData.LifecycleName) &&
+				(badgeData.ShowLifecycleName || (string.IsNullOrEmpty(badgeData.BadgeLifecycleText) && hasMultipleLifecycles)),
 			ShowVersion: badgeData.ShowVersion,
 			HasMultipleLifecycles: hasMultipleLifecycles
 		);
@@ -139,7 +140,8 @@ public static class ApplicabilityRenderer
 		var lifecycleClass = applicability.GetLifeCycleName().ToLowerInvariant().Replace(" ", "-");
 		var badgeLifecycleText = BuildBadgeLifecycleText(applicability, versioningSystem, allApplications);
 
-		var showLifecycle = applicability.Lifecycle != ProductLifecycle.GenerallyAvailable && string.IsNullOrEmpty(badgeLifecycleText);
+		var showLifecycle = applicability.Lifecycle is not (ProductLifecycle.GenerallyAvailable or ProductLifecycle.Unspecified)
+			&& string.IsNullOrEmpty(badgeLifecycleText);
 
 		// Determine if we should show the version based on VersionSpec
 		var versionDisplay = GetBadgeVersionText(applicability.Version, versioningSystem);
@@ -426,7 +428,7 @@ public static class ApplicabilityRenderer
 					ProductLifecycle.TechnicalPreview => "Planned",
 					ProductLifecycle.Experimental => "Planned",
 					ProductLifecycle.Beta => "Planned",
-					ProductLifecycle.GenerallyAvailable => "Planned",
+					ProductLifecycle.GenerallyAvailable or ProductLifecycle.Unspecified => "Planned",
 					ProductLifecycle.Deprecated => "Deprecation planned",
 					ProductLifecycle.Removed => "Removal planned",
 					ProductLifecycle.Planned => "Planned",

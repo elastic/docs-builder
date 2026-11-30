@@ -238,6 +238,7 @@ public class ApplicableToJsonConverter : JsonConverter<ApplicableTo>
 		"development" => ProductLifecycle.Development,
 		"planned" => ProductLifecycle.Planned,
 		"discontinued" => ProductLifecycle.Discontinued,
+		"unspecified" => ProductLifecycle.Unspecified,
 		_ => ProductLifecycle.GenerallyAvailable
 	};
 
@@ -249,22 +250,7 @@ public class ApplicableToJsonConverter : JsonConverter<ApplicableTo>
 			writer.WriteString("type", type);
 			writer.WriteString("sub_type", subType);
 
-			// Write lifecycle
-			var lifecycleName = applicability.Lifecycle switch
-			{
-				ProductLifecycle.TechnicalPreview => "preview",
-				ProductLifecycle.Experimental => "experimental",
-				ProductLifecycle.Beta => "beta",
-				ProductLifecycle.GenerallyAvailable => "ga",
-				ProductLifecycle.Deprecated => "deprecated",
-				ProductLifecycle.Removed => "removed",
-				ProductLifecycle.Unavailable => "unavailable",
-				ProductLifecycle.Development => "development",
-				ProductLifecycle.Planned => "planned",
-				ProductLifecycle.Discontinued => "discontinued",
-				_ => "ga"
-			};
-			writer.WriteString("lifecycle", lifecycleName);
+			writer.WriteString("lifecycle", ApplicableTo.LifecycleName(applicability.Lifecycle));
 
 			// Write the version
 			if (applicability.Version is not null)

@@ -138,7 +138,7 @@ public record ApplicableTo
 			});
 	}
 
-	private static string LifecycleName(ProductLifecycle lc) => lc switch
+	internal static string LifecycleName(ProductLifecycle lc) => lc switch
 	{
 		ProductLifecycle.TechnicalPreview => "preview",
 		ProductLifecycle.Experimental => "experimental",
@@ -150,6 +150,7 @@ public record ApplicableTo
 		ProductLifecycle.Development => "development",
 		ProductLifecycle.Planned => "planned",
 		ProductLifecycle.Discontinued => "discontinued",
+		ProductLifecycle.Unspecified => "unspecified",
 		_ => "ga"
 	};
 

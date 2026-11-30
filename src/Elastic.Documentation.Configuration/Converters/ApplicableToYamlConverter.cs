@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Diagnostics.CodeAnalysis;
+using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Versions;
 using SharpYaml.Serialization;
@@ -11,12 +12,17 @@ using SharpYaml.Serialization;
 #pragma warning disable IDE0130
 namespace Elastic.Documentation.AppliesTo;
 
-public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) : YamlConverter<ApplicableTo>
+public class ApplicableToYamlConverter(
+	IReadOnlyCollection<string> productKeys,
+	bool? neutralImplicitLifecycle = null
+) : YamlConverter<ApplicableTo>
 {
 	// Parameterless constructor required by the SharpYaml source generator for its static converter
 	// fallback field. Never actually used at runtime: callers always supply a real instance (with the
 	// resolved product keys) via YamlSerializerOptions.Converters, which the generator consults first.
 	public ApplicableToYamlConverter() : this([]) { }
+
+	private readonly bool _neutralImplicitLifecycle = neutralImplicitLifecycle ?? FeatureFlags.NeutralAppliesToEnabled;
 
 	// The product keys overlap the fixed ones (e.g. elasticsearch), so de-duplicate to keep the
 	// "Valid keys" hint from listing a key twice.
@@ -191,7 +197,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 			VectorDatabase = overrides.VectorDatabase ?? target.VectorDatabase
 		};
 
-	private static void AssignDeploymentType(
+	private void AssignDeploymentType(
 		Dictionary<string, object?> dictionary,
 		ApplicableTo applicableTo,
 		List<(Severity, string)> diagnostics
@@ -200,11 +206,9 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		if (!dictionary.TryGetValue(ApplicabilityKeys.Deployment, out var deploymentType))
 			return;
 
-		if (deploymentType is null || (deploymentType is string s && string.IsNullOrWhiteSpace(s)))
-			applicableTo.Deployment = DeploymentApplicability.All;
-		else if (deploymentType is string deploymentTypeString)
+		if (deploymentType is null or string)
 		{
-			var applies = AppliesCollection.TryParse(deploymentTypeString, diagnostics, out var a) ? a : null;
+			var applies = ParseCollection((string?)deploymentType, diagnostics);
 			if (applies is not null)
 				ValidateApplicabilityCollection(ApplicabilityKeys.Ess, applies, diagnostics);
 			applicableTo.Deployment = new DeploymentApplicability { Ece = applies, Eck = applies, Ess = applies, Self = applies };
@@ -216,11 +220,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		}
 	}
 
-	private static void AssignProduct(
-		Dictionary<string, object?> dictionary,
-		ApplicableTo applicableTo,
-		List<(Severity, string)> diagnostics
-	)
+	private void AssignProduct(Dictionary<string, object?> dictionary, ApplicableTo applicableTo, List<(Severity, string)> diagnostics)
 	{
 		if (!dictionary.TryGetValue(ApplicabilityKeys.Product, out var productValue))
 			return;
@@ -238,20 +238,14 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 			applicableTo.ProductApplicability = applicability;
 	}
 
-	private static void AssignServerless(
-		Dictionary<string, object?> dictionary,
-		ApplicableTo applicableTo,
-		List<(Severity, string)> diagnostics
-	)
+	private void AssignServerless(Dictionary<string, object?> dictionary, ApplicableTo applicableTo, List<(Severity, string)> diagnostics)
 	{
 		if (!dictionary.TryGetValue(ApplicabilityKeys.Serverless, out var serverless))
 			return;
 
-		if (serverless is null || (serverless is string s && string.IsNullOrWhiteSpace(s)))
-			applicableTo.Serverless = ServerlessProjectApplicability.All;
-		else if (serverless is string serverlessString)
+		if (serverless is null or string)
 		{
-			var applies = AppliesCollection.TryParse(serverlessString, diagnostics, out var a) ? a : null;
+			var applies = ParseCollection((string?)serverless, diagnostics);
 			if (applies is not null)
 				ValidateApplicabilityCollection(ApplicabilityKeys.Serverless, applies, diagnostics);
 			applicableTo.Serverless = new ServerlessProjectApplicability
@@ -269,7 +263,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		}
 	}
 
-	private static bool TryGetDeployment(
+	private bool TryGetDeployment(
 		Dictionary<string, object?> dictionary,
 		List<(Severity, string)> diagnostics,
 		[NotNullWhen(true)] out DeploymentApplicability? applicability
@@ -309,7 +303,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		return true;
 	}
 
-	private static bool TryGetProjectApplicability(
+	private bool TryGetProjectApplicability(
 		Dictionary<string, object?> dictionary,
 		List<(Severity, string)> diagnostics,
 		[NotNullWhen(true)] out ServerlessProjectApplicability? applicability
@@ -341,7 +335,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		return true;
 	}
 
-	private static bool TryGetProductApplicability(
+	private bool TryGetProductApplicability(
 		Dictionary<string, object?> dictionary,
 		List<(Severity, string)> diagnostics,
 		[NotNullWhen(true)] out ProductApplicability? applicability
@@ -405,7 +399,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		ApplicabilityKeys.VectorDb
 	];
 
-	private static bool TryGetApplicabilityOverTime(
+	private bool TryGetApplicabilityOverTime(
 		Dictionary<string, object?> dictionary,
 		string key,
 		List<(Severity, string)> diagnostics,
@@ -415,18 +409,19 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		availability = null;
 		if (!dictionary.TryGetValue(key, out var target))
 			return false;
+		if (target is double or float or decimal)
+			diagnostics.Add((Severity.Error, $"Key '{key}': Quote a version such as '9.5', or add '+' to write it as a range."));
+		if (target is not (null or string))
+			return false;
 
-		if (target is null || (target is string s && string.IsNullOrWhiteSpace(s)))
-			availability = AppliesCollection.GenerallyAvailable;
-		else if (target is string stackString)
-		{
-			availability = AppliesCollection.TryParse(stackString, diagnostics, out var a) ? a : null;
-
-			if (availability is not null)
-				ValidateApplicabilityCollection(key, availability, diagnostics);
-		}
+		availability = ParseCollection((string?)target, diagnostics);
+		if (availability is not null)
+			ValidateApplicabilityCollection(key, availability, diagnostics);
 		return availability is not null;
 	}
+
+	private AppliesCollection? ParseCollection(string? value, List<(Severity, string)> diagnostics) =>
+		AppliesCollection.TryParse(value, diagnostics, out var parsed, neutralImplicitLifecycle: _neutralImplicitLifecycle) ? parsed : null;
 
 	private static void ValidateApplicabilityCollection(string key, AppliesCollection collection, List<(Severity, string)> diagnostics)
 	{

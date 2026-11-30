@@ -9,10 +9,15 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration.Products;
+using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Serialization;
+using Elastic.Documentation.Versions;
 using Elastic.Markdown.Myst;
+using Elastic.Markdown.Myst.Directives.Settings;
+using Elastic.Markdown.Myst.Renderers.LlmMarkdown;
 using Nullean.Snapshots;
+using SharpYaml;
 
 namespace Elastic.Markdown.Tests.AppliesTo;
 
@@ -26,6 +31,66 @@ public class ApplicableToYamlSnapshotTests
 	private static readonly ProductsConfiguration Products = TestHelpers.CreateConfigurationContext(
 		new MockFileSystem()
 	).ProductsConfiguration;
+
+	[Test]
+	[Arguments(false, "ga")]
+	[Arguments(true, "unspecified")]
+	public void Read_ImplicitLifecycle_UsesFlagAndPreservesExplicitGa(bool neutralImplicitLifecycle, string expected)
+	{
+		var options = DocsBuilderYamlStaticContext.Default.CreateOptions(
+			o => o with { Converters = [new ApplicableToYamlConverter(Products.PublicReferenceProducts.Keys, neutralImplicitLifecycle)] }
+		);
+		var model = YamlSerializer.Deserialize<ApplicableTo>(
+			"""
+			stack: all
+			deployment:
+			serverless:
+			  observability:
+			  security: ga all
+			""",
+			options
+		);
+
+		var entries = model!.ToAppliesTo();
+		entries.Should().Contain(e => e.Type == "stack" && e.Lifecycle == expected);
+		entries.Should().Contain(e => e.Type == "deployment" && e.SubType == "self" && e.Lifecycle == expected);
+		entries.Should().Contain(e => e.Type == "serverless" && e.SubType == "observability" && e.Lifecycle == expected);
+		entries.Should().Contain(e => e.Type == "serverless" && e.SubType == "security" && e.Lifecycle == "ga");
+		var setting = new Setting { AppliesTo = model };
+		setting.IsVisibleForDeployment("self", inheritedAppliesTo: null).Should().BeTrue();
+		LlmApplicabilityHelper
+			.RenderStackRowForLlm(model, TestHelpers.CreateConfigurationContext(new MockFileSystem()).VersionsConfiguration)
+			.Should()
+			.BeEmpty();
+	}
+
+	[Test]
+	[Arguments("9.4+", "Available since 9.4")]
+	[Arguments("9.6+", "Planned")]
+	[Arguments("'9.10'", "Planned")]
+	public void Read_VersionOnly_RendersNeutralTextAndRoundTrips(string version, string expectedText)
+	{
+		var model = YamlSerialization.Deserialize<ApplicableTo>($"stack: {version}", Products);
+		var json = JsonSerializer.Serialize(model, SourceGenerationContext.Default.ApplicableTo);
+		var restored = JsonSerializer.Deserialize(json, SourceGenerationContext.Default.ApplicableTo);
+		var entry = restored!.ToAppliesTo().Should().ContainSingle().Which;
+		entry.Lifecycle.Should().Be("unspecified");
+		entry.Version.Should().Be(((VersionSpec)version.Trim('\'')).ToString());
+
+		var versions = new VersionsConfiguration
+		{
+			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
+			{
+				[VersioningSystemId.Stack] = new()
+				{
+					Id = VersioningSystemId.Stack,
+					Base = new SemVersion(9, 0, 0),
+					Current = new SemVersion(9, 5, 0)
+				}
+			}
+		};
+		LlmApplicabilityHelper.RenderForLlm(restored, versions).Should().Contain(expectedText).And.NotContain("Generally available");
+	}
 
 	internal static string Describe(string yaml)
 	{

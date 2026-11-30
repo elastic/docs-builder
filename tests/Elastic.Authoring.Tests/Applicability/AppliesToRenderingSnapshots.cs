@@ -66,6 +66,19 @@ public class InlineAppliesToRoleMatrix : MarkdownTest
 	public async Task RendersHtml() => await Docs.ConvertsToHtmlSnapshot();
 }
 
+public class NeutralLifecycleInline : MarkdownTest
+{
+	protected override string Markdown => "Available features {applies_to}`stack: 8.0+`";
+
+	[Test]
+	public async Task RendersNeutralAvailability()
+	{
+		await Docs.HasDiagnostics("");
+		await Docs.ConvertsToContainingRawHtml("Available since 8.0");
+		await Docs.DoesNotConvertToContainingHtml("Generally available");
+	}
+}
+
 public class AppliesSwitchMatrix : MarkdownTest
 {
 	protected override string Markdown =>

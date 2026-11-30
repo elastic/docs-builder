@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Versions;
 
 namespace Elastic.Markdown.Tests.AppliesTo;
 
@@ -51,7 +52,22 @@ public class ApplicabilityTryParseTests
 
 	[Test]
 	[Arguments("9.0")]
-	[Arguments("8.5.0")]
+	[Arguments("9.5+")]
+	[Arguments("=9.5.3!")]
+	[Arguments("9.2-9.4")]
+	public void TryParse_VersionWithoutLifecycle_PreservesVersionWithNoLifecycleLabel(string input)
+	{
+		var diagnostics = new List<(Severity, string)>();
+
+		Applicability.TryParse(input, diagnostics, out var applicability).Should().BeTrue();
+
+		applicability!.Version.Should().Be((VersionSpec)input);
+		applicability.GetLifeCycleName().Should().BeEmpty();
+		applicability.ToString().Should().Be(applicability.Version!.ToString());
+		diagnostics.Should().BeEmpty();
+	}
+
+	[Test]
 	[Arguments("10")]
 	[Arguments("v8.0")]
 	[Arguments("invalid")]
@@ -106,8 +122,8 @@ public class ApplicabilityTryParseTests
 public class AppliesCollectionTryParseTests
 {
 	[Test]
-	[Arguments("9.0")]
-	[Arguments("8.5.0")]
+	[Arguments("9.0++")]
+	[Arguments("8.5..0")]
 	[Arguments("invalid")]
 	public void InvalidLifecycleReturnsFalseWithDiagnostic(string invalidLifecycle)
 	{
@@ -125,7 +141,7 @@ public class AppliesCollectionTryParseTests
 	{
 		var diagnostics = new List<(Severity, string)>();
 
-		var result = AppliesCollection.TryParse("ga 8.0, 9.0, beta 7.0", diagnostics, out var collection);
+		var result = AppliesCollection.TryParse("ga 8.0, 9.0++, beta 7.0", diagnostics, out var collection);
 
 		// Should return true because some items were successfully parsed
 		result.Should().BeTrue();
@@ -139,7 +155,7 @@ public class AppliesCollectionTryParseTests
 	{
 		var diagnostics = new List<(Severity, string)>();
 
-		var result = AppliesCollection.TryParse("9.0, 8.5, invalid", diagnostics, out _);
+		var result = AppliesCollection.TryParse("9.0++, 8..5, invalid", diagnostics, out _);
 
 		result.Should().BeFalse();
 		diagnostics.Count.Should().Be(3);

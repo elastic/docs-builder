@@ -46,6 +46,9 @@ public class FeatureFlags(Dictionary<string, bool> initFeatureFlags)
 
 	public bool PageFeedbackEnabled { get => IsEnabled("page-feedback"); set => _featureFlags["page-feedback"] = value; }
 
+	// Applicability is read before docset and assembler flags are applied.
+	internal static bool NeutralAppliesToEnabled => GetEnvironmentOverride("neutral-applies-to") ?? false;
+
 	/// <summary>Keys of the typed flags, in kebab-case. Keep in step with the properties above: a test enforces it.</summary>
 	public static IReadOnlyList<string> KnownKeys { get; } =
 	[
@@ -64,7 +67,9 @@ public class FeatureFlags(Dictionary<string, bool> initFeatureFlags)
 	/// <summary>The enabled typed flags, sorted, with environment overrides applied.</summary>
 	public IReadOnlyList<string> EnabledKeys() => [.. KnownKeys.Where(IsEnabled)];
 
-	private bool IsEnabled(string key)
+	private bool IsEnabled(string key) => GetEnvironmentOverride(key) ?? (_featureFlags.TryGetValue(key, out var value) && value);
+
+	private static bool? GetEnvironmentOverride(string key)
 	{
 		var envKey = $"FEATURE_{key.ToUpperInvariant().Replace('-', '_')}";
 		if (Environment.GetEnvironmentVariable(envKey) is { } envValue)
@@ -75,6 +80,6 @@ public class FeatureFlags(Dictionary<string, bool> initFeatureFlags)
 			return true;
 		}
 
-		return _featureFlags.TryGetValue(key, out var value) && value;
+		return null;
 	}
 }

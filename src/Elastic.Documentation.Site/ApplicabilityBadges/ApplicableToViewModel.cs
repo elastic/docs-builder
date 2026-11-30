@@ -115,7 +115,7 @@ public class ApplicableToViewModel
 	{
 		var rawItems = new List<RawApplicabilityItem>();
 
-		if (AppliesTo.Stack is not null && !IsGenericGa(AppliesTo.Stack))
+		if (AppliesTo.Stack is not null && !IsGenericStackAvailability(AppliesTo.Stack))
 			rawItems.AddRange(CollectFromCollection(AppliesTo.Stack, ApplicabilityMappings.Stack));
 
 		if (AppliesTo.Product is not null)
@@ -160,13 +160,13 @@ public class ApplicableToViewModel
 		);
 	}
 
-	private static bool IsGenericGa(AppliesCollection collection)
+	private static bool IsGenericStackAvailability(AppliesCollection collection)
 	{
 		if (collection.Count != 1)
 			return false;
 
 		var applicability = collection.First();
-		return applicability.Lifecycle == ProductLifecycle.GenerallyAvailable
+		return applicability.Lifecycle is ProductLifecycle.GenerallyAvailable or ProductLifecycle.Unspecified
 			&& (applicability.Version is null || applicability.Version == AllVersionsSpec.Instance);
 	}
 

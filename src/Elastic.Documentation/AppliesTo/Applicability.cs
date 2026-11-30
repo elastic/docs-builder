@@ -16,13 +16,17 @@ public record AppliesCollection : IReadOnlyCollection<Applicability>
 	private readonly Applicability[] _items;
 	public AppliesCollection(Applicability[] items) => _items = items;
 
-	// <lifecycle> [version]
-	public static bool TryParse(string? value, IList<(Severity, string)> diagnostics, out AppliesCollection? availability)
+	public static bool TryParse(
+		string? value,
+		IList<(Severity, string)> diagnostics,
+		out AppliesCollection? availability,
+		bool neutralImplicitLifecycle = false
+	)
 	{
 		availability = null;
 		if (string.IsNullOrWhiteSpace(value) || string.Equals(value.Trim(), "all", StringComparison.OrdinalIgnoreCase))
 		{
-			availability = GenerallyAvailable;
+			availability = neutralImplicitLifecycle ? Available : GenerallyAvailable;
 			return true;
 		}
 
@@ -30,7 +34,7 @@ public record AppliesCollection : IReadOnlyCollection<Applicability>
 		var applications = new List<Applicability>(items.Length);
 		foreach (var item in items)
 		{
-			if (Applicability.TryParse(item.Trim(), diagnostics, out var a))
+			if (Applicability.TryParse(item.Trim(), diagnostics, out var a, neutralImplicitLifecycle))
 				applications.Add(a);
 		}
 
@@ -145,10 +149,15 @@ public record AppliesCollection : IReadOnlyCollection<Applicability>
 	[YamlIgnore]
 	public static AppliesCollection GenerallyAvailable { get; } = new([Applicability.GenerallyAvailable]);
 
+	[YamlIgnore]
+	public static AppliesCollection Available { get; } = new([Applicability.Available]);
+
 	public override string ToString()
 	{
 		if (this == GenerallyAvailable)
 			return "all";
+		if (_items.Any(item => item.Lifecycle == ProductLifecycle.Unspecified))
+			return string.Join<Applicability>(", ", _items);
 		var sb = new StringBuilder();
 		foreach (var item in _items)
 			_ = sb.Append(item).Append(", ");
@@ -174,6 +183,9 @@ public record Applicability : IComparable<Applicability>, IComparable
 		Version = AllVersionsSpec.Instance
 	};
 
+	[YamlIgnore]
+	public static Applicability Available { get; } = new() { Lifecycle = ProductLifecycle.Unspecified, Version = AllVersionsSpec.Instance };
+
 	public string GetLifeCycleName() => ProductLifecycleInfo.GetShortName(Lifecycle);
 
 	/// <inheritdoc />
@@ -196,6 +208,8 @@ public record Applicability : IComparable<Applicability>, IComparable
 	{
 		if (this == GenerallyAvailable)
 			return "all";
+		if (Lifecycle == ProductLifecycle.Unspecified)
+			return Version is null or AllVersionsSpec ? string.Empty : Version.ToString();
 		var sb = new StringBuilder();
 		var lifecycle = Lifecycle switch
 		{
@@ -233,19 +247,24 @@ public record Applicability : IComparable<Applicability>, IComparable
 		return productAvailability ?? throw new ArgumentException($"'{b}' is not a valid applicability string.");
 	}
 
-	public static bool TryParse(string? value, IList<(Severity, string)> diagnostics, [NotNullWhen(true)] out Applicability? availability)
+	public static bool TryParse(
+		string? value,
+		IList<(Severity, string)> diagnostics,
+		[NotNullWhen(true)] out Applicability? availability,
+		bool neutralImplicitLifecycle = false
+	)
 	{
 		if (string.IsNullOrWhiteSpace(value) || string.Equals(value.Trim(), "all", StringComparison.OrdinalIgnoreCase))
 		{
-			availability = GenerallyAvailable;
+			availability = neutralImplicitLifecycle ? Available : GenerallyAvailable;
 			return true;
 		}
 
 		var tokens = value.Split(" ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-		if (tokens.Length < 1)
+		if (tokens.Length == 1 && VersionSpec.TryParse(tokens[0], out var versionOnly))
 		{
-			availability = null;
-			return false;
+			availability = new Applicability { Lifecycle = ProductLifecycle.Unspecified, Version = versionOnly };
+			return true;
 		}
 
 		var lookup = tokens[0].ToLowerInvariant();
