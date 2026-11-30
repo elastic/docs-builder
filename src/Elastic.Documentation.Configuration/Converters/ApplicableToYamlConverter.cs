@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Converters;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Versions;
 using SharpYaml.Serialization;
@@ -14,7 +15,8 @@ namespace Elastic.Documentation.AppliesTo;
 
 public class ApplicableToYamlConverter(
 	IReadOnlyCollection<string> productKeys,
-	bool? neutralImplicitLifecycle = null
+	bool? neutralImplicitLifecycle = null,
+	bool? appliesToV2 = null
 ) : YamlConverter<ApplicableTo>
 {
 	// Parameterless constructor required by the SharpYaml source generator for its static converter
@@ -23,6 +25,7 @@ public class ApplicableToYamlConverter(
 	public ApplicableToYamlConverter() : this([]) { }
 
 	private readonly bool _neutralImplicitLifecycle = neutralImplicitLifecycle ?? FeatureFlags.NeutralAppliesToEnabled;
+	private readonly bool _appliesToV2 = appliesToV2 ?? FeatureFlags.AppliesToV2Enabled;
 
 	// The product keys overlap the fixed ones (e.g. elasticsearch), so de-duplicate to keep the
 	// "Valid keys" hint from listing a key twice.
@@ -154,15 +157,21 @@ public class ApplicableToYamlConverter(
 		var oldStyleKeys = keys.Where(k => k.StartsWith(':')).ToList();
 		if (oldStyleKeys.Count > 0)
 			diagnostics.Add((Severity.Warning, $"Applies block does not use valid yaml keys: {string.Join(", ", oldStyleKeys)}"));
-		var unknownKeys = keys.Except(_knownKeys).Except(oldStyleKeys).ToList();
+		var knownKeys = _appliesToV2 ? [.. _knownKeys, AppliesToV2Yaml.OrchestrationKey] : _knownKeys;
+		var unknownKeys = keys.Except(knownKeys).Except(oldStyleKeys).ToList();
 		foreach (var unknownKey in unknownKeys)
 		{
-			var suggestion = YamlUnmappedMemberDiagnostics.Suggest(unknownKey, _knownKeys);
+			var suggestion = YamlUnmappedMemberDiagnostics.Suggest(unknownKey, knownKeys);
 			// Hint while content repositories migrate off keys that sharpyaml now flags; ignored either way.
-			diagnostics.Add((Severity.Hint, YamlUnmappedMemberDiagnostics.FormatMessage("applies_to", unknownKey, suggestion, _knownKeys)));
+			diagnostics.Add((Severity.Hint, YamlUnmappedMemberDiagnostics.FormatMessage("applies_to", unknownKey, suggestion, knownKeys)));
 		}
 
-		if (TryGetApplicabilityOverTime(dictionary, ApplicabilityKeys.Stack, diagnostics, out var stackAvailability))
+		if (_appliesToV2 && AppliesToV2Yaml.TryRead(dictionary, diagnostics, out var resolved))
+			applicableTo.Resolved = resolved;
+		if (
+			applicableTo.Resolved?.IsNewSyntax != true
+			&& TryGetApplicabilityOverTime(dictionary, ApplicabilityKeys.Stack, diagnostics, out var stackAvailability)
+		)
 			applicableTo.Stack = stackAvailability;
 
 		AssignProduct(dictionary, applicableTo, diagnostics);
@@ -179,6 +188,13 @@ public class ApplicableToYamlConverter(
 
 		if (TryGetProductApplicability(dictionary, diagnostics, out var product))
 			applicableTo.ProductApplicability = product;
+
+		if (applicableTo.Resolved is { IsNewSyntax: true, Numbered: var numbered, Projects: var projects, Deployments: var deployments })
+		{
+			applicableTo.Stack = numbered;
+			applicableTo.Serverless = projects ?? applicableTo.Serverless;
+			applicableTo.Deployment = deployments ?? applicableTo.Deployment;
+		}
 
 		if (diagnostics.Count > 0)
 			applicableTo.Diagnostics = new ApplicabilityDiagnosticsCollection(diagnostics);

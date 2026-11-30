@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.ApplicabilityBadges;
 using Elastic.Markdown.Helpers;
+using Elastic.Markdown.Myst.AppliesTo;
 using Elastic.Markdown.Myst.CodeBlocks;
 using Elastic.Markdown.Myst.Directives.Admonition;
 using Elastic.Markdown.Myst.Directives.Button;
@@ -361,7 +362,8 @@ internal static class DesignSystemDirectives
 				Inline = true,
 				ShowTooltip = showTooltip,
 				DesignSystem = true,
-				VersionsConfig = block.Build.VersionsConfiguration
+				VersionsConfig = block.Build.VersionsConfiguration,
+				CompactSummary = MarkdownApplicabilitySummary.ForTag(block.AppliesTo, block.Build.VersionsConfiguration, block)
 			})
 			.RenderAsync()
 			.GetAwaiter()

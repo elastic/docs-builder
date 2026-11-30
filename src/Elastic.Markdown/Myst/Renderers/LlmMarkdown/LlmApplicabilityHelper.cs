@@ -6,6 +6,8 @@ using System.Text;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Site.ApplicabilityBadges;
+using Elastic.Markdown.Myst.AppliesTo;
+using Markdig.Syntax;
 
 namespace Elastic.Markdown.Myst.Renderers.LlmMarkdown;
 
@@ -23,8 +25,12 @@ public static class LlmApplicabilityHelper
 	/// <param name="versionsConfig">The versions configuration for determining release status</param>
 	/// <param name="useInlineTag">Whether to wrap in &lt;applies-to&gt; tag (for inline use)</param>
 	/// <returns>A formatted string like "&lt;applies-to&gt;Elastic Stack: GA since 9.1&lt;/applies-to&gt;" or plain text</returns>
-	public static string RenderForLlm(ApplicableTo? appliesTo, VersionsConfiguration versionsConfig, bool useInlineTag = true) =>
-		RenderPlacementForLlm(appliesTo, versionsConfig, ApplicabilityBadgePlacement.Combined, useInlineTag);
+	public static string RenderForLlm(
+		ApplicableTo? appliesTo,
+		VersionsConfiguration versionsConfig,
+		bool useInlineTag = true,
+		MarkdownObject? element = null
+	) => RenderPlacementForLlm(appliesTo, versionsConfig, ApplicabilityBadgePlacement.Combined, useInlineTag, element);
 
 	/// <summary>Elastic Stack (and generic product) line for settings-style split layout.</summary>
 	public static string RenderStackRowForLlm(ApplicableTo? appliesTo, VersionsConfiguration versionsConfig, bool useInlineTag = true) =>
@@ -41,11 +47,21 @@ public static class LlmApplicabilityHelper
 		ApplicableTo? appliesTo,
 		VersionsConfiguration versionsConfig,
 		ApplicabilityBadgePlacement placement,
-		bool useInlineTag
+		bool useInlineTag,
+		MarkdownObject? element = null
 	)
 	{
 		if (appliesTo is null || appliesTo == ApplicableTo.All)
 			return string.Empty;
+
+		if (
+			placement == ApplicabilityBadgePlacement.Combined
+			&& MarkdownApplicabilitySummary.ForTag(appliesTo, versionsConfig, element) is { } summary
+		)
+		{
+			var text = string.Join(" ", summary.Details.Select(line => line.Text));
+			return useInlineTag ? $"<applies-to>{text}</applies-to>" : text;
+		}
 
 		var viewModel = new ApplicableToViewModel
 		{

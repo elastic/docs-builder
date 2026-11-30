@@ -1,4 +1,5 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
+@using Elastic.Markdown.Myst.AppliesTo
 @inherits RazorSlice<Elastic.Markdown.Myst.Directives.Admonition.AdmonitionViewModel>
 <details class="dropdown @Model.Classes" id="@Model.CrossReferenceName" open="@Model.Open">
 	<summary class="dropdown-title">
@@ -11,7 +12,8 @@
 						AppliesTo = Model.AppliesTo,
 						Inline = true,
 						ShowTooltip = false,
-						VersionsConfig = Model.BuildContext.VersionsConfiguration
+						VersionsConfig = Model.BuildContext.VersionsConfiguration,
+						CompactSummary = MarkdownApplicabilitySummary.ForTag(Model.AppliesTo, Model.BuildContext.VersionsConfiguration, Model.DirectiveBlock)
 					}))
 				</span>
 				<span class="dropdown-title__separator"></span>

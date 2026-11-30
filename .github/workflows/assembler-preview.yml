@@ -62,6 +62,8 @@ jobs:
                 pull_number: prNumber,
               });
 
+              core.setOutput('head-ref', pr.head.ref);
+              core.setOutput('head-repository', pr.head.repo?.full_name ?? '');
               return pr.head.sha;
             } catch (error) {
               core.setFailed(`Failed to get PR #${prNumber}: ${error.message}`);
@@ -85,9 +87,56 @@ jobs:
         uses: elastic/docs-builder/.github/actions/bootstrap@main
 
       - name: Build assembled documentation
+        id: assemble
+        shell: bash
+        env:
+          BUILDER_HEAD_REF: ${{ steps.pr-details.outputs.head-ref || github.event.pull_request.head.ref }}
+          BUILDER_HEAD_REPOSITORY: ${{ steps.pr-details.outputs.head-repository || github.event.pull_request.head.repo.full_name }}
+          BUILDER_HEAD_SHA: ${{ steps.pr-details.outputs.result || github.event.pull_request.head.sha }}
+          POC_BRANCH: flb/applies-to-poc
         run: |
-          yq -i ".environments.preview.path_prefix = \"${ASSEMBLER_PREVIEW_PATH_PREFIX}\"" config/assembler.yml
-          dotnet run --project src/tooling/docs-builder -- assemble --skip-private-repositories --environment preview
+          yq -i '.environments.preview.path_prefix = strenv(ASSEMBLER_PREVIEW_PATH_PREFIX)' config/assembler.yml
+          assemble_args=(assemble --skip-private-repositories --environment preview)
+          if [[ "$BUILDER_HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" || "$BUILDER_HEAD_REF" != "$POC_BRANCH" ]]; then
+            dotnet run --project src/tooling/docs-builder -- "${assemble_args[@]}"
+            exit
+          fi
+
+          builder_sha="$(git rev-parse HEAD)"
+          if [[ "$builder_sha" != "$BUILDER_HEAD_SHA" ]]; then
+            echo "::error::Expected builder revision $BUILDER_HEAD_SHA, found $builder_sha."
+            exit 1
+          fi
+          expected_content_sha="$(git ls-remote --exit-code https://github.com/elastic/docs-content.git "refs/heads/$POC_BRANCH" | cut -f1)"
+          echo "poc=true" >> "$GITHUB_OUTPUT"
+          yq -i '.narrative.current = strenv(POC_BRANCH)' config/assembler.yml
+          export FEATURE_NEUTRAL_APPLIES_TO=true
+          export FEATURE_APPLIES_TO_V2=true
+          export APPLIES_TO_AUDIT_PATH="$GITHUB_WORKSPACE/.artifacts/applies-to-audit/docs-content.jsonl"
+          dotnet run --project src/tooling/docs-builder -- assembler clone --skip-private-repositories --environment preview --fetch-latest
+
+          content_checkout="${XDG_DATA_HOME:-$HOME/.local/share}/elastic/docs-builder/checkouts/current/docs-content"
+          content_sha="$(git -C "$content_checkout" rev-parse HEAD)"
+          if [[ "$content_sha" != "$expected_content_sha" ]]; then
+            echo "::error::Expected docs-content revision $expected_content_sha, found $content_sha. Rerun if the content branch moved during the build."
+            exit 1
+          fi
+          git -C "$content_checkout" fetch --depth 1 --no-tags https://github.com/elastic/docs-content.git refs/heads/flb/applies-to-neutral-lifecycle
+          export APPLIES_TO_BASE_REF="$(git -C "$content_checkout" rev-parse FETCH_HEAD)"
+          dotnet run --project src/tooling/docs-builder -- assembler build --skip-private-repositories --environment preview --no-assume-build
+          {
+            printf '### Assembler preview revisions\n\n'
+            printf -- '- `elastic/docs-builder` @ `%s` (`%s`)\n' "$builder_sha" "$BUILDER_HEAD_REF"
+            printf -- '- `elastic/docs-content` @ `%s` (`%s`)\n' "$content_sha" "$POC_BRANCH"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload applicability audit
+        if: ${{ !cancelled() && steps.assemble.outputs.poc == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: applies-to-audit
+          path: .artifacts/applies-to-audit/docs-content.jsonl
 
       - uses: elastic/docs-builder/.github/actions/aws-auth@main
 

@@ -228,6 +228,26 @@ public class LlmEnhancedCodeBlockRenderer : MarkdownObjectRenderer<LlmMarkdownRe
 		if (directive.AppliesTo is null)
 			return;
 
+		if (
+			Elastic
+				.Markdown
+				.Myst
+				.AppliesTo
+				.MarkdownApplicabilitySummary
+				.ForTag(directive.AppliesTo, renderer.BuildContext.VersionsConfiguration, directive) is { } summary
+		)
+		{
+			renderer.EnsureBlockSpacing();
+			renderer.WriteLine("<applies-to>");
+			foreach (var detail in summary.Details)
+			{
+				renderer.Write("  - ");
+				renderer.WriteLine(detail.Text);
+			}
+			renderer.WriteLine("</applies-to>");
+			return;
+		}
+
 		var appliesText = LlmApplicabilityHelper.RenderForLlm(
 			directive.AppliesTo,
 			renderer.BuildContext.VersionsConfiguration,
@@ -535,7 +555,8 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 				var appliesText = LlmApplicabilityHelper.RenderForLlm(
 					appliesBlock.AppliesTo,
 					renderer.BuildContext.VersionsConfiguration,
-					useInlineTag: false
+					useInlineTag: false,
+					element: obj
 				);
 				if (!string.IsNullOrEmpty(appliesText))
 					renderer.Writer.Write($" applies-to=\"{appliesText}\"");

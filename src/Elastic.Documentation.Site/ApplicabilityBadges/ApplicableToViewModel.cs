@@ -32,6 +32,7 @@ public class ApplicableToViewModel
 
 	/// <summary>Renders the badge with the design-system component instead of the legacy React element. Set when NAVIGATION_PREVIEW is on.</summary>
 	public bool DesignSystem { get; init; }
+	public ApplicabilitySummary? CompactSummary { get; init; }
 
 	private static readonly Dictionary<Func<DeploymentApplicability, AppliesCollection?>, ApplicabilityMappings.ApplicabilityDefinition> DeploymentMappings = new()
 	{
@@ -80,6 +81,27 @@ public class ApplicableToViewModel
 
 	public IReadOnlyCollection<ApplicabilityItem> GetApplicabilityItems()
 	{
+		if (CompactSummary is { } summary)
+		{
+			var data = new ApplicabilityRenderer.ApplicabilityRenderData(
+				"",
+				"",
+				new ApplicabilityRenderer.PopoverData(
+					null,
+					[.. summary.Details.Select(line => new ApplicabilityRenderer.PopoverAvailabilityItem(line.Text, null))],
+					null,
+					false,
+					null
+				),
+				"",
+				"",
+				false,
+				false
+			);
+			var label = summary.ServerlessUnavailable ? summary.Label.Insert("Serverless".Length, " (unavailable)") : summary.Label;
+			return [new ApplicabilityItem(label, Applicability.Available, data, ApplicabilityMappings.Stack)];
+		}
+
 		var rawItems = BadgePlacement switch
 		{
 			ApplicabilityBadgePlacement.StackRow => CollectStackRowRaw(),

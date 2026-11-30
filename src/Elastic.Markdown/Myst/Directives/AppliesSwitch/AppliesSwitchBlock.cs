@@ -76,6 +76,9 @@ public class AppliesItemBlock(DirectiveBlockParser parser, ParserContext context
 		try
 		{
 			var applicableTo = YamlSerialization.Deserialize<ApplicableTo>(yaml, Build.ProductsConfiguration);
+			// Legacy blank Stack applies-items describe the numbered alternative.
+			if (applicableTo?.Resolved is { IsNewSyntax: false })
+				return applicableTo with { Resolved = null };
 			return applicableTo;
 		}
 		catch (Exception e) when (e is FormatException or InvalidOperationException or YamlException)

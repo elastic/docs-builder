@@ -1,0 +1,219 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using System.IO.Abstractions.TestingHelpers;
+using AwesomeAssertions;
+using Elastic.Documentation.AppliesTo;
+using Elastic.Documentation.Configuration.Versions;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Site.ApplicabilityBadges;
+using Elastic.Documentation.Versions;
+using Elastic.Markdown.Exporters;
+using Elastic.Markdown.Myst;
+using Elastic.Markdown.Myst.AppliesTo;
+using SharpYaml;
+
+namespace Elastic.Markdown.Tests.AppliesTo;
+
+public class AppliesToV2Tests
+{
+	private static readonly IReadOnlyCollection<string> ProductKeys = TestHelpers
+		.CreateConfigurationContext(new MockFileSystem())
+		.ProductsConfiguration
+		.PublicReferenceProducts
+		.Keys
+		.ToArray();
+
+	private static readonly VersionsConfiguration Versions = new()
+	{
+		VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
+		{
+			[VersioningSystemId.Stack] = new()
+			{
+				Id = VersioningSystemId.Stack,
+				Base = new SemVersion(9, 0, 0),
+				Current = new SemVersion(9, 5, 0)
+			}
+		}
+	};
+
+	private static ApplicableTo Read(string yaml, bool v2 = true)
+	{
+		var options = DocsBuilderYamlStaticContext.Default.CreateOptions(
+			o => o with { Converters = [new ApplicableToYamlConverter(ProductKeys, true, v2)] }
+		);
+		return YamlSerializer.Deserialize<ApplicableTo>(yaml, options)!;
+	}
+
+	[Test]
+	public void ExpandedStackKeepsProjectAndDeploymentLifecyclesSeparate()
+	{
+		var input = Read(
+			"""
+			stack:
+			  version: serverless, 9.5+
+			  project: observability, security
+			  deployment: preview ech, ga ece
+			"""
+		);
+		input.Diagnostics.Should().BeNull();
+		var scope = ResolvedApplicability.Resolve(input, isPage: true);
+		scope.Numbered!.Single().Version!.ToString().Should().Be("9.5+");
+		scope.Numbered!.Single().Lifecycle.Should().Be(ProductLifecycle.Unspecified);
+		scope.Projects!.Elasticsearch.Should().BeNull();
+		scope.Projects.Security!.Single().Lifecycle.Should().Be(ProductLifecycle.Unspecified);
+		scope.Deployments!.Ess!.Single().Lifecycle.Should().Be(ProductLifecycle.TechnicalPreview);
+		scope.Deployments.Ece!.Single().Lifecycle.Should().Be(ProductLifecycle.GenerallyAvailable);
+		scope.Deployments.Self.Should().BeNull();
+	}
+
+	[Test]
+	[Arguments("stack:", ProductLifecycle.Unspecified)]
+	[Arguments("stack: <9.0+, serverless", ProductLifecycle.Unspecified)]
+	[Arguments("stack: ga <9.0+, unavailable serverless", ProductLifecycle.Unavailable)]
+	[Arguments("stack: preview 9.5+, preview serverless", ProductLifecycle.TechnicalPreview)]
+	public void ScalarStackResolvesBothVersionBranches(string yaml, ProductLifecycle serverlessLifecycle)
+	{
+		var input = Read(yaml);
+		input.Diagnostics.Should().BeNull();
+		var scope = ResolvedApplicability.Resolve(input, isPage: true);
+		scope.Numbered.Should().NotBeNull();
+		scope.Projects!.AllProjects!.Single().Lifecycle.Should().Be(serverlessLifecycle);
+	}
+
+	[Test]
+	public void DeploymentRestrictionDoesNotNarrowServerless()
+	{
+		var scope = ResolvedApplicability.Resolve(Read("stack: { deployment: 'ech, self' }"), isPage: true);
+		scope.Projects!.AllProjects.Should().NotBeNull();
+		scope.Deployments!.Ess.Should().NotBeNull();
+		scope.Deployments.Self.Should().NotBeNull();
+		scope.Deployments.Ece.Should().BeNull();
+	}
+
+	[Test]
+	public void LegacyStackWithoutServerlessGetsOnlyAPageLevelExclusion()
+	{
+		var legacy = Read("stack: ga 9.4+");
+		ResolvedApplicability.Resolve(legacy, isPage: false).Projects.Should().BeNull();
+		var page = ResolvedApplicability.Resolve(legacy, isPage: true);
+		page.Projects!.AllProjects!.Single().Lifecycle.Should().Be(ProductLifecycle.Unavailable);
+		page.ExplicitServerless.Should().BeFalse();
+	}
+
+	[Test]
+	public void LegacyDeploymentScopesKeepExclusionsAndOrchestratorVersions()
+	{
+		var stack = ResolvedApplicability.Resolve(Read("stack: ga\ndeployment: { self: unavailable }"), isPage: true);
+		stack.Deployments!.Self!.Single().Lifecycle.Should().Be(ProductLifecycle.Unavailable);
+		stack.Deployments.Ece.Should().BeNull();
+		var orchestration = ResolvedApplicability.Resolve(Read("deployment: { ece: 'ga 4.2+' }"), isPage: true);
+		orchestration.Orchestration["ece"].Single().Version!.ToString().Should().Be("4.2+");
+		orchestration.Projects.Should().BeNull();
+		var circuitBreaker = ResolvedApplicability.Resolve(
+			Read("deployment: { ech: '', self: '' }"),
+			isPage: true,
+			"elasticsearch/configuration-reference/circuit-breaker-settings.md"
+		);
+		circuitBreaker.Numbered!.Single().Lifecycle.Should().Be(ProductLifecycle.Unspecified);
+		circuitBreaker.Projects!.AllProjects.Should().NotBeNull();
+		circuitBreaker.Deployments!.Ece.Should().BeNull();
+	}
+
+	[Test]
+	[Arguments("stack: { version: '9.5+', project: observability }", "project")]
+	[Arguments("stack: { version: serverless, deployment: ech }", "deployment")]
+	[Arguments("stack: { deployment: 'ess, ech' }", "ech")]
+	[Arguments("stack: { version: '9.5+, preview 9.6+' }", "overlap")]
+	[Arguments("stack: { version: 'preview 9.7-9.5' }", "range")]
+	[Arguments("stack: 'serverless, unavailable serverless'", "Serverless")]
+	[Arguments("stack: { deployment: 'ga ece 4.2+' }", "deployment")]
+	[Arguments("stack: { deploymnt: ech }", "deploymnt")]
+	[Arguments("stack: 'preview oops, serverless'", "oops")]
+	[Arguments("stack: 'serverless, foobar,'", "foobar")]
+	[Arguments("stack: 'unavailable serverless'\norchestration: { ece: 'ga 4.2+' }", "orchestration")]
+	[Arguments("orchestration: { ece: 'ga 4.2+' }\nserverless: ga", "orchestration")]
+	public void MalformedNewMetadataReportsAnError(string yaml, string detail) =>
+		Read(yaml).Diagnostics.Should().Contain(d => d.Item1 == Severity.Error && d.Item2.Contains(detail));
+
+	[Test]
+	public void DisabledFlagKeepsLegacyParseShape()
+	{
+		var legacy = Read("stack: ga 9.4+\nserverless: preview", v2: false);
+		legacy.Resolved.Should().BeNull();
+		legacy.Stack!.Single().Version!.ToString().Should().Be("9.4+");
+		legacy.Serverless!.AllProjects!.Single().Lifecycle.Should().Be(ProductLifecycle.TechnicalPreview);
+	}
+
+	[Test]
+	public void SummaryKeepsReleaseAndEnvironmentClaimsTogether()
+	{
+		var source = Read(
+			"""
+			stack:
+			  version: serverless, 9.5+
+			  project: observability, security
+			  deployment: preview ech, ga ece
+			"""
+		);
+		var summary = ApplicabilitySummary.Create(source, Versions, isPage: true)!;
+		summary.Label.Should().Be("Serverless · Elastic 9.5+");
+		summary
+			.Details
+			.Select(line => line.Text)
+			.Should()
+			.ContainInOrder(
+				"Elastic Cloud Serverless for Observability and Security projects.",
+				"Elastic 9.5 or later on Elastic Cloud Hosted (preview).",
+				"Elastic 9.5 or later on Elastic Cloud Enterprise (generally available)."
+			);
+	}
+
+	[Test]
+	public void SummaryStatesServerlessExclusionInText()
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, unavailable serverless"), Versions, isPage: true)!;
+		summary.ServerlessUnavailable.Should().BeTrue();
+		summary.Details.Select(line => line.Text).Should().Contain("Unavailable in Elastic Cloud Serverless.");
+	}
+
+	[Test]
+	public void BodySummaryUsesInheritedCoverageWithoutInheritingLifecycle()
+	{
+		var enclosing = ResolvedApplicability.Resolve(
+			Read("""
+			stack:
+			  version: preview serverless, 9.5+
+			  deployment: preview ech
+			"""),
+			isPage: true
+		);
+		var source = Read("stack: 9.4+");
+		var local = ResolvedApplicability.Resolve(source, isPage: false);
+		var scope = new ApplicabilityScope(source, enclosing, local, enclosing);
+		var summary = MarkdownApplicabilitySummary.Create(source, Versions, scope)!;
+		summary.Label.Should().Be("Serverless · Elastic 9.5+");
+		summary.Details.Select(line => line.Text).Should().Equal("Elastic 9.5 or later on Elastic Cloud Hosted.");
+	}
+
+	[Test]
+	[Arguments("preview 99.9+", "Elastic (planned).")]
+	[Arguments("removed 99.9+", "Elastic (removal planned).")]
+	public void FutureStackReleaseDoesNotClaimCurrentAvailability(string tag, string wording)
+	{
+		var summary = ApplicabilitySummary.Create(Read($"stack: {tag}, unavailable serverless"), Versions, isPage: true)!;
+		summary.ToMarkdown().Should().Contain(wording).And.NotContain("Available on").And.NotContain("99.9");
+	}
+
+	[Test]
+	[Arguments("# Example\n\nBody.")]
+	[Arguments("Body.")]
+	public void SummaryFollowsOneHeadingInBuiltAndLiveMarkdown(string body)
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: <9.0+, serverless"), Versions, isPage: true)!;
+		var rendered = LlmMarkdownExporter.AddPageApplicability(body, "Example", summary);
+		rendered.Split("# Example").Should().HaveCount(2);
+		rendered.Should().StartWith("# Example\n\n**Available on**").And.EndWith("Body.");
+	}
+}

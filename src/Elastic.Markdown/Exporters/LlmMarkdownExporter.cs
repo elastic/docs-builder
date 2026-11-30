@@ -8,11 +8,13 @@ using System.Text;
 using Elastic.Documentation;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Inference;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Site.ApplicabilityBadges;
 using Elastic.Markdown.Helpers;
+using Elastic.Markdown.IO;
 using Elastic.Markdown.Myst.Renderers.LlmMarkdown;
 using Markdig.Syntax;
 
@@ -113,6 +115,22 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 			_ = renderer.Render(obj);
 		});
 
+	internal static ApplicabilitySummary? GetPageApplicability(MarkdownFile source, IDocumentationConfigurationContext context) =>
+		FeatureFlags.AppliesToV2Enabled && source.YamlFrontMatter?.AppliesTo is { } appliesTo
+			? ApplicabilitySummary.Create(appliesTo, context.VersionsConfiguration, isPage: true, source.RelativePath)
+			: null;
+
+	internal static string AddPageApplicability(string body, string title, ApplicabilitySummary summary)
+	{
+		var start = body.AsSpan().TrimStart();
+		if (start.StartsWith("# ", StringComparison.Ordinal))
+		{
+			var endOfHeading = start.IndexOf('\n');
+			start = endOfHeading < 0 ? [] : start[(endOfHeading + 1)..].TrimStart();
+		}
+		return $"# {title}\n\n{summary.ToMarkdown()}\n\n{start}";
+	}
+
 	private static bool IsRootIndexFile(MarkdownExportFileContext fileContext)
 	{
 		if (fileContext.BuildContext.BuildType == BuildType.Codex)
@@ -188,7 +206,14 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 
 		// Add applies_to metadata from frontmatter
 		var appliesTo = sourceFile.YamlFrontMatter?.AppliesTo;
-		if (appliesTo is not null && appliesTo != ApplicableTo.All && appliesTo != ApplicableTo.Default)
+		var summary = GetPageApplicability(sourceFile, context.BuildContext);
+		if (summary is not null)
+		{
+			_ = metadata.AppendLine("applies_to:");
+			foreach (var detail in summary.Details)
+				_ = metadata.AppendLine($"  - '{detail.Text.Replace("'", "''")}'");
+		}
+		else if (appliesTo is not null && appliesTo != ApplicableTo.All && appliesTo != ApplicableTo.Default)
 		{
 			var appliesItems = GetAppliesToItems(appliesTo, context.BuildContext);
 			if (appliesItems.Count > 0)
@@ -201,8 +226,9 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 
 		_ = metadata.AppendLine("---");
 		_ = metadata.AppendLine();
-		_ = metadata.AppendLine($"# {sourceFile.Title}");
-		_ = metadata.Append(llmMarkdown);
+		_ = summary is null
+			? metadata.AppendLine($"# {sourceFile.Title}").Append(llmMarkdown)
+			: metadata.Append(AddPageApplicability(llmMarkdown, sourceFile.Title, summary));
 
 		return metadata.ToString();
 	}

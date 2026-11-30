@@ -1,0 +1,20 @@
+@inherits RazorSlice<Elastic.Documentation.Site.ApplicabilityBadges.ApplicabilitySummary>
+
+<details class="applies-to-summary">
+	<summary>
+		@if (Model.ServerlessUnavailable)
+		{
+			<del>Serverless</del><text> (unavailable)@(Model.Label["Serverless".Length..])</text>
+		}
+		else
+		{
+			@Model.Label
+		}
+	</summary>
+	<ul>
+		@foreach (var detail in Model.Details)
+		{
+			<li>@detail.Text</li>
+		}
+	</ul>
+</details>

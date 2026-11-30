@@ -48,6 +48,7 @@ public class FeatureFlags(Dictionary<string, bool> initFeatureFlags)
 
 	// Applicability is read before docset and assembler flags are applied.
 	internal static bool NeutralAppliesToEnabled => GetEnvironmentOverride("neutral-applies-to") ?? false;
+	public static bool AppliesToV2Enabled => GetEnvironmentOverride("applies-to-v2") ?? false;
 
 	/// <summary>Keys of the typed flags, in kebab-case. Keep in step with the properties above: a test enforces it.</summary>
 	public static IReadOnlyList<string> KnownKeys { get; } =

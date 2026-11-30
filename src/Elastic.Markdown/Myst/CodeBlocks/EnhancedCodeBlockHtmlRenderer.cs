@@ -8,6 +8,7 @@ using System.Text;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Markdown.Diagnostics;
 using Elastic.Markdown.Helpers;
+using Elastic.Markdown.Myst.AppliesTo;
 using Elastic.Markdown.Myst.Comments;
 using Elastic.Markdown.Myst.Directives;
 using Elastic.Markdown.Myst.Directives.AppliesTo;
@@ -302,7 +303,12 @@ public class EnhancedCodeBlockHtmlRenderer : HtmlObjectRenderer<EnhancedCodeBloc
 			AppliesTo = appliesTo,
 			Inline = false,
 			VersionsConfig = appliesToDirective.Build.VersionsConfiguration,
-			DesignSystem = appliesToDirective.Build.Configuration.Features.NavigationPreviewEnabled
+			DesignSystem = appliesToDirective.Build.Configuration.Features.NavigationPreviewEnabled,
+			CompactSummary = MarkdownApplicabilitySummary.ForTag(
+				appliesTo,
+				appliesToDirective.Build.VersionsConfiguration,
+				appliesToDirective
+			)
 		};
 
 		var slice = AppliesToView.Create(viewModel);

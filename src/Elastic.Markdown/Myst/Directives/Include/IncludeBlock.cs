@@ -7,6 +7,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Extensions;
 using Elastic.Markdown.Diagnostics;
+using Elastic.Markdown.Myst.AppliesTo;
 using Markdig.Syntax;
 
 namespace Elastic.Markdown.Myst.Directives.Include;
@@ -43,10 +44,12 @@ public class IncludeBlock(DirectiveBlockParser parser, ParserContext context) : 
 			.FileInfo
 			.New(IncludePath ?? throw new InvalidOperationException("The include has no resolved path."));
 		var parentPath = Context.MarkdownParentPath ?? Context.MarkdownSourcePath;
-		return MarkdownParser
+		var document = MarkdownParser
 			.ParseSnippetAsync(Build, Context, snippet, parentPath, Context.YamlFrontMatter, default, Line)
 			.GetAwaiter()
 			.GetResult();
+		ApplicabilityScopeResolver.ResolveInclude(document, this);
+		return document;
 	}
 
 	//TODO add all options from
