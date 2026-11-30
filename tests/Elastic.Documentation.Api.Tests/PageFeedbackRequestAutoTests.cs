@@ -163,7 +163,8 @@ public class PageFeedbackRequestAutoTests
 				return true;
 			},
 			seed: RunSeed.Value,
-			iter: 20_000
+			iter: 20_000,
+			threads: 1
 		);
 
 		broken.Should().BeEquivalentTo(CounterExamples.Keys);
