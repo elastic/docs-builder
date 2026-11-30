@@ -2,6 +2,14 @@ import { resetCooldownStore } from '../../test-utils/stores'
 import { navigationSearchStore } from './navigationSearch.store'
 import { useNavigationSearchQuery } from './useNavigationSearchQuery'
 import {
+    context,
+    ROOT_CONTEXT,
+    trace,
+    type Context,
+    type ContextManager,
+    type Span,
+} from '@opentelemetry/api'
+import {
     focusManager,
     onlineManager,
     QueryClient,
@@ -14,28 +22,60 @@ vi.mock('../../telemetry/logging', async () =>
     (await import('../../test-utils/mocks')).logging()
 )
 
+interface RecordedSpan {
+    name: string
+    spanId: string
+    attributes: Record<string, unknown>
+}
+
 // A recording span stands in for the SDK, so the tests can count spans and read their attributes.
-const spans = vi.hoisted(
-    () => [] as Array<{ name: string; attributes: Record<string, unknown> }>
-)
+// It is also the active span while its callback runs, as the real `traceSpan` makes it.
+const spans = vi.hoisted(() => [] as RecordedSpan[])
 vi.mock('../../telemetry/tracing', () => ({
     traceSpan: vi.fn(
-        async (
-            name: string,
-            fn: (span: {
-                setAttribute: (key: string, value: unknown) => void
-            }) => Promise<unknown>
-        ) => {
+        async (name: string, fn: (span: Span) => Promise<unknown>) => {
             const attributes: Record<string, unknown> = {}
-            spans.push({ name, attributes })
-            return fn({
-                setAttribute: (key, value) => {
+            const spanId = `${spans.length + 1}`.padStart(16, '0')
+            spans.push({ name, spanId, attributes })
+            const span = {
+                setAttribute: (key: string, value: unknown) => {
                     attributes[key] = value
                 },
-            })
+                spanContext: () => ({
+                    traceId: '1'.padStart(32, '0'),
+                    spanId,
+                    traceFlags: 1,
+                }),
+            } as unknown as Span
+            return context.with(trace.setSpan(context.active(), span), () =>
+                fn(span)
+            )
         }
     ),
 }))
+
+// The SDK registers a context manager, and without one `context.with` does nothing. This one keeps the
+// active context for the synchronous part of a callback, which is where `fetch` starts.
+class StackContextManager implements ContextManager {
+    private stack: Context[] = [ROOT_CONTEXT]
+    active = () => this.stack[this.stack.length - 1]
+    with<A extends unknown[], F extends (...args: A) => ReturnType<F>>(
+        ctx: Context,
+        fn: F,
+        thisArg?: ThisParameterType<F>,
+        ...args: A
+    ): ReturnType<F> {
+        this.stack.push(ctx)
+        try {
+            return fn.call(thisArg, ...args)
+        } finally {
+            this.stack.pop()
+        }
+    }
+    bind = <T,>(_ctx: Context, target: T): T => target
+    enable = () => this
+    disable = () => this
+}
 
 const searchResponse = {
     results: [],
@@ -68,6 +108,14 @@ const idleForTenMinutes = () => {
 }
 
 describe('navigation_search spans', () => {
+    beforeAll(() => {
+        context.setGlobalContextManager(new StackContextManager())
+    })
+
+    afterAll(() => {
+        context.disable()
+    })
+
     beforeEach(() => {
         spans.length = 0
         fetchMock.mockReset()
@@ -157,13 +205,18 @@ describe('navigation_search spans', () => {
     })
 
     it('folds a network failure and its retry into one span with the total', async () => {
-        fetchMock
-            .mockRejectedValueOnce(
-                new TypeError('NetworkError when attempting to fetch resource.')
+        const activeSpanIds: Array<string | undefined> = []
+        fetchMock.mockImplementation(async () => {
+            activeSpanIds.push(
+                trace.getSpan(context.active())?.spanContext().spanId
             )
-            .mockImplementation(
-                async () => new Response(JSON.stringify(searchResponse))
-            )
+            if (activeSpanIds.length === 1) {
+                throw new TypeError(
+                    'NetworkError when attempting to fetch resource.'
+                )
+            }
+            return new Response(JSON.stringify(searchResponse))
+        })
         const { result } = renderSearch('golf')
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true), {
@@ -175,5 +228,10 @@ describe('navigation_search spans', () => {
         expect(searchSpans()[0].attributes).toMatchObject({
             'navigation_search.results.total': 316,
         })
+        // Both attempts start under the one span, so both requests join its trace.
+        expect(activeSpanIds).toEqual([
+            searchSpans()[0].spanId,
+            searchSpans()[0].spanId,
+        ])
     })
 })
