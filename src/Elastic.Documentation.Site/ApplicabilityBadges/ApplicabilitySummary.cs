@@ -164,21 +164,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		if (stack is not null && stackVersioning is not null && !hideUnreleasedStack)
 		{
 			var defaultDeploymentTypes = deployments.Where(d => d.Scope is null).Select(d => ShortDeployment(d.Mapping)).ToArray();
-			var releases = string.Join(", ", stack.Select(a => ShortVersion(a, stackVersioning, isPage)).Distinct());
+			var releases = isPage ? string.Join(", ", stack.Select(a => ShortVersion(a, stackVersioning, isPage)).Distinct()) : "";
 			var selectedDeployments = !isPage && source.Resolved?.Deployments is not null
 				? deployments
 					.Where(d => d.Scope?.Any(a => IsAvailable(a.Lifecycle)) == true)
 					.Select(d => ShortDeployment(d.Mapping))
 					.ToArray()
 				: [];
-			var deploymentLabel = selectedDeployments is [var deployment] ? deployment : null;
 			if (!isPage && stack.Count > 0)
-				inlineStackLabel = InlineStackVersion(stack, stackVersioning);
-			labels.Add(
-				isPage || (stack.Count == 1 && releases.Length > 0)
-					? $"{deploymentLabel ?? "Elastic"} {releases}".TrimEnd()
-					: deploymentLabel ?? "Elastic Stack"
-			);
+				inlineStackLabel = InlineStackVersion(stack, stackVersioning, selectedDeployments);
+			labels.Add(inlineStackLabel ?? $"Elastic {releases}".TrimEnd());
 			hasEarlierStackVersions = isPage
 				&& stack.Any(a => IsAvailable(a.Lifecycle) && a.Version is null or AllVersionsSpec or { Min.Major: < 9 });
 			foreach (var applicability in stack)
@@ -382,13 +377,19 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	private static Applicability CurrentStackRelease(AppliesCollection stack, VersioningSystem system) =>
 		stack.FirstOrDefault(entry => !IsFuture(entry, system)) ?? stack.First();
 
-	private static string InlineStackVersion(AppliesCollection stack, VersioningSystem system)
+	private static string InlineStackVersion(AppliesCollection stack, VersioningSystem system, string[] deployments)
 	{
 		var release = CurrentStackRelease(stack, system);
 		var version = release.Version is { Kind: VersionSpecKind.Range } range && stack.Any(entry => IsFuture(entry, system))
 			? $"{VersionName(range.Min, range.ShowMinPatch)}+"
 			: ShortVersion(release, system).TrimStart('=');
-		return $"Elastic Stack {version}".TrimEnd();
+		var subject = deployments switch
+		{
+			[var deployment] => deployment,
+			[var first, var second] when version.Length == 0 => $"{first}, {second}",
+			_ => "Elastic Stack"
+		};
+		return $"{subject} {version}".TrimEnd();
 	}
 
 	private static (string Stack, string Serverless) InlineStackAndServerless(

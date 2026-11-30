@@ -6,6 +6,7 @@ using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Site.ApplicabilityBadges;
+using Elastic.Documentation.Versions;
 using Markdig.Syntax;
 
 namespace Elastic.Markdown.Myst.AppliesTo;
@@ -36,12 +37,29 @@ internal static class MarkdownApplicabilitySummary
 		if (local.Deployments is not null)
 			displayed = displayed with { Deployments = effective.Deployments };
 		if (scope.Enclosing is { } enclosing)
+		{
 			displayed = WithoutRepeatedLifecycle(displayed, enclosing);
+			if (local.Deployments is null && OnlyAddsServerlessExclusion(displayed, enclosing))
+				displayed = displayed with { Numbered = null, Deployments = null };
+		}
 
 		var summary = ApplicabilitySummary.Create(source, versions, isPage: false, resolved: displayed);
 		if (summary is null && (local.Numbered is not null || local.Projects is not null || local.Orchestration.Count > 0))
 			return new ApplicabilitySummary("Unavailable in this scope", false, [new("Unavailable in this scope.", false)]);
 		return summary;
+	}
+
+	private static bool OnlyAddsServerlessExclusion(ResolvedApplicability local, ResolvedApplicability enclosing)
+	{
+		if (
+			local.Projects?.AllProjects?.All(a => a.Lifecycle == ProductLifecycle.Unavailable) != true
+			|| local.Numbered is not { Count: 1 } numbered
+			|| enclosing.Numbered is not { Count: 1 } parentNumbered
+			|| numbered.Single() is not { Lifecycle: ProductLifecycle.Unspecified, Version: var child }
+		)
+			return false;
+		var parent = parentNumbered.Single().Version;
+		return Equals(child, parent) || (child is null or AllVersionsSpec && parent is null or AllVersionsSpec);
 	}
 
 	private static ResolvedApplicability WithoutRepeatedLifecycle(ResolvedApplicability local, ResolvedApplicability enclosing) =>

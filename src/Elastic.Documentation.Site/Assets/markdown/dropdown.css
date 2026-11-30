@@ -25,6 +25,15 @@
 				@apply flex items-stretch;
 			}
 
+			.dropdown-title__container--compact {
+				@apply min-w-0 flex-wrap items-center gap-x-2 px-4 py-2;
+
+				.dropdown-title__summary-text,
+				.applies-dropdown {
+					padding: 0;
+				}
+			}
+
 			.dropdown-title__separator {
 				@apply bg-grey-20 block w-[1px];
 			}

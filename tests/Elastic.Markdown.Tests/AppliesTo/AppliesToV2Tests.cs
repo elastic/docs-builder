@@ -447,14 +447,14 @@ public class AppliesToV2Tests
 		var local = ResolvedApplicability.Resolve(source, isPage: false);
 		var scope = new ApplicabilityScope(source, enclosing, local, enclosing);
 		var summary = MarkdownApplicabilitySummary.Create(source, Versions, scope)!;
-		summary.Label.Should().Be("Elastic 9.5+");
+		summary.Label.Should().Be("Elastic Stack 9.5+");
 		summary.Details.Select(line => line.Text).Should().Equal("Elastic 9.5 or later on Elastic Cloud Hosted.");
 	}
 
 	[Test]
-	[Arguments("stack: preview 9.4+", "stack: preview 9.5+", "Elastic 9.5+", "Elastic 9.5 or later.", "")]
-	[Arguments("stack: preview 9.4+", "stack: beta 9.5+", "Elastic 9.5+", "Elastic 9.5 or later (beta).", "Beta")]
-	[Arguments("stack: preview 9.4+", "stack: ga 9.5+, preview =9.4", "Elastic Stack", "Elastic 9.5 or later (generally available).", "")]
+	[Arguments("stack: preview 9.4+", "stack: preview 9.5+", "Elastic Stack 9.5+", "Elastic 9.5 or later.", "")]
+	[Arguments("stack: preview 9.4+", "stack: beta 9.5+", "Elastic Stack 9.5+", "Elastic 9.5 or later (beta).", "Beta")]
+	[Arguments("stack: preview 9.4+", "stack: ga 9.5+, preview =9.4", "Elastic Stack 9.5+", "Elastic 9.5 or later (generally available).", "")]
 	[Arguments("serverless: preview", "stack: { version: 'preview serverless', project: security }", "Serverless Security", "Elastic Cloud Serverless for Security projects.", "")]
 	[Arguments("stack: { version: '9.4+', deployment: 'preview ech, preview ece' }", "stack: { version: '9.5+', deployment: 'preview ece' }", "ECE 9.5+", "Elastic 9.5 or later on Elastic Cloud Enterprise.", "")]
 	public void BodySummaryKeepsScopeAndShowsOnlyNewLifecycle(
@@ -506,6 +506,20 @@ public class AppliesToV2Tests
 		var summary = ApplicabilitySummary.Create(Read(tag), Versions, isPage: false)!;
 		summary.Label.Should().Be(label);
 		summary.Details.Should().Contain(line => line.Lifecycle == ProductLifecycle.TechnicalPreview);
+	}
+
+	[Test]
+	[Arguments("stack: <9.0+, unavailable serverless", "Serverless")]
+	[Arguments("stack: 9.4+, unavailable serverless", "Elastic Stack 9.4+, Serverless")]
+	[Arguments("stack: { version: '<9.0+, unavailable serverless', deployment: 'ech, self' }", "ECH, self-managed, Serverless")]
+	public void InlineExclusionKeepsOnlyNewInformation(string yaml, string label)
+	{
+		var parent = ResolvedApplicability.Resolve(Read("stack:"), isPage: true);
+		var source = Read(yaml);
+		var local = ResolvedApplicability.Resolve(source, isPage: false);
+		var summary = MarkdownApplicabilitySummary.Create(source, Versions, new ApplicabilityScope(source, parent, local, local))!;
+		summary.Label.Should().Be(label);
+		summary.InlineParts.Last().Unavailability.Should().Be("Not available on Serverless");
 	}
 
 	[Test]

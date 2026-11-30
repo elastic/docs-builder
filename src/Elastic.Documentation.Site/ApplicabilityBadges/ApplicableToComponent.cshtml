@@ -9,17 +9,14 @@
 		@for (var index = 0; index < summary.InlineParts.Count; index++)
 		{
 			var part = summary.InlineParts[index];
-			if (index > 0)
-			{
-				<text>, </text>
-			}
+			var separator = index + 1 == summary.InlineParts.Count ? null : ",";
 			if (part.Unavailability is { } message)
 			{
-				<span tabindex="0" data-tooltip="@message"><del>@part.Label</del><span class="sr-only"> unavailable</span></span>
+				<span tabindex="0" data-tooltip="@message"><del>@part.Label</del><span class="sr-only"> unavailable</span>@separator</span>
 			}
 			else
 			{
-				<span>@part.Label</span>
+				<span class="applicability-included">@part.Label@separator</span>
 			}
 		}
 	</span>
@@ -36,6 +33,7 @@
 @foreach (var item in Model.GetApplicabilityItems())
 {
 	<applies-to-popover
+		class="@(Model.CompactSummary is null ? null : "compact-applicability")"
 		badge-key="@item.Key.NullIfEmpty()"
 		badge-lifecycle-text="@item.RenderData.BadgeLifecycleText.NullIfEmpty()"
 		badge-version="@item.RenderData.Version.NullIfEmpty()"

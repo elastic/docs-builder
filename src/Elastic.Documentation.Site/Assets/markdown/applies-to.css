@@ -101,6 +101,33 @@
 		}
 	}
 
+	.applies applies-to-popover.compact-applicability .applicable-separator {
+		display: none;
+	}
+
+	.applies.applies-inline:has(applies-to-popover.compact-applicability) {
+		max-inline-size: 100%;
+	}
+
+	.applies.applies-inline applies-to-popover.compact-applicability {
+		max-inline-size: 100%;
+
+		.applicable-info {
+			padding-block: 3px;
+			line-height: 1.4;
+		}
+
+		.applicable-name,
+		.applicable-meta {
+			font-size: 0.72em;
+			white-space: normal;
+		}
+
+		.applicable-ellipsis {
+			margin-inline-start: 0.2em;
+		}
+	}
+
 	.applicable-ellipsis {
 		@apply bg-grey-20 inline-flex h-full items-center gap-0.5 rounded-md px-0.5 py-1;
 	}

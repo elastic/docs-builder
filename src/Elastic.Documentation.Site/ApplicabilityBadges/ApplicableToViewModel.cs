@@ -114,19 +114,22 @@ public class ApplicableToViewModel
 	{
 		var line = details.Count == 1 ? details[0] : null;
 		var lifecycleName = line is { VisibleStatus.Length: > 0 } && !unavailable ? ProductLifecycleInfo.GetShortName(line.Lifecycle) : "";
+		var lifecycleText = lifecycleName.Length == 0
+			? ""
+			: $"({(lifecycleName == "GA" ? lifecycleName : lifecycleName.ToLowerInvariant())})";
 		var data = new ApplicabilityRenderer.ApplicabilityRenderData(
-			"",
+			lifecycleText,
 			"",
 			new ApplicabilityRenderer.PopoverData(
 				null,
-				[.. details.Select(detail => new ApplicabilityRenderer.PopoverAvailabilityItem(detail.Text, null))],
+				[.. details.Select(detail => new ApplicabilityRenderer.PopoverAvailabilityItem(detail.Text, detail.Help))],
 				null,
 				false,
 				null
 			),
 			lifecycleName.ToLowerInvariant(),
 			lifecycleName,
-			lifecycleName.Length > 0,
+			ShowLifecycleName: false,
 			ShowVersion: false,
 			HasMultipleLifecycles: ShowTooltip && details.Select(detail => detail.Lifecycle).Distinct().Skip(1).Any()
 		);
