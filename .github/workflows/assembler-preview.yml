@@ -113,9 +113,11 @@ jobs:
           export FEATURE_NEUTRAL_APPLIES_TO=true
           export FEATURE_APPLIES_TO_V2=true
           export APPLIES_TO_AUDIT_PATH="$GITHUB_WORKSPACE/.artifacts/applies-to-audit/docs-content.jsonl"
+          # Fetch branch heads into a fresh directory so shallow cached checkouts cannot merge them.
+          export XDG_DATA_HOME="$(mktemp -d "$RUNNER_TEMP/applies-to-preview.XXXXXX")"
           dotnet run --project src/tooling/docs-builder -- assembler clone --skip-private-repositories --environment preview --fetch-latest
 
-          content_checkout="${XDG_DATA_HOME:-$HOME/.local/share}/elastic/docs-builder/checkouts/current/docs-content"
+          content_checkout="$XDG_DATA_HOME/elastic/docs-builder/checkouts/current/docs-content"
           content_sha="$(git -C "$content_checkout" rev-parse HEAD)"
           if [[ "$content_sha" != "$expected_content_sha" ]]; then
             echo "::error::Expected docs-content revision $expected_content_sha, found $content_sha. Rerun if the content branch moved during the build."
