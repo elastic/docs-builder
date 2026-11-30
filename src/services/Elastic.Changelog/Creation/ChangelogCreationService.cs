@@ -8,6 +8,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.Inference;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ReleaseNotes;
@@ -82,7 +83,8 @@ public class ChangelogCreationService(
 	IConfigurationContext configurationContext,
 	IChangelogFileSystem fileSystem,
 	IGitHubPrService? githubPrService = null,
-	IEnvironmentVariables? env = null
+	IEnvironmentVariables? env = null,
+	CdnChangelogFetcher? releaseStatusFetcher = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogCreationService>();
@@ -206,7 +208,10 @@ public class ChangelogCreationService(
 			if (!_validator.ValidateAgainstConfiguration(collector, input, config))
 				return false;
 
-			return await _fileWriter.WriteNoteAsync(input, config, ctx);
+			var written = await _fileWriter.WriteNoteAsync(input, config, ctx);
+			if (written && releaseStatusFetcher is not null)
+				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, ctx);
+			return written;
 		}
 		catch (IOException ioEx)
 		{
@@ -217,6 +222,42 @@ public class ChangelogCreationService(
 		{
 			collector.EmitError(string.Empty, $"Access denied creating note: {uaEx.Message}", uaEx);
 			return false;
+		}
+	}
+
+	/// <summary>
+	/// Tells the author, per product and version, whether the note attaches to a release that already shipped or waits for
+	/// the next bundle. Purely informational: an unreachable registry never fails note creation.
+	/// </summary>
+	private static async Task ReportNoteReleaseStatusAsync(
+		IDiagnosticsCollector collector,
+		CreateChangelogArguments input,
+		CdnChangelogFetcher fetcher,
+		Cancel ctx
+	)
+	{
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (baseUri is null)
+			return;
+
+		foreach (var product in input.Products.Where(p => !string.IsNullOrWhiteSpace(p.Product)))
+		{
+			foreach (var version in product.Versions)
+			{
+				var status = await fetcher.GetVersionStatusAsync(baseUri, product.Product!, version, ctx).ConfigureAwait(false);
+				var message = status switch
+				{
+					Published =>
+						$"{product.Product} {version} is already released: once uploaded, the scrubber attaches this note to the published release.",
+					NotPublished =>
+						$"{product.Product} {version} has no published bundle yet: the note is included when that release is bundled.",
+					RegistryUnavailable unavailable =>
+						$"Could not tell whether {product.Product} {version} is released: {unavailable.Reason}",
+					_ => string.Empty
+				};
+				if (message.Length > 0)
+					collector.EmitHint(string.Empty, message);
+			}
 		}
 	}
 

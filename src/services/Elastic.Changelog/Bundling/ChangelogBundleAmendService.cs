@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions;
 using System.Text;
+using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Utilities;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
@@ -110,6 +111,9 @@ public class ChangelogBundleAmendService(
 			if (parent is null)
 				return false;
 
+			if (!await EnsureParentReleasedAsync(parent, input.BundlePath, collector, ctx))
+				return false;
+
 			ChangelogConfiguration? changelogConfig = null;
 			if (_configLoader != null)
 			{
@@ -207,6 +211,15 @@ public class ChangelogBundleAmendService(
 				{
 					var entry = LoadChangelogContent(collector, addSource);
 					if (entry == null)
+						return false;
+					if (
+						!ValidateAddedEntry(
+							collector,
+							addSource,
+							entry,
+							new AddedEntryContext(parentBundle, effectiveEntries, entries, changelogConfig)
+						)
+					)
 						return false;
 					entries.Add(entry);
 				}
@@ -844,6 +857,146 @@ public class ChangelogBundleAmendService(
 			collector.EmitError(bundlePath, $"Failed to parse parent bundle YAML: {ex.Message}", ex);
 			return (false, null);
 		}
+	}
+
+	private async Task<bool> EnsureParentReleasedAsync(
+		ResolvedParent parent,
+		string bundlePath,
+		IDiagnosticsCollector collector,
+		Cancel ctx
+	)
+	{
+		// A CDN parent was fetched through the registry, which already requires the bundle to be listed.
+		if (parent.IsCdn)
+			return true;
+
+		var products = parent.Bundle.Products.Select(p => p.ProductId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+		if (products.Count == 0)
+		{
+			collector.EmitError(bundlePath, "The parent bundle declares no products, so its release status cannot be checked.");
+			return false;
+		}
+
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (baseUri is null)
+		{
+			collector.EmitError(
+				string.Empty,
+				$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
+			);
+			return false;
+		}
+
+		var unavailable = new List<RegistryUnavailable>();
+		foreach (var product in products)
+		{
+			var status = await _bundleFetcher.GetBundleStatusAsync(baseUri, product, parent.FileName, ctx).ConfigureAwait(false);
+			switch (status)
+			{
+				case Published:
+					return true;
+				case RegistryUnavailable registryUnavailable:
+					unavailable.Add(registryUnavailable);
+					break;
+				case NotPublished:
+					break;
+			}
+		}
+
+		if (unavailable.Count > 0)
+		{
+			collector.EmitError(
+				bundlePath,
+				$"Cannot confirm that '{parent.FileName}' was released: {string.Join(" ", unavailable.Select(u => u.Reason))}"
+			);
+			return false;
+		}
+
+		collector.EmitError(
+			bundlePath,
+			$"'{parent.FileName}' has not been released: it is not listed in the published bundle registry for {string.Join(", ", products)}. " +
+				"A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
+		);
+		return false;
+	}
+
+	private readonly record struct AddedEntryContext(
+		Bundle ParentBundle,
+		IReadOnlyList<BundledEntry> EffectiveEntries,
+		IReadOnlyList<BundledEntry> AlreadyAdded,
+		ChangelogConfiguration? Config
+	);
+
+	private static bool ValidateAddedEntry(
+		IDiagnosticsCollector collector,
+		SourcedChangelog source,
+		BundledEntry entry,
+		AddedEntryContext context
+	)
+	{
+		var valid = ValidateEntryFields(collector, source, context.Config);
+
+		var parentProducts = context.ParentBundle.Products.Select(p => p.ProductId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var entryProducts = (entry.Products ?? []).Select(p => p.ProductId).ToList();
+		if (parentProducts.Count > 0 && !entryProducts.Any(parentProducts.Contains))
+		{
+			collector.EmitError(
+				source.DisplayPath,
+				$"The changelog lists products [{string.Join(", ", entryProducts)}] but the bundle is for [{string.Join(", ", parentProducts)}]."
+			);
+			valid = false;
+		}
+
+		var duplicate = context
+			.EffectiveEntries
+			.Concat(context.AlreadyAdded)
+			.Any(
+				e => string.Equals(e.File?.Name, source.FileName, StringComparison.OrdinalIgnoreCase) && string.Equals(
+					e.File?.Checksum,
+					entry.File?.Checksum,
+					StringComparison.OrdinalIgnoreCase
+				)
+			);
+		if (duplicate)
+		{
+			collector.EmitError(source.DisplayPath, $"'{source.FileName}' is already in the bundle with identical content.");
+			valid = false;
+		}
+
+		return valid;
+	}
+
+	private static bool ValidateEntryFields(IDiagnosticsCollector collector, SourcedChangelog source, ChangelogConfiguration? config)
+	{
+		if (config is null || source.Content is null)
+			return true;
+
+		var dto = SharpYaml.YamlSerializer.Deserialize<ChangelogEntryDto>(
+			ReleaseNotesSerialization.NormalizeYaml(source.Content),
+			ReleaseNotesSerialization.GetEntryDeserializerOptions(source.DisplayPath)
+		);
+		if (dto is null)
+			return true;
+
+		var valid = true;
+		foreach (var finding in ChangelogEntryValidator.Validate(
+			source.DisplayPath,
+			dto,
+			config,
+			labelDerivedType: null,
+			knownProducts: null
+		))
+		{
+			if (finding.Severity == FindingSeverity.Error)
+			{
+				collector.EmitError(source.DisplayPath, finding.Message);
+				valid = false;
+			}
+			else
+				collector.EmitWarning(source.DisplayPath, finding.Message);
+		}
+
+		return valid;
 	}
 
 	private BundledEntry? LoadChangelogContent(IDiagnosticsCollector collector, SourcedChangelog source)

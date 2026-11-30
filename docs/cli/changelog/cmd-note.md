@@ -58,6 +58,12 @@ products:
 
 ## After creation
 
+When the command writes the note, it checks the published bundle registry for each product and version and prints one hint per version:
+
+- The version is already released: once uploaded, the scrubber attaches the note to the published release.
+- The version has no published bundle yet: the note is included when that release is bundled.
+- The registry cannot be read: the hint says so. The note is still written; an unreachable registry never fails the command.
+
 Upload is the same as for other changelog YAML files.
 The scrubber writes two indexes per note:
 

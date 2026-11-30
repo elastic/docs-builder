@@ -258,7 +258,16 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 	private ChangelogBundleAmendService ServiceWithCdn(StubHandler handler)
 	{
 		var fetcher = new CdnChangelogEntryFetcher(LoggerFactory, handler, sleep: (_, _) => Task.CompletedTask);
-		return new ChangelogBundleAmendService(LoggerFactory, FileSystem, entryFetcher: fetcher);
+		return new ChangelogBundleAmendService(
+			LoggerFactory,
+			FileSystem,
+			entryFetcher: fetcher,
+			bundleFetcher: new CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 	}
 
 	private async Task<string> WriteParentBundleAsync(string fileName, string changelogYaml)

@@ -276,6 +276,72 @@ public sealed class CdnChangelogFetcher : IDisposable
 	}
 
 	/// <summary>
+	/// Whether <paramref name="fileName"/> is listed in the published bundle registry of <paramref name="product"/>.
+	/// Reads <c>bundle/{product}/registry.json</c> directly, so the answer is never served from the local cache.
+	/// </summary>
+	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx) =>
+		await ReadStatusAsync(
+			baseUri,
+			product,
+			registry => registry.Bundles.Any(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase)),
+			ctx
+		).ConfigureAwait(false);
+
+	/// <summary>
+	/// Whether the published bundle registry of <paramref name="product"/> lists a bundle whose target is <paramref name="version"/>.
+	/// </summary>
+	public async Task<ReleaseStatus> GetVersionStatusAsync(Uri baseUri, string product, string version, Cancel ctx) =>
+		await ReadStatusAsync(
+			baseUri,
+			product,
+			registry => registry.Bundles.Any(
+				b => b.File is not null && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
+					version,
+					b.Target,
+					b.File
+				)
+			),
+			ctx
+		).ConfigureAwait(false);
+
+	private async Task<ReleaseStatus> ReadStatusAsync(Uri baseUri, string product, Func<ChangelogRegistry, bool> isListed, Cancel ctx)
+	{
+		if (!ChangelogKeys.IsValidProduct(product))
+			return new RegistryUnavailable(
+				product,
+				$"Invalid changelog product '{product}': must be non-empty ASCII letters, digits, '_' or '-'."
+			);
+
+		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
+		ChangelogRegistry? registry;
+		try
+		{
+			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
+			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			return new NotPublished(product);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
+		{
+			return new RegistryUnavailable(product, $"Could not fetch the changelog registry from {registryUri}: {ex.Message}");
+		}
+
+		if (registry is null)
+			return new RegistryUnavailable(product, $"The changelog registry at {registryUri} was empty or unparseable.");
+
+		if (registry.SchemaVersion > SupportedSchemaVersion)
+			return new RegistryUnavailable(
+				product,
+				$"The changelog registry at {registryUri} uses schema version {registry.SchemaVersion}, but this build only understands version {SupportedSchemaVersion}. Update docs-builder."
+			);
+
+		return isListed(registry) ? new Published(product) : new NotPublished(product);
+	}
+
+	/// <summary>
 	/// The product's opaque change token from the tree's shallow map, or null when the map is
 	/// unavailable or does not list the product — in which case the caller fetches the per-product
 	/// registry exactly as it did before the map existed.

@@ -9,6 +9,17 @@ The suffix `.amend-notes` (for example `9.3.0.amend-notes.yaml`) is reserved for
 
 Specify at least one of `--add`, `--remove`, `--description`, `--description-file`, or `--clear-description`.
 
+## Validation
+
+`changelog bundle-amend` only amends a **released** bundle. A bundle counts as released when it is listed in the product's published bundle registry (`bundle/{product}/registry.json` on the changelog CDN).
+
+- **Unreleased bundle.** For a local parent, the command reads the registry of each product in the parent bundle and fails when none lists the parent's file name. To change an unreleased version, add or edit its changelog files; the release bundle picks them up. A CDN locator parent already comes from the registry.
+- **Registry unavailable.** The command fails when the registry cannot be read (a network error or an unsupported schema version). It never assumes the bundle is released. A product that has no registry at all has no published bundles, so the bundle counts as unreleased.
+- **Dry run.** `--dry-run` runs the same checks.
+- **Added entries.** Each `--add` file must list the parent bundle's product, must not already be in the effective bundle with the same content, and must pass the entry checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found.
+
+Add a note to a version that has not shipped, or to one that has, with [](/cli/changelog/cmd-note.md). Notes need no amend.
+
 To create a bundle, use [](/cli/changelog/bundle.md).
 For details and examples, go to [](/data/release-notes/bundle.md).
 For changelog notes (`note-*.yml`) after a bundle has shipped, go to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).

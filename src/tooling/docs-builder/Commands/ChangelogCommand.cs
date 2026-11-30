@@ -711,7 +711,8 @@ internal sealed partial class ChangelogCommands(
 			configurationContext,
 			_fileSystem,
 			githubPrService,
-			env: SystemEnvironmentVariables.Instance
+			env: SystemEnvironmentVariables.Instance,
+			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, _fileSystem)
 		);
 
 		var input = new CreateChangelogArguments

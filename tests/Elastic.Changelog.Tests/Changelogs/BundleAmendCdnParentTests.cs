@@ -134,7 +134,14 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		var localDir = CreateDir();
 		var localFile = FileSystem.Path.Join(localDir, "late.yaml");
 		await FileSystem.File.WriteAllTextAsync(localFile, LateEntry, TestContext.Current!.Execution.CancellationToken);
-		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+		var handler = new StubHandler(
+			request => request.RequestUri!.AbsolutePath == "/bundle/elasticsearch/registry.json"
+				? new HttpResponseMessage(HttpStatusCode.OK)
+				{
+					Content = new StringContent(/*lang=json,strict*/ """{ "schema_version": 1, "bundles": [ { "file": "bundle.yaml" } ] }""")
+				}
+				: new HttpResponseMessage(HttpStatusCode.NotFound)
+		);
 		var service = Service(handler);
 
 		var result = await service.AmendBundle(
@@ -144,7 +151,13 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeTrue($"Errors: {string.Join("; ", Collector.Diagnostics.Select(d => d.Message))}");
-		handler.RequestedPaths.Should().BeEmpty("a local parent with --force-local must not reach the CDN");
+		handler
+			.RequestedPaths
+			.Should()
+			.Equal(
+				["/bundle/elasticsearch/registry.json"],
+				"a local parent only reads the bundle registry to confirm the release, never the parent bundle or the entry pool"
+			);
 		FileSystem.File.Exists(FileSystem.Path.Join(FileSystem.Path.GetDirectoryName(bundlePath), "bundle.amend-1.yaml")).Should().BeTrue();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 		Collector

@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Changelog.Creation;
 using Elastic.Documentation;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
@@ -54,6 +55,76 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			title: Slow rollover fix
 			"""
 			);
+	}
+
+	[Test]
+	public async Task CreateNote_ReleasedAndUnreleasedVersions_HintsWhereTheNoteLands()
+	{
+		var fetcher = new CdnChangelogFetcher(LoggerFactory, FileSystem, new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0")));
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: fetcher
+		);
+
+		var input = new CreateChangelogArguments
+		{
+			Title = "Known issue with aggregations",
+			Type = "known-issue",
+			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0|9.4.0", Lifecycle = "ga" }],
+			Output = CreateOutputDirectory(),
+			IsNote = true
+		};
+
+		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint  elasticsearch 9.3.0 is already released: once uploaded, the scrubber attaches this note to the published release.
+			hint  elasticsearch 9.4.0 has no published bundle yet: the note is included when that release is bundled.
+			"""
+			);
+	}
+
+	[Test]
+	public async Task CreateNote_RegistryUnavailable_StillWritesNote()
+	{
+		var fetcher = new CdnChangelogFetcher(
+			LoggerFactory,
+			FileSystem,
+			new StubBundleRegistryHandler(System.Net.HttpStatusCode.InternalServerError)
+		);
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: fetcher
+		);
+		var outputDir = CreateOutputDirectory();
+
+		var input = new CreateChangelogArguments
+		{
+			Title = "Known issue with aggregations",
+			Type = "known-issue",
+			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
+			Output = outputDir,
+			IsNote = true
+		};
+
+		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		FileSystem.Directory.GetFiles(outputDir, "*.yml").Should().HaveCount(1);
 	}
 
 	[Test]

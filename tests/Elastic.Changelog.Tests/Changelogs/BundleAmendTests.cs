@@ -20,7 +20,15 @@ public class BundleAmendTests : ChangelogTestBase
 
 	public BundleAmendTests() : base()
 	{
-		Service = new(LoggerFactory, FileSystem);
+		Service = new(
+			LoggerFactory,
+			FileSystem,
+			bundleFetcher: new CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 		BundleService = new(LoggerFactory, FileSystem);
 		_changelogDir = CreateChangelogDir();
 	}
