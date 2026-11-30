@@ -32,7 +32,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	public string? StackVersions { get; init; }
 	public bool StackBadge { get; init; }
 	public bool HasServerless { get; init; }
-	public bool HasScopeLimits { get; init; }
+	public bool HasProjectLimits { get; init; }
+	public bool HasDeploymentLimits { get; init; }
 	public IReadOnlyList<string> ExcludedServerlessProjects { get; init; } = [];
 
 	public static ApplicabilitySummary? Create(
@@ -228,7 +229,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				StackVersions = stackVersions,
 				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
 				HasServerless = scope.Projects is not null,
-				HasScopeLimits = hasProjectLimits || hasDeploymentLimits,
+				HasProjectLimits = hasProjectLimits,
+				HasDeploymentLimits = hasDeploymentLimits,
 				ExcludedServerlessProjects = excludedProjects
 			};
 	}
@@ -274,7 +276,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		)
 		{
 			DisplayName = name,
-			Status = status == ProductLifecycle.Unspecified ? null : ProductLifecycleInfo.GetShortName(status),
+			Status = status == ProductLifecycle.Unspecified ? null : ProductLifecycleInfo.GetDisplayText(status),
 			Unavailable = status == ProductLifecycle.Unavailable,
 			Help = status switch
 			{

@@ -1,39 +1,52 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
+@using Elastic.Documentation.Svg
 @inherits RazorSlice<ApplicabilitySummary>
 @{
 	var rows = Model.Details.GroupBy(line => line.Group).OrderBy(row => row.Key).ToArray();
 	var serverlessAvailable = rows.Any(row => row.Key == ApplicabilitySummaryGroup.Serverless && row.Any(line => line.Available));
+	var restrictionIcon = new HtmlString(EuiSvgIcons.GetIcon("warning") ?? "");
+	const string projectRestriction = "Requires specific project types";
+	const string deploymentRestriction = "Requires specific deployment types";
 }
 
 <details class="metadata-box applies-to-summary">
 	<summary class="metadata-box-heading">
 		<span class="metadata-box-intro">
-			<span class="metadata-box-title">This page applies to:</span>
+			<span class="metadata-box-title">Applicability:</span>
 			<span class="metadata-badge">
 				@if (Model.StackBadge)
 				{
 					<span class="metadata-badge-product">Elastic Stack</span>
-					@if (Model.HasServerless || Model.StackVersions is { Length: > 0 })
+					@if (Model.HasServerless)
 					{
 						<span class="metadata-badge-scope">
-							@if (Model.HasServerless)
+							@if (Model.ServerlessUnavailable)
 							{
-								@if (Model.ServerlessUnavailable)
-								{
-									<span class="metadata-unavailable"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
-								}
-								else
-								{
-									<span>Serverless</span>
-								}
+								<span class="metadata-unavailable"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
 							}
-							@if (Model.StackVersions is { Length: > 0 } versions)
+							else
 							{
-								@if (Model.HasServerless)
-								{
-									<span class="metadata-badge-separator">,</span>
-								}
-								<span class="metadata-badge-versions">@versions</span>
+								<span>Serverless</span>
+							}
+							@if (Model.HasProjectLimits)
+							{
+								<span class="metadata-scope-restriction" tabindex="0" data-tooltip="@projectRestriction">
+									<span aria-hidden="true">@restrictionIcon</span>
+									<span class="sr-only">. @projectRestriction.</span>
+								</span>
+							}
+						</span>
+					}
+					@if (Model.StackVersions is { Length: > 0 } versions)
+					{
+						<span class="metadata-badge-scope metadata-badge-versions">
+							<span>@versions</span>
+							@if (Model.HasDeploymentLimits)
+							{
+								<span class="metadata-scope-restriction" tabindex="0" data-tooltip="@deploymentRestriction">
+									<span aria-hidden="true">@restrictionIcon</span>
+									<span class="sr-only">. @deploymentRestriction.</span>
+								</span>
 							}
 						</span>
 					}
@@ -43,10 +56,6 @@
 					<span class="metadata-badge-product">@Model.Label</span>
 				}
 			</span>
-			@if (Model.HasScopeLimits)
-			{
-				<span class="metadata-scope-notice">Limited availability</span>
-			}
 		</span>
 		<span class="metadata-box-toggle">
 			<span class="metadata-toggle-more">More details</span>
@@ -67,7 +76,7 @@
 				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
 				_ => "Products:"
 			};
-			<div class="metadata-row @(alternative ? "metadata-row-alternative" : null)">
+			<div class="metadata-row @(isProjectRow ? "metadata-row-projects" : alternative ? "metadata-row-alternative" : null)" tabindex="@(isProjectRow ? "0" : null)">
 				<dt>
 					@if (alternative)
 					{

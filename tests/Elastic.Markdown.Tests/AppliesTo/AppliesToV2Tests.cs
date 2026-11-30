@@ -195,22 +195,28 @@ public class AppliesToV2Tests
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("This page applies to:").And.Contain(">Elastic Stack</span>").And.Contain("More details");
+		html.Should().Contain("Applicability:").And.Contain(">Elastic Stack</span>").And.Contain("More details");
 		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
 		html.Should().Contain("Observability, Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
-		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>").And.Contain("Limited availability");
-		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">GA</span>");
+		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>");
+		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">Generally available</span>");
 	}
 
 	[Test]
-	public async Task PageSummarySignalsDeploymentLimitsWithoutProjectExclusions()
+	[Arguments("project: observability", true, false)]
+	[Arguments("deployment: ech", false, true)]
+	[Arguments("project: security, deployment: ech", true, true)]
+	[Arguments("deployment: 'ech, ece, eck, self'", false, false)]
+	public async Task PageSummarySignalsEachRestrictedScope(string scopes, bool projectWarning, bool deploymentWarning)
 	{
-		var summary = ApplicabilitySummary.Create(Read("stack: { version: 'serverless, 9.5+', deployment: ech }"), Versions, isPage: true)!;
+		var summary = ApplicabilitySummary.Create(Read($"stack: {{ version: 'serverless, 9.5+', {scopes} }}"), Versions, isPage: true)!;
 		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
 			cancellationToken: TestContext.Current!.Execution.CancellationToken
 		);
 
-		html.Should().Contain("Limited availability").And.NotContain("<del>");
+		html.Contains("data-tooltip=\"Requires specific project types\"").Should().Be(projectWarning);
+		html.Contains("data-tooltip=\"Requires specific deployment types\"").Should().Be(deploymentWarning);
+		html.Should().NotContain("Limited availability");
 	}
 
 	[Test]
