@@ -11,18 +11,21 @@ namespace Elastic.Documentation.Api.Tests;
 
 public class PageFeedbackRecordTests
 {
-	[Test]
-	public void DeriveId_KnownKeyAndPage_IsStable() =>
-		PageFeedbackRecord
-			.DeriveId(Guid.Parse("00000000-0000-4000-8000-000000000001"), "/docs/test-page")
-			.Should()
-			.MatchInlineSnapshot("QXtlk3zHT-2KmLkm5FaCNI5vUis2l1mFNbPbLmWNKaw");
+	private static readonly Guid Key = Guid.Parse("00000000-0000-4000-8000-000000000001");
 
 	[Test]
-	public void DeriveId_SameKeyOnAnotherPage_IsAnotherId()
-	{
-		var key = Guid.NewGuid();
+	public void IdForKey_KnownKeyAndPage_IsStable() =>
+		PageFeedbackRecord.IdForKey(Key, "/docs/test-page").Should().MatchInlineSnapshot("l-gjwklYxbmATHQKfchTj7pGbXLyfbwgLx0xj7EBFwE");
 
-		PageFeedbackRecord.DeriveId(key, "/docs/a").Should().NotBe(PageFeedbackRecord.DeriveId(key, "/docs/b"));
-	}
+	[Test]
+	public void IdForPathId_KnownIdAndPage_IsStable() =>
+		PageFeedbackRecord.IdForPathId(Key, "/docs/test-page").Should().MatchInlineSnapshot("rDZS_lznmAT6j-Gk0qLaB8ADoeKqZpWS5qRK83JA1lA");
+
+	[Test]
+	public void IdForKey_SameKeyOnAnotherPage_IsAnotherId() =>
+		PageFeedbackRecord.IdForKey(Key, "/docs/a").Should().NotBe(PageFeedbackRecord.IdForKey(Key, "/docs/b"));
+
+	[Test]
+	public void IdForPathId_SameValueAsAFeedbackKey_IsAnotherId() =>
+		PageFeedbackRecord.IdForPathId(Key, "/docs/a").Should().NotBe(PageFeedbackRecord.IdForKey(Key, "/docs/a"));
 }

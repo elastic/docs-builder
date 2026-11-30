@@ -75,7 +75,7 @@ public partial class PageFeedbackEndpointTests
 		recorded.Should().MatchInlineJsonSnapshot(
 			"""
 			{
-			  "FeedbackId": "QXtlk3zHT-2KmLkm5FaCNI5vUis2l1mFNbPbLmWNKaw",
+			  "FeedbackId": "rDZS_lznmAT6j-Gk0qLaB8ADoeKqZpWS5qRK83JA1lA",
 			  "PageUrl": "/docs/test-page",
 			  "PageTitle": "Test page",
 			  "Reaction": "thumbsUp",
@@ -106,7 +106,7 @@ public partial class PageFeedbackEndpointTests
 		recorded.Should().MatchInlineJsonSnapshot(
 			"""
 			{
-			  "FeedbackId": "QXtlk3zHT-2KmLkm5FaCNI5vUis2l1mFNbPbLmWNKaw",
+			  "FeedbackId": "rDZS_lznmAT6j-Gk0qLaB8ADoeKqZpWS5qRK83JA1lA",
 			  "PageUrl": "/docs/test-page",
 			  "PageTitle": "Test page",
 			  "Reaction": "thumbsDown",
@@ -137,7 +137,7 @@ public partial class PageFeedbackEndpointTests
 		recorded.Should().MatchInlineJsonSnapshot(
 			"""
 			{
-			  "FeedbackId": "QXtlk3zHT-2KmLkm5FaCNI5vUis2l1mFNbPbLmWNKaw",
+			  "FeedbackId": "rDZS_lznmAT6j-Gk0qLaB8ADoeKqZpWS5qRK83JA1lA",
 			  "PageUrl": "/docs/test-page",
 			  "PageTitle": "Test page",
 			  "Reaction": "thumbsDown",
@@ -271,7 +271,7 @@ public partial class PageFeedbackEndpointTests
 
 		var recorded = await PutAndCaptureAsync(pathId, ValidPayload);
 
-		recorded.FeedbackId.Should().Be(PageFeedbackRecord.DeriveId(pathId, "/docs/test-page"));
+		recorded.FeedbackId.Should().Be(PageFeedbackRecord.IdForPathId(pathId, "/docs/test-page"));
 	}
 
 	[Test]
@@ -283,8 +283,20 @@ public partial class PageFeedbackEndpointTests
 		var first = await PutAndCaptureAsync(Guid.NewGuid(), payload);
 		var second = await PutAndCaptureAsync(Guid.NewGuid(), payload);
 
-		first.FeedbackId.Should().Be(PageFeedbackRecord.DeriveId(key, "/docs/test-page"));
+		first.FeedbackId.Should().Be(PageFeedbackRecord.IdForKey(key, "/docs/test-page"));
 		second.FeedbackId.Should().Be(first.FeedbackId);
+	}
+
+	[Test]
+	public async Task Put_PathIdSentAsFeedbackKey_DoesNotReachTheRecordStoredUnderThePathId()
+	{
+		var pathId = Guid.NewGuid();
+		var asKey = ValidPayload.Replace("\"pageUrl\"", $"\"feedbackKey\": \"{pathId}\", \"pageUrl\"", StringComparison.Ordinal);
+
+		var keyless = await PutAndCaptureAsync(pathId, ValidPayload);
+		var keyed = await PutAndCaptureAsync(Guid.NewGuid(), asKey);
+
+		keyed.FeedbackId.Should().NotBe(keyless.FeedbackId);
 	}
 
 	private static async Task<PageFeedbackRecord> PutAndCaptureAsync(

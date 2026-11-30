@@ -92,8 +92,12 @@ For a request without a `feedbackKey`, the id in the path is still what replaces
 the feedback, and it is part of the request URL. Such an id does not expire: sent
 again without a key, it replaces that feedback for as long as the API accepts
 requests without a `feedbackKey`. Treat request logs and traces that record the
-URL as sensitive until the API requires the key, also after older bundles stop
-sending requests.
+URL as sensitive until the API rejects those requests, also after older bundles
+stop sending them.
+
+An id from the path and a `feedbackKey` hash differently, even when they hold the
+same UUID. An id read from a request URL is therefore of no use as a
+`feedbackKey`, and it stops working once the API rejects requests without one.
 
 The browser discards the id and the key when the questionnaire is submitted. Feedback
 given after a refresh gets a new id and key, and is stored as a new document.
