@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Changelog.Creation;
 using Elastic.Documentation;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
@@ -55,6 +56,184 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			"""
 			);
 	}
+
+	[Test]
+	public async Task CreateNote_ReleasedAndUnreleasedVersions_HintsWhereTheNoteLands()
+	{
+		var fetcher = new CdnChangelogFetcher(LoggerFactory, FileSystem, new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0")));
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: fetcher
+		);
+
+		var input = new CreateChangelogArguments
+		{
+			Title = "Known issue with aggregations",
+			Type = "known-issue",
+			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0|9.4.0", Lifecycle = "ga" }],
+			Output = CreateOutputDirectory(),
+			IsNote = true
+		};
+
+		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+				hint  elasticsearch 9.3.0 has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.
+				hint  elasticsearch 9.4.0 has no published bundle yet: the note is included when that release is bundled.
+				"""
+			);
+	}
+
+	[Test]
+	public async Task CreateNote_RegistryUnavailable_StillWritesNote()
+	{
+		var fetcher = new CdnChangelogFetcher(
+			LoggerFactory,
+			FileSystem,
+			new StubBundleRegistryHandler(System.Net.HttpStatusCode.InternalServerError)
+		);
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: fetcher
+		);
+		var outputDir = CreateOutputDirectory();
+
+		var input = new CreateChangelogArguments
+		{
+			Title = "Known issue with aggregations",
+			Type = "known-issue",
+			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
+			Output = outputDir,
+			IsNote = true
+		};
+
+		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		FileSystem.Directory.GetFiles(outputDir, "*.yml").Should().HaveCount(1);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"hint  Could not tell whether elasticsearch 9.3.0 is released: Could not fetch the changelog registry from https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json: Response status code does not indicate success: 500 (Internal Server Error)."
+			);
+	}
+
+	[Test]
+	public async Task CreateNote_MalformedRegistry_StillWritesNoteAndHints()
+	{
+		var fetcher = new CdnChangelogFetcher(
+			LoggerFactory,
+			FileSystem,
+			StubBundleRegistryHandler.WithRegistryBody("""{ "schema_version": 1, "bundles": [ null ] }""")
+		);
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: fetcher
+		);
+		var outputDir = CreateOutputDirectory();
+
+		var result = await service.CreateNote(Collector, NoteFor("9.3.0", outputDir), TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		FileSystem.Directory.GetFiles(outputDir, "*.yml").Should().HaveCount(1);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"hint  Could not tell whether elasticsearch 9.3.0 is released: The changelog registry at https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json has a missing or invalid bundle list."
+			);
+	}
+
+	[Test]
+	public async Task CreateNote_SeveralVersionsOfOneProduct_ReadsTheRegistryOnce()
+	{
+		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0"));
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: new CdnChangelogFetcher(LoggerFactory, FileSystem, handler)
+		);
+
+		var result = await service.CreateNote(
+			Collector,
+			NoteFor("9.3.0|9.4.0|9.5.0", CreateOutputDirectory()),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
+		Collector.Diagnostics.Should().HaveCount(3);
+	}
+
+	[Test]
+	[NotInParallel]
+	public async Task CreateNote_InvalidCdnUrl_StillWritesNoteAndSaysTheCheckDidNotRun()
+	{
+		var previous = Environment.GetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable);
+		Environment.SetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable, "not a url");
+		try
+		{
+			var handler = new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0"));
+			var service = new ChangelogCreationService(
+				LoggerFactory,
+				ConfigurationContext,
+				FileSystem,
+				MockGitHubService,
+				releaseStatusFetcher: new CdnChangelogFetcher(LoggerFactory, FileSystem, handler)
+			);
+			var outputDir = CreateOutputDirectory();
+
+			var result = await service.CreateNote(Collector, NoteFor("9.3.0", outputDir), TestContext.Current!.Execution.CancellationToken);
+
+			result.Should().BeTrue();
+			FileSystem.Directory.GetFiles(outputDir, "*.yml").Should().HaveCount(1);
+			handler.RequestedPaths.Should().BeEmpty();
+			Collector
+				.Diagnostics
+				.ToSnapshotText()
+				.Should()
+				.MatchInlineSnapshot(
+					"hint  Could not check whether the releases are published: DOCS_BUILDER_CHANGELOG_CDN is not an absolute http(s) URL."
+				);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable, previous);
+		}
+	}
+
+	private static CreateChangelogArguments NoteFor(string versions, string outputDir) =>
+		new()
+		{
+			Title = "Known issue with aggregations",
+			Type = "known-issue",
+			Products = [new ProductArgument { Product = "elasticsearch", Target = versions, Lifecycle = "ga" }],
+			Output = outputDir,
+			IsNote = true
+		};
 
 	[Test]
 	public async Task CreateNote_ProductWithoutTarget_ReturnsError()

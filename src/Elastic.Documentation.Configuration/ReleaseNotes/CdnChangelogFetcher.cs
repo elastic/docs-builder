@@ -276,6 +276,143 @@ public sealed class CdnChangelogFetcher : IDisposable
 	}
 
 	/// <summary>
+	/// Whether <paramref name="fileName"/> is listed in the published bundle registry of <paramref name="product"/>.
+	/// Reads <c>bundle/{product}/registry.json</c> directly, so the answer is never served from the local cache.
+	/// </summary>
+	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx) =>
+		StatusOf(
+			product,
+			await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false),
+			registry => registry.Bundles.Any(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase))
+		);
+
+	/// <summary>
+	/// Whether the published bundle registry of <paramref name="product"/> lists a bundle whose target is each of
+	/// <paramref name="versions"/>. The registry is read once, however many versions are asked about.
+	/// </summary>
+	public async Task<IReadOnlyDictionary<string, ReleaseStatus>> GetVersionStatusesAsync(
+		Uri baseUri,
+		string product,
+		IEnumerable<string> versions,
+		Cancel ctx
+	)
+	{
+		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
+		return versions.Distinct(StringComparer.Ordinal).ToDictionary(
+			version => version,
+			version => StatusOf(
+				product,
+				read,
+				registry => registry.Bundles.Any(
+					b => b.File is not null && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
+						version,
+						b.Target,
+						b.File
+					)
+				)
+			),
+			StringComparer.Ordinal
+		);
+	}
+
+	/// <summary>
+	/// Downloads the amend sidecars that the registry lists for <paramref name="parentFileName"/>, without the parent bundle.
+	/// Returns <c>null</c> after emitting an error when the registry or a listed sidecar cannot be read.
+	/// </summary>
+	public async Task<IReadOnlyList<CdnChangelogEntry>?> FetchPublishedAmendsAsync(
+		Uri baseUri,
+		string product,
+		string parentFileName,
+		Action<string> emitError,
+		Cancel ctx
+	)
+	{
+		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
+		if (read is not RegistryLoaded loaded)
+		{
+			emitError(
+				read is RegistryUnreadable unreadable ? unreadable.Reason : $"No changelog registry is published for product '{product}'."
+			);
+			return null;
+		}
+
+		var amendEntries = loaded
+			.Registry
+			.Bundles
+			.Where(
+				b => b.File is not null && ChangelogKeys.IsSafeFileName(b.File) && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
+					BundleAmendMerger.GetParentBundlePath(b.File),
+					parentFileName,
+					StringComparison.OrdinalIgnoreCase
+				)
+			)
+			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
+			.ToList();
+
+		var amends = new List<CdnChangelogEntry>(amendEntries.Count);
+		foreach (var amend in amendEntries)
+		{
+			ctx.ThrowIfCancellationRequested();
+			var fetched = await DownloadOrCacheBundleAsync(baseUri, product, amend.File!, amend.ETag, emitError, ctx).ConfigureAwait(false);
+			if (fetched is null)
+				return null;
+			amends.Add(new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content));
+		}
+
+		return amends;
+	}
+
+	private static ReleaseStatus StatusOf(string product, RegistryRead read, Func<ChangelogRegistry, bool> isListed) => read switch
+	{
+		RegistryLoaded loaded => isListed(loaded.Registry) ? new Published(product) : new NotPublished(product),
+		RegistryMissing => new NotPublished(product),
+		RegistryUnreadable unreadable => new RegistryUnavailable(product, unreadable.Reason),
+		_ => throw new InvalidOperationException("RegistryRead has no value")
+	};
+
+	/// <summary>
+	/// Reads and checks <c>bundle/{product}/registry.json</c>. A 404 means the product has no published bundles.
+	/// Anything unreadable, including a registry whose bundle list is missing or holds a null entry, is
+	/// <see cref="RegistryUnreadable"/>, so callers never dereference a malformed payload.
+	/// </summary>
+	private async Task<RegistryRead> ReadRegistryAsync(Uri baseUri, string product, Cancel ctx)
+	{
+		if (!ChangelogKeys.IsValidProduct(product))
+			return new RegistryUnreadable($"Invalid changelog product '{product}': must be non-empty ASCII letters, digits, '_' or '-'.");
+
+		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
+		ChangelogRegistry? registry;
+		try
+		{
+			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
+			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			return new RegistryMissing();
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
+		{
+			return new RegistryUnreadable($"Could not fetch the changelog registry from {registryUri}: {ex.Message}");
+		}
+
+		if (registry is null)
+			return new RegistryUnreadable($"The changelog registry at {registryUri} was empty or unparseable.");
+
+		if (registry.SchemaVersion > SupportedSchemaVersion)
+			return new RegistryUnreadable(
+				$"The changelog registry at {registryUri} uses schema version {registry.SchemaVersion}, but this build only understands version {SupportedSchemaVersion}. Update docs-builder."
+			);
+
+		// A JSON null deserializes into a non-nullable property, so the type system cannot be trusted here.
+		if (registry.Bundles is null || registry.Bundles.Any(b => b is null))
+			return new RegistryUnreadable($"The changelog registry at {registryUri} has a missing or invalid bundle list.");
+
+		return new RegistryLoaded(registry);
+	}
+
+	/// <summary>
 	/// The product's opaque change token from the tree's shallow map, or null when the map is
 	/// unavailable or does not list the product — in which case the caller fetches the per-product
 	/// registry exactly as it did before the map existed.
