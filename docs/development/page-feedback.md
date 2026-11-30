@@ -89,8 +89,11 @@ with an API that ignores the field. A draft saved before keys existed keeps
 sending no key, because its first write was made under the id alone.
 
 For a request without a `feedbackKey`, the id in the path is still what replaces
-the feedback, and it is part of the request URL. Treat request logs and traces
-that record the URL as sensitive for as long as such requests arrive.
+the feedback, and it is part of the request URL. Such an id does not expire: sent
+again without a key, it replaces that feedback for as long as the API accepts
+requests without a `feedbackKey`. Treat request logs and traces that record the
+URL as sensitive until the API requires the key, also after older bundles stop
+sending requests.
 
 The browser discards the id and the key when the questionnaire is submitted. Feedback
 given after a refresh gets a new id and key, and is stored as a new document.
