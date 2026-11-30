@@ -100,7 +100,15 @@ public record AmendSummary
 	/// <summary>File name of the parent bundle, for example <c>9.3.0.yaml</c>.</summary>
 	public required string Parent { get; init; }
 	public required int Added { get; init; }
+	/// <summary>
+	/// Exclusions that name an entry in the bundle. When <see cref="RemovalsUnchecked"/> is set the published bundle could not be read,
+	/// and this is the number of exclusions the amend requests.
+	/// </summary>
 	public required int Removed { get; init; }
+	/// <summary>Exclusions that name no entry in the bundle (a typo or a stale checksum), so they remove nothing.</summary>
+	public int Unmatched { get; init; }
+	/// <summary>The exclusions were not compared with the published bundle.</summary>
+	public bool RemovalsUnchecked { get; init; }
 	/// <summary>The amend sets <c>description</c>, which replaces (or, when empty, clears) the bundle intro.</summary>
 	public required bool IntroReplaced { get; init; }
 }

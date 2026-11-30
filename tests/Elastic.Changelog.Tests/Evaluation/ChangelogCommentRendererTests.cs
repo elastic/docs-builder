@@ -195,7 +195,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().StartWith(ChangelogCommentRenderer.Title);
 	}
 
@@ -206,7 +206,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().Contain("validation failed");
 	}
 
@@ -217,7 +217,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().Contain("❌");
 		body.Should().Contain("title is required");
 	}
@@ -229,7 +229,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Warning", Message = "title exceeds 80 characters" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().Contain("⚠️");
 		body.Should().Contain("title exceeds 80 characters");
 	}
@@ -241,7 +241,10 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, "elastic", "my-repo", "main");
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(
+			findings,
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "my-repo", "main")
+		);
 		body.Should().Contain("https://github.com/elastic/my-repo/blob/main/");
 	}
 
@@ -253,7 +256,7 @@ public class ChangelogCommentRendererTests
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" },
 			new() { File = "docs/changelog/42.yaml", Severity = "Warning", Message = "description too long" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		// File should appear only once as a header
 		body.Split("42.yaml").Length.Should().Be(2);
 	}
@@ -617,7 +620,12 @@ public class ChangelogCommentRendererTests
 			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 1, Removed = 2, IntroReplaced = true }
 		];
 
-		var body = ChangelogCommentRenderer.RenderNotesAndAmends(notes, amends, "elastic", "test-repo", "main");
+		var body = ChangelogCommentRenderer.RenderValidPr(
+			notes,
+			amends,
+			[],
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "test-repo", "main")
+		);
 
 		body.Should().MatchInlineSnapshot(
 			"""
@@ -642,8 +650,86 @@ public class ChangelogCommentRendererTests
 			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 0, Removed = 0, IntroReplaced = false }
 		];
 
-		var body = ChangelogCommentRenderer.RenderNotesAndAmends([], amends, null, null, null);
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
 		body.Should().Contain("amends `9.3.0.yaml` and changes nothing");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendWhoseExclusionsMatchNothing_SaysHowManyEntriesItRemoves()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 1,
+				Unmatched = 2,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("removes 1 entry (2 exclusions match no entry in the bundle)");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendWhoseExclusionsWereNotChecked_SaysWhatItRequests()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 2,
+				RemovalsUnchecked = true,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("requests removing 2 entries").And.NotContain("removes 2");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendThatRemovesNothing_SaysSo()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 0,
+				Unmatched = 1,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("removes nothing (1 exclusion matches no entry in the bundle)");
+	}
+
+	[Test]
+	public void RenderValidPr_BranchNameWithSpecialCharacters_IsEscapedInTheLink()
+	{
+		List<NoteSummary> notes = [new() { File = "docs/changelog/note-a.yml", Releases = [] }];
+
+		var body = ChangelogCommentRenderer.RenderValidPr(
+			notes,
+			[],
+			[],
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "repo", "release#candidate/1 2")
+		);
+
+		body.Should().Contain("https://github.com/elastic/repo/blob/release%23candidate/1%202/docs/changelog/note-a.yml");
 	}
 }

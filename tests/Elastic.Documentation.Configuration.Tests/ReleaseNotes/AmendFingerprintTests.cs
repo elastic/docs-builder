@@ -10,13 +10,18 @@ namespace Elastic.Documentation.Configuration.Tests.ReleaseNotes;
 
 public class AmendFingerprintTests
 {
-	private static BundledEntry Entry(string name, string checksum, string title = "Published entry", string? pr = null) =>
+	private static BundledEntry Entry(
+		string name,
+		string checksum,
+		ChangelogEntryType type = ChangelogEntryType.Feature,
+		string title = "Published entry"
+	) =>
 		new()
 		{
 			File = new BundledFile { Name = name, Checksum = checksum },
-			Type = ChangelogEntryType.Feature,
+			Type = type,
 			Title = title,
-			Prs = pr is null ? null : [pr]
+			Products = [new ProductReference { ProductId = "elasticsearch" }]
 		};
 
 	private static Bundle Amend(
@@ -35,19 +40,24 @@ public class AmendFingerprintTests
 	[Test]
 	public void Compute_ScrubbedCopy_HasTheSameFingerprint()
 	{
-		// The scrubber drops private references and scrubs text fields, so neither may matter
+		// The scrubber drops private PR and issue references and scrubs the description, impact and action of an entry, and the intro
 		var authored = Amend(
 			[
-				Entry(
-					"a.yaml",
-					"111",
-					title: "See https://github.com/elastic/private/issues/1",
-					pr: "https://github.com/elastic/private/pull/1"
-				)
+				Entry("a.yaml", "111") with
+				{
+					Prs = ["https://github.com/elastic/private/pull/1"],
+					Issues = ["https://github.com/elastic/private/issues/2"],
+					Description = "See https://github.com/elastic/private/issues/1",
+					Impact = "Impact with a private link",
+					Action = "Action with a private link"
+				}
 			],
 			description: "Intro with a private link"
 		);
-		var published = Amend([Entry("a.yaml", "111", title: "See")], description: "Intro");
+		var published = Amend(
+			[Entry("a.yaml", "111") with { Description = "See", Impact = "Impact", Action = "Action" }],
+			description: "Intro"
+		);
 
 		AmendFingerprint.Compute(authored).Should().Be(AmendFingerprint.Compute(published));
 	}
@@ -78,5 +88,22 @@ public class AmendFingerprintTests
 		var replace = AmendFingerprint.Compute(Amend(description: "New intro"));
 
 		new[] { inherit, clear, replace }.Distinct().Should().HaveCount(3);
+	}
+
+	[Test]
+	public void Compute_AFieldTheScrubberKeeps_ChangesTheFingerprint()
+	{
+		// Same source file name and checksum: the entry can still be edited in the amend, and the scrubber keeps these fields
+		var baseline = AmendFingerprint.Compute(Amend([Entry("a.yaml", "1")]));
+
+		new[]
+		{
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1", type: ChangelogEntryType.BugFix)])),
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1", title: "Another title")])),
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["search"] }])),
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Highlight = true }])),
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { FeatureId = "feature-1" }])),
+			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Products = [new ProductReference { ProductId = "kibana" }] }]))
+		}.Should().AllSatisfy(changed => changed.Should().NotBe(baseline));
 	}
 }
