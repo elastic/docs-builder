@@ -1,4 +1,5 @@
 import { config } from '../../config'
+import * as logging from '../../telemetry/logging'
 import { resetCooldownStore } from '../../test-utils/stores'
 import { navigationSearchStore } from './navigationSearch.store'
 import { useNavigationSearchQuery } from './useNavigationSearchQuery'
@@ -16,7 +17,7 @@ import {
     QueryClient,
     QueryClientProvider,
 } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('../../telemetry/logging', async () =>
@@ -268,6 +269,21 @@ describe('navigation_search spans', () => {
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
         await waitFor(() => expect(result.current.isFetching).toBe(false))
 
+        expect(searchSpans()).toHaveLength(1)
+    })
+
+    it('shows loading, and reports no error, while the first keystroke waits out the debounce', async () => {
+        const { result } = renderSearch('')
+        expect(fetchMock).not.toHaveBeenCalled()
+
+        act(() =>
+            navigationSearchStore.getState().actions.setSearchTerm('juliet')
+        )
+
+        expect(result.current.isLoading).toBe(true)
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(logging.logError).not.toHaveBeenCalled()
+        expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(searchSpans()).toHaveLength(1)
     })
 })

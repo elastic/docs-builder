@@ -152,10 +152,10 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
     }, [debouncedSearchTerm, awaitingNewInput, acknowledgeCooldownFinished])
 
     const shouldEnable =
-        !!trimmedSearchTerm &&
-        trimmedSearchTerm.length >= 1 &&
-        !isCooldownActive &&
-        !awaitingNewInput
+        !!debouncedSearchTerm && !isCooldownActive && !awaitingNewInput
+    // The first keystroke has no results to keep on screen until the debounce ends, so it reads as loading and the
+    // list shows its spinner instead of "no results".
+    const isWaitingForDebounce = !!trimmedSearchTerm && !debouncedSearchTerm
 
     const apiPage = useApiPageSearchParams()
 
@@ -170,14 +170,6 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
             },
         ],
         queryFn: async ({ signal }) => {
-            // Don't create span for empty searches
-            if (!debouncedSearchTerm || debouncedSearchTerm.length < 1) {
-                return SearchResponse.parse({
-                    results: [],
-                    totalResults: 0,
-                })
-            }
-
             const fetchResults = async () => {
                 const params = new URLSearchParams({
                     q: debouncedSearchTerm,
@@ -301,6 +293,7 @@ export const useNavigationSearchQuery = (typeFilter: TypeFilter) => {
 
     return {
         ...query,
+        isLoading: query.isLoading || isWaitingForDebounce,
         cancelQuery,
     }
 }
