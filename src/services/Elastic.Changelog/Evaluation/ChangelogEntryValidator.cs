@@ -36,6 +36,7 @@ public static class ChangelogEntryValidator
 	/// <param name="labelDerivedType">
 	/// Type derived from PR labels — null when no label context is available (local runs).
 	/// When non-null a missing or mismatching <c>type:</c> produces a label-aware message.
+	/// Ignored for a note, which is not tied to the PR that carries it.
 	/// </param>
 	/// <param name="knownProducts">
 	/// Valid product IDs (already normalised to lower-kebab-case) from products.yml.
@@ -62,6 +63,10 @@ public static class ChangelogEntryValidator
 		bool isNote = false
 	)
 	{
+		// A note describes a release, not the PR that carries it, so the PR's type label says nothing about its type.
+		if (isNote)
+			labelDerivedType = null;
+
 		var findings = new List<EntryFileFinding>();
 		IReadOnlySet<string>? allowedProducts = config.Products is { Count: > 0 }
 			? new HashSet<string>(config.Products.Select(p => p.Id.Replace('_', '-')), StringComparer.OrdinalIgnoreCase)

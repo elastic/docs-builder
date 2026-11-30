@@ -315,6 +315,35 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
 	}
 
+	[Test]
+	public async Task Note_OnAPrWithATypeLabel_IsNotComparedWithTheLabelType()
+	{
+		// The PR is labelled as a feature; a note is not tied to the PR, so its own type stands
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, null, ["type:feature"], ["docs/changelog/note-known-issue-aggregations.yml"]);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+	}
+
+	[Test]
+	public async Task Entry_OnAPrWithATypeLabel_IsStillComparedWithTheLabelType()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/changelog/42-known-issue.yaml", NoteYaml.Replace("    versions:\n      - 9.3.0\n      - 9.4.0\n", ""));
+
+		var result = await Validate(null, null, ["type:feature"], ["docs/changelog/42-known-issue.yaml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error docs/changelog/42-known-issue.yaml type 'known-issue' does not match label-derived type 'feature'");
+	}
+
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────
 
 	private static string Registry(params string[] files) => Registry([.. files.Select(f => (f, (string?)null))]);
@@ -342,7 +371,10 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 	private Task<bool> Validate(CdnChangelogFetcher? fetcher, params string[] files) => Validate(fetcher, null, files);
 
-	private Task<bool> Validate(CdnChangelogFetcher? fetcher, IEnvironmentVariables? env, params string[] files)
+	private Task<bool> Validate(CdnChangelogFetcher? fetcher, IEnvironmentVariables? env, params string[] files) =>
+		Validate(fetcher, env, [], files);
+
+	private Task<bool> Validate(CdnChangelogFetcher? fetcher, IEnvironmentVariables? env, string[] prLabels, string[] files)
 	{
 		var service = new ChangelogEntryValidationService(
 			LoggerFactory,
@@ -358,7 +390,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			Owner = "elastic",
 			Repo = "elasticsearch",
 			PrNumber = 42,
-			PrLabels = [],
+			PrLabels = prLabels,
 			Files = files
 		};
 		return service.ValidateEntries(Collector, args, CancellationToken.None);
