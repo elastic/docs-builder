@@ -9,12 +9,16 @@ namespace Elastic.Changelog.Tests.Changelogs;
 
 /// <summary>
 /// Answers <c>/bundle/{product}/registry.json</c> with a registry that lists the given bundle files for every product,
-/// so a local parent bundle counts as released. Files added with <see cref="WithFile"/> are served at
-/// <c>/bundle/{product}/{file}</c>. Any other request is a 404.
+/// so a local parent bundle counts as released. A product can get its own registry or a failing one. Files added with
+/// <see cref="WithFile"/> are served at <c>/bundle/{product}/{file}</c>, and a file added with <see cref="WithTimeout"/> times out.
+/// Any other request is a 404.
 /// </summary>
 internal sealed class StubBundleRegistryHandler(params (string File, string? Target)[] bundles) : HttpMessageHandler
 {
 	private readonly Dictionary<string, string> _files = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, string> _productRegistries = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, HttpStatusCode> _productStatuses = new(StringComparer.Ordinal);
+	private readonly HashSet<string> _timeouts = new(StringComparer.Ordinal);
 	private HttpStatusCode? _registryStatus;
 	private string? _registryBody;
 
@@ -33,10 +37,34 @@ internal sealed class StubBundleRegistryHandler(params (string File, string? Tar
 		return this;
 	}
 
+	/// <summary>The given product lists these bundle files, where every other product lists the default ones.</summary>
+	public StubBundleRegistryHandler WithProductRegistry(string product, params string[] files)
+	{
+		_productRegistries[product] = RegistryJson(product, [.. files.Select(f => (f, (string?)null))]);
+		return this;
+	}
+
+	/// <summary>The registry of the given product answers with this status.</summary>
+	public StubBundleRegistryHandler WithProductRegistryStatus(string product, HttpStatusCode status)
+	{
+		_productStatuses[product] = status;
+		return this;
+	}
+
+	/// <summary>The request for this file never completes: the HTTP client reports a timeout.</summary>
+	public StubBundleRegistryHandler WithTimeout(string product, string fileName)
+	{
+		_ = _timeouts.Add($"/bundle/{product}/{fileName}");
+		return this;
+	}
+
 	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		var path = request.RequestUri!.AbsolutePath;
 		RequestedPaths.Add(path);
+
+		if (_timeouts.Contains(path))
+			throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.");
 
 		var segments = path.Trim('/').Split('/');
 		if (segments is not ["bundle", _, "registry.json"])
@@ -44,18 +72,26 @@ internal sealed class StubBundleRegistryHandler(params (string File, string? Tar
 				_files.TryGetValue(path, out var content) ? Ok(content) : new HttpResponseMessage(HttpStatusCode.NotFound)
 			);
 
+		var product = segments[1];
+		if (_productStatuses.TryGetValue(product, out var productStatus))
+			return Task.FromResult(new HttpResponseMessage(productStatus));
+
+		if (_productRegistries.TryGetValue(product, out var productRegistry))
+			return Task.FromResult(Ok(productRegistry));
+
 		if (_registryStatus is { } status)
 			return Task.FromResult(new HttpResponseMessage(status));
 
-		var json = _registryBody
-			?? JsonSerializer.Serialize(new
-			{
-				schema_version = 1,
-				product = segments[1],
-				bundles = bundles.Select(b => new { file = b.File, target = b.Target })
-			});
-		return Task.FromResult(Ok(json));
+		return Task.FromResult(Ok(_registryBody ?? RegistryJson(product, bundles)));
 	}
+
+	private static string RegistryJson(string product, (string File, string? Target)[] listed) =>
+		JsonSerializer.Serialize(new
+		{
+			schema_version = 1,
+			product,
+			bundles = listed.Select(b => new { file = b.File, target = b.Target })
+		});
 
 	private static HttpResponseMessage Ok(string content) => new(HttpStatusCode.OK) { Content = new StringContent(content) };
 }

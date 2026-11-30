@@ -166,6 +166,43 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 	}
 
 	[Test]
+	public async Task CreateNote_ProductListedInSeveralArguments_ReadsTheRegistryOnceAndHintsEachReleaseOnce()
+	{
+		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0"));
+		var service = new ChangelogCreationService(
+			LoggerFactory,
+			ConfigurationContext,
+			FileSystem,
+			MockGitHubService,
+			releaseStatusFetcher: new CdnChangelogFetcher(LoggerFactory, FileSystem, handler)
+		);
+		var input = NoteFor("9.3.0|9.4.0", CreateOutputDirectory()) with
+		{
+			Products =
+			[
+				new ProductArgument { Product = "elasticsearch", Target = "9.3.0|9.4.0", Lifecycle = "ga" },
+				new ProductArgument { Product = "elasticsearch", Target = "9.4.0|9.5.0", Lifecycle = "beta" }
+			]
+		};
+
+		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint  elasticsearch 9.3.0 has a published bundle. After upload the scrubber attaches the note to it, unless that bundle's entries carry no `file` annotations (a legacy or hand-authored bundle), which the scrubber skips.
+			hint  elasticsearch 9.4.0 has no published bundle yet: the note is included when that release is bundled.
+			hint  elasticsearch 9.5.0 has no published bundle yet: the note is included when that release is bundled.
+			"""
+			);
+	}
+
+	[Test]
 	public async Task CreateNote_SeveralVersionsOfOneProduct_ReadsTheRegistryOnce()
 	{
 		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", "9.3.0"));

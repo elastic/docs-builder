@@ -4,8 +4,18 @@
 
 namespace Elastic.Documentation.Configuration.ReleaseNotes;
 
-/// <summary>The CDN bundle registry of a product lists the bundle or version that was asked about.</summary>
-public sealed record Published(string Product);
+/// <summary>A file the bundle registry lists: its name, and the registry's change hint used as the local cache key.</summary>
+public sealed record PublishedFile(string File, string? ETag);
+
+/// <summary>
+/// The CDN bundle registry of a product lists the bundle or version that was asked about.
+/// When the question was about a bundle file, <see cref="Amends"/> lists its amend sidecars from the same registry response,
+/// so the release check and the sidecar listing can never disagree.
+/// </summary>
+public sealed record Published(string Product)
+{
+	public IReadOnlyList<PublishedFile> Amends { get; init; } = [];
+}
 
 /// <summary>The registry was read and does not list it. A product without a registry (404) has no published bundles.</summary>
 public sealed record NotPublished(string Product);

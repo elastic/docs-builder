@@ -168,7 +168,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 		result.Should().BeTrue();
 		Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 		AmendFiles(bundlePath).Should().HaveCount(1);
-		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json", "/bundle/elasticsearch/registry.json");
+		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
 	}
 
 	[Test]

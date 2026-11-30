@@ -155,8 +155,8 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.RequestedPaths
 			.Should()
 			.Equal(
-				["/bundle/elasticsearch/registry.json", "/bundle/elasticsearch/registry.json"],
-				"a local parent only reads the bundle registry, once to confirm the release and once to list its published amends, never the parent bundle or the entry pool"
+				["/bundle/elasticsearch/registry.json"],
+				"a local parent reads the bundle registry once, to confirm the release and list its published amends, and never the parent bundle or the entry pool"
 			);
 		FileSystem.File.Exists(FileSystem.Path.Join(FileSystem.Path.GetDirectoryName(bundlePath), "bundle.amend-1.yaml")).Should().BeTrue();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();

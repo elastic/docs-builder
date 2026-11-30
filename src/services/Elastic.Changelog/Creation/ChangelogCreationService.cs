@@ -247,11 +247,19 @@ public class ChangelogCreationService(
 			return;
 		}
 
-		foreach (var product in input.Products.Where(p => !string.IsNullOrWhiteSpace(p.Product)))
+		// A product can appear in several --products arguments: group them, so its registry is read once and each release gets one hint.
+		var versionsByProduct = input
+			.Products
+			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
+			.GroupBy(p => p.Product!, StringComparer.Ordinal)
+			.Select(g => (Product: g.Key, Versions: g.SelectMany(p => p.Versions).Distinct(StringComparer.Ordinal).ToList()))
+			.Where(g => g.Versions.Count > 0);
+
+		foreach (var (product, versions) in versionsByProduct)
 		{
-			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product.Product!, product.Versions, ctx).ConfigureAwait(false);
+			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx).ConfigureAwait(false);
 			foreach (var (version, status) in statuses)
-				collector.EmitHint(string.Empty, DescribeReleaseStatus($"{product.Product} {version}", status));
+				collector.EmitHint(string.Empty, DescribeReleaseStatus($"{product} {version}", status));
 		}
 	}
 
