@@ -278,7 +278,8 @@ public sealed class CdnChangelogFetcher : IDisposable
 	/// <summary>
 	/// Whether <paramref name="fileName"/> is listed in the published bundle registry of <paramref name="product"/>.
 	/// Reads <c>bundle/{product}/registry.json</c> directly, so the answer is never served from the local cache.
-	/// A <see cref="Published"/> answer carries the amend sidecars that the same registry response lists for the bundle.
+	/// The answer carries the amend sidecars that the same registry response lists for the bundle, also when the bundle itself is not
+	/// listed (<see cref="NotPublished.Amends"/>), and the registry entry of the bundle (<see cref="Published.Parent"/>).
 	/// </summary>
 	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx)
 	{
@@ -287,9 +288,6 @@ public sealed class CdnChangelogFetcher : IDisposable
 			return StatusOf(product, read, _ => false);
 
 		var bundles = loaded.Registry.Bundles;
-		if (!bundles.Any(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase)))
-			return new NotPublished(product);
-
 		var amends = bundles
 			.Where(
 				b => b.File is not null && ChangelogKeys.IsSafeFileName(b.File) && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
@@ -301,7 +299,17 @@ public sealed class CdnChangelogFetcher : IDisposable
 			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
 			.Select(b => new PublishedFile(b.File!, b.ETag))
 			.ToList();
-		return new Published(product) { Amends = amends };
+
+		var parent = bundles.FirstOrDefault(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase));
+		return parent is null
+			? new NotPublished(product) { Amends = amends }
+			: new Published(product)
+			{
+				Parent = parent.File is not null && ChangelogKeys.IsSafeFileName(parent.File)
+					? new PublishedFile(parent.File, parent.ETag)
+					: null,
+				Amends = amends
+			};
 	}
 
 	/// <summary>

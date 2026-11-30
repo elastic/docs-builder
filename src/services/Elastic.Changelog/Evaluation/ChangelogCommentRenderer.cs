@@ -537,9 +537,11 @@ internal static class ChangelogCommentRenderer
 		if (amend.RemovalsUnchecked)
 			return $"requests removing {Entries(amend.Removed)}";
 
+		// Removed counts distinct entries: two exclusions that name the same entry remove it once. An exclusion that names no entry is not a removal.
+		var removes = amend.Removed > 0 ? $"removes {Entries(amend.Removed)}" : "removes nothing";
 		return amend.Unmatched > 0
-			? $"removes {amend.Removed} of {Entries(amend.Removed + amend.Unmatched)} it names ({amend.Unmatched} match no entry in the bundle)"
-			: $"removes {Entries(amend.Removed)}";
+			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "exclusion matches" : "exclusions match")} no entry in the bundle)"
+			: removes;
 	}
 
 	private static string FileLink(string filePath, BlobLinkBase? links)
@@ -547,8 +549,10 @@ internal static class ChangelogCommentRenderer
 		if (links is not { } link)
 			return WrapInlineCode(filePath);
 
+		// The ref can be a branch name such as release#candidate: escape it as well as the path, keeping the / separators.
+		var reference = string.Join("/", link.Ref.Split('/').Select(Uri.EscapeDataString));
 		var path = string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString));
-		return $"[{WrapInlineCode(filePath)}](https://github.com/{link.Owner}/{link.Repo}/blob/{link.Ref}/{path})";
+		return $"[{WrapInlineCode(filePath)}](https://github.com/{link.Owner}/{link.Repo}/blob/{reference}/{path})";
 	}
 
 	/// <summary>

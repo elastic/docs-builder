@@ -10,6 +10,9 @@ namespace Elastic.Changelog.Evaluation;
 /// <summary>An amend file's findings, and its summary when the file could be read.</summary>
 public sealed record AmendValidationResult(IReadOnlyList<EntryFileFinding> Findings, AmendSummary? Summary);
 
+/// <summary>An amend file that the PR adds or changes: its path and content.</summary>
+public sealed record PrAmend(string Path, string Content);
+
 /// <summary>
 /// Checks a numbered amend file (<c>{parent}.amend-{N}.yaml</c>) that a PR adds or changes: the shape of the file,
 /// and, when a <see cref="CdnChangelogFetcher"/> is given, that the parent bundle is published in the product trees the amend is
@@ -18,7 +21,19 @@ public sealed record AmendValidationResult(IReadOnlyList<EntryFileFinding> Findi
 /// </summary>
 public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 {
-	public async Task<AmendValidationResult> ValidateAsync(string filePath, string content, Cancel ctx)
+	/// <param name="filePath">Repo-relative path of the amend.</param>
+	/// <param name="content">The content of the amend.</param>
+	/// <param name="otherAmendsInPr">
+	/// The other amend files of the same PR. A lower-numbered amend of the same parent counts as part of the bundle when the
+	/// exclusions of this one are checked, so an entry added in <c>amend-1</c> can be excluded in <c>amend-2</c>.
+	/// </param>
+	/// <param name="ctx">Cancellation token.</param>
+	public async Task<AmendValidationResult> ValidateAsync(
+		string filePath,
+		string content,
+		IReadOnlyList<PrAmend> otherAmendsInPr,
+		Cancel ctx
+	)
 	{
 		var fileName = Path.GetFileName(filePath);
 		if (BundleAmendMerger.IsNotesAmendFile(fileName))
@@ -53,22 +68,22 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		if (findings.Any(f => f.Severity == FindingSeverity.Error) || fetcher is null)
 			return new AmendValidationResult(findings, summary);
 
-		var registry = await CheckRegistryAsync(new AmendUnderCheck(filePath, content, amend, parentFile), ctx);
+		var under = new AmendUnderCheck(filePath, content, amend, parentFile);
+		var registry = await CheckRegistryAsync(under, ctx);
 		findings.AddRange(registry.Findings);
-		if (registry.Published is null || findings.Any(f => f.Severity == FindingSeverity.Error) || amend.ExcludeEntries.Count == 0)
+		if (registry.Trees.Count == 0 || findings.Any(f => f.Severity == FindingSeverity.Error) || amend.ExcludeEntries.Count == 0)
 			return new AmendValidationResult(findings, summary);
 
 		var exclusions = await CheckExclusionsAsync(
-			new AmendUnderCheck(filePath, content, amend, parentFile),
-			number,
-			registry.Published,
+			under,
+			new ExclusionScope(number, registry, SiblingAmends(under, number, otherAmendsInPr)),
 			ctx
 		);
 		findings.AddRange(exclusions.Findings);
 		return new AmendValidationResult(
 			findings,
 			exclusions.Checked
-				? summary with { Removed = exclusions.Matched, Unmatched = exclusions.Unmatched, RemovalsUnchecked = false }
+				? summary with { Removed = exclusions.Removed, Unmatched = exclusions.Unmatched, RemovalsUnchecked = false }
 				: summary
 		);
 	}
@@ -136,13 +151,20 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 
 	private readonly record struct AmendUnderCheck(string FilePath, string Content, Bundle Amend, string ParentFile);
 
-	/// <summary>The findings of the registry checks, and the first product tree that lists the parent (null when none does).</summary>
-	private sealed record RegistryCheck(IReadOnlyList<EntryFileFinding> Findings, Published? Published, Uri? BaseUri);
+	/// <summary>What the registry of one product says about the parent bundle and the amends listed for it.</summary>
+	private sealed record Tree(string Product, PublishedFile? Parent, IReadOnlyList<PublishedFile> Amends, bool ParentListed);
+
+	/// <summary>The findings of the registry checks, every tree that was read, and the ones that list the parent.</summary>
+	private sealed record RegistryCheck(IReadOnlyList<EntryFileFinding> Findings, IReadOnlyList<Tree> AllTrees, Uri? BaseUri)
+	{
+		public IReadOnlyList<Tree> Trees => [.. AllTrees.Where(t => t.ParentListed)];
+	}
 
 	/// <summary>
 	/// Reads the registry of every product the amend is uploaded to. The parent must be published in at least one of them; a tree that
-	/// cannot be read is an error, because it may hold an amend of the same name. In each tree that lists an amend of this name, the
-	/// published amend must be the same amend. Only that amend is downloaded, and only when the registry lists it.
+	/// cannot be read is an error, because it may hold an amend of the same name. In every tree that lists an amend of this name, also
+	/// one that lacks the parent (an orphaned amend, which the upload still overwrites), the published amend must be the same amend.
+	/// Only that amend is downloaded, and only when the registry lists it.
 	/// </summary>
 	private async Task<RegistryCheck> CheckRegistryAsync(AmendUnderCheck amend, Cancel ctx)
 	{
@@ -155,7 +177,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 						$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
 					)
 				],
-				null,
+				[],
 				null
 			);
 
@@ -166,27 +188,27 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 			.Where(id => !string.IsNullOrWhiteSpace(id))
 			.Distinct(StringComparer.Ordinal)
 			.ToList();
-		var published = new List<Published>();
-		var notPublished = new List<string>();
+		var trees = new List<Tree>();
 		var unavailable = new List<RegistryUnavailable>();
 		foreach (var product in products)
 		{
 			switch (await fetcher!.GetBundleStatusAsync(baseUri, product, amend.ParentFile, ctx).ConfigureAwait(false))
 			{
 				case Published listed:
-					published.Add(listed);
+					trees.Add(new Tree(product, listed.Parent, listed.Amends, ParentListed: true));
+					break;
+				case NotPublished notListed:
+					trees.Add(new Tree(product, null, notListed.Amends, ParentListed: false));
 					break;
 				case RegistryUnavailable registryUnavailable:
 					unavailable.Add(registryUnavailable);
 					break;
-				case NotPublished:
-					notPublished.Add(product);
-					break;
 			}
 		}
 
-		if (published.Count == 0)
-			return new RegistryCheck([NotReleased(amend, products, unavailable)], null, baseUri);
+		var withParent = trees.Where(t => t.ParentListed).ToList();
+		if (withParent.Count == 0)
+			return new RegistryCheck([NotReleased(amend, products, unavailable)], trees, baseUri);
 
 		if (unavailable.Count > 0)
 			return new RegistryCheck(
@@ -196,26 +218,25 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 						$"cannot read the published amends of '{amend.ParentFile}' in every product tree the amend is uploaded to: {string.Join(" ", unavailable.Select(u => $"{u.Product}: {u.Reason}"))}"
 					)
 				],
-				null,
+				trees,
 				baseUri
 			);
 
 		var findings = new List<EntryFileFinding>();
-		if (notPublished.Count > 0)
+		var withoutParent = trees.Where(t => !t.ParentListed).Select(t => t.Product).ToList();
+		if (withoutParent.Count > 0)
 			findings.Add(
 				new EntryFileFinding(
 					amend.FilePath,
 					FindingSeverity.Warning,
-					$"'{amend.ParentFile}' is not in the published bundle registry for {string.Join(", ", notPublished)}. The amend is uploaded there without a published parent."
+					$"'{amend.ParentFile}' is not in the published bundle registry for {string.Join(", ", withoutParent)}. The amend is uploaded there without a published parent."
 				)
 			);
 
-		foreach (var tree in published)
-			findings.AddRange(
-				await CheckPublishedAmendUnchangedAsync(amend, new PublishedTree(baseUri, tree, published), ctx).ConfigureAwait(false)
-			);
+		foreach (var tree in trees)
+			findings.AddRange(await CheckPublishedAmendUnchangedAsync(amend, baseUri, tree, trees, ctx).ConfigureAwait(false));
 
-		return new RegistryCheck(findings, published[0], baseUri);
+		return new RegistryCheck(findings, trees, baseUri);
 	}
 
 	private static EntryFileFinding NotReleased(
@@ -234,127 +255,187 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 					"Only a released bundle can be amended. To change an unreleased version, add or edit its changelog files."
 			);
 
-	private readonly record struct PublishedTree(Uri BaseUri, Published Tree, IReadOnlyList<Published> AllTrees);
-
 	/// <summary>
 	/// A published amend is immutable: the same amend is a re-upload, a different one needs the next number. The two are compared by
 	/// <see cref="AmendFingerprint"/>, because the published copy is scrubbed and differs from the authored file in private references
-	/// and text.
+	/// and in the text of the intro, the description, the impact and the action.
 	/// </summary>
 	private async Task<IReadOnlyList<EntryFileFinding>> CheckPublishedAmendUnchangedAsync(
 		AmendUnderCheck amend,
-		PublishedTree location,
+		Uri baseUri,
+		Tree tree,
+		IReadOnlyList<Tree> allTrees,
 		Cancel ctx
 	)
 	{
 		var fileName = Path.GetFileName(amend.FilePath);
-		var listed = location.Tree.Amends.FirstOrDefault(a => string.Equals(a.File, fileName, StringComparison.OrdinalIgnoreCase));
+		var listed = tree.Amends.FirstOrDefault(a => string.Equals(a.File, fileName, StringComparison.OrdinalIgnoreCase));
 		if (listed is null)
 			return [];
 
-		var errors = new List<string>();
-		var fetched = await fetcher!.FetchPublishedFileAsync(
-			location.BaseUri,
-			location.Tree.Product,
-			listed,
-			errors.Add,
-			ctx
-		).ConfigureAwait(false);
-		if (fetched is null)
-			return [
-				Error(
-					amend.FilePath,
-					$"cannot read the published amend '{fileName}' in the {location.Tree.Product} tree: {string.Join(" ", errors)}"
-				)
-			];
+		var published = await DownloadBundleAsync(baseUri, tree.Product, listed, ctx).ConfigureAwait(false);
+		if (published.Bundle is null)
+			return [Error(amend.FilePath, $"cannot read the published amend '{fileName}' in the {tree.Product} tree: {published.Problem}")];
 
-		string publishedFingerprint;
-		try
-		{
-			publishedFingerprint = AmendFingerprint.Compute(ReleaseNotesSerialization.DeserializeBundle(fetched.Value.Content));
-		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
-		{
-			return [
-				Error(amend.FilePath, $"cannot parse the published amend '{fileName}' in the {location.Tree.Product} tree: {ex.Message}")
-			];
-		}
-
-		if (publishedFingerprint == AmendFingerprint.Compute(amend.Amend))
+		if (AmendFingerprint.Compute(published.Bundle) == AmendFingerprint.Compute(amend.Amend))
 			return [];
 
-		var next = location
-			.AllTrees
-			.SelectMany(t => t.Amends)
-			.Select(a => BundleAmendMerger.GetAmendFileNumber(a.File))
-			.DefaultIfEmpty(0)
-			.Max()
-			+ 1;
+		var next = allTrees.SelectMany(t => t.Amends).Select(a => BundleAmendMerger.GetAmendFileNumber(a.File)).DefaultIfEmpty(0).Max() + 1;
 		var nextName = $"{Path.GetFileNameWithoutExtension(amend.ParentFile)}.amend-{next}{Path.GetExtension(amend.ParentFile)}";
 		return [
 			Error(
 				amend.FilePath,
-				$"'{fileName}' is already published in the {location.Tree.Product} tree, and this file differs from it in its products, the entries and exclusions it names, or whether it sets the intro. " +
-					$"A published amend cannot change; add your changes as '{nextName}'. (Private references and text are not compared, because the changelog scrubber rewrites them.)"
+				$"'{fileName}' is already published in the {tree.Product} tree, and this file differs from it in its products, in the entries and exclusions it names or the fields of those entries, or in whether it sets the intro. " +
+					$"A published amend cannot change; add your changes as '{nextName}'. (Private references and the text of descriptions are not compared, because the changelog scrubber rewrites them.)"
 			)
 		];
 	}
 
-	private sealed record ExclusionCheck(IReadOnlyList<EntryFileFinding> Findings, bool Checked, int Matched, int Unmatched);
+	private readonly record struct DownloadedBundle(Bundle? Bundle, string Problem);
 
-	/// <summary>
-	/// Checks the exclusions against the bundle as it is when the amend applies: the parent plus the numbered amends before this one.
-	/// An exclusion that names no entry there (a typo or a stale checksum) removes nothing. When the published bundle cannot be read
-	/// the exclusions stay unchecked, and the summary says so.
-	/// </summary>
-	private async Task<ExclusionCheck> CheckExclusionsAsync(AmendUnderCheck amend, int number, Published tree, Cancel ctx)
+	private async Task<DownloadedBundle> DownloadBundleAsync(Uri baseUri, string product, PublishedFile file, Cancel ctx)
 	{
-		var baseUri = ChangelogCdn.ResolveBaseUri();
-		if (baseUri is null)
-			return new ExclusionCheck([], false, 0, 0);
-
 		var errors = new List<string>();
-		var named = await fetcher!.FetchNamedBundleAsync(baseUri, tree.Product, amend.ParentFile, errors.Add, ctx).ConfigureAwait(false);
-		if (named is null)
-			return new ExclusionCheck([], false, 0, 0);
+		var fetched = await fetcher!.FetchPublishedFileAsync(baseUri, product, file, errors.Add, ctx).ConfigureAwait(false);
+		if (fetched is null)
+			return new DownloadedBundle(null, string.Join(" ", errors));
 
-		IReadOnlyList<BundledEntry> effective;
 		try
 		{
-			var prior = named
-				.Value
-				.AmendSidecars
-				.Where(a => !BundleAmendMerger.IsNotesAmendFile(a.FileName) && BundleAmendMerger.GetAmendFileNumber(a.FileName) < number)
-				.Select(a => ReleaseNotesSerialization.DeserializeBundle(a.Content))
-				.ToList();
-			effective = BundleAmendMerger.MergeEntries(ReleaseNotesSerialization.DeserializeBundle(named.Value.Content).Entries, prior);
+			return new DownloadedBundle(ReleaseNotesSerialization.DeserializeBundle(fetched.Value.Content), string.Empty);
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			return new ExclusionCheck([], false, 0, 0);
+			return new DownloadedBundle(null, $"it does not parse: {ex.Message}");
+		}
+	}
+
+	/// <summary>The amends of the same PR that apply before this one: same parent, a lower number.</summary>
+	private static List<(string FileName, Bundle Bundle)> SiblingAmends(AmendUnderCheck amend, int number, IReadOnlyList<PrAmend> others)
+	{
+		var siblings = new List<(string FileName, Bundle Bundle)>();
+		foreach (var other in others)
+		{
+			var name = Path.GetFileName(other.Path);
+			if (
+				BundleAmendMerger.IsNotesAmendFile(name)
+				|| BundleAmendMerger.GetAmendFileNumber(name) is not (> 0 and var otherNumber)
+				|| otherNumber >= number
+				|| !string.Equals(BundleAmendMerger.GetParentBundlePath(name), amend.ParentFile, StringComparison.OrdinalIgnoreCase)
+			)
+				continue;
+
+			try
+			{
+				siblings.Add((name, ReleaseNotesSerialization.DeserializeBundle(other.Content)));
+			}
+			catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+			{
+				// An amend that does not parse is reported on its own; it cannot take part here.
+			}
+		}
+
+		return siblings;
+	}
+
+	private readonly record struct ExclusionScope(
+		int Number,
+		RegistryCheck Registry,
+		IReadOnlyList<(string FileName, Bundle Bundle)> Siblings
+	);
+
+	private sealed record ExclusionCheck(IReadOnlyList<EntryFileFinding> Findings, bool Checked, int Removed, int Unmatched);
+
+	/// <summary>
+	/// Checks the exclusions against the bundle as it is when the amend applies, in every product tree that lists the parent: the parent,
+	/// the published numbered amends before this one, and the lower-numbered amends of the same PR. Only those files are downloaded.
+	/// An exclusion that names no entry in any tree (a typo or a stale checksum) removes nothing and warns; one that is a no-op in some
+	/// trees warns for those trees. The removals are counted as distinct entries. When a tree cannot be read the exclusions stay
+	/// unchecked, and the summary says so.
+	/// </summary>
+	private async Task<ExclusionCheck> CheckExclusionsAsync(AmendUnderCheck amend, ExclusionScope scope, Cancel ctx)
+	{
+		var perTree = new List<(string Product, List<List<BundledEntry>> MatchesPerExclusion)>();
+		foreach (var tree in scope.Registry.Trees)
+		{
+			var effective = await EffectiveEntriesAsync(scope, tree, ctx).ConfigureAwait(false);
+			if (effective is null)
+				return new ExclusionCheck([], false, 0, 0);
+
+			perTree.Add(
+				(tree.Product, [
+					.. amend.Amend.ExcludeEntries.Select(x => effective.Where(e => BundleAmendMerger.EntryMatchesExclusion(e, x)).ToList())
+				])
+			);
 		}
 
 		var findings = new List<EntryFileFinding>();
-		var matched = 0;
+		var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var unmatched = 0;
 		for (var i = 0; i < amend.Amend.ExcludeEntries.Count; i++)
 		{
-			var exclusion = amend.Amend.ExcludeEntries[i];
-			if (effective.Any(e => BundleAmendMerger.EntryMatchesExclusion(e, exclusion)))
+			var name = amend.Amend.ExcludeEntries[i].File?.Name;
+			var matching = perTree.Where(t => t.MatchesPerExclusion[i].Count > 0).ToList();
+			if (matching.Count == 0)
 			{
-				matched++;
+				unmatched++;
+				findings.Add(
+					new EntryFileFinding(
+						amend.FilePath,
+						FindingSeverity.Warning,
+						$"exclude-entries[{i}] ('{name}') matches no entry in {(perTree.Count > 1 ? "any product tree's bundle" : "the bundle")} at that point, by file name or checksum, so it removes nothing"
+					)
+				);
 				continue;
 			}
 
-			findings.Add(
-				new EntryFileFinding(
-					amend.FilePath,
-					FindingSeverity.Warning,
-					$"exclude-entries[{i}] ('{exclusion.File?.Name}') matches no entry in the bundle at that point, by file name or checksum, so it removes nothing"
+			foreach (var entry in matching.SelectMany(t => t.MatchesPerExclusion[i]))
+				_ = removed.Add($"{entry.File?.Name}|{entry.File?.Checksum}");
+
+			findings.AddRange(
+				perTree.Where(t => t.MatchesPerExclusion[i].Count == 0).Select(
+					t => new EntryFileFinding(
+						amend.FilePath,
+						FindingSeverity.Warning,
+						$"exclude-entries[{i}] ('{name}') matches no entry in the {t.Product} tree's bundle at that point, so it removes nothing there"
+					)
 				)
 			);
 		}
 
-		return new ExclusionCheck(findings, true, matched, amend.Amend.ExcludeEntries.Count - matched);
+		return new ExclusionCheck(findings, true, removed.Count, unmatched);
+	}
+
+	/// <summary>The entries of the bundle in one product tree when the amend applies; <c>null</c> when a file it needs cannot be read.</summary>
+	private async Task<IReadOnlyList<BundledEntry>?> EffectiveEntriesAsync(ExclusionScope scope, Tree tree, Cancel ctx)
+	{
+		if (tree.Parent is null || scope.Registry.BaseUri is not { } baseUri)
+			return null;
+
+		var parent = await DownloadBundleAsync(baseUri, tree.Product, tree.Parent, ctx).ConfigureAwait(false);
+		if (parent.Bundle is null)
+			return null;
+
+		var amends = new Dictionary<string, Bundle>(StringComparer.OrdinalIgnoreCase);
+		var earlier = tree.Amends.Where(
+			a => !BundleAmendMerger.IsNotesAmendFile(a.File) && BundleAmendMerger.GetAmendFileNumber(a.File) < scope.Number
+		);
+		foreach (var published in earlier)
+		{
+			var downloaded = await DownloadBundleAsync(baseUri, tree.Product, published, ctx).ConfigureAwait(false);
+			if (downloaded.Bundle is null)
+				return null;
+			amends[published.File] = downloaded.Bundle;
+		}
+
+		// The same PR may add or change an amend that the registry lists: the PR's version is the one that will be published.
+		foreach (var (name, bundle) in scope.Siblings)
+			amends[name] = bundle;
+
+		return BundleAmendMerger.MergeEntries(
+			parent.Bundle.Entries,
+			[.. amends.OrderBy(a => BundleAmendMerger.GetAmendFileNumber(a.Key)).Select(a => a.Value)]
+		);
 	}
 
 	private static EntryFileFinding Error(string filePath, string message) => new(filePath, FindingSeverity.Error, message);

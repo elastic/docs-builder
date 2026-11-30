@@ -10,9 +10,10 @@ namespace Elastic.Documentation.Configuration.ReleaseNotes;
 
 /// <summary>
 /// A stable identity for an amend file, used to tell whether an authored amend and a published copy of it are the same amend.
-/// The changelog scrubber rewrites a published bundle: it drops private PR and issue references and scrubs text fields, including the
-/// intro. So the fingerprint leaves those out. It covers what the amend does to its parent: the products, the entries it adds and the
-/// entries it excludes (by source file name and checksum, which the scrubber keeps), and whether it sets the intro.
+/// The changelog scrubber rewrites a published bundle: it drops private PR and issue references and scrubs the description, impact and
+/// action of an entry and the intro of the bundle. So the fingerprint leaves those out. It covers everything else the amend does to its
+/// parent: the products, the entries it adds (their source file name and checksum, and the fields the scrubber keeps, such as the
+/// type and the title), the entries it excludes, and whether it sets the intro.
 /// </summary>
 public static class AmendFingerprint
 {
@@ -31,7 +32,18 @@ public static class AmendFingerprint
 		description is null ? "inherit" : description.Length == 0 ? "clear" : "replace";
 
 	private static string EntryKey(BundledEntry entry) =>
-		entry.File is { Name: { Length: > 0 } name }
-			? $"file:{name}|{entry.File.Checksum}"
-			: $"inline:{entry.Type}|{string.Join(',', (entry.Products ?? []).Select(p => p.ProductId).Order(StringComparer.Ordinal))}";
+		string.Join(
+			'|',
+			entry.File is { Name: { Length: > 0 } name } ? $"file:{name}|{entry.File.Checksum}" : "inline",
+			$"type:{entry.Type}",
+			$"title:{entry.Title}",
+			$"subtype:{entry.Subtype}",
+			$"feature:{entry.FeatureId}",
+			$"highlight:{entry.Highlight == true}",
+			$"areas:{string.Join(',', (entry.Areas ?? []).Order(StringComparer.Ordinal))}",
+			$"products:{string.Join(',', (entry.Products ?? []).Select(ProductKey).Order(StringComparer.Ordinal))}"
+		);
+
+	private static string ProductKey(ProductReference product) =>
+		$"{product.ProductId}/{product.Lifecycle}/{string.Join('+', product.Versions.Order(StringComparer.Ordinal))}";
 }

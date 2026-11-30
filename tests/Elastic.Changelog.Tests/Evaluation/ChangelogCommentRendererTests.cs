@@ -673,7 +673,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("removes 1 of 3 entries it names (2 match no entry in the bundle)");
+		body.Should().Contain("removes 1 entry (2 exclusions match no entry in the bundle)");
 	}
 
 	[Test]
@@ -695,5 +695,41 @@ public class ChangelogCommentRendererTests
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
 		body.Should().Contain("requests removing 2 entries").And.NotContain("removes 2");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendThatRemovesNothing_SaysSo()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 0,
+				Unmatched = 1,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("removes nothing (1 exclusion matches no entry in the bundle)");
+	}
+
+	[Test]
+	public void RenderValidPr_BranchNameWithSpecialCharacters_IsEscapedInTheLink()
+	{
+		List<NoteSummary> notes = [new() { File = "docs/changelog/note-a.yml", Releases = [] }];
+
+		var body = ChangelogCommentRenderer.RenderValidPr(
+			notes,
+			[],
+			[],
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "repo", "release#candidate/1 2")
+		);
+
+		body.Should().Contain("https://github.com/elastic/repo/blob/release%23candidate/1%202/docs/changelog/note-a.yml");
 	}
 }

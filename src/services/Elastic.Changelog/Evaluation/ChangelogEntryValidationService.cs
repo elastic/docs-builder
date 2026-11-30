@@ -204,6 +204,7 @@ public class ChangelogEntryValidationService(
 
 		// ── Amends: shape, published parent, immutability ─────────────────────────────────────
 		var amendSummaries = new List<AmendSummary>();
+		var prAmends = new List<PrAmend>();
 		foreach (var amendPath in amendFiles)
 		{
 			var amendFullPath = fileSystem.Path.GetFullPath(amendPath);
@@ -213,9 +214,16 @@ public class ChangelogEntryValidationService(
 				continue;
 			}
 
+			prAmends.Add(new PrAmend(amendPath, await fileSystem.File.ReadAllTextAsync(amendFullPath, ctx)));
+		}
+
+		// Each amend sees the others of the PR: a lower-numbered one counts as part of the bundle for its exclusions.
+		foreach (var prAmend in prAmends)
+		{
 			var amendResult = await _amendValidator.ValidateAsync(
-				amendPath,
-				await fileSystem.File.ReadAllTextAsync(amendFullPath, ctx),
+				prAmend.Path,
+				prAmend.Content,
+				[.. prAmends.Where(other => other != prAmend)],
 				ctx
 			);
 			allFindings.AddRange(amendResult.Findings);
@@ -388,7 +396,7 @@ public class ChangelogEntryValidationService(
 
 	/// <summary>
 	/// Splits the changed files into mutually exclusive groups: amend files that sit directly in a bundle directory, and the entry and
-	/// note files in the changelog directory. A file is an amend when its name is amend-like (<c>{name}.amend-{anything}.yaml</c>), so
+	/// note files in the changelog directory. A file is an amend when its name is amend-shaped (see <see cref="IsAmendShaped"/>), so
 	/// that a malformed suffix such as <c>.amend-one</c> reaches the amend validator and is reported instead of dropped. An amend never
 	/// goes through the entry rules, even when the bundle and changelog directories are the same. The <c>.amend-notes</c> sidecar is kept
 	/// so that it is reported: only the scrubber may write it.
@@ -400,7 +408,7 @@ public class ChangelogEntryValidationService(
 		var others = new List<string>();
 		foreach (var file in files.Select(f => f.TrimStart('/')))
 		{
-			if (IsAmendLike(file) && bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty)))
+			if (IsAmendShaped(file) && bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty)))
 				amends.Add(file);
 			else
 				others.Add(file);
@@ -409,11 +417,22 @@ public class ChangelogEntryValidationService(
 		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends);
 	}
 
-	private static bool IsAmendLike(string path)
+	/// <summary>
+	/// Whether a file name is an amend: a well-formed <c>.amend-{N}</c> or <c>.amend-notes</c> sidecar, or a name with a malformed amend
+	/// suffix such as <c>.amend-one</c>, which the amend validator then reports. A name that already follows the entry convention
+	/// (<c>{PR number}[-{name}]</c>, for example <c>42-fix.amend-api.yaml</c>) or the note convention (<c>note-*</c>) stays an entry or a
+	/// note, because it is a valid name for one.
+	/// </summary>
+	private static bool IsAmendShaped(string path)
 	{
 		var name = Path.GetFileName(path);
+		if (BundleAmendMerger.IsAmendFile(name))
+			return true;
+
 		return name.Contains(".amend-", StringComparison.OrdinalIgnoreCase)
-			&& (name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase));
+			&& (name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
+			&& !ChangelogEntryValidator.TryParseFilenameAsPrNumber(name, out _)
+			&& !name.StartsWith("note-", StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>

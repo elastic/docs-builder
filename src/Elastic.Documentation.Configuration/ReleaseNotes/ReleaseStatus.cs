@@ -14,11 +14,21 @@ public sealed record PublishedFile(string File, string? ETag);
 /// </summary>
 public sealed record Published(string Product)
 {
+	/// <summary>The registry entry of the bundle itself, when the question was about a bundle file.</summary>
+	public PublishedFile? Parent { get; init; }
+
 	public IReadOnlyList<PublishedFile> Amends { get; init; } = [];
 }
 
 /// <summary>The registry was read and does not list it. A product without a registry (404) has no published bundles.</summary>
-public sealed record NotPublished(string Product);
+public sealed record NotPublished(string Product)
+{
+	/// <summary>
+	/// Amend sidecars that the registry lists for a bundle file it does not list itself (orphaned amends). An upload still writes to
+	/// this product, so an amend of the same name is there to be overwritten.
+	/// </summary>
+	public IReadOnlyList<PublishedFile> Amends { get; init; } = [];
+}
 
 /// <summary>The registry could not be read, so nothing is known about a release.</summary>
 public sealed record RegistryUnavailable(string Product, string Reason);
