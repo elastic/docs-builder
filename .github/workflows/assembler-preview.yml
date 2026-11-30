@@ -109,12 +109,13 @@ jobs:
           fi
           expected_content_sha="$(git ls-remote --exit-code https://github.com/elastic/docs-content.git "refs/heads/$POC_BRANCH" | cut -f1)"
           echo "poc=true" >> "$GITHUB_OUTPUT"
-          yq -i '.narrative.current = strenv(POC_BRANCH)' config/assembler.yml
           export FEATURE_NEUTRAL_APPLIES_TO=true
           export FEATURE_APPLIES_TO_V2=true
           export APPLIES_TO_AUDIT_PATH="$GITHUB_WORKSPACE/.artifacts/applies-to-audit/docs-content.jsonl"
           # Fetch branch heads into a fresh directory so shallow cached checkouts cannot merge them.
           export XDG_DATA_HOME="$(mktemp -d "$RUNNER_TEMP/applies-to-preview.XXXXXX")"
+          cp config/assembler.yml "$XDG_DATA_HOME/assembler-preview.yml"
+          yq -i '.narrative.current = strenv(POC_BRANCH)' config/assembler.yml
           dotnet run --project src/tooling/docs-builder -- assembler clone --skip-private-repositories --environment preview --fetch-latest
 
           content_checkout="$XDG_DATA_HOME/elastic/docs-builder/checkouts/current/docs-content"
@@ -125,6 +126,8 @@ jobs:
           fi
           git -C "$content_checkout" fetch --depth 1 --no-tags https://github.com/elastic/docs-content.git refs/heads/flb/applies-to-neutral-lifecycle
           export APPLIES_TO_BASE_REF="$(git -C "$content_checkout" rev-parse FETCH_HEAD)"
+          # Build the POC checkout while resolving links with the published link-index branch.
+          cp "$XDG_DATA_HOME/assembler-preview.yml" config/assembler.yml
           dotnet run --project src/tooling/docs-builder -- assembler build --skip-private-repositories --environment preview --no-assume-build
           {
             printf '### Assembler preview revisions\n\n'
