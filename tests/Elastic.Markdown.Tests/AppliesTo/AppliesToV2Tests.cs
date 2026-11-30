@@ -196,9 +196,21 @@ public class AppliesToV2Tests
 		);
 
 		html.Should().Contain("This page applies to:").And.Contain(">Elastic Stack</span>").And.Contain("More details");
-		html.Should().Contain("Serverless project types:").And.Contain("Deployed with:").And.Contain(">or</span>");
-		html.Should().Contain("Observability and Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
+		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
+		html.Should().Contain("Observability, Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
+		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>").And.Contain("Limited availability");
 		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">GA</span>");
+	}
+
+	[Test]
+	public async Task PageSummarySignalsDeploymentLimitsWithoutProjectExclusions()
+	{
+		var summary = ApplicabilitySummary.Create(Read("stack: { version: 'serverless, 9.5+', deployment: ech }"), Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+
+		html.Should().Contain("Limited availability").And.NotContain("<del>");
 	}
 
 	[Test]
@@ -210,7 +222,15 @@ public class AppliesToV2Tests
 		);
 
 		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable");
-		html.Should().Contain("ECH, ECE, ECK, self-managed").And.NotContain(">or</span>").And.NotContain("data-tooltip=");
+		html
+			.Should()
+			.Contain("ECH, ECE, ECK, self-managed")
+			.And
+			.NotContain(">or</span>")
+			.And
+			.NotContain("data-tooltip=")
+			.And
+			.NotContain("Limited availability");
 	}
 
 	[Test]

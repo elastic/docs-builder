@@ -85,20 +85,31 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.metadata-badge-excluded {
+.metadata-unavailable {
 	color: var(--metadata-muted);
 }
 
-.metadata-badge-excluded del {
+.metadata-unavailable del {
 	text-decoration-thickness: 2px;
 }
 
-.metadata-badge .sr-only {
+.metadata-unavailable .sr-only {
 	position: absolute;
 	width: 1px;
 	height: 1px;
 	overflow: hidden;
 	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.metadata-scope-notice {
+	padding: 2px 7px;
+	color: var(--color-warning, var(--color-ink-dark));
+	background: var(--color-warning-surface, var(--color-yellow-10));
+	border: 1px solid var(--color-warning-border, var(--color-yellow-20));
+	border-radius: 5px;
+	font-size: 11px;
+	font-weight: 600;
 	white-space: nowrap;
 }
 
@@ -186,6 +197,10 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 3px 6px;
+}
+
+.metadata-project-values {
+	display: block;
 }
 
 .metadata-value:not(:last-child)::after {

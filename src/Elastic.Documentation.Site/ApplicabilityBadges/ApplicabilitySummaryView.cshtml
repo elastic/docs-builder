@@ -20,7 +20,7 @@
 							{
 								@if (Model.ServerlessUnavailable)
 								{
-									<span class="metadata-badge-excluded"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
+									<span class="metadata-unavailable"><del>Serverless</del><span class="sr-only"> unavailable</span></span>
 								}
 								else
 								{
@@ -43,6 +43,10 @@
 					<span class="metadata-badge-product">@Model.Label</span>
 				}
 			</span>
+			@if (Model.HasScopeLimits)
+			{
+				<span class="metadata-scope-notice">Limited availability</span>
+			}
 		</span>
 		<span class="metadata-box-toggle">
 			<span class="metadata-toggle-more">More details</span>
@@ -53,11 +57,12 @@
 	<dl class="metadata-box-rows">
 		@foreach (var row in rows)
 		{
+			var isProjectRow = row.Key == ApplicabilitySummaryGroup.Serverless;
 			var alternative = row.Key == ApplicabilitySummaryGroup.Deployments && serverlessAvailable && row.Any(line => line.Available);
 			var heading = row.Key switch
 			{
 				ApplicabilitySummaryGroup.Serverless => "Serverless project types:",
-				ApplicabilitySummaryGroup.Deployments => "Deployed with:",
+				ApplicabilitySummaryGroup.Deployments => "Deployment types:",
 				ApplicabilitySummaryGroup.Versions => "Stack versions:",
 				ApplicabilitySummaryGroup.Orchestration => "Orchestration:",
 				_ => "Products:"
@@ -70,9 +75,14 @@
 					}
 					@heading
 				</dt>
-				<dd class="metadata-values">
+				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)">
 					@foreach (var line in row.OrderBy(line => line.Unavailable))
 					{
+						@if (isProjectRow && line is { Unavailable: true, DisplayName: { Length: > 0 } excluded })
+						{
+							<span class="metadata-value metadata-unavailable"><del>@excluded</del><span class="sr-only"> unavailable</span></span>
+							continue;
+						}
 						<span class="metadata-value">
 							@if ((line.DisplayName ?? line.Text) is { Length: > 0 } name)
 							{
@@ -90,6 +100,13 @@
 								}
 							}
 						</span>
+					}
+					@if (isProjectRow)
+					{
+						@foreach (var project in Model.ExcludedServerlessProjects)
+						{
+							<span class="metadata-value metadata-unavailable"><del>@project</del><span class="sr-only"> unavailable</span></span>
+						}
 					}
 				</dd>
 			</div>

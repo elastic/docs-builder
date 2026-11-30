@@ -32,6 +32,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	public string? StackVersions { get; init; }
 	public bool StackBadge { get; init; }
 	public bool HasServerless { get; init; }
+	public bool HasScopeLimits { get; init; }
+	public IReadOnlyList<string> ExcludedServerlessProjects { get; init; } = [];
 
 	public static ApplicabilitySummary? Create(
 		ApplicableTo source,
@@ -47,6 +49,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		var labels = new List<string>();
 		var details = new List<ApplicabilitySummaryLine>();
 		var excludesServerless = false;
+		IReadOnlyList<string> excludedProjects = [];
 		if (scope.Projects is { } projects)
 		{
 			labels.Add("Serverless");
@@ -62,24 +65,27 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			}
 			else
 			{
-				(string Name, AppliesCollection? Scope)[] projectTypes =
+				(string Name, string Label, AppliesCollection? Scope)[] projectTypes =
 				[
-					("Elasticsearch", projects.Elasticsearch),
-					("Observability", projects.Observability),
-					("Security", projects.Security),
-					("Elasticsearch Vector Database", projects.VectorDatabase)
+					("Elasticsearch", "Elasticsearch", projects.Elasticsearch),
+					("Observability", "Observability", projects.Observability),
+					("Security", "Security", projects.Security),
+					("Elasticsearch Vector Database", "VectorDB", projects.VectorDatabase)
 				];
 				foreach (var group in projectTypes.Where(p => p.Scope is not null).GroupBy(p => p.Scope!))
 				{
 					var projectNames = JoinNames(group.Select(p => p.Name));
+					var projectLabels = string.Join(", ", group.Select(p => p.Label));
 					foreach (var status in group.Key)
 						details.Add(FormatLine($"Elastic Cloud Serverless for {projectNames} projects", status.Lifecycle, "in") with
 						{
 							Group = ApplicabilitySummaryGroup.Serverless,
-							DisplayName = projectNames
+							DisplayName = projectLabels
 						});
 				}
 				excludesServerless = scope.IsNewSyntax && details.Count > 0 && details.All(line => line.Unavailable);
+				if (scope.IsNewSyntax)
+					excludedProjects = projectTypes.Where(p => p.Scope is null).Select(p => p.Label).ToArray();
 			}
 		}
 
@@ -90,6 +96,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			("Elastic Cloud on Kubernetes", scope.Deployments?.Eck, ApplicabilityMappings.Eck),
 			("self-managed Elastic deployments", scope.Deployments?.Self, ApplicabilityMappings.Self)
 		];
+		var hasDeploymentLimits = (scope.ExactDeployments && scope.Deployments is not null && deployments.Any(d => d.Scope is null))
+			|| deployments.Any(d => d.Scope?.Any(IsUnavailable) == true);
+		var hasProjectLimits = !excludesServerless && (excludedProjects.Count > 0 || details.Any(line => line.Unavailable));
 
 		string? stackVersions = null;
 		if (scope.Numbered is { } stack)
@@ -218,7 +227,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			{
 				StackVersions = stackVersions,
 				StackBadge = scope.Numbered is not null || (scope.IsNewSyntax && scope.Projects is not null),
-				HasServerless = scope.Projects is not null
+				HasServerless = scope.Projects is not null,
+				HasScopeLimits = hasProjectLimits || hasDeploymentLimits,
+				ExcludedServerlessProjects = excludedProjects
 			};
 	}
 
