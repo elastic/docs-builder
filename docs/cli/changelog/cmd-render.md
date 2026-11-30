@@ -5,7 +5,9 @@ Generate markdown or asciidoc files from changelog bundle files.
 To create bundle files, use [](/cli/changelog/bundle.md).
 For details and examples, go to [](/data/release-notes/index.md).
 
-The `render` command automatically discovers and merges `.amend-*.yaml` files with their parent bundle. For more information, go to [](bundle-amend.md).
+The `render` command automatically discovers and merges the amend files of each parent bundle: `{parent}.amend-{N}.yaml` (or `.yml`, matching the parent's extension) and the scrubber-owned `{parent}.amend-notes.yaml`. A file next to the parent that has another suffix, such as `{parent}.amend-draft.yaml`, is not merged. For more information, go to [](bundle-amend.md).
+
+When you pass several bundles with `--input`, each bundle contributes its effective intro, including one set by a numbered amend. The release has one intro slot, so when more than one bundle has an intro the command warns and renders none of them.
 
 The `changelog render` command does **not** use `rules.publish` for filtering. Filtering must be done at bundle time using `rules.bundle`. For how the directive differs, see the [{changelog} directive syntax reference](/syntax/changelog.md).
 

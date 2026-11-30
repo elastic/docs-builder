@@ -896,6 +896,7 @@ public class ChangelogBundleAmendService(
 		var directory = fileSystem.Path.GetDirectoryName(bundlePath) ?? string.Empty;
 		var baseName = fileSystem.Path.GetFileNameWithoutExtension(bundlePath);
 		var extension = fileSystem.Path.GetExtension(bundlePath);
+		var bundleFileName = fileSystem.Path.GetFileName(bundlePath);
 
 		if (!fileSystem.Directory.Exists(directory))
 			return [];
@@ -904,8 +905,15 @@ public class ChangelogBundleAmendService(
 			.Directory
 			.GetFiles(directory, $"{baseName}.amend-*.y*ml")
 			.Where(file => string.Equals(fileSystem.Path.GetExtension(file), extension, StringComparison.OrdinalIgnoreCase))
-			// Same naming rule as BundleLoader: only .amend-{N} and .amend-notes, never e.g. .amend-draft
-			.Where(BundleAmendMerger.IsAmendFile)
+			// Same naming rule as BundleLoader: only .amend-{N} and .amend-notes sidecars of exactly this bundle.
+			// The glob alone also matches e.g. .amend-draft and the sidecars of another bundle (bundle.amend-draft.amend-1).
+			.Where(
+				file => string.Equals(
+					BundleAmendMerger.GetParentBundlePath(fileSystem.Path.GetFileName(file)),
+					bundleFileName,
+					StringComparison.OrdinalIgnoreCase
+				)
+			)
 			.OrderBy(BundleAmendMerger.GetAmendMergeOrder)
 			.ToList();
 
