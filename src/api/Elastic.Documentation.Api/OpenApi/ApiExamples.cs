@@ -88,21 +88,10 @@ internal static class ApiExamples
 				Body = new JsonObject { ["messageId"] = MessageId, ["conversationId"] = ConversationId, ["reaction"] = "thumbsUp" }
 			}
 		],
-		["put-page-feedback"] =
+		["put-page-feedback"] = [new("Rate a page", "PUT", "/docs/_api/v1/page-feedback") { Body = RatePageBody() }],
+		["put-page-feedback-by-id"] =
 		[
-			new("Rate a page", "PUT", $"/docs/_api/v1/page-feedback/{FeedbackId}")
-			{
-				Body = new JsonObject
-				{
-					["pageUrl"] = "/docs/deploy-manage/monitor/cluster-health",
-					["pageTitle"] = "Cluster health",
-					["reaction"] = "thumbsDown",
-					["reasons"] = new JsonArray("missingInformation"),
-					["reasonSetVersion"] = 1,
-					["comment"] = "An example of the yellow status would help.",
-					["feedbackKey"] = FeedbackKey
-				}
-			}
+			new("Rate a page (deprecated)", "PUT", $"/docs/_api/v1/page-feedback/{FeedbackId}") { Body = RatePageBody() }
 		],
 		["list-apis"] = [new("Every API", "GET", "/docs/_api/v1/apis") { Response = "list-apis" }],
 		["get-api"] = [new("One API", "GET", "/docs/_api/v1/apis/elasticsearch") { Response = "get-api" }],
@@ -139,6 +128,19 @@ internal static class ApiExamples
 			(ApiProblems.SearchUnavailable, "Search backend is temporarily unavailable (MaxTimeoutReached). Transient — retry in a few seconds.")
 	};
 
+	private static JsonObject RatePageBody() =>
+		new()
+		{
+			["pageUrl"] = "/docs/deploy-manage/monitor/cluster-health",
+			["pageTitle"] = "Cluster health",
+			["reaction"] = "thumbsDown",
+			["reasons"] = new JsonArray("missingInformation"),
+			["reasonSetVersion"] = 1,
+			["comment"] = "An example of the yellow status would help.",
+			["feedbackKey"] = FeedbackKey
+		};
+
+	private const string InvalidPageFeedback = "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.";
 	private const string FeedbackUnavailable = "The feedback could not be stored. Try again later.";
 
 	private static readonly Dictionary<(string Operation, int Status), (string Type, string Detail)> ProblemByOperation = new()
@@ -152,9 +154,10 @@ internal static class ApiExamples
 		[("ask-ai-message-feedback", 400)] =
 			(ApiProblems.InvalidArguments, "Failed to read parameter \"AskAiMessageFeedbackRequest request\" from the request body as JSON."),
 		[("ask-ai-message-feedback", 503)] = (ApiProblems.FeedbackUnavailable, FeedbackUnavailable),
-		[("put-page-feedback", 400)] =
-			(ApiProblems.InvalidArguments, "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment."),
+		[("put-page-feedback", 400)] = (ApiProblems.InvalidArguments, InvalidPageFeedback),
+		[("put-page-feedback-by-id", 400)] = (ApiProblems.InvalidArguments, InvalidPageFeedback),
 		[("put-page-feedback", 503)] = (ApiProblems.FeedbackUnavailable, FeedbackUnavailable),
+		[("put-page-feedback-by-id", 503)] = (ApiProblems.FeedbackUnavailable, FeedbackUnavailable),
 		[("get-api", 404)] = ("api-not-found", "No API 'nope'."),
 		[("list-api-groups", 400)] = (ApiProblems.InvalidArguments, "Pass an API key, such as 'elasticsearch'."),
 		[("list-api-operations", 400)] = (ApiProblems.InvalidArguments, "Pass q or endpoint, not both."),

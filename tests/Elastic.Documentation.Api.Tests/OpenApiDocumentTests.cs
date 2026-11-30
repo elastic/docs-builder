@@ -60,6 +60,7 @@ public class OpenApiDocumentTests
 			"GET /search 200,400,500,503",
 			"POST /ask-ai/message-feedback 204,400,500,503",
 			"POST /ask-ai/stream 200,400,500",
+			"PUT /page-feedback 204,400,500,503",
 			"PUT /page-feedback/{feedbackId} 204,400,500,503"
 		);
 	}
@@ -77,7 +78,7 @@ public class OpenApiDocumentTests
 			.ToList();
 
 		// API Explorer turns these into page slugs and the api-operations ids, such as docs-api:search.
-		ids.Should().NotContainNulls().And.OnlyHaveUniqueItems().And.HaveCount(11);
+		ids.Should().NotContainNulls().And.OnlyHaveUniqueItems().And.HaveCount(12);
 		ids.Should().Contain(["search", "get-api-operation", "list-api-operations"]);
 	}
 
