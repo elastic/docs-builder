@@ -2,17 +2,21 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Net;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Components.PropertyTree;
 using Elastic.ApiExplorer.Components.PropertyTree._Partials;
 using Elastic.ApiExplorer.Model;
+using Elastic.Documentation;
+using Nullean.Snapshots;
 using RazorSlices;
 using static Elastic.ApiExplorer.Tests.TestSpecs;
 
 namespace Elastic.ApiExplorer.Tests;
 
 /// <summary>A row's name tells where the field sits in the body: dots for objects, <c>[]</c> for array items, <c>&lt;string&gt;</c> for map keys.</summary>
-public class JsonPathTests
+public partial class JsonPathTests
 {
 	private const string Spec =
 		"""
@@ -141,14 +145,78 @@ public class JsonPathTests
 	}
 
 	[Test]
-	public async Task Render_Row_PutsPathOnName()
+	public async Task Render_Row_PrintsPathOnce()
 	{
 		var list = await BuildAsync("");
 
 		var html = await _PropertyList.Create(list).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
-		html.Should().Contain("""<code data-tooltip="bool.must[].field" data-tooltip-theme="mono">field</code>""");
+		// The name's tooltip reads the path from the permalink label (tooltip.ts), so the row does not print it twice.
+		html.Split("bool.must[].field").Should().HaveCount(2);
 	}
+
+	[Test]
+	public async Task Render_EveryRow_ShowsItsPathThroughTheTooltipRule()
+	{
+		var document = await LoadSpecAsync(
+			"""
+			{
+			  "openapi": "3.0.3",
+			  "info": { "title": "t", "version": "1" },
+			  "paths": {},
+			  "components": {
+			    "schemas": {
+			      "Agg": { "type": "object", "properties": { "terms": { "type": "string" } } },
+			      "Root": {
+			        "type": "object",
+			        "properties": {
+			          "query": { "type": "object", "properties": { "must": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" } } } } } },
+			          "aggs": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Agg" } },
+			          "settings": { "type": "object", "properties": { "additional property": { "type": "string" } } }
+			        }
+			      }
+			    }
+			  }
+			}
+			"""
+		);
+		var list =
+			BuilderFor(document).BuildPropertyList(
+				document.Components!.Schemas!["Root"],
+				new PropertyTreeScope { Prefix = "req", JsonPath = "" }
+			)!;
+
+		var html = await _PropertyList.Create(list).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		// What tooltip.ts shows on each name: its own data-tooltip, else the permalink label after "Link to ", unless that is the name.
+		var shown = RowPattern()
+			.Matches(html)
+			.Select(row =>
+			{
+				var (label, name) = (WebUtility.HtmlDecode(row.Groups["label"].Value), WebUtility.HtmlDecode(row.Groups["name"].Value));
+				var tooltip = row.Groups["tooltip"].Success
+					? WebUtility.HtmlDecode(row.Groups["tooltip"].Value)
+					: label == name ? "" : label;
+				return $"{name} -> {(tooltip == "" ? "(none)" : tooltip)}";
+			});
+		string
+			.Join('\n', shown)
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			query -> (none)
+			must -> query.must
+			field -> query.must[].field
+			aggs -> (none)
+			terms -> aggs.*.terms
+			settings -> (none)
+			additional property -> settings.additional property
+			"""
+			);
+	}
+
+	[GeneratedRegex("""aria-label="Link to (?<label>[^"]*)" data-tooltip="Copy link"></a>\s*<code(?: data-tooltip="(?<tooltip>[^"]*)")?>(?<name>[^<]*)</code>""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex RowPattern();
 
 	[Test]
 	public async Task Render_TopLevelRow_HasNoTooltip()
