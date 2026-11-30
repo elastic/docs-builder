@@ -278,13 +278,47 @@ public sealed class CdnChangelogFetcher : IDisposable
 	/// <summary>
 	/// Whether <paramref name="fileName"/> is listed in the published bundle registry of <paramref name="product"/>.
 	/// Reads <c>bundle/{product}/registry.json</c> directly, so the answer is never served from the local cache.
+	/// A <see cref="Published"/> answer carries the amend sidecars that the same registry response lists for the bundle.
 	/// </summary>
-	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx) =>
-		StatusOf(
-			product,
-			await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false),
-			registry => registry.Bundles.Any(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase))
-		);
+	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx)
+	{
+		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
+		if (read is not RegistryLoaded loaded)
+			return StatusOf(product, read, _ => false);
+
+		var bundles = loaded.Registry.Bundles;
+		if (!bundles.Any(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase)))
+			return new NotPublished(product);
+
+		var amends = bundles
+			.Where(
+				b => b.File is not null && ChangelogKeys.IsSafeFileName(b.File) && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
+					BundleAmendMerger.GetParentBundlePath(b.File),
+					fileName,
+					StringComparison.OrdinalIgnoreCase
+				)
+			)
+			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
+			.Select(b => new PublishedFile(b.File!, b.ETag))
+			.ToList();
+		return new Published(product) { Amends = amends };
+	}
+
+	/// <summary>
+	/// Downloads one file that the registry listed (an amend sidecar from <see cref="Published.Amends"/>).
+	/// Returns <c>null</c> after emitting an error when it cannot be read, including when the request times out.
+	/// </summary>
+	public async Task<CdnChangelogEntry?> FetchPublishedFileAsync(
+		Uri baseUri,
+		string product,
+		PublishedFile file,
+		Action<string> emitError,
+		Cancel ctx
+	)
+	{
+		var fetched = await DownloadOrCacheBundleAsync(baseUri, product, file.File, file.ETag, emitError, ctx).ConfigureAwait(false);
+		return fetched is null ? null : new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content);
+	}
 
 	/// <summary>
 	/// Whether the published bundle registry of <paramref name="product"/> lists a bundle whose target is each of
@@ -315,53 +349,6 @@ public sealed class CdnChangelogFetcher : IDisposable
 		);
 	}
 
-	/// <summary>
-	/// Downloads the amend sidecars that the registry lists for <paramref name="parentFileName"/>, without the parent bundle.
-	/// Returns <c>null</c> after emitting an error when the registry or a listed sidecar cannot be read.
-	/// </summary>
-	public async Task<IReadOnlyList<CdnChangelogEntry>?> FetchPublishedAmendsAsync(
-		Uri baseUri,
-		string product,
-		string parentFileName,
-		Action<string> emitError,
-		Cancel ctx
-	)
-	{
-		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
-		if (read is not RegistryLoaded loaded)
-		{
-			emitError(
-				read is RegistryUnreadable unreadable ? unreadable.Reason : $"No changelog registry is published for product '{product}'."
-			);
-			return null;
-		}
-
-		var amendEntries = loaded
-			.Registry
-			.Bundles
-			.Where(
-				b => b.File is not null && ChangelogKeys.IsSafeFileName(b.File) && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
-					BundleAmendMerger.GetParentBundlePath(b.File),
-					parentFileName,
-					StringComparison.OrdinalIgnoreCase
-				)
-			)
-			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
-			.ToList();
-
-		var amends = new List<CdnChangelogEntry>(amendEntries.Count);
-		foreach (var amend in amendEntries)
-		{
-			ctx.ThrowIfCancellationRequested();
-			var fetched = await DownloadOrCacheBundleAsync(baseUri, product, amend.File!, amend.ETag, emitError, ctx).ConfigureAwait(false);
-			if (fetched is null)
-				return null;
-			amends.Add(new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content));
-		}
-
-		return amends;
-	}
-
 	private static ReleaseStatus StatusOf(string product, RegistryRead read, Func<ChangelogRegistry, bool> isListed) => read switch
 	{
 		RegistryLoaded loaded => isListed(loaded.Registry) ? new Published(product) : new NotPublished(product),
@@ -387,6 +374,8 @@ public sealed class CdnChangelogFetcher : IDisposable
 			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
 			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+			if (!HasBundleList(registryText))
+				return new RegistryUnreadable($"The changelog registry at {registryUri} has a missing or invalid bundle list.");
 		}
 		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
@@ -410,6 +399,18 @@ public sealed class CdnChangelogFetcher : IDisposable
 			return new RegistryUnreadable($"The changelog registry at {registryUri} has a missing or invalid bundle list.");
 
 		return new RegistryLoaded(registry);
+	}
+
+	/// <summary>
+	/// Whether the registry JSON has a <c>bundles</c> array. The DTO defaults an omitted list to empty, which for a release decision would
+	/// read as "nothing is published", so the payload itself is checked.
+	/// </summary>
+	private static bool HasBundleList(string registryText)
+	{
+		using var document = JsonDocument.Parse(registryText);
+		return document.RootElement.ValueKind == JsonValueKind.Object
+			&& document.RootElement.TryGetProperty("bundles", out var bundles)
+			&& bundles.ValueKind == JsonValueKind.Array;
 	}
 
 	/// <summary>
@@ -564,8 +565,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 			WriteCachedBundle(product, fileName, etag, content);
 			return (fileName, content);
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
 		{
+			// HttpClient.Timeout surfaces as a TaskCanceledException while the caller has not cancelled: a failed download, not a cancellation.
 			emitWarning($"Could not fetch changelog bundle '{fileName}' for '{product}' from {bundleUri}: {ex.Message}");
 			return null;
 		}

@@ -153,6 +153,13 @@ public static class ChangelogEntryValidator
 #pragma warning disable CS0618
 				if (isNote && product.Versions is not { Count: > 0 })
 					findings.Add(Error(filePath, $"products[{i}].versions is required in a note: list the release versions it applies to"));
+				else if (isNote && !(product.Versions ?? []).Any(IsConcreteVersion))
+					findings.Add(
+						Error(
+							filePath,
+							$"products[{i}].versions lists no concrete release version: a wildcard does not say which release the note applies to"
+						)
+					);
 				else if (!isNote && product.Versions is { Count: > 0 })
 					findings.Add(Error(filePath, "products[].versions is only valid in changelog note files (note-*.yaml)"));
 
@@ -258,6 +265,9 @@ public static class ChangelogEntryValidator
 
 		return findings;
 	}
+
+	/// <summary>A release version a note can attach to. <c>changelog note</c> drops blanks and the wildcard <c>*</c> the same way.</summary>
+	private static bool IsConcreteVersion(string version) => !string.IsNullOrWhiteSpace(version) && version.Trim() != "*";
 
 	/// <summary>
 	/// Validates the filename convention: must be <c>&lt;digits&gt;[-&lt;name&gt;].yaml|yml</c>.

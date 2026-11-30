@@ -125,14 +125,11 @@ public class ChangelogBundleAmendService(
 			}
 
 			var writeDirectory = ResolveWriteDirectory(parent, input, changelogConfig, collector, out var requestedAmendFileName);
-			var (amendsOk, existingAmendBundles, nextAmendNumber) = await LoadExistingAmendBundlesAsync(
-				parent,
-				writeDirectory,
-				collector,
-				ctx
-			);
+			var (amendsOk, existingAmends) = await LoadExistingAmendBundlesAsync(parent, writeDirectory, collector, ctx);
 			if (!amendsOk)
 				return false;
+			var existingAmendBundles = existingAmends.All;
+			var nextAmendNumber = existingAmends.NextNumber;
 
 			var parentBundle = parent.Bundle;
 			var useLocalChangelogs = (changelogConfig?.Bundle?.UseLocalChangelogs ?? false) || input.ForceLocal;
@@ -191,11 +188,17 @@ public class ChangelogBundleAmendService(
 
 			var effectiveEntries = BundleAmendMerger.MergeEntries(parentBundle.Entries, existingAmendBundles);
 			var appliedExclusionKeys = BundleAmendMerger.CollectAppliedExclusionKeys(existingAmendBundles);
+			var exclusionContext = new ExclusionContext(
+				effectiveEntries,
+				appliedExclusionKeys,
+				NotesOnlyFileNames(effectiveEntries, BundleAmendMerger.MergeEntries(parentBundle.Entries, existingAmends.Numbered)),
+				input.Force
+			);
 
 			var excludeEntries = new List<BundledEntry>();
 			foreach (var removeSource in removeSources)
 			{
-				var exclusion = BuildExclusionEntry(collector, removeSource, effectiveEntries, appliedExclusionKeys, input.Force);
+				var exclusion = BuildExclusionEntry(collector, removeSource, exclusionContext);
 				if (exclusion == null)
 					return false;
 				if (exclusion is RemoveExclusionResult.Skip)
@@ -206,6 +209,10 @@ public class ChangelogBundleAmendService(
 				_ = appliedExclusionKeys.Add(BundleAmendMerger.BuildExclusionKey(entry));
 			}
 
+			// An entry removed in this run is no longer in the bundle once the amend applies, so a renamed copy is not a duplicate of it.
+			var duplicateScope = effectiveEntries.Where(
+				e => !excludeEntries.Any(x => BundleAmendMerger.EntryMatchesExclusion(e, x))
+			).ToList();
 			var entries = new List<BundledEntry>();
 			if (addSources.Count > 0)
 			{
@@ -219,7 +226,7 @@ public class ChangelogBundleAmendService(
 							collector,
 							addSource,
 							entry,
-							new AddedEntryContext(parentBundle, effectiveEntries, entries, changelogConfig, KnownProductIds())
+							new AddedEntryContext(parentBundle, duplicateScope, entries, changelogConfig, KnownProductIds())
 						)
 					)
 						return false;
@@ -644,6 +651,7 @@ public class ChangelogBundleAmendService(
 				BaseName = _fileSystem.Path.GetFileNameWithoutExtension(fetched.Value.FileName),
 				Extension = _fileSystem.Path.GetExtension(fetched.Value.FileName),
 				IsCdn = true,
+				CdnProduct = product,
 				CdnAmends = [.. fetched.Value.AmendSidecars.Select(a => (a.FileName, a.Content))]
 			};
 		}
@@ -694,7 +702,17 @@ public class ChangelogBundleAmendService(
 		return _fileSystem.Directory.GetCurrentDirectory();
 	}
 
-	private async Task<(bool Ok, List<Bundle> Bundles, int NextAmendNumber)> LoadExistingAmendBundlesAsync(
+	private sealed record ExistingAmends(List<Bundle> All, List<Bundle> Numbered, int NextNumber)
+	{
+		public static ExistingAmends None { get; } = new([], [], 0);
+	}
+
+	/// <summary>
+	/// Loads the amends that exist for the parent: the published ones and the ones next to the parent on disk. The next amend number
+	/// follows the highest of them. A local sidecar that differs from the published sidecar of the same name is an error: the local copy
+	/// would silently stand in for the published one.
+	/// </summary>
+	private async Task<(bool Ok, ExistingAmends Amends)> LoadExistingAmendBundlesAsync(
 		ResolvedParent parent,
 		string writeDirectory,
 		IDiagnosticsCollector collector,
@@ -706,7 +724,7 @@ public class ChangelogBundleAmendService(
 		foreach (var (fileName, content) in parent.CdnAmends)
 		{
 			if (!TryDeserializeAmend(fileName, content, collector, out var bundle) || bundle is null)
-				return (false, [], 0);
+				return (false, ExistingAmends.None);
 			byFileName[fileName] = bundle;
 		}
 
@@ -717,19 +735,35 @@ public class ChangelogBundleAmendService(
 			{
 				var content = await _fileSystem.File.ReadAllTextAsync(amendPath, ctx);
 				var fileName = _fileSystem.Path.GetFileName(amendPath);
-				byFileName[fileName] = ReleaseNotesSerialization.DeserializeBundle(content);
+				var local = ReleaseNotesSerialization.DeserializeBundle(content);
+				if (
+					byFileName.TryGetValue(fileName, out var published)
+					&& AmendFingerprint.Compute(published) != AmendFingerprint.Compute(local)
+				)
+				{
+					collector.EmitError(
+						amendPath,
+						$"The local amend '{fileName}' differs from the published amend of the same name. Restore the published copy or move the local file away, then run the command again."
+					);
+					return (false, ExistingAmends.None);
+				}
+
+				byFileName[fileName] = local;
 			}
 			catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 			{
 				collector.EmitError(amendPath, $"Failed to deserialize amend file: {ex.Message}", ex);
-				return (false, [], 0);
+				return (false, ExistingAmends.None);
 			}
 		}
 
 		var orderedNames = byFileName.Keys.OrderBy(BundleAmendMerger.GetAmendMergeOrder).ToList();
-		var bundles = orderedNames.Select(name => byFileName[name]).ToList();
 		var nextNumber = orderedNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max() + 1;
-		return (true, bundles, nextNumber);
+		return (true, new ExistingAmends(
+			[.. orderedNames.Select(name => byFileName[name])],
+			[.. orderedNames.Where(name => !BundleAmendMerger.IsNotesAmendFile(name)).Select(name => byFileName[name])],
+			nextNumber
+		));
 	}
 
 	private static bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
@@ -762,18 +796,46 @@ public class ChangelogBundleAmendService(
 		public required string Extension { get; init; }
 		public required bool IsCdn { get; init; }
 		public string? LocalPath { get; init; }
+		public string? CdnProduct { get; init; }
 		public IReadOnlyList<(string FileName, string Content)> CdnAmends { get; init; } = [];
 	}
 
-	private RemoveExclusionResult? BuildExclusionEntry(
-		IDiagnosticsCollector collector,
-		SourcedChangelog source,
-		IReadOnlyList<BundledEntry> effectiveEntries,
-		HashSet<string> appliedExclusionKeys,
-		bool force
-	)
+	private readonly record struct ExclusionContext(
+		IReadOnlyList<BundledEntry> EffectiveEntries,
+		HashSet<string> AppliedExclusionKeys,
+		HashSet<string> NotesOnlyFileNames,
+		bool Force
+	);
+
+	/// <summary>File names of entries that only the scrubber-owned <c>.amend-notes</c> sidecar brings into the bundle.</summary>
+	private static HashSet<string> NotesOnlyFileNames(IReadOnlyList<BundledEntry> all, IReadOnlyList<BundledEntry> withoutNotes)
 	{
+		var numbered = withoutNotes.Select(e => e.File?.Name).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return all
+			.Select(e => e.File?.Name)
+			.OfType<string>()
+			.Where(name => !numbered.Contains(name))
+			.ToHashSet(StringComparer.OrdinalIgnoreCase);
+	}
+
+	private RemoveExclusionResult? BuildExclusionEntry(IDiagnosticsCollector collector, SourcedChangelog source, ExclusionContext context)
+	{
+		var effectiveEntries = context.EffectiveEntries;
+		var appliedExclusionKeys = context.AppliedExclusionKeys;
+		var force = context.Force;
 		var fileName = source.FileName;
+
+		// The renderer applies .amend-notes after the numbered amends, so an exclusion cannot take such an entry out of the release.
+		if (context.NotesOnlyFileNames.Contains(fileName))
+		{
+			collector.EmitError(
+				source.DisplayPath,
+				$"Changelog '{fileName}' exists only in the .amend-notes sidecar, which the changelog scrubber owns. " +
+					"A numbered amend cannot remove it: the renderer applies the sidecar after the numbered amends, so the entry would stay. No changelog command removes it."
+			);
+			return null;
+		}
+
 		var fileChecksum = source.Content is null ? string.Empty : ChangelogBundlingService.ComputeSha1(source.Content);
 
 		var strictExclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = fileChecksum } };
@@ -862,9 +924,11 @@ public class ChangelogBundleAmendService(
 	}
 
 	/// <summary>
-	/// Confirms that a local parent is released, and returns it with the amend sidecars that are already published, so that
-	/// duplicate checks and the next amend number see them even when the checkout holds only the parent.
-	/// A CDN parent already comes with its sidecars.
+	/// Confirms that the parent is released and returns it with every amend sidecar that is already published for it, in every
+	/// product tree the amend will be uploaded to (each product of the parent bundle). The registry response that proves the release
+	/// also lists the sidecars, so the two can never disagree. The sidecars count for the duplicate check and for the next amend number,
+	/// so a checkout that holds only the parent cannot repeat an entry, or reuse a number that another product's tree already has.
+	/// A CDN parent comes with the sidecars of its own tree; the other products of the parent are checked here.
 	/// </summary>
 	private async Task<ResolvedParent?> EnsureParentReleasedAsync(
 		ResolvedParent parent,
@@ -873,11 +937,19 @@ public class ChangelogBundleAmendService(
 		Cancel ctx
 	)
 	{
-		// A CDN parent was fetched through the registry, which already requires the bundle to be listed.
-		if (parent.IsCdn)
+		var products = parent
+			.Bundle
+			.Products
+			.Select(p => p.ProductId)
+			.Where(id => !string.IsNullOrWhiteSpace(id))
+			.Distinct(StringComparer.Ordinal)
+			.ToList();
+		var toCheck = parent.IsCdn
+			? products.Where(p => !string.Equals(p, parent.CdnProduct, StringComparison.Ordinal)).ToList()
+			: products;
+		if (parent.IsCdn && toCheck.Count == 0)
 			return parent;
 
-		var products = parent.Bundle.Products.Select(p => p.ProductId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
 		if (products.Count == 0)
 		{
 			collector.EmitError(bundlePath, "The parent bundle declares no products, so its release status cannot be checked.");
@@ -894,43 +966,80 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 
-		var unavailable = new List<RegistryUnavailable>();
+		var lookup = await LookUpProductsAsync(parent.FileName, toCheck, baseUri, ctx);
+		if (!ReportReleaseLookup(parent, bundlePath, lookup, collector))
+			return null;
+
+		return await WithPublishedAmendsAsync(parent, new PublishedAmendsRequest(baseUri, lookup.Published, bundlePath), collector, ctx);
+	}
+
+	private sealed record ProductLookup(List<Published> Published, List<string> NotPublished, List<RegistryUnavailable> Unavailable);
+
+	private async Task<ProductLookup> LookUpProductsAsync(string parentFileName, IReadOnlyList<string> products, Uri baseUri, Cancel ctx)
+	{
+		var lookup = new ProductLookup([], [], []);
 		foreach (var product in products)
 		{
-			var status = await _bundleFetcher.GetBundleStatusAsync(baseUri, product, parent.FileName, ctx).ConfigureAwait(false);
-			switch (status)
+			switch (await _bundleFetcher.GetBundleStatusAsync(baseUri, product, parentFileName, ctx).ConfigureAwait(false))
 			{
 				case Published published:
-					return await WithPublishedAmendsAsync(
-						parent,
-						new PublishedLocation(baseUri, published.Product),
-						bundlePath,
-						collector,
-						ctx
-					);
+					lookup.Published.Add(published);
+					break;
 				case RegistryUnavailable registryUnavailable:
-					unavailable.Add(registryUnavailable);
+					lookup.Unavailable.Add(registryUnavailable);
 					break;
 				case NotPublished:
+					lookup.NotPublished.Add(product);
 					break;
 			}
 		}
 
-		if (unavailable.Count > 0)
+		return lookup;
+	}
+
+	private static bool ReportReleaseLookup(ResolvedParent parent, string bundlePath, ProductLookup lookup, IDiagnosticsCollector collector)
+	{
+		// A local parent must be released in at least one product tree.
+		if (!parent.IsCdn && lookup.Published.Count == 0)
+		{
+			if (lookup.Unavailable.Count > 0)
+			{
+				collector.EmitError(
+					bundlePath,
+					$"Cannot confirm that '{parent.FileName}' was released: {string.Join(" ", lookup.Unavailable.Select(u => u.Reason))}"
+				);
+			}
+			else
+			{
+				collector.EmitError(
+					bundlePath,
+					$"'{parent.FileName}' has not been released: it is not listed in the published bundle registry for {string.Join(", ", lookup.NotPublished)}. " +
+						"A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
+				);
+			}
+
+			return false;
+		}
+
+		// The amend is uploaded to every product tree: one that cannot be read may hold an amend whose number would be reused.
+		if (lookup.Unavailable.Count > 0)
 		{
 			collector.EmitError(
 				bundlePath,
-				$"Cannot confirm that '{parent.FileName}' was released: {string.Join(" ", unavailable.Select(u => u.Reason))}"
+				$"Cannot read the published amends of '{parent.FileName}' in every product tree it is uploaded to: {string.Join(" ", lookup.Unavailable.Select(u => $"{u.Product}: {u.Reason}"))}"
 			);
-			return null;
+			return false;
 		}
 
-		collector.EmitError(
-			bundlePath,
-			$"'{parent.FileName}' has not been released: it is not listed in the published bundle registry for {string.Join(", ", products)}. " +
-				"A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
-		);
-		return null;
+		if (lookup.NotPublished.Count > 0)
+		{
+			collector.EmitWarning(
+				bundlePath,
+				$"'{parent.FileName}' is not listed in the published bundle registry for {string.Join(", ", lookup.NotPublished)}. The amend is uploaded to those products without a published parent."
+			);
+		}
+
+		return true;
 	}
 
 	private IReadOnlySet<string>? KnownProductIds() =>
@@ -938,31 +1047,113 @@ public class ChangelogBundleAmendService(
 			? products.Keys.Select(k => k.Replace('_', '-')).ToHashSet(StringComparer.OrdinalIgnoreCase)
 			: null;
 
-	private readonly record struct PublishedLocation(Uri BaseUri, string Product);
+	private readonly record struct PublishedAmendsRequest(Uri BaseUri, IReadOnlyList<Published> Published, string BundlePath);
 
+	/// <summary>
+	/// Downloads the published amends listed for the parent in every product tree and merges them with the CDN parent's own. An amend
+	/// that exists in two trees under one name must be the same amend: a different one would be overwritten by the upload.
+	/// </summary>
 	private async Task<ResolvedParent?> WithPublishedAmendsAsync(
 		ResolvedParent parent,
-		PublishedLocation location,
-		string bundlePath,
+		PublishedAmendsRequest request,
 		IDiagnosticsCollector collector,
 		Cancel ctx
 	)
 	{
-		var errors = new List<string>();
-		var amends = await _bundleFetcher.FetchPublishedAmendsAsync(
-			location.BaseUri,
-			location.Product,
-			parent.FileName,
-			errors.Add,
-			ctx
-		).ConfigureAwait(false);
-		if (amends is null)
+		var collected = new Dictionary<string, PublishedAmend>(StringComparer.OrdinalIgnoreCase);
+		foreach (var (fileName, content) in parent.CdnAmends)
 		{
-			collector.EmitError(bundlePath, $"Cannot read the published amends of '{parent.FileName}': {string.Join(" ", errors)}");
-			return null;
+			if (
+				!TryAddPublishedAmend(
+					collected,
+					new PublishedAmend(fileName, content, parent.CdnProduct ?? string.Empty),
+					request.BundlePath,
+					collector
+				)
+			)
+				return null;
 		}
 
-		return parent with { CdnAmends = [.. amends.Select(a => (a.FileName, a.Content))] };
+		foreach (var published in request.Published)
+		{
+			foreach (var file in published.Amends)
+			{
+				var errors = new List<string>();
+				var fetched = await _bundleFetcher.FetchPublishedFileAsync(
+					request.BaseUri,
+					published.Product,
+					file,
+					errors.Add,
+					ctx
+				).ConfigureAwait(false);
+				if (fetched is null)
+				{
+					collector.EmitError(
+						request.BundlePath,
+						$"Cannot read the published amend '{file.File}' of '{parent.FileName}' in the {published.Product} tree: {string.Join(" ", errors)}"
+					);
+					return null;
+				}
+
+				if (
+					!TryAddPublishedAmend(
+						collected,
+						new PublishedAmend(fetched.Value.FileName, fetched.Value.Content, published.Product),
+						request.BundlePath,
+						collector
+					)
+				)
+					return null;
+			}
+		}
+
+		return parent with
+		{
+			CdnAmends =
+			[
+				.. collected.Values.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FileName)).Select(a => (a.FileName, a.Content))
+			]
+		};
+	}
+
+	private readonly record struct PublishedAmend(string FileName, string Content, string Product);
+
+	private static bool TryAddPublishedAmend(
+		Dictionary<string, PublishedAmend> collected,
+		PublishedAmend amend,
+		string bundlePath,
+		IDiagnosticsCollector collector
+	)
+	{
+		string fingerprint;
+		try
+		{
+			fingerprint = AmendFingerprint.Compute(ReleaseNotesSerialization.DeserializeBundle(amend.Content));
+		}
+		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
+		{
+			collector.EmitError(
+				bundlePath,
+				$"Failed to deserialize the published amend '{amend.FileName}' ({amend.Product}): {ex.Message}",
+				ex
+			);
+			return false;
+		}
+
+		if (!collected.TryGetValue(amend.FileName, out var existing))
+		{
+			collected[amend.FileName] = amend;
+			return true;
+		}
+
+		if (AmendFingerprint.Compute(ReleaseNotesSerialization.DeserializeBundle(existing.Content)) == fingerprint)
+			return true;
+
+		collector.EmitError(
+			bundlePath,
+			$"The published amend '{amend.FileName}' differs between the {existing.Product} and {amend.Product} trees. Upload would overwrite one of them; resolve the difference before amending this bundle."
+		);
+		return false;
 	}
 
 	private readonly record struct AddedEntryContext(
