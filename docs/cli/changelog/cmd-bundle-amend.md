@@ -18,7 +18,7 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 - **Dry run.** `--dry-run` runs the same checks.
 - **Added entries.** Each `--add` file must list the parent bundle's product, must not already be in the effective bundle with the same content, and must pass the entry checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found.
 
-Add a note to a version that has not shipped, or to one that has, with [](/cli/changelog/cmd-note.md). Notes need no amend.
+Add a note to a version that has not shipped, or to one that has, with [](/cli/changelog/note.md). Notes need no amend.
 
 To create a bundle, use [](/cli/changelog/bundle.md).
 For details and examples, go to [](/data/release-notes/bundle.md).
