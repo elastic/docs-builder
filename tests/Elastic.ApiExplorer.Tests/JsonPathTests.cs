@@ -155,55 +155,32 @@ public partial class JsonPathTests
 		html.Split("bool.must[].field").Should().HaveCount(2);
 	}
 
+	private const string TooltipSpec =
+		"""
+		{
+		  "openapi": "3.0.3",
+		  "info": { "title": "t", "version": "1" },
+		  "paths": {},
+		  "components": {
+		    "schemas": {
+		      "Agg": { "type": "object", "properties": { "terms": { "type": "string" } } },
+		      "Root": {
+		        "type": "object",
+		        "properties": {
+		          "query": { "type": "object", "properties": { "must": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" } } } } } },
+		          "aggs": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Agg" } },
+		          "settings": { "type": "object", "properties": { "additional property": { "type": "string" } } }
+		        }
+		      }
+		    }
+		  }
+		}
+		""";
+
 	[Test]
-	public async Task Render_EveryRow_ShowsItsPathThroughTheTooltipRule()
-	{
-		var document = await LoadSpecAsync(
+	public async Task Render_EveryRow_ShowsItsPathThroughTheTooltipRule() =>
+		(await ShownTooltipsAsync(jsonPath: "")).Should().MatchInlineSnapshot(
 			"""
-			{
-			  "openapi": "3.0.3",
-			  "info": { "title": "t", "version": "1" },
-			  "paths": {},
-			  "components": {
-			    "schemas": {
-			      "Agg": { "type": "object", "properties": { "terms": { "type": "string" } } },
-			      "Root": {
-			        "type": "object",
-			        "properties": {
-			          "query": { "type": "object", "properties": { "must": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" } } } } } },
-			          "aggs": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Agg" } },
-			          "settings": { "type": "object", "properties": { "additional property": { "type": "string" } } }
-			        }
-			      }
-			    }
-			  }
-			}
-			"""
-		);
-		var list =
-			BuilderFor(document).BuildPropertyList(
-				document.Components!.Schemas!["Root"],
-				new PropertyTreeScope { Prefix = "req", JsonPath = "" }
-			)!;
-
-		var html = await _PropertyList.Create(list).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
-
-		// What tooltip.ts shows on each name: its own data-tooltip, else the permalink label after "Link to ", unless that is the name.
-		var shown = RowPattern()
-			.Matches(html)
-			.Select(row =>
-			{
-				var (label, name) = (WebUtility.HtmlDecode(row.Groups["label"].Value), WebUtility.HtmlDecode(row.Groups["name"].Value));
-				var tooltip = row.Groups["tooltip"].Success
-					? WebUtility.HtmlDecode(row.Groups["tooltip"].Value)
-					: label == name ? "" : label;
-				return $"{name} -> {(tooltip == "" ? "(none)" : tooltip)}";
-			});
-		string
-			.Join('\n', shown)
-			.Should()
-			.MatchInlineSnapshot(
-				"""
 			query -> (none)
 			must -> query.must
 			field -> query.must[].field
@@ -212,7 +189,43 @@ public partial class JsonPathTests
 			settings -> (none)
 			additional property -> settings.additional property
 			"""
-			);
+		);
+
+	[Test]
+	public async Task Render_EveryRowWithoutPaths_ShowsNoTooltip() =>
+		(await ShownTooltipsAsync(jsonPath: null)).Should().MatchInlineSnapshot(
+			"""
+			query -> (none)
+			must -> (none)
+			field -> (none)
+			aggs -> (none)
+			terms -> (none)
+			settings -> (none)
+			additional property -> (none)
+			"""
+		);
+
+	/// <summary>What tooltip.ts shows on each rendered name: its own data-tooltip, else the permalink label after "Link to ", unless that is the name.</summary>
+	private static async Task<string> ShownTooltipsAsync(string? jsonPath)
+	{
+		var document = await LoadSpecAsync(TooltipSpec);
+		var list =
+			BuilderFor(document).BuildPropertyList(
+				document.Components!.Schemas!["Root"],
+				new PropertyTreeScope { Prefix = "req", JsonPath = jsonPath }
+			)!;
+		var html = await _PropertyList.Create(list).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		return string.Join('\n', RowPattern()
+			.Matches(html)
+			.Select(row =>
+			{
+				var (label, name) = (WebUtility.HtmlDecode(row.Groups["label"].Value), WebUtility.HtmlDecode(row.Groups["name"].Value));
+				var tooltip = row.Groups["tooltip"].Success
+					? WebUtility.HtmlDecode(row.Groups["tooltip"].Value)
+					: label == name ? "" : label;
+				return $"{name} -> {(tooltip == "" ? "(none)" : tooltip)}";
+			}));
 	}
 
 	[GeneratedRegex("""aria-label="Link to (?<label>[^"]*)" data-tooltip="Copy link"></a>\s*<code(?: data-tooltip="(?<tooltip>[^"]*)")?>(?<name>[^<]*)</code>""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]

@@ -13,8 +13,9 @@ import { autoUpdate } from '@floating-ui/dom'
  * the permalink's label beside it, so the row does not print the path twice.
  */
 
-// A property name is a target with or without a data-tooltip: its JSON path is usually in the permalink's label (propertyPath).
-const PROPERTY_NAME = '.property-list dt > a.property-anchor + code'
+// The name after a permalink is a target with or without a data-tooltip: its JSON path is usually in the permalink's label
+// (propertyPath). The permalink is the hook, not the list's layout class.
+const PROPERTY_NAME = 'a.property-anchor + code'
 const TARGET = `[data-tooltip]:not([data-tooltip=""]), ${PROPERTY_NAME}`
 // A click on a copy button swaps the text in place (flashTooltip); hiding the tooltip would make it flicker.
 const KEEP_ON_CLICK = '.copybtn, .api-code-preview-btn, .property-anchor'
