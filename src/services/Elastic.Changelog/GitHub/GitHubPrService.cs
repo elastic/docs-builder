@@ -386,7 +386,8 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 
 				foreach (var item in items)
 				{
-					if (item.Filename is not null && (item.Status == "added" || item.Status == "modified"))
+					// For a rename or a copy, filename is the destination path: the file the PR brings into the tree.
+					if (item.Filename is not null && item.Status is "added" or "modified" or "renamed" or "copied" or "changed")
 						files.Add(item.Filename);
 				}
 

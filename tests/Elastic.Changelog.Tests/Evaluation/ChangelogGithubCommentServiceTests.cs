@@ -594,6 +594,121 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 		).MustHaveHappenedOnceExactly();
 	}
 
+	// ── what a passing check says ─────────────────────────────────────────────────────────────
+
+	private static NoteSummary NoteInPr() =>
+		new()
+		{
+			File = "docs/changelog/note-known-issue.yml",
+			Releases = [new NoteRelease { Product = "elasticsearch", Version = "9.3.0", State = NoteReleaseState.Released }]
+		};
+
+	private static EntryFinding Warning(string file, string message) => new() { File = file, Severity = "Warning", Message = message };
+
+	[Test]
+	public async Task PostComment_EntryFilesWithOnlyWarnings_IsNotReportedAsAFailure()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			EntryFindings = [Warning("docs/changelog/42.yaml", "title exceeds 80 characters")]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		MustHaveUpserted(
+			commentSvc,
+			body => body.Contains("Changelog entry files are valid**, with warnings") && body.Contains("title exceeds 80 characters") &&
+				!body.Contains("validation failed")
+		);
+	}
+
+	[Test]
+	public async Task PostComment_EntryFilesWithErrorsAndWarnings_StillReportsTheFailure()
+	{
+		await WriteMetadata(BaseMetadata(status: "entries-invalid") with
+		{
+			Gate = ValidationGate.Entries,
+			EntryFindings =
+			[
+				new EntryFinding { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" },
+				Warning("docs/changelog/42.yaml", "title exceeds 80 characters")
+			]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		MustHaveUpserted(commentSvc, body => body.Contains("validation failed") && body.Contains("title is required"));
+	}
+
+	[Test]
+	public async Task PostComment_NoteWithWarnings_KeepsTheSummaryAndShowsTheWarnings()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			Notes = [NoteInPr()],
+			EntryFindings = [Warning("docs/changelog/note-known-issue.yml", "title exceeds 80 characters")]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		MustHaveUpserted(
+			commentSvc,
+			body => body.Contains("notes and amends are valid**, with warnings") && body.Contains("**Notes**") && body.Contains(
+				"**Warnings**"
+			) && !body.Contains("validation failed")
+		);
+	}
+
+	[Test]
+	public async Task PostComment_NoteWithTheOutcomeCommentOn_AppendsTheNotesBelowTheOutcome()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			CommentOnSuccess = true,
+			Outcome = IncludedOutcome(),
+			Notes = [NoteInPr()]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		MustHaveUpserted(
+			commentSvc,
+			body => body.Contains("This PR will be part of the release notes") && body.Contains("**Notes**") && body.IndexOf(
+				"**Notes**",
+				StringComparison.Ordinal
+			) > body.IndexOf("release notes", StringComparison.Ordinal)
+		);
+	}
+
+	[Test]
+	public async Task PostComment_NoteInAForkPr_LinksToTheHeadCommitOfTheFork()
+	{
+		await WriteMetadata(BaseMetadata(status: "ok") with
+		{
+			Gate = ValidationGate.Entries,
+			IsFork = true,
+			HeadRepo = "contributor/test-repo",
+			HeadSha = "abc123def",
+			Notes = [NoteInPr()]
+		});
+		var commentSvc = A.Fake<IGitHubCommentService>();
+
+		_ = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		MustHaveUpserted(
+			commentSvc,
+			body => body.Contains("https://github.com/contributor/test-repo/blob/abc123def/docs/changelog/note-known-issue.yml") &&
+				!body.Contains("/blob/main/")
+		);
+	}
+
 	private static ReleaseNoteOutcome IncludedOutcome() =>
 		new() { Included = true, Type = "feature", Products = "elasticsearch", Areas = "Search, Aggregations" };
 

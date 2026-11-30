@@ -84,12 +84,10 @@ public class ChangelogEntryValidationService(
 		}
 
 		// ── Discover files ─────────────────────────────────────────────────────────────────────
-		IReadOnlyList<string> filesToValidate;
-		IReadOnlyList<string> amendFiles;
+		DiscoveredFiles discovered;
 		if (input.Files is { Length: > 0 })
 		{
-			filesToValidate = FilterChangelogFiles(input.Files, changelogDir);
-			amendFiles = FilterAmendFiles(input.Files, BundleScanDirectories(config));
+			discovered = ClassifyFiles(input.Files, changelogDir, BundleScanDirectories(config));
 		}
 		else
 		{
@@ -102,9 +100,11 @@ public class ChangelogEntryValidationService(
 				);
 				return false;
 			}
-			filesToValidate = FilterChangelogFiles(changedFiles, changelogDir);
-			amendFiles = FilterAmendFiles(changedFiles, BundleScanDirectories(config));
+			discovered = ClassifyFiles(changedFiles, changelogDir, BundleScanDirectories(config));
 		}
+
+		var filesToValidate = discovered.EntriesAndNotes;
+		var amendFiles = discovered.Amends;
 
 		if (filesToValidate.Count == 0 && amendFiles.Count == 0)
 		{
@@ -123,10 +123,19 @@ public class ChangelogEntryValidationService(
 					1 => matchedProducts[0].Id,
 					_ => string.Join(", ", matchedProducts.Select(p => p.Id))
 				};
-				await WriteMetadataAsync(input, "missing-entry", null, defaultBranch, ctx, resolvedProducts: resolvedProducts);
+				await WriteMetadataAsync(
+					input,
+					"missing-entry",
+					null,
+					defaultBranch,
+					ctx,
+					resolvedProducts: resolvedProducts,
+					summaries: FileSummaries.None
+				);
 				return false;
 			}
-			await WriteMetadataAsync(input, "ok", null, defaultBranch, ctx);
+			// Explicit empty summaries: a later revision that removes the last note or amend must not keep the old summary.
+			await WriteMetadataAsync(input, "ok", null, defaultBranch, ctx, summaries: FileSummaries.None);
 			return true;
 		}
 
@@ -375,26 +384,44 @@ public class ChangelogEntryValidationService(
 	private IReadOnlyList<string> BundleScanDirectories(ChangelogConfiguration config) =>
 		ChangelogUploadService.CollectBundleScanDirectories(null, config, fileSystem);
 
+	private readonly record struct DiscoveredFiles(IReadOnlyList<string> EntriesAndNotes, IReadOnlyList<string> Amends);
+
 	/// <summary>
-	/// Filters a list of file paths to amend files (<c>{parent}.amend-{N}</c> and <c>.amend-notes</c>) that sit directly in a
-	/// bundle directory. The <c>.amend-notes</c> sidecar is kept so that it is reported: only the scrubber may write it.
+	/// Splits the changed files into mutually exclusive groups: amend files that sit directly in a bundle directory, and the entry and
+	/// note files in the changelog directory. A file is an amend when its name is amend-like (<c>{name}.amend-{anything}.yaml</c>), so
+	/// that a malformed suffix such as <c>.amend-one</c> reaches the amend validator and is reported instead of dropped. An amend never
+	/// goes through the entry rules, even when the bundle and changelog directories are the same. The <c>.amend-notes</c> sidecar is kept
+	/// so that it is reported: only the scrubber may write it.
 	/// </summary>
-	private static IReadOnlyList<string> FilterAmendFiles(IEnumerable<string> files, IReadOnlyList<string> scanDirectories)
+	private static DiscoveredFiles ClassifyFiles(IEnumerable<string> files, string changelogDir, IReadOnlyList<string> scanDirectories)
 	{
-		var directories = scanDirectories.Select(NormalizeDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
-		return files
-			.Select(f => f.TrimStart('/'))
-			.Where(
-				f => BundleAmendMerger.IsAmendFile(f) && directories.Contains(NormalizeDirectory(Path.GetDirectoryName(f) ?? string.Empty))
-			)
-			.ToList();
+		var bundleDirectories = scanDirectories.Select(NormalizeDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var amends = new List<string>();
+		var others = new List<string>();
+		foreach (var file in files.Select(f => f.TrimStart('/')))
+		{
+			if (IsAmendLike(file) && bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty)))
+				amends.Add(file);
+			else
+				others.Add(file);
+		}
+
+		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends);
 	}
 
-	private static string NormalizeDirectory(string directory)
+	private static bool IsAmendLike(string path)
 	{
-		var normalized = directory.Replace('\\', '/').Trim('/');
-		return normalized.StartsWith("./", StringComparison.Ordinal) ? normalized[2..] : normalized;
+		var name = Path.GetFileName(path);
+		return name.Contains(".amend-", StringComparison.OrdinalIgnoreCase)
+			&& (name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase));
 	}
+
+	/// <summary>
+	/// One spelling for a directory: separators are <c>/</c>, and <c>.</c> segments and the ends are dropped. The configured root
+	/// directory (<c>.</c> or <c>./</c>) and the directory of a root-level path from GitHub (an empty string) are then equal.
+	/// </summary>
+	private static string NormalizeDirectory(string directory) =>
+		string.Join('/', directory.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries).Where(segment => segment != "."));
 
 	/// <summary>
 	/// Summarizes where each note lands. The registry of a product is read once, however many notes and versions of that product
@@ -452,6 +479,10 @@ public class ChangelogEntryValidationService(
 
 		foreach (var (product, versions) in versionsByProduct)
 		{
+			// A product that no note gives a version for has nothing to look up; the local validation reports the missing versions.
+			if (versions.Count == 0)
+				continue;
+
 			var statuses = await releaseStatusFetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx);
 			foreach (var (version, status) in statuses)
 			{
@@ -467,7 +498,10 @@ public class ChangelogEntryValidationService(
 		return states;
 	}
 
-	private readonly record struct FileSummaries(List<NoteSummary> Notes, List<AmendSummary> Amends);
+	private readonly record struct FileSummaries(List<NoteSummary> Notes, List<AmendSummary> Amends)
+	{
+		public static FileSummaries None => new([], []);
+	}
 
 	private async Task WriteMetadataAsync(
 		ValidateEntriesArguments input,

@@ -415,56 +415,75 @@ internal static class ChangelogCommentRenderer
 		string.Join("\n", Title, "", "⏭️ **Excluded from release notes** — this PR will not appear in the changelog.");
 
 	/// <summary>
+	/// Where the files that a PR adds can be opened. They exist in the head of the PR until it merges, so the link points at the head
+	/// commit of the head repository (a fork, for a fork PR) and not at the default branch of the base repository.
+	/// </summary>
+	internal readonly record struct BlobLinkBase(string Owner, string Repo, string Ref);
+
+	/// <summary>
 	/// Renders the Step 2 (entry gate) body: one section per file listing errors first, then
 	/// warnings, each finding as a bullet. Files link to their GitHub blob URLs.
 	/// </summary>
-	internal static string RenderEntriesInvalid(IReadOnlyList<EntryFinding> findings, string? owner, string? repo, string? defaultBranch)
+	internal static string RenderEntriesInvalid(IReadOnlyList<EntryFinding> findings, BlobLinkBase? links)
 	{
-		var branch = defaultBranch ?? "main";
 		var parts = new List<string> { Title, "", "📋 **Changelog entry file validation failed** — fix the issues below and push again." };
-
-		// Group by file, errors before warnings within each group
-		var byFile = findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-
-		foreach (var group in byFile)
-		{
-			var filePath = group.Key;
-			var fileRef = !string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo)
-				? $"[{WrapInlineCode(filePath)}](https://github.com/{owner}/{repo}/blob/{branch}/{string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString))})"
-				: WrapInlineCode(filePath);
-
-			parts.Add("");
-			parts.Add($"**{fileRef}**");
-
-			foreach (var finding in group.OrderBy(f => f.Severity))
-			{
-				var icon = finding.Severity == "Error" ? "❌" : "⚠️";
-				parts.Add($"- {icon} {finding.Message}");
-			}
-		}
-
+		parts.AddRange(FindingSections(findings, links));
 		return Truncate(string.Join("\n", parts));
 	}
 
+	/// <summary>One section per file, errors before warnings, each finding as a bullet.</summary>
+	private static IEnumerable<string> FindingSections(IReadOnlyList<EntryFinding> findings, BlobLinkBase? links)
+	{
+		foreach (var group in findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+		{
+			yield return "";
+			yield return $"**{FileLink(group.Key, links)}**";
+
+			foreach (var finding in group.OrderBy(f => f.Severity))
+				yield return $"- {(finding.Severity == "Error" ? "❌" : "⚠️")} {finding.Message}";
+		}
+	}
+
 	/// <summary>
-	/// Renders the body for a passing PR that adds notes or amends: where each note lands and what each amend does to its parent bundle.
+	/// Renders the body for a passing PR that adds notes or amends, or whose entry files only have warnings: where each note lands, what
+	/// each amend does to its parent bundle, and the warnings. A passing check is never reported as a failure.
 	/// </summary>
-	internal static string RenderNotesAndAmends(
+	internal static string RenderValidPr(
 		IReadOnlyList<NoteSummary> notes,
 		IReadOnlyList<AmendSummary> amends,
-		string? owner,
-		string? repo,
-		string? defaultBranch
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
 	)
 	{
-		var parts = new List<string> { Title, "", "✅ **Changelog notes and amends are valid**" };
+		var subject = notes.Count > 0 || amends.Count > 0 ? "Changelog notes and amends are valid" : "Changelog entry files are valid";
+		var parts = new List<string> { Title, "", warnings.Count > 0 ? $"✅ **{subject}**, with warnings" : $"✅ **{subject}**" };
+		parts.AddRange(ValidSections(notes, amends, warnings, links));
+		return Truncate(string.Join("\n", parts));
+	}
 
+	/// <summary>Adds the notes, amends and warnings sections to a body that already says whether the PR is in the release notes.</summary>
+	internal static string AppendValidSections(
+		string body,
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
+	) => Truncate(string.Join("\n", [body, .. ValidSections(notes, amends, warnings, links)]));
+
+	private static List<string> ValidSections(
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
+	)
+	{
+		var parts = new List<string>();
 		if (notes.Count > 0)
 		{
 			parts.Add("");
 			parts.Add("**Notes**");
 			foreach (var note in notes.OrderBy(n => n.File, StringComparer.OrdinalIgnoreCase))
-				parts.Add($"- {FileLink(note.File, owner, repo, defaultBranch)}: {DescribeNoteReleases(note.Releases)}");
+				parts.Add($"- {FileLink(note.File, links)}: {DescribeNoteReleases(note.Releases)}");
 		}
 
 		if (amends.Count > 0)
@@ -472,10 +491,17 @@ internal static class ChangelogCommentRenderer
 			parts.Add("");
 			parts.Add("**Amends**");
 			foreach (var amend in amends.OrderBy(a => a.File, StringComparer.OrdinalIgnoreCase))
-				parts.Add($"- {FileLink(amend.File, owner, repo, defaultBranch)}: {DescribeAmend(amend)}");
+				parts.Add($"- {FileLink(amend.File, links)}: {DescribeAmend(amend)}");
 		}
 
-		return Truncate(string.Join("\n", parts));
+		if (warnings.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Warnings**");
+			parts.AddRange(FindingSections(warnings, links));
+		}
+
+		return parts;
 	}
 
 	private static string DescribeNoteReleases(IReadOnlyList<NoteRelease> releases) =>
@@ -495,21 +521,34 @@ internal static class ChangelogCommentRenderer
 		var changes = new List<string>();
 		if (amend.Added > 0)
 			changes.Add($"adds {amend.Added} {(amend.Added == 1 ? "entry" : "entries")}");
-		if (amend.Removed > 0)
-			changes.Add($"removes {amend.Removed} {(amend.Removed == 1 ? "entry" : "entries")}");
+		if (amend.Removed > 0 || amend.Unmatched > 0)
+			changes.Add(DescribeRemovals(amend));
 		if (amend.IntroReplaced)
 			changes.Add("replaces the intro");
 		var effect = changes.Count == 0 ? "changes nothing" : string.Join(", ", changes);
 		return $"amends {WrapInlineCode(amend.Parent)} and {effect}. It is uploaded when the PR merges.";
 	}
 
-	private static string FileLink(string filePath, string? owner, string? repo, string? defaultBranch)
+	private static string DescribeRemovals(AmendSummary amend)
 	{
-		if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo))
+		static string Entries(int count) => $"{count} {(count == 1 ? "entry" : "entries")}";
+
+		// Without the published bundle the exclusions cannot be checked: say what the file asks for, not what it does.
+		if (amend.RemovalsUnchecked)
+			return $"requests removing {Entries(amend.Removed)}";
+
+		return amend.Unmatched > 0
+			? $"removes {amend.Removed} of {Entries(amend.Removed + amend.Unmatched)} it names ({amend.Unmatched} match no entry in the bundle)"
+			: $"removes {Entries(amend.Removed)}";
+	}
+
+	private static string FileLink(string filePath, BlobLinkBase? links)
+	{
+		if (links is not { } link)
 			return WrapInlineCode(filePath);
 
 		var path = string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString));
-		return $"[{WrapInlineCode(filePath)}](https://github.com/{owner}/{repo}/blob/{defaultBranch ?? "main"}/{path})";
+		return $"[{WrapInlineCode(filePath)}](https://github.com/{link.Owner}/{link.Repo}/blob/{link.Ref}/{path})";
 	}
 
 	/// <summary>
