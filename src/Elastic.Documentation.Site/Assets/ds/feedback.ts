@@ -1,5 +1,6 @@
 // Page feedback: a reaction, then reasons and an optional comment. The server renders the whole widget, hidden;
 // this module reveals it and sends the feedback. Hooks are data attributes, never styling classes.
+import { storedFeedbackKey } from '../page-feedback-key'
 import { waitForWafSdk } from '../waf'
 
 const commentMaxLength = 2000
@@ -7,10 +8,6 @@ const reactionSaveDelay = 400
 const draftPrefix = 'docs-page-feedback:'
 
 type Reaction = 'thumbsUp' | 'thumbsDown'
-
-// Whoever knows the key can replace the feedback, so it goes in the request body and never in the URL.
-// A draft saved before keys existed has none and stays that way: its first write was made under the id alone.
-const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 interface Draft {
     feedbackId: string
@@ -35,10 +32,7 @@ function readDraft(pageUrl: string, known: Set<string>): Draft | null {
         }
         return {
             feedbackId: parsed.feedbackId,
-            ...(typeof parsed.feedbackKey === 'string' &&
-            uuid.test(parsed.feedbackKey)
-                ? { feedbackKey: parsed.feedbackKey }
-                : {}),
+            feedbackKey: storedFeedbackKey(parsed.feedbackKey),
             reaction: parsed.reaction,
             reasons: Array.isArray(parsed.reasons)
                 ? parsed.reasons.filter((r) => known.has(r))
@@ -236,7 +230,7 @@ class PageFeedback {
         if (this.reaction) {
             writeDraft(this.pageUrl, {
                 feedbackId: this.feedbackId,
-                ...(this.feedbackKey ? { feedbackKey: this.feedbackKey } : {}),
+                feedbackKey: this.feedbackKey,
                 reaction: this.reaction,
                 reasons: this.selected(),
                 comment: text,
@@ -245,9 +239,6 @@ class PageFeedback {
     }
 
     private async put(feedback: Record<string, unknown>) {
-        const payload = this.feedbackKey
-            ? { ...feedback, feedbackKey: this.feedbackKey }
-            : feedback
         const waf = await waitForWafSdk()
         const response = await (waf?.fetch ?? fetch)(
             `${this.api}/${this.feedbackId}`,
@@ -255,7 +246,10 @@ class PageFeedback {
                 method: 'PUT',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
+                body: JSON.stringify({
+                    ...feedback,
+                    feedbackKey: this.feedbackKey,
+                }),
             }
         )
         if (!response.ok)

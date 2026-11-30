@@ -500,12 +500,22 @@ describe('PageFeedback', () => {
         )
     })
 
-    it('sends no key for a draft saved before keys existed', async () => {
+    const savedKey = '00000000-0000-4000-8000-000000000009'
+
+    it.each([
+        ['sends no key for a draft saved before keys existed', {}, undefined],
+        [
+            'keeps the key of a restored draft',
+            { feedbackKey: savedKey },
+            savedKey,
+        ],
+    ])('%s', async (_name, saved, expectedKey) => {
         const user = userEvent.setup()
         sessionStorage.setItem(
             'docs-page-feedback:/docs/test-page',
             JSON.stringify({
                 feedbackId: 'saved-id',
+                ...saved,
                 reaction: 'thumbsUp',
                 reasons: ['accurate'],
                 comment: '',
@@ -518,32 +528,7 @@ describe('PageFeedback', () => {
         await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
         const [url, init] = vi.mocked(global.fetch).mock.calls[0]
         expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
-        expect(JSON.parse(init!.body as string)).not.toHaveProperty(
-            'feedbackKey'
-        )
-    })
-
-    it('keeps the key of a restored draft', async () => {
-        const user = userEvent.setup()
-        const savedKey = '00000000-0000-4000-8000-000000000009'
-        sessionStorage.setItem(
-            'docs-page-feedback:/docs/test-page',
-            JSON.stringify({
-                feedbackId: 'saved-id',
-                feedbackKey: savedKey,
-                reaction: 'thumbsUp',
-                reasons: ['accurate'],
-                comment: '',
-            })
-        )
-        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
-
-        await user.click(screen.getByRole('button', { name: 'Submit' }))
-
-        await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
-        const [url, init] = vi.mocked(global.fetch).mock.calls[0]
-        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
-        expect(JSON.parse(init!.body as string).feedbackKey).toBe(savedKey)
+        expect(JSON.parse(init!.body as string).feedbackKey).toBe(expectedKey)
     })
 
     describe('AWS WAF token', () => {

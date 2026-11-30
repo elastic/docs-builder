@@ -1,4 +1,5 @@
 import { config } from '../config'
+import { storedFeedbackKey } from '../page-feedback-key'
 import { waitForWafSdk } from '../waf'
 import r2wc from '@r2wc/react-to-web-component'
 import * as React from 'react'
@@ -137,10 +138,6 @@ const REASON_VALUES = new Set<Reason>([
     ...NEGATIVE_REASONS.map((option) => option.value),
 ])
 
-// Whoever knows the key can replace the feedback, so it goes in the request body and never in the URL.
-// A draft saved before keys existed has none and stays that way: its first write was made under the id alone.
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-
 interface FeedbackDraft {
     feedbackId: string
     feedbackKey?: string
@@ -148,8 +145,6 @@ interface FeedbackDraft {
     reasons: Reason[]
     comment: string
 }
-
-type FeedbackIdentity = Pick<FeedbackDraft, 'feedbackId' | 'feedbackKey'>
 
 const draftKey = (pageUrl: string) => `${DRAFT_STORAGE_PREFIX}${pageUrl}`
 
@@ -177,10 +172,7 @@ const readDraft = (pageUrl: string): FeedbackDraft | null => {
 
         return {
             feedbackId: parsed.feedbackId,
-            ...(typeof parsed.feedbackKey === 'string' &&
-            UUID.test(parsed.feedbackKey)
-                ? { feedbackKey: parsed.feedbackKey }
-                : {}),
+            feedbackKey: storedFeedbackKey(parsed.feedbackKey),
             reaction: parsed.reaction,
             reasons,
             comment:
@@ -242,10 +234,10 @@ const ThumbIcon = ({ down = false }: { down?: boolean }) => (
 )
 
 const submitFeedback = async (
-    { feedbackId, feedbackKey }: FeedbackIdentity,
-    feedback: PageFeedbackPayload
+    feedbackId: string,
+    feedbackKey: string | undefined,
+    payload: PageFeedbackPayload
 ) => {
-    const payload = feedbackKey ? { ...feedback, feedbackKey } : feedback
     const waf = await waitForWafSdk()
     const response = await (waf?.fetch ?? fetch)(
         `${config.apiBasePath}/v1/page-feedback/${feedbackId}`,
@@ -255,7 +247,7 @@ const submitFeedback = async (
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ ...payload, feedbackKey }),
         }
     )
 
@@ -279,16 +271,11 @@ export const PageFeedback = ({
         ((shouldSave: boolean) => void) | null
     >(null)
     const [draft] = useState(() => readDraft(pageUrl))
-    const [identity] = useState<FeedbackIdentity>(() =>
-        draft
-            ? {
-                  feedbackId: draft.feedbackId,
-                  feedbackKey: draft.feedbackKey,
-              }
-            : {
-                  feedbackId: crypto.randomUUID(),
-                  feedbackKey: crypto.randomUUID(),
-              }
+    const [feedbackId] = useState(
+        () => draft?.feedbackId ?? crypto.randomUUID()
+    )
+    const [feedbackKey] = useState(() =>
+        draft ? draft.feedbackKey : crypto.randomUUID()
     )
     const [reaction, setReaction] = useState<Reaction | null>(
         () => draft?.reaction ?? null
@@ -311,14 +298,28 @@ export const PageFeedback = ({
 
     useEffect(() => {
         if (showThanks || !reaction) return
-        writeDraft(pageUrl, { ...identity, reaction, reasons, comment })
-    }, [pageUrl, identity, reaction, reasons, comment, showThanks])
+        writeDraft(pageUrl, {
+            feedbackId,
+            feedbackKey,
+            reaction,
+            reasons,
+            comment,
+        })
+    }, [
+        pageUrl,
+        feedbackId,
+        feedbackKey,
+        reaction,
+        reasons,
+        comment,
+        showThanks,
+    ])
 
     useEffect(() => () => pendingReactionSaveRef.current?.(false), [])
 
     const saveInitialReaction = async (nextReaction: Reaction) => {
         try {
-            await submitFeedback(identity, {
+            await submitFeedback(feedbackId, feedbackKey, {
                 pageUrl,
                 pageTitle,
                 reaction: nextReaction,
@@ -392,7 +393,7 @@ export const PageFeedback = ({
         try {
             pendingReactionSaveRef.current?.(false)
             await initialSaveRef.current
-            await submitFeedback(identity, payload)
+            await submitFeedback(feedbackId, feedbackKey, payload)
             clearDraft(pageUrl)
             setShowThanks(true)
         } catch {
