@@ -14,7 +14,7 @@ import { autoUpdate } from '@floating-ui/dom'
 
 const TARGET = '[data-tooltip]:not([data-tooltip=""])'
 // A click on a copy button swaps the text in place (flashTooltip); hiding the tooltip would make it flicker.
-const KEEP_ON_CLICK = '.copybtn, .api-code-preview-btn, .property-anchor-icon'
+const KEEP_ON_CLICK = '.copybtn, .api-code-preview-btn, .property-anchor'
 const DELAY_MS = 80
 const SLOW_DELAY_MS = 500
 const TOUCH_HOLD_MS = 300
