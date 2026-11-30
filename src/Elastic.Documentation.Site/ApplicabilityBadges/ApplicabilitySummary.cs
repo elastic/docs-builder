@@ -21,7 +21,11 @@ public sealed record ApplicabilitySummaryLine(string Text, bool Available = true
 {
 	public ApplicabilitySummaryGroup Group { get; init; }
 	public string? DisplayName { get; init; }
+	public IReadOnlyList<string> Types { get; init; } = [];
 	public string? Status { get; init; }
+	public ProductLifecycle Lifecycle { get; init; } = ProductLifecycle.Unspecified;
+	public bool BecameGenerallyAvailable { get; init; }
+	public string? VisibleStatus => Lifecycle == ProductLifecycle.GenerallyAvailable && !BecameGenerallyAvailable ? null : Status;
 	public bool Unavailable { get; init; }
 	public string? Help { get; init; }
 }
@@ -62,7 +66,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					details.Add(FormatLine("Elastic Cloud Serverless", status.Lifecycle, "in") with
 					{
 						Group = ApplicabilitySummaryGroup.Serverless,
-						DisplayName = IsUnavailable(status) ? "" : "All"
+						Types = IsUnavailable(status) ? [] : ["All"],
+						DisplayName = "",
+						BecameGenerallyAvailable = BecameGa(status, all)
 					});
 			}
 			else
@@ -77,12 +83,14 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				foreach (var group in projectTypes.Where(p => p.Scope is not null).GroupBy(p => p.Scope!))
 				{
 					var projectNames = JoinNames(group.Select(p => p.Name));
-					var projectLabels = string.Join(", ", group.Select(p => p.Label));
+					var projectLabels = group.Select(p => p.Label).ToArray();
 					foreach (var status in group.Key)
 						details.Add(FormatLine($"Elastic Cloud Serverless for {projectNames} projects", status.Lifecycle, "in") with
 						{
 							Group = ApplicabilitySummaryGroup.Serverless,
-							DisplayName = projectLabels
+							DisplayName = null,
+							Types = projectLabels,
+							BecameGenerallyAvailable = BecameGa(status, group.Key)
 						});
 				}
 				excludesServerless = scope.IsNewSyntax && details.Count > 0 && details.All(line => line.Unavailable);
@@ -118,20 +126,22 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			{
 				var future = IsFuture(applicability, versioning);
 				var name = future ? "Elastic" : LongVersion("Elastic", applicability, isPage);
+				var becameGa = BecameGa(applicability, stack);
+				var release = stack.Count > 1 && !future ? ShortVersion(applicability, versioning, broadStack: true) : null;
 				if (!scope.ExactDeployments || scope.Deployments is null)
 				{
-					var line = FormatLine(name, applicability.Lifecycle, "in", future);
+					var line = FormatLine(name, applicability.Lifecycle, "in", future) with
+					{
+						Group = ApplicabilitySummaryGroup.Versions,
+						BecameGenerallyAvailable = becameGa
+					};
 					if (scope.ExactDeployments && scope.Deployments is null)
 					{
 						line = line with
 						{
 							Group = ApplicabilitySummaryGroup.Deployments,
-							DisplayName = WithRelease(
-								string.Join(", ", deployments.Select(d => ShortDeployment(d.Mapping))),
-								applicability,
-								versioning,
-								stack.Count
-							)
+							DisplayName = release,
+							Types = [.. deployments.Select(d => ShortDeployment(d.Mapping))]
 						};
 					}
 					details.Add(line);
@@ -148,12 +158,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					details.Add(FormatLine($"{name} on {environments}", status, "in", future) with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
-						DisplayName = WithRelease(
-							string.Join(", ", group.Select(d => ShortDeployment(d.Mapping))),
-							applicability,
-							versioning,
-							stack.Count
-						)
+						DisplayName = release,
+						Types = [.. group.Select(d => ShortDeployment(d.Mapping))],
+						BecameGenerallyAvailable = group.Key == ProductLifecycle.Unspecified && becameGa
 					});
 				}
 			}
@@ -174,7 +181,9 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 					details.Add(FormatLine(future ? name : LongVersion(name, status), status.Lifecycle, "on", future) with
 					{
 						Group = ApplicabilitySummaryGroup.Deployments,
-						DisplayName = future ? ShortDeployment(mapping) : LongVersion(ShortDeployment(mapping), status)
+						DisplayName = future ? null : ShortVersion(status, versioning),
+						Types = [ShortDeployment(mapping)],
+						BecameGenerallyAvailable = BecameGa(status, applicability)
 					});
 				}
 			}
@@ -200,7 +209,8 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 				var future = IsFuture(applicability, versioning);
 				details.Add(FormatLine(future ? name : LongVersion(name, applicability), applicability.Lifecycle, "in", future) with
 				{
-					Group = ApplicabilitySummaryGroup.Orchestration
+					Group = ApplicabilitySummaryGroup.Orchestration,
+					BecameGenerallyAvailable = BecameGa(applicability, values)
 				});
 			}
 		}
@@ -217,14 +227,22 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 			{
 				labels.Add($"{item.Key} {item.RenderData.Version}".TrimEnd());
 				var product = item.ApplicabilityDefinition.DisplayName.Replace("&nbsp;", " ");
-				foreach (var availability in item.RenderData.PopoverData?.AvailabilityItems ?? [])
+				var versioning = versions.GetVersioningSystem(item.ApplicabilityDefinition.VersioningSystemId);
+				var availabilityItems = item.RenderData.PopoverData?.AvailabilityItems ?? [];
+				var history = availabilityItems.Select(a => a.SourceApplicability).OfType<Applicability>().ToArray();
+				foreach (var availability in availabilityItems)
+				{
+					var nameWithoutGa = availability.SourceApplicability is { Lifecycle: ProductLifecycle.GenerallyAvailable } applicability
+						&& !IsFuture(applicability, versioning)
+						&& !BecameGa(applicability, history) ? LongVersion(product, applicability) : null;
 					details.Add(new ApplicabilitySummaryLine($"{product} ({availability.Text.ToLowerInvariant()}).")
 					{
 						Group = ApplicabilitySummaryGroup.Products,
 						Help = availability.LifecycleDescription,
-						DisplayName = availability.LifecycleDescription is not null ? product : null,
-						Status = availability.LifecycleDescription is not null ? availability.Text : null
+						DisplayName = nameWithoutGa ?? (availability.LifecycleDescription is not null ? product : null),
+						Status = nameWithoutGa is null && availability.LifecycleDescription is not null ? availability.Text : null
 					});
+				}
 			}
 		}
 
@@ -281,6 +299,7 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 		{
 			DisplayName = name,
 			Status = status == ProductLifecycle.Unspecified ? null : ProductLifecycleInfo.GetDisplayText(status),
+			Lifecycle = status,
 			Unavailable = status == ProductLifecycle.Unavailable,
 			Help = status switch
 			{
@@ -296,10 +315,16 @@ public sealed record ApplicabilitySummary(string Label, bool ServerlessUnavailab
 	private static string ShortDeployment(ApplicabilityMappings.ApplicabilityDefinition deployment) =>
 		deployment == ApplicabilityMappings.Self ? "self-managed" : deployment.Key;
 
-	private static string WithRelease(string environments, Applicability applicability, VersioningSystem versioning, int versionCount) =>
-		versionCount > 1 && !IsFuture(applicability, versioning)
-			? $"{environments} ({ShortVersion(applicability, versioning, broadStack: true)})"
-			: environments;
+	private static bool BecameGa(Applicability current, IEnumerable<Applicability> history)
+	{
+		if (current.Lifecycle != ProductLifecycle.GenerallyAvailable || current.Version is null or AllVersionsSpec)
+			return false;
+
+		var previous = history.Where(entry => entry.Version is null or AllVersionsSpec || entry.Version.Min < current.Version.Min).MaxBy(
+			entry => entry.Version is null or AllVersionsSpec ? ZeroVersion.Instance : entry.Version.Min
+		);
+		return previous?.Lifecycle is { } lifecycle and not (ProductLifecycle.GenerallyAvailable or ProductLifecycle.Unspecified);
+	}
 
 	private static bool IsUnavailable(Applicability applicability) => applicability.Lifecycle == ProductLifecycle.Unavailable;
 

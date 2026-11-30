@@ -178,11 +178,13 @@
 .metadata-values {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 3px 6px;
+	align-items: center;
+	gap: 5px 10px;
 }
 
 .metadata-project-values {
-	display: block;
+	flex-wrap: nowrap;
+	column-gap: 5px;
 }
 
 .metadata-box .metadata-row-projects {
@@ -193,31 +195,28 @@
 
 .metadata-value {
 	display: inline-flex;
-	align-items: baseline;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px;
 }
 
-.metadata-value:not(:last-child)::after {
-	content: ',';
+.metadata-project-values .metadata-value {
+	flex-wrap: nowrap;
+}
+
+.metadata-detail-badge {
+	padding: 2px 7px;
+	color: var(--metadata-ink);
+	background: var(--metadata-surface);
 }
 
 .metadata-lifecycle,
 .metadata-status {
-	margin-inline-start: 0.25em;
 	font-size: 12px;
 	font-weight: 600;
 }
 
-.metadata-value > :first-child {
-	margin-inline-start: 0;
-}
-
 .metadata-lifecycle {
-	display: inline-block;
-	padding: 0 5px;
-	color: var(--metadata-ink);
-	background: var(--metadata-surface);
-	border: 1px solid var(--metadata-border);
-	border-radius: 4px;
 	cursor: help;
 	text-decoration: underline dotted;
 	text-underline-offset: 0.2em;

@@ -197,9 +197,28 @@ public class AppliesToV2Tests
 
 		html.Should().Contain(">Elastic Stack:</span>").And.Contain("More details");
 		html.Should().Contain("Serverless project types:").And.Contain("Deployment types:").And.Contain(">or</span>");
-		html.Should().Contain("Observability, Security").And.Contain(">ECH</span>").And.Contain(">ECE</span>");
+		html.Should().Contain("metadata-detail-badge\">Observability</span>").And.Contain("metadata-detail-badge\">Security</span>");
+		html.Should().Contain("metadata-detail-badge\">ECH</span>").And.Contain("metadata-detail-badge\">ECE</span>");
 		html.Should().Contain("<del>Elasticsearch</del>").And.Contain("<del>VectorDB</del>");
-		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.Contain(">Generally available</span>");
+		html.Should().Contain("data-tooltip=").And.Contain(">Preview</span>").And.NotContain(">Generally available</span>");
+		summary.ToMarkdown().Should().Contain("Elastic 9.5 or later on Elastic Cloud Enterprise (generally available).");
+	}
+
+	[Test]
+	[Arguments("", true)]
+	[Arguments("  deployment: ech\n", true)]
+	[Arguments("  deployment: ga ech, preview ece\n", false)]
+	public async Task PageSummaryShowsGaOnlyForTheScopeWithAPreviousLifecycle(string deployments, bool showGa)
+	{
+		var source = Read("stack:\n  version: ga 9.5+, preview =9.4, ga serverless\n" + deployments);
+		var summary = ApplicabilitySummary.Create(source, Versions, isPage: true)!;
+		var html = await ApplicabilitySummaryView.Create(summary).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
+
+		html.Contains(">Generally available</span>").Should().Be(showGa);
+		html.Split(">Generally available</span>").Should().HaveCount(showGa ? 2 : 1);
+		html.Should().Contain(">Preview</span>");
 	}
 
 	[Test]
@@ -243,7 +262,7 @@ public class AppliesToV2Tests
 		html.Should().Contain("<del>Serverless</del>").And.Contain("unavailable").And.Contain("metadata-badge-earlier");
 		html
 			.Should()
-			.Contain("ECH, ECE, ECK, self-managed")
+			.Contain("metadata-detail-badge\">self-managed</span>")
 			.And
 			.NotContain(">or</span>")
 			.And

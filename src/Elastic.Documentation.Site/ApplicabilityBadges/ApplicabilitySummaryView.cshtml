@@ -91,17 +91,24 @@
 				<dd class="metadata-values @(isProjectRow ? "metadata-project-values" : null)">
 					@foreach (var line in row.OrderBy(line => line.Unavailable))
 					{
-						@if (isProjectRow && line is { Unavailable: true, DisplayName: { Length: > 0 } excluded })
-						{
-							<span class="metadata-value metadata-unavailable"><del>@excluded</del><span class="sr-only"> unavailable</span></span>
-							continue;
-						}
+						var name = line.DisplayName ?? (line.Types.Count == 0 ? line.Text : null);
 						<span class="metadata-value">
-							@if ((line.DisplayName ?? line.Text) is { Length: > 0 } name)
+							@foreach (var type in line.Types)
+							{
+								@if (line.Unavailable)
+								{
+									<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@type</del><span class="sr-only"> unavailable</span></span>
+								}
+								else
+								{
+									<span class="metadata-badge metadata-detail-badge">@type</span>
+								}
+							}
+							@if (name is { Length: > 0 })
 							{
 								<span>@name</span>
 							}
-							@if (line.Status is { Length: > 0 } status)
+							@if (line.VisibleStatus is { Length: > 0 } status && (!line.Unavailable || line.Types.Count == 0))
 							{
 								@if (line.Help is { Length: > 0 } help)
 								{
@@ -118,7 +125,7 @@
 					{
 						@foreach (var project in Model.ExcludedServerlessProjects)
 						{
-							<span class="metadata-value metadata-unavailable"><del>@project</del><span class="sr-only"> unavailable</span></span>
+							<span class="metadata-badge metadata-detail-badge metadata-unavailable"><del>@project</del><span class="sr-only"> unavailable</span></span>
 						}
 					}
 				</dd>
