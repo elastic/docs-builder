@@ -30,7 +30,7 @@ public static class ApiLegacyRedirects
 
 	// Exact page redirects from the same file. Bump.sh served a Servers page for specs that declare no servers,
 	// Cloud Billing renamed its Budgets tag, Kibana removed Streams operations from its 9.6 spec, and some bump.sh topic
-	// pages are a children: page or the /authentication page in the native viewer.
+	// pages are the /authentication page in the native viewer. Kibana spaces stays a topic page, so it needs no entry.
 	private static readonly IReadOnlyDictionary<string, string> RedirectedPages = new Dictionary<string, string>
 	{
 		["/docs/api/doc/elasticsearch/servers"] = "/docs/api/elasticsearch",
@@ -40,9 +40,6 @@ public static class ApiLegacyRedirects
 		["/docs/api/doc/cloud-enterprise/servers"] = "/docs/api/cloud-enterprise",
 		["/docs/api/doc/cloud-enterprise/v3/servers"] = "/docs/api/cloud-enterprise/v3",
 		["/docs/api/doc/cloud-billing/group/endpoint-budgets"] = "/docs/api/cloud-billing/group/endpoint-billing-budgets",
-		["/docs/api/doc/kibana/topic/topic-kibana-spaces"] = "/docs/api/kibana/kibana-api-overview",
-		["/docs/api/doc/kibana/v8/topic/topic-kibana-spaces"] = "/docs/api/kibana/v8/kibana-api-overview",
-		["/docs/api/doc/kibana/v9/topic/topic-kibana-spaces"] = "/docs/api/kibana/v9/kibana-api-overview",
 		["/docs/api/doc/cloud/topic/topic-authentication"] = "/docs/api/cloud/authentication",
 		["/docs/api/doc/cloud-billing/topic/topic-authentication"] = "/docs/api/cloud-billing/authentication",
 		["/docs/api/doc/kibana/v9/group/endpoint-significant_events"] = "/docs/api/kibana/v9/group/endpoint-streams",

@@ -99,17 +99,25 @@ Text.
 
 public class ApiRedirectedPageTests() : InlineTest(
 	"""
-[Old root](https://www.elastic.co/docs/api/doc/kibana/operation/operation-exists) and [Spaces](https://www.elastic.co/docs/api/doc/kibana/topic/topic-kibana-spaces).
+[Old root](https://www.elastic.co/docs/api/doc/kibana/operation/operation-exists), [Spaces](https://www.elastic.co/docs/api/doc/kibana/topic/topic-kibana-spaces) and [Significant events](https://www.elastic.co/docs/api/doc/kibana/v9/group/endpoint-significant_events).
 """
 )
 {
 	[Test]
 	public void ChecksTheTargetOfAnEdgeRedirect() =>
-		// The section holds topic-kibana-spaces but not kibana-api-overview, where the edge redirects it, so only the target can miss.
+		// The edge redirects endpoint-significant_events to endpoint-streams, which the section does not hold, so only the target can miss.
 		Collector
 			.Diagnostics
 			.Should()
-			.ContainSingle(d => d.Message.Contains("topic-kibana-spaces") && d.Message.Contains("does not resolve"));
+			.ContainSingle(d => d.Message.Contains("does not resolve"))
+			.Which
+			.Message
+			.Should()
+			.Contain("endpoint-significant_events");
+
+	[Test]
+	public void ResolvesALegacyTopicLinkWithoutARedirect() =>
+		Collector.Diagnostics.Should().NotContain(d => d.Message.Contains("topic-kibana-spaces") && d.Message.Contains("does not resolve"));
 
 	[Test]
 	public void HintsTheNewUrlOfALegacyLinkThatResolves() =>
