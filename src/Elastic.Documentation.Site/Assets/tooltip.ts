@@ -9,10 +9,14 @@ import { autoUpdate } from '@floating-ui/dom'
  * it above its target, below when there is no room, and keeps it on screen.
  *
  * `data-tooltip-delay="slow"` waits 500ms instead of 80ms, for lists the mouse crosses. `data-tooltip-theme="mono"` sets
- * the text in a monospace font, for JSON paths.
+ * the text in a monospace font, for JSON paths. A property name on an API page shows its JSON path the same way, read from
+ * the permalink's label beside it, so the row does not print the path twice.
  */
 
-const TARGET = '[data-tooltip]:not([data-tooltip=""])'
+// The name after a permalink is a target with or without a data-tooltip: its JSON path is usually in the permalink's label
+// (propertyPath). The permalink is the hook, not the list's layout class.
+const PROPERTY_NAME = 'a.property-anchor + code'
+const TARGET = `[data-tooltip]:not([data-tooltip=""]), ${PROPERTY_NAME}`
 // A click on a copy button swaps the text in place (flashTooltip); hiding the tooltip would make it flicker.
 const KEEP_ON_CLICK = '.copybtn, .api-code-preview-btn, .property-anchor'
 const DELAY_MS = 80
@@ -50,8 +54,27 @@ function tooltipElement(): HTMLElement {
     return tooltip
 }
 
+const PERMALINK_LABEL_PREFIX = 'Link to '
+
+/**
+ * A property name's JSON path: its own data-tooltip where it has one, else its permalink's label after "Link to ", and
+ * nothing where that is the name itself. The server writes a data-tooltip wherever the label would read wrong
+ * (ApiProperty.NameTooltip), so most rows print the path once, to keep large API pages small.
+ */
+function propertyPath(name: HTMLElement): string {
+    if (name.dataset.tooltip !== undefined) return name.dataset.tooltip
+    const label = name.previousElementSibling?.getAttribute('aria-label') ?? ''
+    if (!label.startsWith(PERMALINK_LABEL_PREFIX)) return ''
+    const path = label.slice(PERMALINK_LABEL_PREFIX.length)
+    return path === name.textContent ? '' : path
+}
+
 function targetOf(node: EventTarget | null): HTMLElement | null {
-    return node instanceof Element ? node.closest<HTMLElement>(TARGET) : null
+    const target =
+        node instanceof Element ? node.closest<HTMLElement>(TARGET) : null
+    // A property name with no path to show must not close another tooltip, such as a focused control's.
+    if (target?.matches(PROPERTY_NAME) && !propertyPath(target)) return null
+    return target
 }
 
 function current(): HTMLElement | null {
@@ -84,10 +107,14 @@ async function position(target: HTMLElement, el: HTMLElement) {
 function show(target: HTMLElement) {
     hide()
     if (!target.isConnected) return
+    const text = target.dataset.tooltip ?? propertyPath(target)
+    if (!text) return
     const el = tooltipElement()
-    el.textContent = target.dataset.tooltip ?? ''
-    if (target.dataset.tooltipTheme)
-        el.dataset.theme = target.dataset.tooltipTheme
+    el.textContent = text
+    const theme =
+        target.dataset.tooltipTheme ??
+        (target.matches(PROPERTY_NAME) ? 'mono' : undefined)
+    if (theme) el.dataset.theme = theme
     else delete el.dataset.theme
     // Hidden until placed for this target, so it never flashes where the last one was.
     el.removeAttribute('data-placed')
