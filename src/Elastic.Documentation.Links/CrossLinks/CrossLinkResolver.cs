@@ -322,6 +322,9 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			if (!string.IsNullOrEmpty(targetFragment) && targetFragment != "!")
 				finalPathForResolver += $"#{targetFragment}";
 
+			if (fetchedCrossLinks.FetchFailures.ContainsKey(targetCrossUri.Scheme))
+				return new LinkSynthesized(uriResolver.Resolve(targetCrossUri, finalPathForResolver), targetCrossUri.Scheme);
+
 			if (!fetchedCrossLinks.LinkReferences.TryGetValue(targetCrossUri.Scheme, out var targetLinkReference))
 				return new LinkRedirectRepositoryMissing(redirectToPath, targetCrossUri.Scheme);
 

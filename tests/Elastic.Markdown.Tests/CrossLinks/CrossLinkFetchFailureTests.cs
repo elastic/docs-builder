@@ -46,6 +46,30 @@ public class CrossLinkFetchFailureTests
 	}
 
 	[Test]
+	public void Resolve_WhenARedirectTargetsARepositoryThatFailedToFetch_SynthesizesTheTarget()
+	{
+		var failed = BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason));
+		var loaded = EmptyRepositoryLinks("elasticsearch") with
+		{
+			Redirects = new Dictionary<string, LinkRedirect> { ["old.md"] = new() { To = "synthetics-service://guide.md" } }
+		};
+		var crossLinks = failed with
+		{
+			DeclaredRepositories = ["elasticsearch", "synthetics-service"],
+			LinkReferences = new Dictionary<string, RepositoryLinks>(failed.LinkReferences)
+			{
+				["elasticsearch"] = loaded
+			}.ToFrozenDictionary()
+		};
+		var resolver = new CrossLinkResolver(crossLinks);
+
+		var resolution = resolver.Resolve(new Uri("elasticsearch://old.md", UriKind.Absolute));
+
+		resolution.ResolvedUri().Should().NotBeNull();
+		resolver.UnvalidatedRepositories.Should().BeEquivalentTo(["synthetics-service"]);
+	}
+
+	[Test]
 	public void EmitFetchFailures_WhenAPageLinksToTheFailedRepository_EmitsAnError()
 	{
 		var collector = new TestDiagnosticsCollector();
