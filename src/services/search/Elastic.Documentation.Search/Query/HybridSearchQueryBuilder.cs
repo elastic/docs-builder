@@ -23,7 +23,7 @@ public static class HybridSearchQueryBuilder
 		var window = DocsSearchWeights.RankWindowFor(resultWindow);
 		List<InnerRetriever> children =
 		[
-			Child(BuildLexicalChild(searchQuery), DocsSearchWeights.Lexical),
+			Child(BuildDiminishedLexicalChild(searchQuery, config.DiminishTerms), DocsSearchWeights.Lexical),
 			Child(new SemanticQuery(QueryFieldNames.TitleSemanticText, searchQuery), DocsSearchWeights.TitleSemantic),
 			Child(new SemanticQuery(QueryFieldNames.SummarySemanticText, searchQuery), DocsSearchWeights.SummarySemantic),
 			Child(SearchQueryBuilder.BuildTitlePrefixQuery(searchQuery), DocsSearchWeights.TitlePrefix)
@@ -49,6 +49,13 @@ public static class HybridSearchQueryBuilder
 				RankWindowSize = window
 			};
 	}
+
+	/// <summary>
+	/// The lexical child with the configured diminish terms demoting the pages that match them, as the summed query does. The demotion
+	/// only reaches this child's score: a page a semantic child ranks high keeps that part of its fused score.
+	/// </summary>
+	private static Query BuildDiminishedLexicalChild(string searchQuery, IReadOnlyCollection<string> diminishTerms) =>
+		SearchQueryBuilder.ApplyDiminishBoost(BuildLexicalChild(searchQuery), SearchQueryBuilder.BuildDiminishQuery(diminishTerms));
 
 	/// <summary>
 	/// The best of the title, headings, AI and body fields, each weighted, plus the endpoint match, an exact-term filter on the whole query that matches only a typed route.

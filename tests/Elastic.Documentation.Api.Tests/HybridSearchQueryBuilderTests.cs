@@ -165,6 +165,23 @@ public class HybridSearchQueryBuilderTests
 	}
 
 	[Test]
+	public void Build_WithDiminishTerms_DemotesMatchingPagesInTheLexicalChildOnly()
+	{
+		var config = new SearchQueryConfiguration { DiminishTerms = ["plugin", "client"] };
+		using var json = JsonDocument.Parse(Serialize(HybridSearchQueryBuilder.Build("rollover", NoFilters, config, 10)));
+
+		var children = json.RootElement.GetProperty("linear").GetProperty("retrievers").EnumerateArray().ToList();
+		var boosting = children[0].GetProperty("retriever").GetProperty("standard").GetProperty("query").GetProperty("boosting");
+		boosting.GetProperty("negative_boost").GetDouble().Should().Be(0.8);
+		boosting.GetProperty("negative").GetRawText().Should().Contain("plugin client");
+		boosting.GetProperty("positive").GetRawText().Should().Contain("best_fields");
+		children.Skip(1).Should().OnlyContain(c => !c.GetRawText().Contains("boosting"));
+	}
+
+	[Test]
+	public void Build_WithoutDiminishTerms_SendsNoBoostingQuery() => Serialize(Build("rollover")).Should().NotContain("boosting");
+
+	[Test]
 	public void Build_Elasticsearch_HasNoExactTitleChildBecauseTooManyTitlesMatchIt()
 	{
 		Serialize(Build("elasticsearch")).Should().NotContain("title.keyword");
