@@ -45,17 +45,24 @@ internal static partial class GoldenConfig
 	public static string BaselineText(string fileName) =>
 		File.ReadAllText(Path.Join(AppContext.BaseDirectory, "Golden", "Baseline", fileName));
 
-	/// <summary>A provider over a mock file system that holds the baseline, with <paramref name="replace"/> swapped in.</summary>
+	/// <summary>A provider over a mock file system that holds the baseline, with <paramref name="replaceFile"/> swapped in.</summary>
 	public static ConfigurationFileProvider CreateProvider(
 		string? replaceFile = null,
 		string? replaceWith = null,
+		bool skipPrivateRepositories = false
+	) =>
+		CreateProvider(replaceFile is null ? [] : new Dictionary<string, string?> { [replaceFile] = replaceWith }, skipPrivateRepositories);
+
+	/// <summary>A provider over a mock file system that holds the baseline, with each file of <paramref name="replacements"/> swapped in (a null text leaves the file out).</summary>
+	public static ConfigurationFileProvider CreateProvider(
+		IReadOnlyDictionary<string, string?> replacements,
 		bool skipPrivateRepositories = false
 	)
 	{
 		var fileSystem = new MockFileSystem();
 		foreach (var file in AllFiles)
 		{
-			var text = file == replaceFile ? replaceWith : BaselineText(file);
+			var text = replacements.TryGetValue(file, out var replacement) ? replacement : BaselineText(file);
 			if (text is null)
 				continue;
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, file), new MockFileData(text));

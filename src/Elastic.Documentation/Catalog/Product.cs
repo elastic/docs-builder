@@ -22,6 +22,9 @@ public sealed partial record ProductCatalog : IProductNameLookup, IHaveConstrain
 	[UnorderedEquality]
 	public required FrozenDictionary<string, Product> Products { get; init; }
 
+	/// <summary>Whether <c>Products</c> matches ids ignoring case: the comparer decides every lookup, so catalogs with the same products but another comparer are not equal.</summary>
+	internal bool ProductIdsIgnoreCase => Products?.Comparer.Equals("a", "A") ?? false;
+
 	/// <summary>A catalog of <paramref name="products"/>, every one of them a public reference product.</summary>
 	public static ProductCatalog FromPublicProducts(IEnumerable<KeyValuePair<string, Product>> products) =>
 		new() { Products = products.ToFrozenDictionary() };

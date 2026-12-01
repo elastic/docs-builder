@@ -83,8 +83,8 @@ public class CatalogConstraintsTests
 	}
 
 	[Test]
-	public void ProductCatalog_PublicReferenceProductWithACopyOfTheNoneSentinel_IsAnError() =>
-		ProductCatalog.Constraints.Report(Products(Widgets(VersioningSystem.None with { }))).Violations.Should().ContainSingle();
+	public void ProductCatalog_PublicReferenceProductWithACopyOfTheNoneSentinel_IsADefinedSystem() =>
+		ProductCatalog.Constraints.Report(Products(Widgets(VersioningSystem.None with { }))).Violations.Should().BeEmpty();
 
 	[Test]
 	public void ProductCatalog_Projections_FollowTheComparerOfTheProducts()
@@ -99,6 +99,18 @@ public class CatalogConstraintsTests
 		catalog.GetDisplayName("WIDGETS").Should().Be("Widgets");
 		catalog.GetDisplayName("WIDGETS".AsSpan()).Should().Be("Widgets");
 		catalog.TryGetProductName("WIDGETS", out _).Should().BeTrue();
+	}
+
+	[Test]
+	public void ProductCatalog_SameProductsWithAnotherKeyComparer_AreNotEqual()
+	{
+		var products = new Dictionary<string, Product> { ["widgets"] = Widgets(Stack) };
+		var ordinal = new ProductCatalog { Products = products.ToFrozenDictionary() };
+		var ignoringCase = new ProductCatalog { Products = products.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) };
+
+		ordinal.Should().NotBe(ignoringCase);
+		ignoringCase.Should().Be(new ProductCatalog { Products = products.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) });
+		ordinal.Should().Be(new ProductCatalog { Products = products.ToFrozenDictionary() });
 	}
 
 	[Test]

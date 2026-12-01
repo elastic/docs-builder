@@ -266,9 +266,8 @@ internal static class CatalogGen
 								p =>
 									(p.Item1, p.Item2 with
 									{
-										VersioningSystem = p.Item2.VersioningSystem is { } own && own.Id != VersioningSystemId.None
-											? p.Item3
-											: p.Item2.VersioningSystem
+										VersioningSystem = p.Item2.VersioningSystem is { } own &&
+											!ReferenceEquals(own, VersioningSystem.None) ? p.Item3 : p.Item2.VersioningSystem
 									})
 							)
 						)

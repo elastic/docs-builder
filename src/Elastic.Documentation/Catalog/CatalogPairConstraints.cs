@@ -34,7 +34,9 @@ public sealed record LegacyUrlMappingCatalogInProductCatalog(
 public static partial class ProductCatalogInVersioningSystemCatalogConstraints
 {
 	public static readonly Constraint<ProductCatalogInVersioningSystemCatalog> ProductVersioningSystemDefined = Constraints<ProductCatalogInVersioningSystemCatalog>.References(
-		p => p.Products?.Products?.Values.Where(product => product?.VersioningSystem is { } vs && vs.Id != VersioningSystemId.None) ?? [],
+		p => p.Products?.Products?.Values.Where(
+			product => product?.VersioningSystem is { } vs && !ReferenceEquals(vs, VersioningSystem.None)
+		) ?? [],
 		product => Enumerable.Repeat(product.VersioningSystem!.Id, 1),
 		p => p.VersioningSystems?.VersioningSystems?.Keys ?? [],
 		describe: (product, id) =>

@@ -127,6 +127,26 @@ public class ProductCatalogInVersioningSystemCatalogConstraintsAutoTests
 			.Should()
 			.MatchInlineSnapshot("error products.yml Product 'a' uses versioning system '12345', which is not defined in versions.yml.");
 
+	/// <summary>Only the fallback sentinel means "no versioning"; a product that names a <c>none</c> system versions.yml does not define is an error, as the parsers' lookup throws.</summary>
+	[Test]
+	public void ProductVersioningSystemDefined_ExplicitNoneSystemMissingFromVersions_IsAnError() =>
+		ProductCatalogInVersioningSystemCatalog
+			.Constraints
+			.Report(Pair(new VersioningSystem
+			{
+				Id = VersioningSystemId.None,
+				Base = new SemVersion(1, 0, 0),
+				Current = new SemVersion(1, 0, 0)
+			}))
+			.ToDiagnostics("products.yml")
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error products.yml Product 'a' uses versioning system 'none', which is not defined in versions.yml.");
+
+	[Test]
+	public void ProductVersioningSystemDefined_TheFallbackSentinel_ReportsNothing() =>
+		ProductCatalogInVersioningSystemCatalog.Constraints.Report(Pair(VersioningSystem.None)).Violations.Should().BeEmpty();
+
 	private static ProductCatalogInVersioningSystemCatalog Pair(VersioningSystem used) =>
 		new(
 			new ProductCatalog

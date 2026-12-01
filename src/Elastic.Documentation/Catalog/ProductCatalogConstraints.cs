@@ -10,10 +10,15 @@ namespace Elastic.Documentation.Catalog;
 [Constraints<ProductCatalog>]
 public static partial class ProductCatalogConstraints
 {
-	/// <remarks>The loader's map step throws the same text first, so a catalog read from <c>products.yml</c> never reports it twice; the rule guards a catalog built by hand.</remarks>
+	/// <remarks>
+	/// The loader's map step throws the same text first, so a catalog read from <c>products.yml</c> never reports it twice; the rule guards a catalog built by hand.
+	/// Only the <see cref="VersioningSystem.None"/> instance itself (the fallback of a product that is not public-reference) means "no versioning": a <c>none</c>
+	/// system defined in versions.yml is a distinct instance and is accepted, as the parsers accept it, even when its versions equal the sentinel's.
+	/// </remarks>
 	public static readonly Constraint<ProductCatalog> PublicReferenceProductHasVersioning = Constraints<ProductCatalog>.Each(
 		ProductsOf,
-		p => p.Features is not { PublicReference: true } || (p.VersioningSystem is not null && p.VersioningSystem != VersioningSystem.None),
+		p => p.Features is not { PublicReference: true } ||
+			(p.VersioningSystem is not null && !ReferenceEquals(p.VersioningSystem, VersioningSystem.None)),
 		p => $"Product '{p.Id}' has invalid or missing versioning while 'public-reference' is enabled."
 	).Describe("G81: A public-reference product has a versioning system.");
 

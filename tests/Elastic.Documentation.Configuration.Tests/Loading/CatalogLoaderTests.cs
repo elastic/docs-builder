@@ -61,6 +61,29 @@ public class CatalogLoaderTests
 		Catch(() => result.OrThrow()).Should().BeOfType<ConfigurationException>().Which.Message.Should().Be(thrown.Message);
 	}
 
+	/// <summary>
+	/// A public-reference product may name a <c>none</c> system that versions.yml defines, even with the values of the fallback sentinel:
+	/// the parsers accept it, so the load must too.
+	/// </summary>
+	[Test]
+	public void Load_PublicReferenceProductWithADefinedNoneSystem_LoadsLikeTheParsers()
+	{
+		var versions = GoldenConfig.BaselineText(GoldenConfig.Versions).TrimEnd()
+			+ "\n  none:\n    base: 99999.0.0\n    current: 99999.0.0\n";
+		var products = "products:\n  widgets:\n    display: Widgets\n    versioning: none\n";
+		using var provider = GoldenConfig.CreateProvider(new Dictionary<string, string?>
+		{
+			[GoldenConfig.Versions] = versions,
+			[GoldenConfig.Products] = products,
+			[GoldenConfig.LegacyUrlMappings] = "mappings:\n  en/x/:\n    product: widgets\n"
+		});
+		Catch(() => ParseAll(provider)).Should().BeNull("the parsers accept a defined none system");
+
+		var result = CatalogLoader.Load(provider);
+
+		result.Findings().Should().BeEmpty();
+	}
+
 	[Test]
 	public void Load_FileThatFails_NamesThatFile()
 	{
