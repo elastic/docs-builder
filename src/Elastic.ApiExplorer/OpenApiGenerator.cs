@@ -14,8 +14,8 @@ using Elastic.ApiExplorer.Navigation;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Supplemental;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Search;
@@ -124,13 +124,15 @@ public class OpenApiGenerator(
 		string apiUrlSuffix,
 		OpenApiDocument openApiDocument,
 		ResolvedApiConfiguration? apiConfig = null,
-		int? versionMajor = null
+		int? versionMajor = null,
+		bool isMirror = false
 	) =>
 		new ApiNavigationBuilder(_logger, context, markdownStringRenderer).CreateNavigation(
 			apiUrlSuffix,
 			openApiDocument,
 			apiConfig,
-			versionMajor
+			versionMajor,
+			isMirror
 		);
 
 	public async Task Generate(Cancel ctx = default)
@@ -466,7 +468,8 @@ public class OpenApiGenerator(
 							r.Suffix,
 							r.Version.Document,
 							apiConfig,
-							SupplementalMajor(r.Version.Version.Moniker, highestMajor)
+							SupplementalMajor(r.Version.Version.Moniker, highestMajor),
+							r.IsMirror
 						);
 						navigation.InSitemap = ApiPageTypes.Indexing(pageType).InSitemap;
 						return new ApiVersionTree(r.Version, r.Suffix, r.IsMirror, pageType, navigation);

@@ -135,7 +135,95 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Changelog entry 'never-uploaded.yaml' for 'elastic/elasticsearch/main' could not be fetched from https://d10xozp44eyz7q.cloudfront.net/changelog/elastic/elasticsearch/main/never-uploaded.yaml: 404 Not Found — entry does not exist in the pool. Ensure the entry was uploaded (changelog upload), or pass --force-local / --directory to bundle local files instead."
+				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolRefusesAccess_DoesNotAskToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service, and trying again won't help. Check the file name and that you have access, or tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolFailsWithAServerError_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolRateLimits_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolTimesOut_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.RequestTimeout)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 	}
 
@@ -199,7 +287,7 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error existing.yaml Bundle contains 'existing.yaml' but with a different checksum than the sourced changelog. Re-create the bundle or use --force to remove by file name only."
+				"error existing.yaml 'existing.yaml' is in the 9.3.0 release notes, but its content has changed since. Use --force to remove it by file name anyway."
 			);
 	}
 

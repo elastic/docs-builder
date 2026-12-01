@@ -426,7 +426,7 @@ internal static class ChangelogCommentRenderer
 	/// </summary>
 	internal static string RenderEntriesInvalid(IReadOnlyList<EntryFinding> findings, BlobLinkBase? links)
 	{
-		var parts = new List<string> { Title, "", "📋 **Changelog entry file validation failed** — fix the issues below and push again." };
+		var parts = new List<string> { Title, "", "❌ **Changelog check failed** — fix the issues below and push again." };
 		parts.AddRange(FindingSections(findings, links));
 		return Truncate(string.Join("\n", parts));
 	}
@@ -437,7 +437,9 @@ internal static class ChangelogCommentRenderer
 		foreach (var group in findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
 		{
 			yield return "";
-			yield return $"**{FileLink(group.Key, links)}**";
+			// A finding about the PR as a whole has no file: list it without a heading, not under an empty one.
+			if (!string.IsNullOrEmpty(group.Key))
+				yield return $"**{FileLink(group.Key, links)}**";
 
 			foreach (var finding in group.OrderBy(f => f.Severity))
 				yield return $"- {(finding.Severity == "Error" ? "❌" : "⚠️")} {finding.Message}";
@@ -504,16 +506,25 @@ internal static class ChangelogCommentRenderer
 		return parts;
 	}
 
-	private static string DescribeNoteReleases(IReadOnlyList<NoteRelease> releases) =>
-		releases.Count == 0
-			? "no releases listed"
-			: string.Join("; ", releases.Select(r => $"{WrapInlineCode($"{r.Product} {r.Version}")} {DescribeState(r.State)}"));
-
-	private static string DescribeState(NoteReleaseState state) => state switch
+	private static string DescribeNoteReleases(IReadOnlyList<NoteRelease> releases)
 	{
-		NoteReleaseState.Released => "is released, so the scrubber attaches the note to it after upload",
-		NoteReleaseState.Unreleased => "is not released yet, so the note ships with that release",
-		_ => "could not be checked against the published bundles"
+		if (releases.Count == 0)
+			return "this note doesn't list any releases.";
+
+		// The version names the release; the product is added only when the note lists more than one, so two products with the same version stay apart.
+		var withProduct = releases.Select(r => r.Product).Distinct(StringComparer.Ordinal).Count() > 1;
+		return string.Join(
+			" ",
+			releases.Select(r => DescribeState(WrapInlineCode(withProduct ? $"{r.Product} {r.Version}" : r.Version), r.State))
+		);
+	}
+
+	private static string DescribeState(string release, NoteReleaseState state) => state switch
+	{
+		NoteReleaseState.Released =>
+			$"{release} is released: this note is added to its published release notes when the PR merges, unless those were written by hand.",
+		NoteReleaseState.Unreleased => $"{release} isn't released yet. The note will be included in its release notes.",
+		_ => $"I couldn't check whether {release} is released. This doesn't block the PR."
 	};
 
 	private static string DescribeAmend(AmendSummary amend)
@@ -525,8 +536,10 @@ internal static class ChangelogCommentRenderer
 			changes.Add(DescribeRemovals(amend));
 		if (amend.IntroReplaced)
 			changes.Add("replaces the intro");
-		var effect = changes.Count == 0 ? "changes nothing" : string.Join(", ", changes);
-		return $"amends {WrapInlineCode(amend.Parent)} and {effect}. It is uploaded when the PR merges.";
+		var version = WrapInlineCode(amend.Version ?? Path.GetFileNameWithoutExtension(amend.Parent));
+		return changes.Count == 0
+			? $"Doesn't change the {version} release notes."
+			: $"Changes the {version} release notes: {string.Join(", ", changes)}. Published when the PR merges.";
 	}
 
 	private static string DescribeRemovals(AmendSummary amend)
@@ -535,12 +548,12 @@ internal static class ChangelogCommentRenderer
 
 		// Without the published bundle the exclusions cannot be checked: say what the file asks for, not what it does.
 		if (amend.RemovalsUnchecked)
-			return $"requests removing {Entries(amend.Removed)}";
+			return $"asks to remove {Entries(amend.Removed)} (couldn't check them against the published release notes)";
 
 		// Removed counts distinct entries: two exclusions that name the same entry remove it once. An exclusion that names no entry is not a removal.
 		var removes = amend.Removed > 0 ? $"removes {Entries(amend.Removed)}" : "removes nothing";
 		return amend.Unmatched > 0
-			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "exclusion matches" : "exclusions match")} no entry in the bundle)"
+			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "removal doesn't" : "removals don't")} match the release notes)"
 			: removes;
 	}
 

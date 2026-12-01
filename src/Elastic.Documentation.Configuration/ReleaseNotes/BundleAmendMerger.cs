@@ -142,7 +142,8 @@ public static partial class BundleAmendMerger
 		return entries.Where(entry => !exclusions.Any(exclusion => EntryMatchesExclusion(entry, exclusion))).ToList();
 	}
 
-	private static string? NormalizeFileName(string? fileName)
+	/// <summary>The file name without its directory, which is how an entry is matched by an exclusion: <c>main/note-a.yml</c> is <c>note-a.yml</c>.</summary>
+	public static string? NormalizeFileName(string? fileName)
 	{
 		if (string.IsNullOrWhiteSpace(fileName))
 			return null;

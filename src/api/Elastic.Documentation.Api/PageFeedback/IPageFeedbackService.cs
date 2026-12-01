@@ -5,6 +5,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using Elastic.Documentation.PageFeedback;
 
 namespace Elastic.Documentation.Api.PageFeedback;
 

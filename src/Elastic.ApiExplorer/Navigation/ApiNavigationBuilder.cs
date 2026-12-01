@@ -34,7 +34,8 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 		string apiUrlSuffix,
 		OpenApiDocument openApiDocument,
 		ResolvedApiConfiguration? apiConfig = null,
-		int? versionMajor = null
+		int? versionMajor = null,
+		bool isMirror = false
 	)
 	{
 		var url = ApiUrlBuilder.ProductRoot(context.UrlPathPrefix, apiUrlSuffix);
@@ -157,7 +158,8 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 			apiUrlSuffix,
 			openApiDocument,
 			ApiTopicsNavigationBuilder.ChildFiles(apiConfig, versionMajor),
-			rootNavigation
+			rootNavigation,
+			isMirror
 		);
 		// The guide pages come first, then the endpoint groups. The sidebar puts the Overview row above them.
 		var finalNavigationItems = new List<INavigationItem>(topicItems);

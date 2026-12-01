@@ -23,8 +23,12 @@ public class DomainPurityTests
 	private static readonly string[] DomainNamespaces =
 	[
 		"Elastic.Documentation.Equality",
+		"Elastic.Documentation.Catalog",
 		"Elastic.Documentation.OpenApi",
-		"Elastic.Documentation.Sync"
+		"Elastic.Documentation.PageFeedback",
+		"Elastic.Documentation.Search",
+		"Elastic.Documentation.Sync",
+		"Elastic.Documentation.AppliesTo"
 	];
 
 	private static readonly string[] ForbiddenNamespacePrefixes =

@@ -31,7 +31,11 @@ public sealed record NotPublished(string Product)
 }
 
 /// <summary>The registry could not be read, so nothing is known about a release.</summary>
-public sealed record RegistryUnavailable(string Product, string Reason);
+public sealed record RegistryUnavailable(string Product, string Reason)
+{
+	/// <summary>Whether trying again can help. It cannot when the product name is invalid or docs-builder is too old to read the service.</summary>
+	public bool CanRetry { get; init; } = true;
+}
 
 /// <summary>
 /// Whether a bundle file or a version has been released, judged by the product's published bundle registry
@@ -43,7 +47,7 @@ internal sealed record RegistryLoaded(ChangelogRegistry Registry);
 
 internal sealed record RegistryMissing;
 
-internal sealed record RegistryUnreadable(string Reason);
+internal sealed record RegistryUnreadable(string Reason, bool CanRetry = true);
 
 /// <summary>The outcome of reading a product's bundle registry, before it is turned into a <see cref="ReleaseStatus"/>.</summary>
 internal readonly union RegistryRead(RegistryLoaded, RegistryMissing, RegistryUnreadable);
