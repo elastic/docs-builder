@@ -49,6 +49,12 @@ public interface IGitHubPrService
 	Task<IReadOnlyList<string>?> FetchChangedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default);
 
 	/// <summary>
+	/// Fetches the paths a pull request takes out of the tree: the removed files, and the old path of a rename.
+	/// Returns null when the API call fails.
+	/// </summary>
+	Task<IReadOnlyList<string>?> FetchRemovedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default);
+
+	/// <summary>
 	/// Checks whether each PR number in <paramref name="numbers"/> exists in the repository.
 	/// Returns a dictionary of number → exists. Numbers that cannot be determined (transport failure)
 	/// are omitted from the result — callers must treat omission as "unknown", not "absent".

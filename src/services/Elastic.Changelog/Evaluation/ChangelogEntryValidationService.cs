@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
 using Elastic.Changelog.GitHub;
 using Elastic.Changelog.Uploading;
 using Elastic.Documentation;
@@ -78,7 +79,7 @@ public class ChangelogEntryValidationService(
 		ChangelogEntryType? labelDerivedType = null;
 		if (config.LabelToType is { Count: > 0 })
 		{
-			var matchingLabels = input.PrLabels.Where(l => config.LabelToType.ContainsKey(l)).ToList();
+			var matchingLabels = (input.PrLabels ?? []).Where(l => config.LabelToType.ContainsKey(l)).ToList();
 			if (matchingLabels.Count == 1 && config.LabelToType.TryGetValue(matchingLabels[0], out var typeStr))
 			{
 				if (ChangelogEntryTypeExtensions.TryParse(typeStr, out var t, ignoreCase: true, allowMatchingMetadataAttribute: true))
@@ -326,8 +327,14 @@ public class ChangelogEntryValidationService(
 		var ownRepoNumbers = new HashSet<int>(filenamePrNumbers.Values);
 
 		// ── Notes and amends are not a change to the release notes ───────────────────────────
-		if (NotesOnlyWithoutSkipLabel(changedFiles, discovered, config, input.PrLabels) is { } skipLabelFinding)
-			allFindings.Add(skipLabelFinding);
+		if (SkipLabelsForNotesOnly(changedFiles, discovered, config) is { } skipLabels && await LacksSkipLabelAsync(input, skipLabels, ctx))
+			allFindings.Add(
+				new EntryFileFinding(
+					string.Empty,
+					FindingSeverity.Error,
+					$"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}."
+				)
+			);
 
 		// ── Presence check ────────────────────────────────────────────────────────────────────
 		if (input.RequireChangelogFile && !ownRepoNumbers.Contains(input.PrNumber))
@@ -397,15 +404,14 @@ public class ChangelogEntryValidationService(
 	}
 
 	/// <summary>
-	/// A PR whose changed files are only notes and numbered amends (at least one, and no other file) is not a change to the release
-	/// notes, so it needs a skip label. The files are validated whatever the labels are; this only asks for the label. Without a
-	/// configured skip label the rule cannot be met, so nothing is reported.
+	/// The skip labels that a PR needs when its changed files are only notes and numbered amends (at least one, and no other file).
+	/// Such a PR is not a change to the release notes. Null when the PR is not of that kind, or when no skip label is configured, because
+	/// the rule cannot be met then. The files are validated whatever the labels are; the rule only asks for the label.
 	/// </summary>
-	private static EntryFileFinding? NotesOnlyWithoutSkipLabel(
+	private static string[]? SkipLabelsForNotesOnly(
 		IReadOnlyList<string> changedFiles,
 		DiscoveredFiles discovered,
-		ChangelogConfiguration config,
-		IEnumerable<string> prLabels
+		ChangelogConfiguration config
 	)
 	{
 		var notes = discovered.EntriesAndNotes.Count(IsNoteFile);
@@ -418,14 +424,49 @@ public class ChangelogEntryValidationService(
 			',',
 			StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
 		);
-		if (skipLabels is not { Length: > 0 } || prLabels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase)))
-			return null;
+		return skipLabels is { Length: > 0 } ? skipLabels : null;
+	}
 
-		return new EntryFileFinding(
-			string.Empty,
-			FindingSeverity.Error,
-			$"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}."
-		);
+	/// <summary>
+	/// Whether the PR is notes-only and carries none of the skip labels. Two things the file list may not show are read from GitHub, and only
+	/// here: the labels, when they were not supplied, and the removed files, which the list of changed files leaves out but which
+	/// make the PR more than notes and amends. When GitHub cannot answer, the PR is not reported: the rule needs the facts.
+	/// </summary>
+	private async Task<bool> LacksSkipLabelAsync(ValidateEntriesArguments input, string[] skipLabels, Cancel ctx)
+	{
+		var labels = input.PrLabels;
+		if (labels is null)
+		{
+			var info = await gitHubPrService.FetchPrInfoAsync(
+				input.PrNumber.ToString(CultureInfo.InvariantCulture),
+				input.Owner,
+				input.Repo,
+				ctx
+			);
+			if (info is null)
+			{
+				_logger.LogWarning("Could not read the labels of PR #{PrNumber}; the skip label is not checked", input.PrNumber);
+				return false;
+			}
+
+			labels = [.. info.Labels];
+		}
+
+		if (labels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase)))
+			return false;
+
+		// An explicit file list is the whole PR as the caller sees it; from GitHub, the removed files are part of the PR too.
+		if (input.Files is { Length: > 0 })
+			return true;
+
+		var removed = await gitHubPrService.FetchRemovedFilesAsync(input.Owner, input.Repo, input.PrNumber, ctx);
+		if (removed is null)
+		{
+			_logger.LogWarning("Could not read the removed files of PR #{PrNumber}; the skip label is not checked", input.PrNumber);
+			return false;
+		}
+
+		return removed.Count == 0;
 	}
 
 	private static bool IsNoteFile(string relPath) => Path.GetFileName(relPath).StartsWith("note-", StringComparison.OrdinalIgnoreCase);

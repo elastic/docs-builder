@@ -1345,6 +1345,85 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
 	}
 
+	private const string NotePath = "docs/changelog/note-known-issue-aggregations.yml";
+
+	private IGitHubPrService PrServiceFor(string[] changed, string[] removed, string[]? labelsOnGitHub = null)
+	{
+		var prService = A.Fake<IGitHubPrService>();
+		A.CallTo(() => prService.FetchChangedFilesAsync(A<string>._, A<string>._, A<int>._, A<CancellationToken>._)).Returns(
+			Task.FromResult<IReadOnlyList<string>?>(changed)
+		);
+		A.CallTo(() => prService.FetchRemovedFilesAsync(A<string>._, A<string>._, A<int>._, A<CancellationToken>._)).Returns(
+			Task.FromResult<IReadOnlyList<string>?>(removed)
+		);
+		A.CallTo(
+			() => prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)
+		).Returns(Task.FromResult<GitHubPrInfo?>(new GitHubPrInfo { Labels = labelsOnGitHub ?? [] }));
+		return prService;
+	}
+
+	private Task<bool> ValidateViaApi(IGitHubPrService prService, string[]? prLabels) =>
+		new ChangelogEntryValidationService(LoggerFactory, ConfigurationContext, prService, RunnerTempFileSystem).ValidateEntries(
+			Collector,
+			new ValidateEntriesArguments
+			{
+				ConfigFile = Path.Join(Root, "changelog.yml"),
+				Owner = "elastic",
+				Repo = "elasticsearch",
+				PrNumber = 42,
+				PrLabels = prLabels
+			},
+			CancellationToken.None
+		);
+
+	[Test]
+	public async Task NotesOnlyPr_ThatAlsoRemovesAFile_PassesWithoutASkipLabel()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: ["README.md"]), prLabels: []);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_ThatRemovesNothing_FailsWithoutASkipLabelThroughTheApi()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: []), prLabels: []);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithoutSuppliedLabels_UsesTheLabelsOnGitHub()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: [], labelsOnGitHub: ["skip:releaseNotes"]), prLabels: null);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithoutSuppliedLabelsAndNoneOnGitHub_Fails()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: [], labelsOnGitHub: []), prLabels: null);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
 	[Test]
 	public async Task NotesOnlyPr_WithNoSkipLabelConfigured_Passes()
 	{
