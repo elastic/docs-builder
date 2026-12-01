@@ -236,6 +236,10 @@ public partial class DefaultSearchService<TDocument>(
 						HybridSearchQueryBuilder.Build(request.Query, BuildFilters(request), searchConfig, from + request.PageSize)
 					)
 					: s.Query(ApplyFilters(BuildSummedQuery(request.Query, isSemantic), request));
+				// A pinned rule adds its pages after the filtered children ran, and a filter on the rule retriever does not reach
+				// them. Filtering the hits again keeps a pin out of a search whose type, section or product it does not match.
+				if (useHybrid && searchConfig.RulesetName is not null)
+					_ = s.PostFilter(new BoolQuery { Filter = BuildFilters(request) });
 				_ = s.Aggregations(
 					agg => agg
 						.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType)))

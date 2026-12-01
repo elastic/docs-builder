@@ -76,6 +76,33 @@ public class DocumentFilterTests
 	}
 
 	[Test]
+	public async Task SearchAsync_WithARuleset_FiltersTheHitsAgainSoAPinCannotBypassTheRequestFilters()
+	{
+		var requests = await CapturedRequests(
+			s => s.SearchAsync(new SearchRequest { Query = "data stream", TypeFilter = ["api"] }),
+			config: new SearchQueryConfiguration { RulesetName = "docs-ruleset-assembler-dev" }
+		);
+
+		var body = requests.Single().RootElement;
+		var linearFilter = body
+			.GetProperty("retriever")
+			.GetProperty("rule")
+			.GetProperty("retriever")
+			.GetProperty("linear")
+			.GetProperty("filter");
+		linearFilter.GetRawText().Should().Contain("\"content_type\":[\"api\"]");
+		body.GetProperty("post_filter").GetProperty("bool").GetProperty("filter").GetRawText().Should().Be(linearFilter.GetRawText());
+	}
+
+	[Test]
+	public async Task SearchAsync_WithoutARuleset_SendsNoPostFilter()
+	{
+		using var request = await CapturedRequest(s => s.SearchAsync(new SearchRequest { Query = "data stream", TypeFilter = ["api"] }));
+
+		request.RootElement.TryGetProperty("post_filter", out _).Should().BeFalse();
+	}
+
+	[Test]
 	public async Task SearchAsync_SemanticDisabled_KeepsTheLexicalQueryAndSendsNoRetriever()
 	{
 		var requests = await CapturedRequests(

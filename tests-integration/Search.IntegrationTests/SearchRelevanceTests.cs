@@ -972,6 +972,33 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		expectedResultExplain.Explanation.Should().NotBeEmpty("Expected result should have an explanation");
 	}
 
+	/// <summary>
+	/// The ruleset pins the data streams docs page for "data stream". A search for API pages only must not return it,
+	/// and must still fill its page.
+	/// </summary>
+	[Test]
+	public async Task FullSearch_TypeFilter_KeepsAPinnedPageOfAnotherTypeOut()
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+		Skip.Unless(clientAccessor.RulesetName is not null, "No ruleset is configured");
+		var search = CreateSearchService(clientAccessor);
+
+		var unfiltered = await search.SearchAsync(new SearchRequest { Query = "data stream", PageNumber = 1, PageSize = 10 }, ct);
+		var apiOnly = await search.SearchAsync(
+			new SearchRequest { Query = "data stream", PageNumber = 1, PageSize = 10, TypeFilter = ["api"] },
+			ct
+		);
+
+		const string pinned = "/docs/manage-data/data-store/data-streams";
+		unfiltered.Results.First().Document.Url.Should().Be(pinned, "the rule pins this page when no filter excludes it");
+		apiOnly.Results.Select(r => r.Document.Url).Should().NotContain(pinned);
+		apiOnly.Results.Should().OnlyContain(r => r.Document.Url.StartsWith("/docs/api/"));
+		apiOnly.Results.Should().HaveCount(10);
+	}
+
 	/// <summary>The urls the docs-wide full search returns for <paramref name="query"/>, in order. Skips the test when there is no cluster.</summary>
 	private static async Task<List<string>> FullSearchUrlsAsync(string query)
 	{
