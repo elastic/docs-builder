@@ -43,18 +43,15 @@ public class SearchRelevanceTests
 		yield return () =>
 			("dotnet client", "/docs/reference/elasticsearch/clients/dotnet/installation", ["/docs/reference/elasticsearch/clients/dotnet"]);
 		yield return () =>
-			("runscript", "/docs/api/doc/kibana/operation/operation-runscriptaction", [
-				"/docs/solutions/security/endpoint-response-actions"
-			]);
-		yield return () => ("_search", "/docs/api/doc/elasticsearch/operation/operation-search", null);
-		yield return () => ("/_search", "/docs/api/doc/elasticsearch/operation/operation-search", null);
-		yield return () => ("GET /_search", "/docs/api/doc/elasticsearch/operation/operation-search", null);
-		yield return () => ("index/_search", "/docs/api/doc/elasticsearch/operation/operation-search", null);
-		yield return () => ("my-index/_search", "/docs/api/doc/elasticsearch/operation/operation-search", null);
-		yield return () => ("_cat/indices/logs-2026", "/docs/api/doc/elasticsearch/operation/operation-cat-indices", null);
-		yield return () => ("_bulk", "/docs/api/doc/elasticsearch/operation/operation-bulk", null);
-		yield return () =>
-			("_security/user/alice/_password", "/docs/api/doc/elasticsearch/operation/operation-security-change-password", null);
+			("runscript", "/docs/api/kibana/operation/operation-runscriptaction", ["/docs/solutions/security/endpoint-response-actions"]);
+		yield return () => ("_search", "/docs/api/elasticsearch/operation/operation-search", null);
+		yield return () => ("/_search", "/docs/api/elasticsearch/operation/operation-search", null);
+		yield return () => ("GET /_search", "/docs/api/elasticsearch/operation/operation-search", null);
+		yield return () => ("index/_search", "/docs/api/elasticsearch/operation/operation-search", null);
+		yield return () => ("my-index/_search", "/docs/api/elasticsearch/operation/operation-search", null);
+		yield return () => ("_cat/indices/logs-2026", "/docs/api/elasticsearch/operation/operation-cat-indices", null);
+		yield return () => ("_bulk", "/docs/api/elasticsearch/operation/operation-bulk", null);
+		yield return () => ("_security/user/alice/_password", "/docs/api/elasticsearch/operation/operation-security-change-password", null);
 		yield return () => ("data-streams", "/docs/manage-data/data-store/data-streams", null);
 		yield return () => ("datastream", "/docs/manage-data/data-store/data-streams", null);
 		yield return () => ("data stream", "/docs/manage-data/data-store/data-streams", null);
@@ -257,6 +254,9 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		yield return ("search knn", "operation-search");
 		yield return ("knn search", "operation-search");
 		yield return ("cluster health", "operation-cluster-health");
+		yield return ("health cluster", "operation-cluster-health");
+		// One typo in a word of four letters or more still names the operation the correct spelling does.
+		yield return ("clustr health", "operation-cluster-health");
 		yield return ("cat health", "operation-cat-health");
 		yield return ("indices refresh", "operation-indices-refresh");
 		yield return ("cluster state", "operation-cluster-state");
@@ -267,6 +267,14 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		yield return ("run a search", "operation-search");
 		yield return ("GET /_search knn", "operation-search");
 		yield return ("POST /_count", "operation-count");
+		// The route decides: a method that differs from the operation's canonical one never lets a title that starts with the
+		// same verb, such as "Get the search shards", lead the operation the route names.
+		yield return ("GET /_search", "operation-search");
+		yield return ("POST /_search", "operation-search");
+		yield return ("/_search", "operation-search");
+		yield return ("/_search knn", "operation-search");
+		yield return ("GET /_cluster/health", "operation-cluster-health");
+		yield return ("GET /_search_shards", "operation-search-shards");
 		yield return ("snapshot restore", "operation-snapshot-restore");
 		yield return ("search template", "operation-search-template");
 		yield return ("/_cluster health", "operation-cluster-health");
@@ -283,6 +291,57 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		yield return ("/_cat/ind", "operation-cat-indices");
 		yield return ("/{index}/_sear", "operation-search");
 		yield return ("/_cluster/hea", "operation-cluster-health");
+		// The words are the whole title once its stopwords and plurals are ignored, so the operation leads the ones that only
+		// mention them, such as the `_create` endpoint of a document.
+		yield return ("create index", "operation-indices-create");
+		yield return ("index create", "operation-indices-create");
+		yield return ("delete index", "operation-indices-delete");
+		// The titles are plain words and the operation id carries the same words: the whole-title lift must not move them.
+		yield return ("create an index", "operation-indices-create");
+		yield return ("create data stream", "operation-indices-create-data-stream");
+		// The word is an endpoint of four operations, and the current one outranks the three deprecated legacy ones.
+		yield return ("template", "operation-indices-exists-template");
+		yield return ("esql query", "operation-esql-query");
+		// A deprecated twin or a sibling operation never leads the one the words name.
+		yield return ("isolate endpoint", "operation-endpointisolateaction");
+		yield return ("release isolated endpoint", "operation-endpointunisolateaction");
+		yield return ("agent status", "operation-get-fleet-agent-status");
+		yield return ("service token", "operation-security-create-service-token");
+		// Words people type most. Each leads by more than a stray point over the next operation, and the Serverless twin of an
+		// operation ties with the stack one.
+		yield return ("reindex", "operation-reindex");
+		yield return ("msearch", "operation-msearch");
+		yield return ("mget", "operation-mget");
+		yield return ("count", "operation-count");
+		yield return ("refresh", "operation-indices-refresh");
+		yield return ("rollover", "operation-indices-rollover");
+		yield return ("analyze", "operation-indices-analyze");
+		yield return ("force merge", "operation-indices-forcemerge");
+		yield return ("put mapping", "operation-indices-put-mapping");
+		yield return ("get mapping", "operation-indices-get-mapping");
+		yield return ("cat indices", "operation-cat-indices");
+		yield return ("nodes stats", "operation-nodes-stats");
+		yield return ("snapshot create", "operation-snapshot-create");
+		yield return ("allocation explain", "operation-cluster-allocation-explain");
+		yield return ("field capabilities", "operation-field-caps");
+		// One typo in a word of four letters or more names the operation the correct spelling does. A word with no typo of its
+		// own in the title still reaches the operation through its id.
+		yield return ("cluser health", "operation-cluster-health");
+		yield return ("clustr state", "operation-cluster-state");
+		yield return ("snaphot restore", "operation-snapshot-restore");
+		yield return ("snapshot restor", "operation-snapshot-restore");
+		yield return ("snapshto restore", "operation-snapshot-restore");
+		yield return ("reindx", "operation-reindex");
+		yield return ("bulck", "operation-bulk");
+		yield return ("indx refresh", "operation-indices-refresh");
+		// `stats` stems to `stat`, which begins `state`: a word typed whole beats one that only starts another word.
+		yield return ("cluster stats", "operation-cluster-stats");
+		yield return ("clustr stats", "operation-cluster-stats");
+		// A typo in a word only the title carries: the typed words are the whole title within one edit.
+		yield return ("creat index", "operation-indices-create");
+		yield return ("delte index", "operation-indices-delete");
+		yield return ("refesh index", "operation-indices-refresh");
+		yield return ("get cluser health status", "operation-cluster-health");
 	}
 
 	public static IEnumerable<(string, string, string, string)> ApiSearchFieldTestCases()
@@ -309,6 +368,26 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	{
 		yield return ("search after", "operation-search", "search_after");
 		yield return ("scroll id", "operation-scroll", "scroll_id");
+	}
+
+	// The index keeps "data streams" as plain words, so the singular finds a plural-only page only through the
+	// search-time "data streams" expansion in search.yml. The pin keeps the overview first either way.
+	[Test]
+	[Arguments("data stream")]
+	[Arguments("datastream")]
+	public async Task SearchSingular_FindsAPageThatOnlyUsesThePluralWords(string query)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var canConnect = await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken);
+		Skip.Unless(canConnect, "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 20 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		searchResult.Results.Select(r => r.Url).Should().Contain("/docs/reference/fleet/data-streams");
 	}
 
 	[Test]
@@ -495,12 +574,132 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 			.OnlyContain(u => u.Contains("api-key", StringComparison.Ordinal) && !u.Contains("/kibana", StringComparison.Ordinal));
 	}
 
+	[Test]
+	// The deprecated Kibana "Create a new monitored user" came first, and the Elasticsearch operation was 10th, until the title roles
+	// read the display title (within one edit), a title's "X or Y" verbs joined api.words, and a word the operation names itself
+	// stopped listing a same-named request object as a path.
+	[Arguments("create user", "/operation/operation-create-user", 1)]
+	[Arguments("create user", "/operation/operation-security-put-user", 2)]
+	// A word that names the API still counts: the title match once read search_title, which holds "Cloud Enterprise API".
+	[Arguments("cloud create user", "/operation/operation-create-user", 1)]
+	// The group page is the title typed, whichever way the word is spelled: stemmed words, and the British spelling through a synonym.
+	[Arguments("behavioral analytics", "/group/endpoint-analytics", 1)]
+	[Arguments("behavior analytics", "/group/endpoint-analytics", 1)]
+	[Arguments("Behaviour analytics", "/group/endpoint-analytics", 1)]
+	public async Task ApiSearchPlacesAResultAtItsExpectedPosition(string query, string expectedUrlEnd, int expectedPosition)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var canConnect = await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken);
+		Skip.Unless(canConnect, "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 5, TypeFilter = "api" },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		// Positions count from 1, as the search telemetry does.
+		var urls = searchResult.Results.Select(r => r.Url).ToList();
+		var position = urls.FindIndex(u => u.EndsWith(expectedUrlEnd, StringComparison.Ordinal)) + 1;
+		position.Should().Be(expectedPosition, $"'{query}' listed {string.Join(", ", urls)}");
+	}
+
+	[Test]
+	[Arguments("run an ES|QL query", "/operation/operation-esql-query")]
+	[Arguments("Get lifecycle policies", "/operation/operation-ilm-get-lifecycle")]
+	public async Task ApiSearchTitleTypedAsWrittenEarnsTheWholeTitleLift(string title, string expectedUrlEnd)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+
+		// The titles are indexed as written, while the synonyms analyzer turns `policies` into `policy` and `ES|QL` into `esql`.
+		var response = await clientAccessor.Client.SearchAsync<DocumentationDocument>(
+			s => s
+				.Indices(clientAccessor.SearchIndex)
+				.Size(50)
+				.Query(SearchQueryBuilder.FilterDocuments(ApiLookupQueryBuilder.Build(title), page: null))
+				.PostFilter(new TermQuery { Field = QueryFieldNames.ContentType, Value = "api" })
+				.Source(sf => sf.Filter(f => f.Includes(ReportSourceIncludes)))
+				.IncludeNamedQueriesScore(true),
+			ct
+		);
+
+		var hit = response.Hits.FirstOrDefault(h => h.Source?.Path?.EndsWith(expectedUrlEnd, StringComparison.Ordinal) == true);
+		hit.Should().NotBeNull($"'{title}' lists {expectedUrlEnd}");
+		var scored = hit!.MatchedQueries?.Match(_ => null, scores => scores) ?? new Dictionary<string, double>();
+		scored
+			.TryGetValue("title_all", out var lift)
+			.Should()
+			.BeTrue($"the title '{title}' names its own operation, which scored {string.Join(", ", scored)}");
+		lift.Should().Be(ApiLookupWeights.WholeTitle);
+	}
+
+	[Test]
+	public async Task ApiSearchWordsOfAnApisNameListItsLandingPageFirst()
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var canConnect = await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken);
+		Skip.Unless(canConnect, "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = "kibana api", PageNumber = 1, PageSize = 5, TypeFilter = "api" },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		searchResult.Results.First().Url.Should().Be("/docs/api/kibana");
+	}
+
 	// DocumentationDocument requires title and search_title; the full source also carries nullable dates it cannot read.
 	private static readonly string[] ReportSourceIncludes = ["path", "title", "search_title"];
 
 	/// <summary>
+	/// Queries the report lists with no first-result case, so a weight change shows what it moves beyond the judged cases. Those that
+	/// <see cref="ApiSearchPlacesAResultAtItsExpectedPosition"/> judges by position stay here: the report prints their scores and winning roles.
+	/// </summary>
+	public static IEnumerable<string> ApiSearchUnjudgedReportQueries() =>
+		[
+			"get index",
+			"create index template",
+			"close index",
+			"open index",
+			"delete data stream",
+			"refresh index",
+			"index document",
+			"delete document",
+			"get document",
+			"put mapping",
+			"create alias",
+			"clear cache",
+			"force merge",
+			"create snapshot",
+			"get cluster stats",
+			"create pipeline",
+			"search templates",
+			"create role",
+			"create user",
+			"cloud create user",
+			"behavior analytics",
+			"Behaviour analytics",
+			"reindex",
+			"legacy index template",
+			"install package",
+			"reassign agent",
+			"enrollment api key",
+			"clustr helth",
+			"serch knn",
+			// Typos the fuzzy id word does not fix yet: a route key is not fuzzed, and a title-only word misses the whole-title lift.
+			"serch",
+			"clustr settings",
+			"pipline"
+		];
+
+	/// <summary>
 	/// Not an assertion: prints the top three operations of every judged API query, with each word's winning role, for
-	/// whoever tunes <see cref="ApiLookupWeights"/> next.
+	/// whoever tunes <see cref="ApiLookupWeights"/> next. With <c>API_SEARCH_REPORT_PATH</c> set it also writes the report
+	/// there, so a run before and a run after a change can be diffed.
 	/// </summary>
 	[Test]
 	[Explicit]
@@ -511,7 +710,18 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
 
-		var judged = ApiSearchQueryTestCases().Concat(ApiSearchFieldTestCases().Select(c => (c.Item1, c.Item2))).Distinct();
+		var judged = ApiSearchQueryTestCases()
+			.Concat(ApiSearchFieldTestCases().Select(c => (c.Item1, c.Item2)))
+			.Concat(ApiSearchUnjudgedReportQueries().Select(q => (q, "unjudged")))
+			.Distinct();
+		var lines = new List<string>();
+
+		void Report(string line)
+		{
+			lines.Add(line);
+			TestContext.Current?.Output.WriteLine(line);
+		}
+
 		foreach (var (query, expectedOperation) in judged)
 		{
 			var tokens = ApiLookupQueryBuilder.Tokenize(query);
@@ -525,15 +735,18 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 					.IncludeNamedQueriesScore(true),
 				ct
 			);
-			TestContext.Current?.Output.WriteLine($"\n{query}  (expected {expectedOperation})");
+			Report($"\n{query}  (expected {expectedOperation})");
 			foreach (var hit in response.Hits)
 			{
 				var scored = hit.MatchedQueries?.Match(_ => null, scores => scores) ?? new Dictionary<string, double>();
 				var roles = ApiLookupRoles.Resolve(scored).Select(r => $"{tokens[r.Index].Text}={r.Role.ToString().ToLowerInvariant()}");
 				var score = (hit.Score ?? 0).ToString("F2", CultureInfo.InvariantCulture);
-				TestContext.Current?.Output.WriteLine($"  {score,7}  {hit.Source?.Path}  [{string.Join(", ", roles)}]");
+				Report($"  {score,7}  {hit.Source?.Path}  [{string.Join(", ", roles)}]");
 			}
 		}
+
+		if (Environment.GetEnvironmentVariable("API_SEARCH_REPORT_PATH") is { Length: > 0 } reportPath)
+			await File.WriteAllLinesAsync(reportPath, lines, ct);
 	}
 
 	[Test]

@@ -42,10 +42,17 @@ public interface IGitHubPrService
 	);
 
 	/// <summary>
-	/// Fetches the list of files changed by a pull request (status added or modified).
+	/// Fetches the list of files changed by a pull request that exist in its head: added, modified, changed, and the destination of a
+	/// rename or a copy. A removed file is not listed.
 	/// Returns null when the API call fails — callers decide whether that is fatal.
 	/// </summary>
 	Task<IReadOnlyList<string>?> FetchChangedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default);
+
+	/// <summary>
+	/// Fetches the paths a pull request takes out of the tree: the removed files, and the old path of a rename.
+	/// Returns null when the API call fails.
+	/// </summary>
+	Task<IReadOnlyList<string>?> FetchRemovedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default);
 
 	/// <summary>
 	/// Checks whether each PR number in <paramref name="numbers"/> exists in the repository.

@@ -14,7 +14,7 @@ namespace Elastic.Documentation.Configuration.ReleaseNotes;
 public static partial class BundleAmendMerger
 {
 	// Matches both numbered amends (.amend-1.yaml) and the reconciler-owned notes sidecar (.amend-notes.yaml).
-	[GeneratedRegex(@"\.amend-(\d+|notes)(\.ya?ml)$", RegexOptions.IgnoreCase)]
+	[GeneratedRegex(@"\.amend-(\d+|notes)(\.ya?ml)$", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex AmendFileRegex();
 
 	/// <summary>Whether a path is an amend sidecar (<c>{name}.amend-{N}.yaml</c> or <c>.amend-notes</c>).</summary>
@@ -142,7 +142,8 @@ public static partial class BundleAmendMerger
 		return entries.Where(entry => !exclusions.Any(exclusion => EntryMatchesExclusion(entry, exclusion))).ToList();
 	}
 
-	private static string? NormalizeFileName(string? fileName)
+	/// <summary>The file name without its directory, which is how an entry is matched by an exclusion: <c>main/note-a.yml</c> is <c>note-a.yml</c>.</summary>
+	public static string? NormalizeFileName(string? fileName)
 	{
 		if (string.IsNullOrWhiteSpace(fileName))
 			return null;

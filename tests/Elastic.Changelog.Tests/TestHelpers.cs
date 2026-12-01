@@ -59,6 +59,8 @@ public class TestLogger(ConcurrentQueue<string>? messages = null) : ILogger
 	)
 	{
 		var message = formatter(state, exception);
+		if (exception is not null)
+			message = $"{message}{Environment.NewLine}{exception}";
 		messages?.Enqueue(message);
 		TestContext.Current?.Output.WriteLine(message);
 	}

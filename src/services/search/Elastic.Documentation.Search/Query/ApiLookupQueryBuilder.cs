@@ -15,7 +15,7 @@ namespace Elastic.Documentation.Search;
 /// The query behind the API navigation search. Each word of the query must be explained by one role on an operation:
 /// its endpoint, a word of its operation id, its group, a word of its title, its HTTP method, a field name, or a word of
 /// its description. An HTTP method typed right before a path joins that path's word and only lifts operations with that
-/// method. The best role counts per word and word order does not matter. Every role option is named
+/// method; it is not a word of any title. The best role counts per word and word order does not matter. Every role option is named
 /// <c>&lt;role&gt;_&lt;index&gt;</c> so the result processor can tell, from the named query scores, which role won each word.
 /// </summary>
 public static class ApiLookupQueryBuilder
@@ -23,6 +23,7 @@ public static class ApiLookupQueryBuilder
 	private const string SynonymsAnalyzer = "synonyms_analyzer";
 	private const string FieldHitsPrefix = SearchQueryBuilder.ApiPropertyHits + "_";
 	private const string WholeTitleQueryName = "title_all";
+	private const string TitleNamedQueryName = "title_named";
 	private const string LandingNameQueryName = "landing_name";
 	private const string NotDeprecatedQueryName = "not_deprecated";
 
@@ -46,6 +47,18 @@ public static class ApiLookupQueryBuilder
 		QueryFieldNames.SearchTitleCompletion3Gram
 	];
 
+	// An operation's search_title also holds its route, id and group, so a word names an operation through its display title or
+	// through a parent title (the API's name, its group) instead.
+	private static readonly Field[] TitleOrParentFields = [QueryFieldNames.TitleCompletion, QueryFieldNames.ParentsTitle];
+	private static readonly Field[] DisplayTitleOnly = [QueryFieldNames.TitleCompletion];
+
+	// The titles are indexed as written, but the synonyms analyzer stems the typed word. A word matches as stemmed, which finds a title
+	// written in base form, and as written, which finds `policies` in "Lifecycle policies" and `ES|QL` (`es`, `ql`) in "Run an ES|QL query".
+	private static readonly string[] TitleWordAnalyzers = [SynonymsAnalyzer, "standard"];
+
+	private const int TitleWordFixedLetters = 5;
+	private const string RootParentTitle = "API";
+
 	private static readonly Field[] OperationWordFields =
 	[
 		QueryFieldNames.ApiWordsCompletion,
@@ -61,38 +74,84 @@ public static class ApiLookupQueryBuilder
 		if (clauses.Count == 0)
 			return new MatchNoneQuery();
 
-		var typed = query.Trim();
+		var typed = TitleText(query);
 		return new BoolQuery
 		{
 			Must = [new BoolQuery { Should = clauses, MinimumShouldMatch = TokensMinimumShouldMatch }],
-			MustNot = [LandingPageWithoutName(typed)],
+			MustNot = [PageWithoutName(typed, tokens)],
 			Should = Lifts(typed, tokens)
 		};
 	}
 
 	/// <summary>
-	/// An API's landing page has no operation to explain a word, so it qualifies only when every typed word names it through
-	/// its title. Otherwise the words of its description would list it for queries about an operation.
+	/// An API's landing, group, type or topic page has no operation to explain a word, so it qualifies only when every typed word
+	/// names it through its title or, on a type page, through a field it lists. Otherwise the words of its body would list it for
+	/// queries about an operation.
 	/// </summary>
-	private static Query LandingPageWithoutName(string typed) => new BoolQuery { Filter = [LandingTerm()], MustNot = [TitleQuery(typed)] };
+	private static Query PageWithoutName(string typed, IReadOnlyList<ApiLookupToken> tokens) =>
+		new BoolQuery { Filter = [LandingOrPage()], MustNot = [TitleQuery(typed), EveryWordNamesTitleOrField(tokens)] };
+
+	private static readonly SearchQueryBuilder.PropertyLookup PageFieldLookup = new(AllowPrefix: true, ExpandChildren: false);
+
+	/// <summary>A typed route names no title or field, so a query with one never names a page this way.</summary>
+	private static Query EveryWordNamesTitleOrField(IReadOnlyList<ApiLookupToken> tokens) =>
+		tokens.Any(t => t.Kind != ApiLookupTokenKind.Plain)
+			? new MatchNoneQuery()
+			: new BoolQuery
+			{
+				Must =
+				[
+					.. tokens.Select(
+						t =>
+							(Query)new BoolQuery
+							{
+								Should =
+								[
+									TitleQuery(t.Text),
+									SearchQueryBuilder.BuildNestedPropertyQuery(t.Text, innerHitsName: null, PageFieldLookup)
+								],
+								MinimumShouldMatch = 1
+							}
+					)
+				]
+			};
 
 	private static Query LandingNamed(string typed) => new BoolQuery { Filter = [LandingTerm(), TitleQuery(typed)] };
 
 	private static Query LandingTerm() => new TermQuery { Field = QueryFieldNames.ApiLanding, Value = true };
 
+	private static Query LandingOrPage() =>
+		new BoolQuery { Should = [LandingTerm(), new TermQuery { Field = QueryFieldNames.ApiPage, Value = true }], MinimumShouldMatch = 1 };
+
 	/// <summary>The words of every plain word but the one at <paramref name="index"/>, which a field row may name besides it.</summary>
 	private static string[] OtherWords(string[][] tokenWords, int index) => [.. tokenWords.Where((_, i) => i != index).SelectMany(w => w)];
+
+	/// <summary>
+	/// The typed words a title can answer. A method before a path names the verb of the request, so <c>GET /_search</c> asks
+	/// for the route and never for a title that starts with <c>Get</c>.
+	/// </summary>
+	private static string TitleText(string query)
+	{
+		var words = Words(query);
+		return string.Join(' ', words.Where((_, i) => !IsMethodBeforePath(words, i)));
+	}
+
+	private static string[] Words(string query) =>
+		query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+	private static bool IsMethodBeforePath(string[] words, int index) =>
+		index + 1 < words.Length && HttpMethods.Contains(words[index]) && words[index + 1].StartsWith('/');
 
 	/// <summary>A word typed with a trailing dot, as in <c>retriever.</c>, asks for the children of the field it names.</summary>
 	public static bool ExpandsChildren(string query) => Tokenize(query).Any(t => t.ExpandChildren);
 
 	public static IReadOnlyList<ApiLookupToken> Tokenize(string query)
 	{
-		var words = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		var words = Words(query);
 		var tokens = new List<ApiLookupToken>();
 		for (var i = 0; i < words.Length && tokens.Count < MaxTokens; i++)
 		{
-			if (i + 1 < words.Length && HttpMethods.Contains(words[i]) && words[i + 1].StartsWith('/'))
+			if (IsMethodBeforePath(words, i))
 			{
 				tokens.Add(
 					new ApiLookupToken(ApiLookupTokenKind.Path, $"{words[i]} {words[i + 1]}", ExpandChildren: false, Method: words[i])
@@ -134,13 +193,17 @@ public static class ApiLookupQueryBuilder
 		Query?[] options =
 		[
 			key,
-			Constant(OperationWordQuery(token.Text), ApiLookupWeights.OperationWord, ApiLookupRoles.QueryName(ApiLookupRole.Id, index)),
+			OperationWordOption(token.Text, index),
 			Constant(
 				SynonymsMatch(QueryFieldNames.ApiGroup, token.Text),
 				ApiLookupWeights.GroupWord,
 				ApiLookupRoles.QueryName(ApiLookupRole.Group, index)
 			),
-			Constant(TitleQuery(token.Text), ApiLookupWeights.TitleWord, ApiLookupRoles.QueryName(ApiLookupRole.Title, index)),
+			Constant(
+				WordNamesTitleOrParents(token.Text, completes: true),
+				ApiLookupWeights.TitleWord,
+				ApiLookupRoles.QueryName(ApiLookupRole.Title, index)
+			),
 			MethodOption(token.Text, index),
 			FieldOption(token, index, otherWords),
 			Constant(
@@ -287,8 +350,8 @@ public static class ApiLookupQueryBuilder
 	{
 		List<Query> lifts =
 		[
-			Constant(TitleQuery(typed), ApiLookupWeights.WholeTitle, WholeTitleQueryName),
-			new TermQuery { Field = QueryFieldNames.TitleKeyword, Value = typed.ToLowerInvariant() }
+			Constant(EveryWordNamesTitleOrParents(typed), ApiLookupWeights.WholeTitle, WholeTitleQueryName),
+			TitleNamedLift(typed)
 		];
 		if (SearchQueryBuilder.BuildTitleStartsWithQuery(typed) is { } startsWith)
 			lifts.Add(startsWith);
@@ -314,12 +377,133 @@ public static class ApiLookupQueryBuilder
 		return lifts;
 	}
 
+	/// <summary>
+	/// The match takes no analyzer because the field carries its own, and an index without the field then matches nothing
+	/// instead of failing. The exact lowercase title keeps working on such an index.
+	/// </summary>
+	private static Query TitleNamed(string typed) =>
+		new DisMaxQuery
+		{
+			Queries =
+			[
+				new TermQuery { Field = QueryFieldNames.TitleKeyword, Value = typed.ToLowerInvariant() },
+				new MatchQuery { Field = QueryFieldNames.ApiTitleFingerprint, Query = typed }
+			]
+		};
+
+	/// <summary>
+	/// The fingerprint is one token, so the edit distance spans the whole title. The larger of the two applies, so an exact title
+	/// never scores less than before and a typo only lifts what the exact match misses.
+	/// </summary>
+	private static Query TitleNamedLift(string typed) =>
+		new DisMaxQuery
+		{
+			QueryName = TitleNamedQueryName,
+			Queries =
+			[
+				Constant(TitleNamed(typed), ApiLookupWeights.TitleNamed),
+				Constant(SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiTitleFingerprint, typed), ApiLookupWeights.TitleNamedTypo)
+			]
+		};
+
 	private static Query MethodLift(string method) =>
 		new TermQuery { Field = QueryFieldNames.ApiMethod, Value = method.ToUpperInvariant(), Boost = ApiLookupWeights.Method };
 
-	private static Query OperationWordQuery(string text) => BoolPrefix(text, OperationWordFields);
+	/// <summary>
+	/// A word of the operation id typed whole, as its beginning, or one edit away. The three options share the role name. The
+	/// beginning scores below the whole word because stemming makes <c>stats</c> the beginning of <c>state</c>, and a word too
+	/// short for an edit has no typo option.
+	/// </summary>
+	private static Query OperationWordOption(string text, int index)
+	{
+		List<Query> options =
+		[
+			Constant(SynonymsMatch(QueryFieldNames.ApiWords, text), ApiLookupWeights.OperationWord),
+			Constant(BoolPrefix(text, OperationWordFields), ApiLookupWeights.OperationWordPrefix)
+		];
+		if (text.Length >= SearchQueryBuilder.FuzzyMinimumLength)
+			options.Add(
+				Constant(
+					SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiWords, text, SynonymsAnalyzer),
+					ApiLookupWeights.OperationWordTypo
+				)
+			);
+		return new DisMaxQuery { QueryName = ApiLookupRoles.QueryName(ApiLookupRole.Id, index), Queries = options };
+	}
 
 	private static Query TitleQuery(string text) => BoolPrefix(text, TitleCompletionFields);
+
+	/// <summary>
+	/// The typed words are all in the display title or the parent titles, such as <c>cloud</c> in <c>Cloud Enterprise API</c>. A landing,
+	/// group, type or topic page also names itself through <c>search_title</c>, which for such a page is its title alone and, unlike the
+	/// display title, is stemmed as the typed words are: <c>behavior analytics</c> names <c>Behavioral analytics</c>.
+	/// </summary>
+	private static Query EveryWordNamesTitleOrParents(string typed)
+	{
+		var words = Words(typed).Take(MaxTokens).ToArray();
+		return words.Length == 0
+			? new MatchNoneQuery()
+			: new BoolQuery { Must = [.. words.Select((word, i) => WordNamesTitleOrItsPage(word, completes: i == words.Length - 1))] };
+	}
+
+	private static Query WordNamesTitleOrItsPage(string word, bool completes) =>
+		new BoolQuery
+		{
+			Should = [WordNamesTitleOrParents(word, completes), PageWordNamesItsTitle(word, completes)],
+			MinimumShouldMatch = 1
+		};
+
+	private static Query PageWordNamesItsTitle(string word, bool completes) =>
+		new BoolQuery
+		{
+			Filter = [LandingOrPage()],
+			Must =
+			[
+				completes
+					? CompletedWord(QueryFieldNames.SearchTitleCompletion, word)
+					: SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.SearchTitle, word, SynonymsAnalyzer)
+			]
+		};
+
+	/// <summary>
+	/// The last word is still being typed, so it completes. An earlier word that differs only after its first five letters still names a
+	/// title: <c>create</c> finds <c>Creates a new user</c>, while <c>delte</c> does not become <c>Delete</c> and lift every title that has
+	/// it. A word that analyzes to several tokens, such as a typed route, needs all of them. Every API operation has the root parent titled
+	/// <c>API</c>, which names no operation, so <c>api</c> reads the display title only, however punctuation surrounds it.
+	/// </summary>
+	private static Query WordNamesTitleOrParents(string word, bool completes)
+	{
+		var fields = NamesOnlyTheRootParent(word) ? DisplayTitleOnly : TitleOrParentFields;
+		return new BoolQuery
+		{
+			Should =
+			[
+				.. fields.SelectMany(
+					field => TitleWordAnalyzers.Select(
+						analyzer => (Query)(completes ? CompletedWord(field, word, analyzer) : EditedWord(field, word, analyzer))
+					)
+				)
+			],
+			MinimumShouldMatch = 1
+		};
+	}
+
+	/// <summary>
+	/// The <c>standard</c> analyzer drops punctuation but keeps an underscore inside a word, so <c>api:</c> and <c>(api)</c> reach the root
+	/// parent as <c>api</c> does, while <c>api_</c> is its own token that can only complete a title such as <c>api_keys</c>.
+	/// </summary>
+	private static bool NamesOnlyTheRootParent(string word) =>
+		string.Concat(word.Where(c => char.IsLetterOrDigit(c) || c == '_')).Equals(RootParentTitle, StringComparison.OrdinalIgnoreCase);
+
+	private static MatchBoolPrefixQuery CompletedWord(Field field, string word, string analyzer = SynonymsAnalyzer) =>
+		new() { Field = field, Query = word, Analyzer = analyzer, Operator = Operator.And };
+
+	private static MatchQuery EditedWord(Field field, string word, string analyzer)
+	{
+		var match = SearchQueryBuilder.FuzzyWordMatch(field, word, analyzer, TitleWordFixedLetters);
+		match.Operator = Operator.And;
+		return match;
+	}
 
 	private static Query BoolPrefix(string text, Field[] fields) =>
 		new MultiMatchQuery
@@ -334,6 +518,6 @@ public static class ApiLookupQueryBuilder
 	private static Query SynonymsMatch(Field field, string text) =>
 		new MatchQuery { Field = field, Query = text, Analyzer = SynonymsAnalyzer };
 
-	private static Query Constant(Query filter, float boost, string name) =>
+	private static Query Constant(Query filter, float boost, string? name = null) =>
 		new ConstantScoreQuery { Filter = filter, Boost = boost, QueryName = name };
 }

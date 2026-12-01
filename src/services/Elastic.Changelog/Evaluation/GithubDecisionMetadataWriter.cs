@@ -52,11 +52,11 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 
 	/// <summary>
 	/// Each gate overwrites the file, but the release-note outcome and the opt-in flag are decided by the first gate that knows them,
-	/// so a later write that doesn't set them must not erase them.
+	/// so a later write that doesn't set them must not erase them. The same holds for the note and amend summaries.
 	/// </summary>
 	private async Task<GithubDecisionMetadata> CarryForward(GithubDecisionMetadata metadata, string path, Cancel ctx)
 	{
-		if (metadata.Outcome is not null && metadata.CommentOnSuccess)
+		if (metadata.Outcome is not null && metadata.CommentOnSuccess && metadata.Notes is not null && metadata.Amends is not null)
 			return metadata;
 
 		var existing = await ReadAsync(path, ctx);
@@ -66,7 +66,9 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 		return metadata with
 		{
 			Outcome = metadata.Outcome ?? existing.Outcome,
-			CommentOnSuccess = metadata.CommentOnSuccess || existing.CommentOnSuccess
+			CommentOnSuccess = metadata.CommentOnSuccess || existing.CommentOnSuccess,
+			Notes = metadata.Notes ?? existing.Notes,
+			Amends = metadata.Amends ?? existing.Amends
 		};
 	}
 

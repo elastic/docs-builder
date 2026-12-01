@@ -46,10 +46,10 @@ internal sealed partial class ChangelogCommands(
 	IEnvironmentVariables environmentVariables
 )
 {
-	[GeneratedRegex(@"^( *directory:\s*).+$", RegexOptions.Multiline)]
+	[GeneratedRegex(@"^( *directory:\s*).+$", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex BundleDirectoryRegex();
 
-	[GeneratedRegex(@"^( *output_directory:\s*).+$", RegexOptions.Multiline)]
+	[GeneratedRegex(@"^( *output_directory:\s*).+$", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex BundleOutputDirectoryRegex();
 
 	private readonly ChangelogFileSystem _fileSystem = ChangelogFileSystem.FromWorkingDirectory();
@@ -711,7 +711,8 @@ internal sealed partial class ChangelogCommands(
 			configurationContext,
 			_fileSystem,
 			githubPrService,
-			env: SystemEnvironmentVariables.Instance
+			env: SystemEnvironmentVariables.Instance,
+			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, _fileSystem)
 		);
 
 		var input = new CreateChangelogArguments
@@ -2055,7 +2056,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="config">Path to the changelog configuration file. Defaults to <c>docs/changelog.yml</c>.</param>
 	/// <param name="owner">GitHub repository owner. Defaults to the owner inferred from the git remote origin.</param>
 	/// <param name="repo">GitHub repository name. Defaults to the repo inferred from the git remote origin.</param>
-	/// <param name="prLabels">Comma-separated list of PR labels. When supplied, validates that <c>type:</c> matches the label-derived type (use <c>${{ join(github.event.pull_request.labels.*.name, ',') }}</c> in Actions).</param>
+	/// <param name="prLabels">Comma-separated list of PR labels. When supplied, validates that <c>type:</c> matches the label-derived type (use <c>${{ join(github.event.pull_request.labels.*.name, ',') }}</c> in Actions). When omitted, the check that a PR with only notes or amends has a skip label reads the labels from GitHub.</param>
 	/// <param name="files">Explicit file list; bypasses GitHub API discovery. Useful for local runs without a token.</param>
 	/// <param name="require">Also fail when no changelog entry file references this PR number.</param>
 	/// <param name="headRef">PR head branch ref — written to decision metadata when on CI.</param>
@@ -2103,7 +2104,14 @@ internal sealed partial class ChangelogCommands(
 
 		var fileSystem = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
 		IGitHubPrService prService = new GitHubPrService(logFactory);
-		var service = new ChangelogEntryValidationService(logFactory, configurationContext, prService, fileSystem, environmentVariables);
+		var service = new ChangelogEntryValidationService(
+			logFactory,
+			configurationContext,
+			prService,
+			fileSystem,
+			environmentVariables,
+			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, new FileSystem())
+		);
 
 		var args = new ValidateEntriesArguments
 		{
@@ -2111,7 +2119,7 @@ internal sealed partial class ChangelogCommands(
 			Owner = resolvedOwner,
 			Repo = resolvedRepo,
 			PrNumber = prNumber,
-			PrLabels = prLabels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [],
+			PrLabels = prLabels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
 			Files = files,
 			RequireChangelogFile = require,
 			HeadRef = headRef,

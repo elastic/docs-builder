@@ -94,7 +94,8 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		string pivotProducts = "",
 		string bundleExtra = "",
 		string topLevel = "",
-		string outputProduct = "cloud-hosted"
+		string outputProduct = "cloud-hosted",
+		bool mapTypes = true
 	)
 	{
 		// language=yaml
@@ -115,6 +116,17 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			    promotion:
 			      output_products: "OUTPUT_PRODUCT {version}"
 			"""
+			.Replace(
+				"""
+				  types:
+				    feature: ">feature"
+				    bug-fix: ">bug"
+				    breaking-change: ">breaking"
+				""".ReplaceLineEndings(
+					"\n"
+				),
+				mapTypes ? "  types:\n    feature: \">feature\"\n    bug-fix: \">bug\"\n    breaking-change: \">breaking\"" : "  # no types"
+			)
 			.Replace("PLACEHOLDER", outputDir)
 			.Replace("PIVOT_PRODUCTS", pivotProducts)
 			.Replace("TOP_LEVEL", topLevel.Length > 0 ? topLevel : "# no top-level settings")
@@ -786,12 +798,20 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		string[] labels,
 		string pivotProducts,
 		string topLevel,
-		string outputProduct
+		string outputProduct,
+		Func<BundleChangelogsArguments, BundleChangelogsArguments>? configure = null,
+		bool mapTypes = true
 	)
 	{
 		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
 		FileSystem.Directory.CreateDirectory(outputDir);
-		var configPath = await WriteProfileConfig(outputDir, pivotProducts, topLevel: topLevel, outputProduct: outputProduct);
+		var configPath = await WriteProfileConfig(
+			outputDir,
+			pivotProducts,
+			topLevel: topLevel,
+			outputProduct: outputProduct,
+			mapTypes: mapTypes
+		);
 
 		var prService = A.Fake<IGitHubPrService>();
 		_ = A.CallTo(() => prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
@@ -803,16 +823,17 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		});
 		var service = Service(PoolHandler(), RangeService(300), prService);
 
+		var arguments = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
 		var result = await service.BundleChangelogs(
 			Collector,
-			new BundleChangelogsArguments
-			{
-				Profile = "promotion",
-				ProfileArgument = "2026-08-13",
-				Config = configPath,
-				StartGitRef = StartRef,
-				EndGitRef = EndRef
-			},
+			configure is null ? arguments : configure(arguments),
 			TestContext.Current!.Execution.CancellationToken
 		);
 
@@ -920,6 +941,163 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			.MatchInlineSnapshot(
 				"""
 			error https://github.com/elastic/widget/pull/300 No matching product label found on PR https://github.com/elastic/widget/pull/300. Add one of the following labels: stateful, serverless.
+			"""
+			);
+	}
+
+	private const string TwoProductsPivot = "  products:\n    elasticsearch: stateful\n    cloud-serverless: serverless";
+
+	[Test]
+	public async Task InferredEntry_Products_NoProductLabelAndLabelsTolerated_BundlesUnderTheProfileProductAndReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, bundle) = await BundleSinglePr(
+			[">feature"],
+			TwoProductsPivot,
+			string.Empty,
+			"cloud-serverless",
+			arguments => arguments with { TolerateMissingLabels = true, OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		bundle.Should().Contain("Faster entity resolution");
+		EntryProductsOf(bundle!).Should().Contain("cloud-serverless");
+		problems
+			.Should()
+			.ContainSingle(p => p.Kind == PreviewProblemKind.MissingProductLabel)
+			.Which
+			.Should()
+			.BeEquivalentTo(
+				new GitRangePrProblem(
+					300,
+					"https://github.com/elastic/widget/pull/300",
+					"Faster entity resolution",
+					PreviewProblemKind.MissingProductLabel,
+					"stateful, serverless"
+				)
+			);
+	}
+
+	[Test]
+	public async Task InferredEntry_Products_NoProductLabelAndLabelsNotTolerated_StillFailsAndReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, bundle) = await BundleSinglePr(
+			[">feature"],
+			TwoProductsPivot,
+			string.Empty,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeFalse();
+		bundle.Should().BeNull();
+		Collector.Errors.Should().Be(1);
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingProductLabel);
+	}
+
+	[Test]
+	public async Task InferredEntry_Areas_RequiredAndNoAreaLabelAndLabelsTolerated_BundlesWithoutAnAreaAndReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, bundle) = await BundleSinglePr(
+			[">feature", "serverless"],
+			RequiredAreaPivot,
+			ElasticsearchProducts,
+			"cloud-serverless",
+			arguments => arguments with { TolerateMissingLabels = true, OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		bundle.Should().Contain("Faster entity resolution");
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingAreaLabel).Which.Labels.Should().Be(":Search");
+	}
+
+	[Test]
+	public async Task InferredEntry_NoTypeMappingInTheConfiguration_ReportsNoTypeProblemBecauseNoLabelCouldFixIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, _) = await BundleSinglePr(
+			["unmapped-label"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add },
+			mapTypes: false
+		);
+
+		result.Should().BeTrue();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingTypeLabel);
+	}
+
+	[Test]
+	public async Task InferredEntry_NoTypeLabel_ReportsItWithoutFailing()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, _) = await BundleSinglePr(
+			["unmapped-label"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeTrue();
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingTypeLabel);
+	}
+
+	[Test]
+	public async Task InferredEntry_NoTypeLabelInAPreview_IsOneHintForTheRangeNotAWarningPerPullRequest()
+	{
+		var (result, _) = await BundleSinglePr(
+			["unmapped-label"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = _ => { } }
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.Where(d => d.Message.Contains("'other'", StringComparison.Ordinal))
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint  1 pull request(s) of elastic/widget have no label that maps to a type and default to 'other'; the preview lists them.
+			"""
+			);
+	}
+
+	[Test]
+	public async Task InferredEntry_NoTypeMappingInAPreview_IsOneWarningForTheConfiguration()
+	{
+		var (result, _) = await BundleSinglePr(
+			["unmapped-label"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = _ => { } },
+			mapTypes: false
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.Where(d => d.Message.Contains("'other'", StringComparison.Ordinal))
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning  The changelog.yml for elastic/widget maps no labels to types, so 1 pull request(s) default to 'other'. Configure pivot.types in changelog.yml to map labels to types.
 			"""
 			);
 	}
@@ -1140,5 +1318,172 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			error https://github.com/elastic/widget/pull/300 No matching product label found on PR https://github.com/elastic/widget/pull/300. Add one of the following labels: stateful, serverless.
 			"""
 			);
+	}
+
+	// ── Empty releases (release serverless) ────────────
+
+	private const string ParentBundle = "widget-cloud-hosted-2026-08-13.yaml";
+
+	private async Task<(bool Success, string[] Files, string OutputDir)> BundleRange(
+		IGitHubCommitRangeService range,
+		bool writeEmptyRange = true,
+		IGitHubPrService? prService = null,
+		string topLevel = "",
+		string? existingOutputDir = null,
+		Action<string>? onBundlePathResolved = null
+	)
+	{
+		var outputDir = existingOutputDir ?? FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, topLevel: topLevel);
+		var service = Service(PoolHandler(), range, prService);
+
+		var success = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				WriteEmptyRange = writeEmptyRange,
+				OnBundlePathResolved = onBundlePathResolved
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var files = FileSystem
+			.Directory
+			.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories)
+			.Select(FileSystem.Path.GetFileName)
+			.OfType<string>()
+			.Order()
+			.ToArray();
+		return (success, files, outputDir);
+	}
+
+	// Bundles are written into a per-product subdirectory of the output directory.
+	private string ReadOutput(string outputDir, string fileName) =>
+		FileSystem.File.ReadAllText(FileSystem.Directory.GetFiles(outputDir, fileName, SearchOption.AllDirectories).Single());
+
+	[Test]
+	public async Task EmptyRange_WithWriteEmptyRange_WritesABundleWithNoEntries()
+	{
+		var (success, files, outputDir) = await BundleRange(RangeService());
+
+		success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		files.Should().Equal(ParentBundle);
+		ReadOutput(outputDir, ParentBundle)
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			    repo: widget
+			    owner: elastic
+			release-date: {today}
+			git_ref: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2
+			"""
+			);
+	}
+
+	[Test]
+	public async Task Bundle_TheNameIsTaken_ReportsThePathItWasWrittenTo()
+	{
+		// An earlier run left the unsuffixed bundle in the directory, so the new release is written to a timestamped name.
+		// The path the caller is told about must be that file, or a caller that renames it moves the older bundle.
+		var (_, firstFiles, outputDir) = await BundleRange(RangeService(100));
+		var original = FileSystem.Directory.GetFiles(outputDir, ParentBundle, SearchOption.AllDirectories).Single();
+		var originalText = FileSystem.File.ReadAllText(original);
+		firstFiles.Should().Equal(ParentBundle);
+
+		string? reported = null;
+		var (success, _, _) = await BundleRange(
+			RangeService(),
+			existingOutputDir: outputDir,
+			onBundlePathResolved: path => reported = path
+		);
+
+		success.Should().BeTrue();
+		reported.Should().NotBeNull().And.NotBe(original);
+		FileSystem.File.Exists(reported!).Should().BeTrue("the reported path is the file that was written");
+		FileSystem.File.ReadAllText(reported!).Should().NotContain("title:");
+		FileSystem.File.ReadAllText(original).Should().Be(originalText, "the earlier bundle is not touched");
+	}
+
+	[Test]
+	public async Task EmptyRange_WithoutTheOption_StillFails()
+	{
+		var (success, files, _) = await BundleRange(RangeService(), writeEmptyRange: false);
+
+		success.Should().BeFalse();
+		files.Should().BeEmpty();
+		Collector.Diagnostics.Should().Contain(d => d.Message.Contains("No changelog entries could be resolved for commit range"));
+	}
+
+	[Test]
+	public async Task EmptyRange_APullRequestWhoseMetadataCannotBeRead_StillFails()
+	{
+		var prService = A.Fake<IGitHubPrService>();
+		_ = A.CallTo(
+			() => prService.FetchPrInfoAsync("https://github.com/elastic/widget/pull/400", A<string?>._, A<string?>._, A<Cancel>._)
+		).Returns((GitHubPrInfo?)null);
+
+		var (success, files, _) = await BundleRange(RangeService(400), prService: prService);
+
+		// A failed fetch is not an empty release: nothing is written and nothing is recorded as "no notes".
+		success.Should().BeFalse();
+		files.Should().BeEmpty();
+	}
+
+	// language=yaml
+	private const string ExcludeEveryFeature =
+		"""
+		rules:
+		  bundle:
+		    products:
+		      cloud-hosted:
+		        exclude_types: [feature]
+		""";
+
+	[Test]
+	public async Task EmptyRange_EveryEntryRemovedByTheBundleRules_WritesABundleWithNoEntries()
+	{
+		// PR 100 resolves to a feature entry, and the bundle rules drop every feature: the release has no notes.
+		var (success, files, outputDir) = await BundleRange(RangeService(100), topLevel: ExcludeEveryFeature);
+
+		success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		files.Should().Equal(ParentBundle);
+		ReadOutput(outputDir, ParentBundle).Should().NotContain("title:");
+	}
+
+	[Test]
+	public async Task EmptyRange_EveryEntryRemovedByTheBundleRules_WithoutTheOption_StillFails()
+	{
+		var (success, files, _) = await BundleRange(RangeService(100), writeEmptyRange: false, topLevel: ExcludeEveryFeature);
+
+		success.Should().BeFalse();
+		files.Should().BeEmpty();
+		Collector.Diagnostics.Should().Contain(d => d.Message.Contains("No changelog entries remained after applying rules.bundle filter"));
+	}
+
+	[Test]
+	public async Task EmptyRange_BundleRulesRemoveTheEntriesButAPullRequestCannotBeRead_StillFails()
+	{
+		var prService = A.Fake<IGitHubPrService>();
+		_ = A.CallTo(
+			() => prService.FetchPrInfoAsync("https://github.com/elastic/widget/pull/400", A<string?>._, A<string?>._, A<Cancel>._)
+		).Returns((GitHubPrInfo?)null);
+
+		// PR 100 is dropped by the rules and PR 400 is unreadable: PR 400 may have held the notes, so this is not "no notes".
+		var (success, files, _) = await BundleRange(RangeService(100, 400), prService: prService, topLevel: ExcludeEveryFeature);
+
+		success.Should().BeFalse();
+		files.Should().BeEmpty();
+		Collector.Diagnostics.Should().Contain(d => d.Message.Contains("could not be read"));
 	}
 }

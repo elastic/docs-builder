@@ -8,6 +8,7 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Configuration.Tests.ReleaseNotes;
@@ -574,7 +575,7 @@ public class CdnChangelogFetcherTests
 		);
 
 		named.Should().BeNull();
-		errors.Should().ContainSingle(e => e.Contains("missing.yaml") && e.Contains("not listed"));
+		errors.Should().Equal("'missing.yaml' isn't published for elasticsearch. Check the file name.");
 		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
 	}
 
@@ -1028,6 +1029,181 @@ public class CdnChangelogFetcherTests
 
 	private static HttpResponseMessage Yaml(string body) =>
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "text/yaml") };
+
+	// ── wording of the errors for a published release notes file ──────────────────────────────
+
+	private async Task<IReadOnlyList<string>> NamedBundleErrorsAsync(
+		Func<HttpRequestMessage, HttpResponseMessage> respond,
+		string product = "elasticsearch",
+		string file = "9.3.0.yaml",
+		CapturedLog? log = null
+	)
+	{
+		var (errors, _, emitError, _) = Diagnostics();
+		using var fetcher = new CdnChangelogFetcher(
+			log ?? (ILoggerFactory)NullLoggerFactory.Instance,
+			new FileSystem(),
+			new StubHandler(respond)
+		);
+
+		var named = await fetcher.FetchNamedBundleAsync(
+			BaseUri,
+			product,
+			file,
+			emitError,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		named.Should().BeNull();
+		return errors;
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_ServiceDoesNotRespond_SaysTryAgainAndLogsTheUrl()
+	{
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError), log: log);
+
+		errors.Should().Equal(
+			"Couldn't get the published release notes for elasticsearch because the release notes service didn't respond. Try again in a few minutes."
+		);
+		// The URL and the HTTP status stay available for troubleshooting, at a level the author opts into.
+		log.Entries.Should().Contain(e => e.Level == LogLevel.Debug && e.Text.Contains("registry.json") && e.Text.Contains("500"));
+		log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_NothingPublishedForTheProduct_SaysToCheckTheName()
+	{
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => NotFound(), product: "kibna", log: log);
+
+		errors.Should().Equal("Nothing is published for 'kibna' yet. Check the product name.");
+		log.Entries.Should().Contain(e => e.Level == LogLevel.Debug && e.Text.Contains("/bundle/kibna/registry.json"));
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_RegistryIsNotJson_SaysItIsUnexpected()
+	{
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => Json("{ not json"), log: log);
+
+		errors.Should().Equal(
+			"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
+		);
+		log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_ServiceReturnsNothingUsable_SaysItIsUnexpected()
+	{
+		var errors = await NamedBundleErrorsAsync(_ => Json("null"));
+
+		errors.Should().Equal(
+			"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
+		);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_RegistryFromANewerDocsBuilder_SaysToUpdate()
+	{
+		var errors = await NamedBundleErrorsAsync(_ => Json(/*lang=json,strict*/ """{ "schema_version": 99, "bundles": [] }"""));
+
+		errors.Should().Equal(
+			"This version of docs-builder is too old to read the release notes service. Update docs-builder and try again."
+		);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_InvalidNames_SayWhatIsWrong()
+	{
+		(await NamedBundleErrorsAsync(_ => Json("null"), product: "bad product")).Should().Equal(
+			"'bad product' isn't a valid product name."
+		);
+		(await NamedBundleErrorsAsync(_ => Json("null"), file: "../9.3.0.yaml")).Should().Equal(
+			"'../9.3.0.yaml' isn't a valid release notes file name."
+		);
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_RegistryFromANewerDocsBuilder_SaysToUpdate()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => Json(/*lang=json,strict*/ """{ "schema_version": 99, "bundles": [] }""")));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"elasticsearch",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		status
+			.Value
+			.Should()
+			.BeOfType<RegistryUnavailable>()
+			.Which
+			.Should()
+			.BeEquivalentTo(new RegistryUnavailable(
+				"elasticsearch",
+				"this version of docs-builder is too old to read the release notes service; update docs-builder"
+			)
+			{ CanRetry = false });
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_ServiceDoesNotRespond_CanBeRetried()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"elasticsearch",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		status.Value.Should().BeOfType<RegistryUnavailable>().Which.CanRetry.Should().BeTrue();
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_InvalidProduct_SaysSo()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => Json("null")));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"bad product",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var unavailable = status.Value.Should().BeOfType<RegistryUnavailable>().Subject;
+		unavailable.Reason.Should().Be("'bad product' isn't a valid product name");
+		unavailable.CanRetry.Should().BeFalse();
+	}
+
+	private sealed class CapturedLog : ILoggerFactory, ILogger
+	{
+		public List<(LogLevel Level, string Text)> Entries { get; } = [];
+
+		public void AddProvider(ILoggerProvider provider) { }
+
+		public ILogger CreateLogger(string categoryName) => this;
+
+		public void Dispose() { }
+
+		public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(
+			LogLevel logLevel,
+			EventId eventId,
+			TState state,
+			Exception? exception,
+			Func<TState, Exception?, string> formatter
+		) => Entries.Add((logLevel, exception is null ? formatter(state, exception) : $"{formatter(state, exception)} {exception}"));
+	}
 
 	private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
 	{
