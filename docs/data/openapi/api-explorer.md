@@ -543,7 +543,7 @@ The same accordion applies to **Path Parameters**, **Query Parameters**, and **R
 
 ### Topic pages [x-topics]
 
-`x-topics` is deprecated: write these pages as [`children:`](#api-children) pages instead. A child page that covers a topic replaces it.
+`x-topics` is deprecated: write these pages as [`children:`](#api-children) pages instead. A child page that covers a topic replaces it. The build emits a hint on `docset.yml` for each API version that still builds a page from an `x-topics` entry. It's a hint and not a warning, so strict builds of docsets that fetch a spec with `x-topics` keep passing.
 
 The document-level `x-topics` extension lists pages of prose that explain the API as a whole, such as rate limits or how to use spaces. Each entry has a `title` and a Markdown `content`:
 
