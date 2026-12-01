@@ -189,6 +189,57 @@ public class ChangelogCommentRendererTests
 	// ──────────────────────────────────────────────────────────────────────────────────────────────
 
 	[Test]
+	public void RenderEntriesInvalid_PrLevelFinding_HasNoFileHeading()
+	{
+		var findings = new List<EntryFinding>
+		{
+			new() { File = "", Severity = "Error", Message = "This PR only adds notes or amends. Add a skip label." }
+		};
+
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			❌ **Changelog check failed** — fix the issues below and push again.
+
+			- ❌ This PR only adds notes or amends. Add a skip label.
+			"""
+		);
+	}
+
+	[Test]
+	public void RenderEntriesInvalid_PrLevelFindingNextToAFileFinding_ListsThePrLevelOneFirstWithoutAHeading()
+	{
+		var findings = new List<EntryFinding>
+		{
+			new()
+			{
+				File = "docs/changelog/note-a.yml",
+				Severity = "Error",
+				Message = "This note doesn't say which releases it applies to."
+			},
+			new() { File = "", Severity = "Error", Message = "This PR only adds notes or amends. Add a skip label." }
+		};
+
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			❌ **Changelog check failed** — fix the issues below and push again.
+
+			- ❌ This PR only adds notes or amends. Add a skip label.
+
+			**`docs/changelog/note-a.yml`**
+			- ❌ This note doesn't say which releases it applies to.
+			"""
+		);
+	}
+
+	[Test]
 	public void RenderEntriesInvalid_StartsWithTitle()
 	{
 		var findings = new List<EntryFinding>
