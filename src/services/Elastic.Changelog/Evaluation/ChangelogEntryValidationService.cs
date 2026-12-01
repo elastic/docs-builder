@@ -326,7 +326,7 @@ public class ChangelogEntryValidationService(
 
 		var ownRepoNumbers = new HashSet<int>(filenamePrNumbers.Values);
 
-		// ── Notes and amends are not a change to the release notes ───────────────────────────
+		// ── Notes and amends: the PR itself should get no entry of its own ──────────────────
 		if (SkipLabelsForNotesOnly(changedFiles, discovered, config) is { } skipLabels)
 		{
 			var problem = await SkipLabelProblemAsync(input, skipLabels, changelogDir, ctx);
@@ -403,7 +403,7 @@ public class ChangelogEntryValidationService(
 
 	/// <summary>
 	/// The skip labels that a PR needs when its changed files are only notes and numbered amends (at least one, and no other file).
-	/// Such a PR is not a change to the release notes. Null when the PR is not of that kind, or when no skip label is configured, because
+	/// Its notes and amends change the release notes, but the PR itself should not also get an entry of its own. Null when the PR is not of that kind, or when no skip label is configured, because
 	/// the rule cannot be met then. The files are validated whatever the labels are; the rule only asks for the label.
 	/// </summary>
 	private static string[]? SkipLabelsForNotesOnly(
@@ -477,7 +477,7 @@ public class ChangelogEntryValidationService(
 
 		return labels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase))
 			? null
-			: $"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}.";
+			: $"This PR only adds notes or amends. To keep it out of the release notes as a change of its own, add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}.";
 	}
 
 	private static bool IsNumberedAmend(string path) => BundleAmendMerger.GetAmendFileNumber(path) > 0;
