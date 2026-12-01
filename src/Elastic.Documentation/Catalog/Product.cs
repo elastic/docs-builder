@@ -12,7 +12,7 @@ namespace Elastic.Documentation.Catalog;
 
 /// <summary>Every product from <c>products.yml</c>, with lookups by repository and display name. Part of the <see cref="GlobalCatalog"/> aggregate.</summary>
 /// <remarks>
-/// Constructed with <c>CatalogLoader.Load</c> or <see cref="ProductCatalog.FromPublicProducts"/>. <c>PublicReferenceProducts</c> and <c>ProductDisplayNames</c> are computed from <c>Products</c>.
+/// Constructed with <c>CatalogLoader.Load</c>. <c>PublicReferenceProducts</c> and <c>ProductDisplayNames</c> are computed from <c>Products</c>.
 /// </remarks>
 [Equatable]
 public sealed partial record ProductCatalog : IProductNameLookup, IHaveConstraints<ProductCatalog>
@@ -24,10 +24,6 @@ public sealed partial record ProductCatalog : IProductNameLookup, IHaveConstrain
 
 	/// <summary>Whether <c>Products</c> matches ids ignoring case: the comparer decides every lookup, so catalogs with the same products but another comparer are not equal.</summary>
 	internal bool ProductIdsIgnoreCase => Products?.Comparer.Equals("a", "A") ?? false;
-
-	/// <summary>A catalog of <paramref name="products"/>, every one of them a public reference product.</summary>
-	public static ProductCatalog FromPublicProducts(IEnumerable<KeyValuePair<string, Product>> products) =>
-		new() { Products = products.ToFrozenDictionary() };
 
 	// A copy (a `with`) starts without the projections below: they are computed from the copy's own Products.
 	private ProductCatalog(ProductCatalog original) => Products = original.Products;
