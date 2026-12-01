@@ -976,9 +976,9 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 	}
 
 	[Test]
-	public async Task Amend_RemoveEntryOfOneProductThatItsOwnTreeReplaced_IsNotBlockedByTheOtherTreesCopy()
+	public async Task Amend_RemoveEntryOfOneProductThatItsOwnTreeReplaced_StillFindsTheOldCopyInTheOtherTree()
 	{
-		// existing.yaml is an elasticsearch entry; elasticsearch replaced it, and kibana's tree still has the old file but not in its release notes
+		// elasticsearch replaced existing.yaml; kibana's tree still holds the old copy, and the renderer shows every copy a tree holds
 		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
 		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
 		const string givenVersion = "title: Existing replaced\ntype: feature\nproducts:\n  - product: elasticsearch\n";
@@ -1002,10 +1002,15 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			Ct
 		);
 
-		result.Should().BeTrue();
-		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
-		var amend = await FileSystem.File.ReadAllTextAsync(AmendFiles(bundlePath).Single(), Ct);
-		amend.Should().Contain($"checksum: {givenChecksum}").And.NotContain($"checksum: {checksum}");
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/existing.yaml 'existing.yaml' is in the 9.3.0 release notes in more than one version, and the file you gave is only one of them. Use --force to remove every version."
+			);
+		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
