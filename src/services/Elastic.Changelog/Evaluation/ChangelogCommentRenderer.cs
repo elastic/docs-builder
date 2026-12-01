@@ -437,7 +437,9 @@ internal static class ChangelogCommentRenderer
 		foreach (var group in findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
 		{
 			yield return "";
-			yield return $"**{FileLink(group.Key, links)}**";
+			// A finding about the PR as a whole has no file: list it without a heading, not under an empty one.
+			if (!string.IsNullOrEmpty(group.Key))
+				yield return $"**{FileLink(group.Key, links)}**";
 
 			foreach (var finding in group.OrderBy(f => f.Severity))
 				yield return $"- {(finding.Severity == "Error" ? "❌" : "⚠️")} {finding.Message}";
