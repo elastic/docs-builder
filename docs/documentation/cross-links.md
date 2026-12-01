@@ -56,6 +56,23 @@ sequenceDiagram
 
 The resolved URL depends on context — in isolated builds it points to the live site, in assembler builds it resolves to the local path within the unified output.
 
+## When a link index is not available
+
+When {{dbuild}} cannot fetch the link index of a repository listed under `cross_links`, it reports one diagnostic on `docset.yml`. It does not report an error for every link. The diagnostic is:
+
+- an **error** when at least one page links to that repository
+- a **warning** when no page links to it, because no cross-link went unvalidated
+
+The affected cross-links are not validated. Each one renders as the path you wrote, with its anchor, and {{dbuild}} does not check that the page or anchor exists. The next build compiles every page again, so it validates them once access is back.
+
+To restore access, fix the cause that the diagnostic names:
+
+- **Locally**, run `docs-builder codex clone` first, or make sure you can reach `git@github.com:elastic/codex-link-index.git` over SSH.
+- **In CI**, give the job a `GITHUB_TOKEN` that can read `elastic/codex-link-index`. Jobs for pull requests from forks do not receive the token that grants this, so push the branch to the upstream repository.
+- **For a repository that is missing from the index**, check the name under `cross_links`, and check that the repository has published its link index.
+
+To skip the fetch on purpose, pass `--skip-cross-links` to the isolated build. That validates no cross-link in the build. Use it for a quick check, not for a build that gates a merge.
+
 ## Inbound link validation
 
 You can check whether changes to your documentation would break links **from** other repositories:
