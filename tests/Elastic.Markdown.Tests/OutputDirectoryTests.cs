@@ -140,6 +140,12 @@ toc:
 		var recovered = await BuildAsync(new TestCrossLinkResolver());
 		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "the previous build did not validate every cross-link");
 		recovered.GetPreviousGenerationState()!.CrossLinksIncomplete.Should().BeFalse();
+
+		// Control: with the flag cleared, an unchanged rebuild is skipped again. CI forces full builds, so only assert it outside CI.
+		fileSystem.File.WriteAllText(index, "stale");
+		_ = await BuildAsync(new TestCrossLinkResolver());
+		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
+			fileSystem.File.ReadAllText(index).Should().Be("stale");
 	}
 
 	[Test]
