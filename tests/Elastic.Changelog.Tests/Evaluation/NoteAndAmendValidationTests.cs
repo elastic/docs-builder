@@ -1347,7 +1347,12 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 	private const string NotePath = "docs/changelog/note-known-issue-aggregations.yml";
 
-	private IGitHubPrService PrServiceFor(string[] changed, string[] removed, string[]? labelsOnGitHub = null)
+	private IGitHubPrService PrServiceFor(
+		string[] changed,
+		string[]? removed,
+		string[]? labelsOnGitHub = null,
+		bool labelsUnavailable = false
+	)
 	{
 		var prService = A.Fake<IGitHubPrService>();
 		A.CallTo(() => prService.FetchChangedFilesAsync(A<string>._, A<string>._, A<int>._, A<CancellationToken>._)).Returns(
@@ -1356,9 +1361,9 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		A.CallTo(() => prService.FetchRemovedFilesAsync(A<string>._, A<string>._, A<int>._, A<CancellationToken>._)).Returns(
 			Task.FromResult<IReadOnlyList<string>?>(removed)
 		);
-		A.CallTo(
-			() => prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)
-		).Returns(Task.FromResult<GitHubPrInfo?>(new GitHubPrInfo { Labels = labelsOnGitHub ?? [] }));
+		A.CallTo(() => prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).Returns(
+			Task.FromResult<GitHubPrInfo?>(labelsUnavailable ? null : new GitHubPrInfo { Labels = labelsOnGitHub ?? [] })
+		);
 		return prService;
 	}
 
@@ -1422,6 +1427,60 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 		result.Should().BeFalse();
 		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WhoseLabelsGitHubCannotRead_IsReportedAsNotChecked()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: [], labelsUnavailable: true), prLabels: null);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't read the labels of this PR from GitHub, so the skip label wasn't checked. Pass --pr-labels with the labels of the PR, or try again."
+			);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WhoseRemovedFilesGitHubCannotRead_IsReportedAsNotChecked()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: null), prLabels: []);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't read the removed files of this PR from GitHub, so the skip label wasn't checked. Try again in a few minutes."
+			);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_ThatRenamesANote_StillNeedsTheSkipLabel()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: ["docs/changelog/note-old-name.yml"]), prLabels: []);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+			);
 	}
 
 	[Test]
