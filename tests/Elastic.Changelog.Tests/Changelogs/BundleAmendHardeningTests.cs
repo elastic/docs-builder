@@ -619,6 +619,9 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 				"error {repo}/Guid_1/9.3.0.yaml Couldn't read '9.3.0.yaml'. Check that the file exists and that you can open it, then run the command again."
 			);
 		Logged.Should().Contain(m => m.Contains("Could not read") && m.Contains("UnauthorizedAccessException"));
+	}
+
+	[Test]
 	public async Task Amend_LocalAmendOfOneProduct_DoesNotApplyToTheOtherProductsHistory()
 	{
 		// amend-1 removes existing.yaml for elasticsearch only; kibana still has the entry, so a removal is still needed there
