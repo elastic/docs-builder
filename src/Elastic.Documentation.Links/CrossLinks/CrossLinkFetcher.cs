@@ -52,7 +52,7 @@ public record FetchedCrossLinks
 	/// Repositories whose link index could not be fetched, mapped to a human-readable reason.
 	/// Callers emit one summary diagnostic and suppress per-link path errors for these repositories.
 	/// </summary>
-	public FrozenDictionary<string, string> FetchFailures { get; init; } = FrozenDictionary<string, string>.Empty;
+	public FrozenDictionary<string, string> FetchFailures { get; init; } = [];
 
 	public static FetchedCrossLinks Empty { get; } = new()
 	{
@@ -62,7 +62,7 @@ public record FetchedCrossLinks
 		RegistryUrlsByRepository = null,
 		RegistryByRepository = null,
 		CodexRepositories = null,
-		FetchFailures = FrozenDictionary<string, string>.Empty
+		FetchFailures = []
 	};
 }
 
