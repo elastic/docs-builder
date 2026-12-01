@@ -53,6 +53,14 @@ public class ApiTopicsNavigationBuilder(ILogger logger, BuildContext context)
 		var hasSchemes = StructuralViewModel.HasSchemes(openApiDocument);
 		var coveredTopics = CoveredTopics(apiUrlSuffix, topics, children, hasSchemes: hasSchemes);
 		var remainingTopics = topics.Where(topic => !coveredTopics.ContainsKey(topic)).ToArray();
+		// A hint, not a warning: strict builds would fail every docset that fetches a spec still using x-topics.
+		if (remainingTopics.Length > 0)
+		{
+			context.EmitHint(
+				context.ConfigurationPath,
+				$"API '{apiUrlSuffix}' builds pages from the deprecated x-topics extension: {string.Join(", ", remainingTopics.Select(static topic => $"'{topic.Title}'"))}. Write each one as a children: page under api/<key>/ whose first heading matches the topic title, and redirect its topic URL in elastic/docs-infra."
+			);
+		}
 		var authenticationChild = children.FirstOrDefault(child => IsAuthenticationChild(child, coveredTopics));
 		var childItems = CreateChildNavigationItems(
 			apiUrlSuffix,

@@ -147,6 +147,23 @@ public partial class TopicPageTests
 	}
 
 	[Test]
+	[Arguments("# Kibana spaces\n\nSpaces.\n", 0)]
+	[Arguments("# Guide\n\nHow it works.\n", 1)]
+	public async Task CreateNavigation_XTopicNoChildCovers_HintsThatXTopicsIsDeprecated(string markdown, int hints)
+	{
+		var collector = new DiagnosticsCollector([]);
+
+		_ = await NavigationWithChild(
+			Spec(["""{ "title": "Kibana spaces", "content": "Spaces." }"""]),
+			"spaces.md",
+			markdown,
+			TestHelpers.CreateBuildContext(collector)
+		);
+
+		collector.Hints.Should().Be(hints);
+	}
+
+	[Test]
 	public async Task CreateNavigation_ChildTitledRateLimiting_StandsForThePinnedTopicWhateverItsNavigationTitle()
 	{
 		var navigation = await NavigationWithChild(
