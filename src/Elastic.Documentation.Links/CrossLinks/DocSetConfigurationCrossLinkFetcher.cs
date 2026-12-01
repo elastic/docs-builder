@@ -46,7 +46,15 @@ public class DocSetConfigurationCrossLinkFetcher(
 
 		foreach (var entry in configuration.CrossLinkEntries)
 		{
-			_ = declaredRepositories.Add(entry.Repository);
+			if (!declaredRepositories.Add(entry.Repository))
+			{
+				_logger.LogWarning(
+					"Repository '{Repository}' is declared more than once under cross_links. Using the first entry.",
+					entry.Repository
+				);
+				continue;
+			}
+
 			registryByRepository[entry.Repository] = entry.Registry;
 			var isCodexEntry = useDualRegistry && entry.Registry != DocSetRegistry.Public;
 			var reader = isCodexEntry ? _codexReader! : publicReader;

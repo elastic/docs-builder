@@ -132,4 +132,16 @@ public class DocSetConfigurationCrossLinkFetcherTests
 
 		_ = await act.Should().ThrowAsync<OperationCanceledException>();
 	}
+
+	[Test]
+	public async Task FetchCrossLinks_WhenARepositoryIsDeclaredTwice_KeepsTheFirstEntryAsLoaded()
+	{
+		var reader = new FakeReader(() => RegistryOf("alpha"), _ => LinksOf("alpha"));
+
+		var fetched = await FetchAsync(Configuration("alpha", "alpha"), reader);
+
+		fetched.IsComplete.Should().BeTrue();
+		fetched.FetchFailures.Should().BeEmpty();
+		fetched.LinkReferences["alpha"].Links.Should().ContainKey("index.md");
+	}
 }
