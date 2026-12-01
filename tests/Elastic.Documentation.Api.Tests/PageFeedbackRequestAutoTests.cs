@@ -107,6 +107,7 @@ public class PageFeedbackRequestAutoTests
 	);
 
 	internal static readonly Gen<PageFeedbackRequest> Hostile = Gen.OneOf(
+		Legal, // so the coverage test always sees a legal request, whatever the seed
 		GenAuto.Of<PageFeedbackRequest>(AutoMode.Mixed),
 		GenAuto.Of<PageFeedbackRequest>(AutoMode.Adversarial),
 		Gen.Select(
