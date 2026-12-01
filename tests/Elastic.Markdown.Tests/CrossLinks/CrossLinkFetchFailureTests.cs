@@ -32,6 +32,20 @@ public class CrossLinkFetchFailureTests
 	}
 
 	[Test]
+	public void Resolve_WhenFetchFailed_KeepsTheFragment()
+	{
+		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason));
+
+		var resolution = CrossLinkResolver.Resolve(
+			crossLinks,
+			new IsolatedBuildEnvironmentUriResolver(),
+			new Uri("synthetics-service://guide.md#setup", UriKind.Absolute)
+		);
+
+		resolution.ResolvedUri()!.Fragment.Should().Be("#setup");
+	}
+
+	[Test]
 	public void EmitFetchFailures_WhenAPageLinksToTheFailedRepository_EmitsAnError()
 	{
 		var collector = new TestDiagnosticsCollector();
@@ -156,13 +170,8 @@ public class CrossLinkFetchFailureTests
 			);
 	}
 
-	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(
-		string repository,
-		CrossLinkFetchFailure failure,
-		bool servedByCodexReader = true
-	)
-	{
-		var emptyRepositoryLinks = new RepositoryLinks
+	private static RepositoryLinks EmptyRepositoryLinks(string repository) =>
+		new()
 		{
 			Links = [],
 			Origin = new GitCheckoutInformation
@@ -176,10 +185,18 @@ public class CrossLinkFetchFailureTests
 			CrossLinks = []
 		};
 
-		return new FetchedCrossLinks
+	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(
+		string repository,
+		CrossLinkFetchFailure failure,
+		bool servedByCodexReader = true
+	) =>
+		new FetchedCrossLinks
 		{
 			DeclaredRepositories = [repository],
-			LinkReferences = new Dictionary<string, RepositoryLinks> { [repository] = emptyRepositoryLinks }.ToFrozenDictionary(),
+			LinkReferences = new Dictionary<string, RepositoryLinks>
+			{
+				[repository] = EmptyRepositoryLinks(repository)
+			}.ToFrozenDictionary(),
 			LinkIndexEntries = new Dictionary<string, LinkRegistryEntry>().ToFrozenDictionary(),
 			RegistryUrlsByRepository = new Dictionary<string, string>
 			{
@@ -189,5 +206,4 @@ public class CrossLinkFetchFailureTests
 			CodexRepositories = servedByCodexReader ? new HashSet<string> { repository }.ToFrozenSet() : null,
 			FetchFailures = new Dictionary<string, CrossLinkFetchFailure> { [repository] = failure }.ToFrozenDictionary()
 		};
-	}
 }

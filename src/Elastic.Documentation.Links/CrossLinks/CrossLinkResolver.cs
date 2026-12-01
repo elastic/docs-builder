@@ -119,11 +119,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 	public static LinkResolution Resolve(FetchedCrossLinks fetchedCrossLinks, IUriEnvironmentResolver uriResolver, Uri crossLinkUri)
 	{
 		if (fetchedCrossLinks.FetchFailures.ContainsKey(crossLinkUri.Scheme))
-		{
-			var path = ToTargetUrlPath((crossLinkUri.Host + '/' + crossLinkUri.AbsolutePath.TrimStart('/')).Trim('/'));
-			var synthesizedUri = uriResolver.Resolve(crossLinkUri, path);
-			return new LinkSynthesized(synthesizedUri, crossLinkUri.Scheme);
-		}
+			return Synthesize(uriResolver, crossLinkUri);
 
 		// First, check if the repository is in the declared repositories list, even if it's not in the link references
 		var isDeclaredRepo = fetchedCrossLinks.DeclaredRepositories.Contains(crossLinkUri.Scheme);
@@ -133,11 +129,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			// If it's a declared repository, we might be in a development environment or failed to fetch it,
 			// so let's generate a synthesized URL to avoid blocking development
 			if (isDeclaredRepo)
-			{
-				var path = ToTargetUrlPath((crossLinkUri.Host + '/' + crossLinkUri.AbsolutePath.TrimStart('/')).Trim('/'));
-				var synthesizedUri = uriResolver.Resolve(crossLinkUri, path);
-				return new LinkSynthesized(synthesizedUri, crossLinkUri.Scheme);
-			}
+				return Synthesize(uriResolver, crossLinkUri);
 
 			return new LinkSchemeNotDeclared(crossLinkUri.Scheme);
 		}
@@ -170,6 +162,15 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			: BuildFallbackLinksJsonUrl(baseUrl, crossLinkUri.Scheme, fetchedCrossLinks);
 
 		return new LinkNotInIndex(originalLookupPath, crossLinkUri.Scheme, linksJson);
+	}
+
+	/// <summary>
+	/// Builds the URL for a link whose index is not available. It checks no path, so it keeps the fragment as written.
+	/// </summary>
+	private static LinkSynthesized Synthesize(IUriEnvironmentResolver uriResolver, Uri crossLinkUri)
+	{
+		var path = ToTargetUrlPath((crossLinkUri.Host + '/' + crossLinkUri.AbsolutePath.TrimStart('/')).Trim('/')) + crossLinkUri.Fragment;
+		return new LinkSynthesized(uriResolver.Resolve(crossLinkUri, path), crossLinkUri.Scheme);
 	}
 
 	/// <summary>
