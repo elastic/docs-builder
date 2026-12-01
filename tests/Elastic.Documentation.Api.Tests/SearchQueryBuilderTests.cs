@@ -159,7 +159,7 @@ public class SearchQueryBuilderTests
 	public void BuildLexicalQuery_EndpointQuery_IncludesApiEndpointsTerms() =>
 		Client
 			.RequestResponseSerializer
-			.SerializeToString(SearchQueryBuilder.BuildLexicalQuery("_search", new Dictionary<string, string[]>(), [], null))
+			.SerializeToString(SearchQueryBuilder.BuildLexicalQuery("_search", new SearchQueryConfiguration()))
 			.Should()
 			.MatchJsonSnapshot();
 }

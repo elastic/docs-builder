@@ -54,6 +54,10 @@ public static class QueryFieldNames
 	public static string TitleCompletion { get; } = $"{Doc.Fields.Title}.completion";
 	public static string ParentsTitle { get; } = "parents.title";
 	public static string Body { get; } = Doc.Fields.Body;
+	public static string Headings { get; } = Doc.Fields.Headings;
+	public static string AiSearchQuery { get; } = Doc.Fields.AiSearchQuery;
+	public static string AiQuestions { get; } = Doc.Fields.AiQuestions;
+	public static string AiRagSummary { get; } = Doc.Fields.AiRagOptimizedSummary;
 	public static string Hidden { get; } = Doc.Fields.Hidden;
 	public static string LastUpdated { get; } = Doc.Fields.LastUpdated;
 	public static string ContentLastUpdated { get; } = Doc.Fields.ContentLastUpdated;

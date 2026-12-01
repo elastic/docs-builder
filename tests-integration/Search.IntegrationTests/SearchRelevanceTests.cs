@@ -99,6 +99,161 @@ public class SearchRelevanceTests
 		//universal profiling
 	}
 
+	/// <summary>
+	/// Natural-language questions with the page that answers each, as the docs-wide full search (and so the MCP) sees them. Each one
+	/// ranks first or second on both the dev and prod index, so a page falling out of the top three means the query got worse.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> NaturalLanguageQuestionTestCases()
+	{
+		yield return () =>
+			("how to skip rollover in index lifecycle management", "/docs/manage-data/lifecycle/index-lifecycle-management/skip-rollover");
+		yield return () =>
+			("configure circuit breaker settings", "/docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings");
+		yield return () =>
+			("upgrade elasticsearch running in docker", "/docs/deploy-manage/upgrade/deployment-or-cluster/upgrade-elasticsearch-docker");
+		yield return () =>
+			("define a runtime field in a search request", "/docs/manage-data/data-store/mapping/define-runtime-fields-in-search-request");
+		yield return () =>
+			("histogram with buckets that adapt their width to the data", "/docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation");
+		yield return () => ("generate certificates with elasticsearch-certgen", "/docs/reference/elasticsearch/command-line-tools/certgen");
+		yield return () =>
+			("rerank search results using an NLP model", "/docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever");
+		yield return () => ("store failed documents in a data stream", "/docs/manage-data/data-store/data-streams/failure-store");
+		yield return () => ("test what terms an analyzer produces", "/docs/manage-data/data-store/text-analysis/test-an-analyzer");
+		yield return () => ("not enough nodes to allocate shard replicas", "/docs/troubleshoot/elasticsearch/increase-tier-capacity");
+		yield return () =>
+			("Elastic Agent fails to export traces under high load", "/docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors");
+		yield return () =>
+			("elasticsearch-users command fails with extra arguments error", "/docs/troubleshoot/elasticsearch/security/security-trb-extraargs");
+		yield return () =>
+			("encrypt a deployment with my own encryption key", "/docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key");
+		yield return () =>
+			("set up an Azure Blob Storage snapshot repository", "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting");
+		yield return () =>
+			("Beat pods keep crashing when kibanaRef is set", "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats");
+		yield return () => ("convert indices into summarized indices with transforms", "/docs/explore-analyze/transforms");
+		yield return () => ("configure which indices are used as log data sources", "/docs/solutions/observability/logs/log-data-sources");
+		yield return () => ("create a custom query detection rule with KQL", "/docs/solutions/security/detect-and-alert/custom-query");
+		yield return () => ("nested kNN search to find passages in long documents", "/docs/solutions/search/vector/knn/nested-knn-search");
+		yield return () => ("attach timeline templates to detection rules", "/docs/solutions/security/investigate/timeline-templates");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(NaturalLanguageQuestionTestCases))]
+	public async Task FullSearchAnswersANaturalLanguageQuestionInTheTopThree(string question, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(question);
+		urls.Take(3).Should().Contain(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles typed as they are, which is what a person who knows the page does. The full search has to put the page first.
+	/// Most are titles the fusion failed before it had an exact-title child. Each has three words or more, so a new page is unlikely to share one.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> PageTitleTestCases()
+	{
+		yield return () =>
+			("Example: Enrich your data based on exact values", "/docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values");
+		yield return () =>
+			("Remote clusters on self-managed installations", "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed");
+		yield return () =>
+			("Troubleshooting Beats on Elastic Cloud on Kubernetes", "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats");
+		yield return () => ("Shards view in AutoOps", "/docs/deploy-manage/monitor/autoops/ec-autoops-shards-view");
+		yield return () => ("AI chat experiences", "/docs/explore-analyze/ai-features/ai-chat-experiences");
+		yield return () => ("Converting data types", "/docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial");
+		yield return () => ("Organize your data with wired streams", "/docs/solutions/observability/streams/organize-your-data");
+		yield return () => ("View entity details", "/docs/solutions/security/advanced-entity-analytics/view-entity-details");
+		yield return () =>
+			("How highlighters work internally", "/docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally");
+		yield return () =>
+			("Rule grouping in Kibana Universal Alerting", "/docs/explore-analyze/alerting/esql/rules/configure-rule-grouping");
+		yield return () =>
+			("Monitor Amazon Web Services (AWS) with Beats", "/docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats");
+		yield return () =>
+			("Create an Elastic Cloud Hosted deployment", "/docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment");
+		yield return () => ("Query case data with ES|QL", "/docs/explore-analyze/cases/query-case-data-esql");
+		yield return () =>
+			("Add Enterprise Search user settings", "/docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(PageTitleTestCases))]
+	public async Task FullSearchPutsAPageTypedByItsTitleFirst(string title, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(title);
+		urls.Should().StartWith(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles cut to about 60%, as a person who stops typing mid-title and presses Enter. The semantic children alone missed many of these.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> HalfTypedTitleTestCases()
+	{
+		yield return () => ("Reverse nested", "/docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation");
+		yield return () => ("Remote clusters on self-man", "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed");
+		yield return () => ("Get started with Elast", "/docs/solutions/observability/get-started");
+		yield return () => ("Using OpenAI compatible models", "/docs/solutions/search/semantic-search/using-openai-compatible-models");
+		yield return () => ("Troubleshoot Ob", "/docs/troubleshoot/observability");
+		yield return () => ("Japanese (kuromoji) a", "/docs/reference/elasticsearch/plugins/analysis-kuromoji");
+		yield return () => ("Managed wo", "/docs/explore-analyze/workflows/managed-workflows");
+		yield return () => ("Manage hardwar", "/docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile");
+		yield return () => ("Percolate", "/docs/reference/query-languages/query-dsl/query-dsl-percolate-query");
+		yield return () =>
+			("Migrate index allocation filte", "/docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles");
+		yield return () => ("Anonymous auth", "/docs/solutions/observability/apm/anonymous-authentication");
+		yield return () => ("Specify an", "/docs/manage-data/data-store/text-analysis/specify-an-analyzer");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(HalfTypedTitleTestCases))]
+	public async Task FullSearchFindsAPageFromAHalfTypedTitle(string typed, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(typed);
+		urls.Take(3).Should().Contain(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles with a typo in one word. The search box finds nothing for these until it retries allowing one typo per word.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> TitleWithATypoTestCases()
+	{
+		yield return () => ("Simple patten split tokenizer", "/docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer");
+		yield return () => ("Elastic Security quicktsarts", "/docs/solutions/security/get-started/quickstarts");
+		yield return () =>
+			("Configure Elastic Clodu SAML single sign-on", "/docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication");
+		yield return () => ("Reglar expression syntax", "/docs/reference/query-languages/query-dsl/regexp-syntax");
+		yield return () => ("Span within quey", "/docs/reference/query-languages/query-dsl/query-dsl-span-within-query");
+		yield return () => ("Paues orchestration on ECK", "/docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration");
+		yield return () =>
+			("Advanced behavioral detctions", "/docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections");
+		yield return () => ("Get started with Elastic Obsrvability", "/docs/solutions/observability/get-started");
+		yield return () =>
+			("Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent", "/docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck");
+		yield return () => ("Extrenal inference", "/docs/explore-analyze/elastic-inference/external");
+		yield return () => ("Run Discvoer and Dashboards queries in the background", "/docs/explore-analyze/discover/background-search");
+		yield return () =>
+			("Configure an Azure Blob Storage snapsoht repository in ECH and ECE", "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(TitleWithATypoTestCases))]
+	public async Task NavigationSearchFindsAPageFromATitleWithATypo(string typed, string expectedUrl)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken), "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = typed, PageNumber = 1, PageSize = 5 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var urls = searchResult.Results.Select(r => r.Url).ToList();
+		TestContext.Current?.Output.WriteLine($"Typed: {typed}");
+		urls.ForEach(u => TestContext.Current?.Output.WriteLine($"  {u}"));
+		urls.Take(3).Should().Contain(expectedUrl);
+	}
+
 	[Test]
 	[MethodDataSource(nameof(SearchQueryTestCases))]
 	public async Task SearchReturnsExpectedFirstResultWithExplain(
@@ -816,10 +971,45 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		expectedResultExplain.Explanation.Should().NotBeEmpty("Expected result should have an explanation");
 	}
 
+	/// <summary>The urls the docs-wide full search returns for <paramref name="query"/>, in order. Skips the test when there is no cluster.</summary>
+	private static async Task<List<string>> FullSearchUrlsAsync(string query)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken), "Elasticsearch is not connected");
+
+		var response = await CreateSearchService(clientAccessor).SearchAsync(
+			new Elastic.Documentation.Search.Contract.SearchRequest { Query = query, PageNumber = 1, PageSize = 10 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var urls = response.Results.Select(r => r.Document.Url).ToList();
+		TestContext.Current?.Output.WriteLine($"Query: {query}");
+		urls.ForEach(u => TestContext.Current?.Output.WriteLine($"  {u}"));
+		return urls;
+	}
+
+	internal static DefaultSearchService<DocumentationDocument> CreateSearchService(ElasticsearchClientAccessor clientAccessor)
+	{
+		var queryConfig = new SearchQueryConfiguration
+		{
+			SynonymBiDirectional = clientAccessor.SynonymBiDirectional,
+			DiminishTerms = clientAccessor.DiminishTerms,
+			RulesetName = clientAccessor.RulesetName,
+			SemanticEnabled = true
+		};
+		return new DefaultSearchService<DocumentationDocument>(
+			clientAccessor.Client,
+			clientAccessor.SearchIndex,
+			queryConfig,
+			NullLogger<DefaultSearchService<DocumentationDocument>>.Instance
+		);
+	}
+
 	/// <summary>
 	/// Creates an ElasticsearchGateway instance using configuration from the distributed application.
 	/// </summary>
-	private static (NavigationSearchService Gateway, ElasticsearchClientAccessor ClientAccessor) CreateFindPageGateway()
+	internal static (NavigationSearchService Gateway, ElasticsearchClientAccessor ClientAccessor) CreateFindPageGateway()
 	{
 		var endpoints = ElasticsearchEndpointFactory.Create(buildType: "assembler");
 		var configProvider = new ConfigurationFileProvider(
@@ -831,19 +1021,7 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 
 		var clientAccessor = new ElasticsearchClientAccessor(endpoints, searchConfig);
 
-		var queryConfig = new SearchQueryConfiguration
-		{
-			SynonymBiDirectional = clientAccessor.SynonymBiDirectional,
-			DiminishTerms = clientAccessor.DiminishTerms,
-			RulesetName = clientAccessor.RulesetName,
-			SemanticEnabled = true
-		};
-		var inner = new DefaultSearchService<DocumentationDocument>(
-			clientAccessor.Client,
-			clientAccessor.SearchIndex,
-			queryConfig,
-			NullLogger<DefaultSearchService<DocumentationDocument>>.Instance
-		);
+		var inner = CreateSearchService(clientAccessor);
 
 		var gateway = new NavigationSearchService(inner, clientAccessor, NullLogger<NavigationSearchService>.Instance);
 		return (gateway, clientAccessor);

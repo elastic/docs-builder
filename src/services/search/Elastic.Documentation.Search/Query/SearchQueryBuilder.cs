@@ -507,6 +507,39 @@ public static class SearchQueryBuilder
 		};
 	}
 
+	/// <summary>Every typed word must start a word of the search title, the last one only in part, so a half-typed title still finds its page.</summary>
+	public static Query BuildTitlePrefixQuery(string searchQuery) =>
+		new MultiMatchQuery
+		{
+			Query = searchQuery,
+			Operator = Operator.And,
+			Type = TextQueryType.BoolPrefix,
+			Analyzer = "synonyms_analyzer",
+			Fields = new[]
+			{
+				QueryFieldNames.SearchTitleCompletion,
+				QueryFieldNames.SearchTitleCompletion2Gram,
+				QueryFieldNames.SearchTitleCompletion3Gram
+			}
+		};
+
+	/// <summary>
+	/// Every typed word within one edit of a word of the search title, so a typo still finds its page. Only add it once the plain
+	/// query found nothing: a word still being typed would otherwise count as a whole word and lift the pages that contain it
+	/// above the ones it is the start of.
+	/// </summary>
+	/// <summary>A word shorter than <see cref="FuzzyMinimumLength"/> allows no edit, so a query of only such words gains nothing from a typo match.</summary>
+	public static bool HasWordLongEnoughForATypo(string searchQuery) =>
+		searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= FuzzyMinimumLength);
+
+	public static Query BuildTitleTypoQuery(string searchQuery)
+	{
+		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery);
+		match.Operator = Operator.And;
+		match.MaxExpansions = 50;
+		return new ConstantScoreQuery { Filter = match };
+	}
+
 	public static Query BuildPhraseMatchQuery(string searchQuery) =>
 		new MultiMatchQuery
 		{
@@ -524,32 +557,11 @@ public static class SearchQueryBuilder
 	/// URL match (single-token), and phrase match (multi-token). Wrapped with scoring rank-features,
 	/// optional diminish-boost, and optional rule query. Callers apply <see cref="DocumentFilterFor"/> around the result.
 	/// </summary>
-	public static Query BuildLexicalQuery(
-		string searchQuery,
-		IReadOnlyDictionary<string, string[]> synonymBiDirectional,
-		IReadOnlyCollection<string> diminishTerms,
-		string? rulesetName
-	)
+	public static Query BuildLexicalQuery(string searchQuery, SearchQueryConfiguration config, bool allowTypos = false)
 	{
 		var tokens = searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-		var query = (Query)new ConstantScoreQuery
-		{
-			Filter = new MultiMatchQuery
-			{
-				Query = searchQuery,
-				Operator = Operator.And,
-				Type = TextQueryType.BoolPrefix,
-				Analyzer = "synonyms_analyzer",
-				Fields = new[]
-				{
-					QueryFieldNames.SearchTitleCompletion,
-					QueryFieldNames.SearchTitleCompletion2Gram,
-					QueryFieldNames.SearchTitleCompletion3Gram
-				}
-			},
-			Boost = 3.0f
-		}
+		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = 3.0f }
 			|| new MultiMatchQuery
 			{
 				Query = searchQuery,
@@ -560,13 +572,16 @@ public static class SearchQueryBuilder
 				Fields = new[] { QueryFieldNames.Body }
 			};
 
-		var titleKeywordQuery = GenerateTitleKeywordQuery(searchQuery, synonymBiDirectional);
+		var titleKeywordQuery = GenerateTitleKeywordQuery(searchQuery, config.SynonymBiDirectional);
 		if (titleKeywordQuery is not null)
 			query |= titleKeywordQuery;
 
 		var apiEndpointQuery = BuildApiEndpointQuery(searchQuery);
 		if (apiEndpointQuery is not null)
 			query |= apiEndpointQuery;
+
+		if (allowTypos)
+			query |= BuildTitleTypoQuery(searchQuery);
 
 		var startsWithQuery = BuildTitleStartsWithQuery(searchQuery);
 		if (startsWithQuery is not null)
@@ -580,10 +595,10 @@ public static class SearchQueryBuilder
 
 		var positiveQuery = new BoolQuery { Must = [query], Should = ScoringQueries };
 
-		var diminishQuery = BuildDiminishQuery(diminishTerms);
+		var diminishQuery = BuildDiminishQuery(config.DiminishTerms);
 		var baseQuery = ApplyDiminishBoost(positiveQuery, diminishQuery);
 
-		return WrapWithRuleQuery(baseQuery, searchQuery, rulesetName);
+		return WrapWithRuleQuery(baseQuery, searchQuery, config.RulesetName);
 	}
 
 	public static Query ApplyDiminishBoost(Query positiveQuery, Query? diminishQuery)

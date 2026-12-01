@@ -125,54 +125,63 @@ public partial class DefaultSearchService<TDocument>(
 			postFilter = new TermQuery { Field = QueryFieldNames.ContentType, Value = request.TypeFilter };
 
 		var apiLookup = request.TypeFilter == ApiContentType;
-		var query = SearchQueryBuilder.LiftApi(
-			SearchQueryBuilder.FilterDocuments(
-				apiLookup ? ApiLookupQueryBuilder.Build(request.Query) : BuildDocsWideAutocompleteQuery(request),
-				request.ApiPage
-			),
-			request.ApiPage?.Key
-		);
 
-		var response = await client.SearchAsync<TDocument>(
-			s =>
-			{
-				_ = s
-					.Indices(indexAlias)
-					.From(Math.Max(request.PageNumber - 1, 0) * request.PageSize)
-					.Size(request.PageSize)
-					.Query(query)
-					.Aggregations(agg => agg.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType))))
-					.Source(sf => sf.Filter(f => f.Includes(AutocompleteSourceIncludes)))
-					.Highlight(
-						h => h.Encoder(Elastic.Clients.Elasticsearch.Core.Search.HighlighterEncoder.Html).Fields(
-							f => f.Add(
-								QueryFieldNames.Title,
-								hf => hf
-									.FragmentSize(150)
-									.NumberOfFragments(3)
-									.NoMatchSize(150)
-									.HighlightQuery(
-										q => q.Match(
-											m => m.Field(QueryFieldNames.Title).Query(request.Query).Analyzer("highlight_analyzer")
+		Query BuildQuery(bool allowTypos) =>
+			SearchQueryBuilder.LiftApi(
+				SearchQueryBuilder.FilterDocuments(
+					apiLookup ? ApiLookupQueryBuilder.Build(request.Query) : BuildDocsWideAutocompleteQuery(request, allowTypos),
+					request.ApiPage
+				),
+				request.ApiPage?.Key
+			);
+
+		Task<Elastic.Clients.Elasticsearch.SearchResponse<TDocument>> SendAsync(Query query) =>
+			client.SearchAsync<TDocument>(
+				s =>
+				{
+					_ = s
+						.Indices(indexAlias)
+						.From(Math.Max(request.PageNumber - 1, 0) * request.PageSize)
+						.Size(request.PageSize)
+						.Query(query)
+						.Aggregations(agg => agg.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType))))
+						.Source(sf => sf.Filter(f => f.Includes(AutocompleteSourceIncludes)))
+						.Highlight(
+							h => h.Encoder(Elastic.Clients.Elasticsearch.Core.Search.HighlighterEncoder.Html).Fields(
+								f => f.Add(
+									QueryFieldNames.Title,
+									hf => hf
+										.FragmentSize(150)
+										.NumberOfFragments(3)
+										.NoMatchSize(150)
+										.HighlightQuery(
+											q => q.Match(
+												m => m.Field(QueryFieldNames.Title).Query(request.Query).Analyzer("highlight_analyzer")
+											)
 										)
-									)
-									.PreTags(PreTag)
-									.PostTags(PostTag)
-							).Add(
-								QueryFieldNames.Body,
-								hf => hf.FragmentSize(150).NumberOfFragments(3).NoMatchSize(150).PreTags(PreTag).PostTags(PostTag)
+										.PreTags(PreTag)
+										.PostTags(PostTag)
+								).Add(
+									QueryFieldNames.Body,
+									hf => hf.FragmentSize(150).NumberOfFragments(3).NoMatchSize(150).PreTags(PreTag).PostTags(PostTag)
+								)
 							)
-						)
-					);
+						);
 
-				if (postFilter is not null)
-					_ = s.PostFilter(postFilter);
-				// The result processor reads each word's winning role from the named query scores.
-				if (apiLookup)
-					_ = s.IncludeNamedQueriesScore(true);
-			},
-			ct
-		);
+					if (postFilter is not null)
+						_ = s.PostFilter(postFilter);
+					// The result processor reads each word's winning role from the named query scores.
+					if (apiLookup)
+						_ = s.IncludeNamedQueriesScore(true);
+				},
+				ct
+			);
+
+		var response = await SendAsync(BuildQuery(allowTypos: false));
+		// A typo leaves the strict query with nothing, so only then does a word within one edit count. A search that finds something
+		// never takes this branch, which keeps a word still being typed from matching as if it were complete.
+		if (response.IsValidResponse && response.Total == 0 && !apiLookup && SearchQueryBuilder.HasWordLongEnoughForATypo(request.Query))
+			response = await SendAsync(BuildQuery(allowTypos: true));
 
 		if (!response.IsValidResponse)
 			LogInvalidResponse(response.ElasticsearchServerError?.Error?.Reason ?? "Unknown");
@@ -202,14 +211,9 @@ public partial class DefaultSearchService<TDocument>(
 		};
 	}
 
-	private Query BuildDocsWideAutocompleteQuery(AutocompleteRequest request)
+	private Query BuildDocsWideAutocompleteQuery(AutocompleteRequest request, bool allowTypos)
 	{
-		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(
-			request.Query,
-			searchConfig.SynonymBiDirectional,
-			searchConfig.DiminishTerms,
-			searchConfig.RulesetName
-		);
+		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(request.Query, searchConfig, allowTypos);
 		return SearchQueryBuilder.ApplyApiPropertyQuery(lexicalQuery, request.Query, request.TypeFilter);
 	}
 
@@ -218,36 +222,26 @@ public partial class DefaultSearchService<TDocument>(
 
 	public async Task<Contract.SearchResponse<TDocument>> SearchAsync(SearchRequest request, CancellationToken ct = default)
 	{
-		var isSemantic = searchConfig.SemanticEnabled && IsSemanticQuery(request.Query);
-
-		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(
-			request.Query,
-			searchConfig.SynonymBiDirectional,
-			searchConfig.DiminishTerms,
-			searchConfig.RulesetName
-		);
-
-		var baseQuery = isSemantic
-			? new BoolQuery { Should = [lexicalQuery, SearchQueryBuilder.BuildSemanticQuery(request.Query)], MinimumShouldMatch = 1 }
-			: lexicalQuery;
-
-		var filteredQuery = ApplyFilters(baseQuery, request);
+		// A retriever cannot be sorted, so only a relevance-ordered search fuses its children; the others keep the summed query.
+		var useHybrid = searchConfig.SemanticEnabled && request.SortBy == SortMode.Relevance;
+		var isSemantic = useHybrid || (searchConfig.SemanticEnabled && IsSemanticQuery(request.Query));
+		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 
 		var response2 = await client.SearchAsync<TDocument>(
 			s =>
 			{
-				_ = s
-					.Indices(indexAlias)
-					.From(Math.Max(request.PageNumber - 1, 0) * request.PageSize)
-					.Size(request.PageSize)
-					.Query(filteredQuery)
-					.Aggregations(
-						agg => agg
-							.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType)))
-							.Add("navigation_section", a => a.Terms(t => t.Field(QueryFieldNames.Section)))
-							.Add("product", a => a.Terms(t => t.Field(QueryFieldNames.RelatedProductsId).Size(100)))
+				_ = s.Indices(indexAlias).From(from).Size(request.PageSize);
+				_ = useHybrid
+					? s.Retriever(
+						HybridSearchQueryBuilder.Build(request.Query, BuildFilters(request), searchConfig, from + request.PageSize)
 					)
-					.Source(sf => sf.Filter(f => f.Includes(SearchSourceIncludes)));
+					: s.Query(ApplyFilters(BuildSummedQuery(request.Query, isSemantic), request));
+				_ = s.Aggregations(
+					agg => agg
+						.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType)))
+						.Add("navigation_section", a => a.Terms(t => t.Field(QueryFieldNames.Section)))
+						.Add("product", a => a.Terms(t => t.Field(QueryFieldNames.RelatedProductsId).Size(100)))
+				).Source(sf => sf.Filter(f => f.Includes(SearchSourceIncludes)));
 
 				if (request.IncludeHighlighting)
 				{
@@ -330,9 +324,21 @@ public partial class DefaultSearchService<TDocument>(
 		return SemanticKeywordsRegex.IsMatch(trimmed) || trimmed.EndsWith('?') || wordCount > 3;
 	}
 
-	private static Query ApplyFilters(Query baseQuery, SearchRequest request)
+	private Query BuildSummedQuery(string searchQuery, bool isSemantic)
 	{
-		// The semantic branch is a sibling of the lexical one, so the document filter has to wrap both.
+		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(searchQuery, searchConfig);
+
+		return isSemantic
+			? new BoolQuery { Should = [lexicalQuery, SearchQueryBuilder.BuildSemanticQuery(searchQuery)], MinimumShouldMatch = 1 }
+			: lexicalQuery;
+	}
+
+	private static Query ApplyFilters(Query baseQuery, SearchRequest request) =>
+		new BoolQuery { Must = [baseQuery], Filter = BuildFilters(request) };
+
+	// The semantic branch is a sibling of the lexical one, so the document filter has to wrap both.
+	private static List<Query> BuildFilters(SearchRequest request)
+	{
 		var filters = new List<Query> { SearchQueryBuilder.DocumentFilterFor(null) };
 
 		if (request.TypeFilter is { Length: > 0 })
@@ -358,7 +364,7 @@ public partial class DefaultSearchService<TDocument>(
 
 		// TODO: applies_to nested filters for DeploymentFilter / VersionFilter.
 
-		return new BoolQuery { Must = [baseQuery], Filter = filters };
+		return filters;
 	}
 
 	private static void ApplySorting(SearchRequestDescriptor<TDocument> descriptor, SortMode sortBy)
