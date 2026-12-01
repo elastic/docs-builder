@@ -7,7 +7,39 @@ on:
 
 permissions: {}
 
+# Two pushes to main a few seconds apart start two runs. Without this they ran side by side, and the run for the older commit
+# could finish last and leave :edge, the digest that is attested, and the Pages site on the older commit.
+# The next run now waits for the running one. GitHub keeps only the newest waiting run, so an in-between commit is skipped.
+concurrency:
+  group: prerelease-main
+  cancel-in-progress: false
+
 jobs:
+  # A run can still start late, after a newer commit is already on main (for example when the newer run took the slot first).
+  # Such a run must not publish: it would put the older commit over the newer one.
+  fresh:
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    outputs:
+      is-head: ${{ steps.head.outputs.is-head }}
+    steps:
+      - name: Check that this commit is still the head of main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "is-head=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-head=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+          fi
+
   deploy:
     runs-on: ubuntu-latest
     permissions:
@@ -107,6 +139,8 @@ jobs:
         uses: actions/deploy-pages@v5.0.1
 
   build:
+    needs: [fresh]
+    if: needs.fresh.outputs.is-head == 'true'
     # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
     runs-on: ubuntu-24.04
     permissions:
