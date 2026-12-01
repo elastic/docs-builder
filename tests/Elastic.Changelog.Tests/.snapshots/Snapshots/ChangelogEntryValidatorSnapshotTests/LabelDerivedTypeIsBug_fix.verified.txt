@@ -43,7 +43,7 @@ error docs/changelog/42.yaml type 'feature' does not match label-derived type 'b
 warning docs/changelog/42.yaml products[].target is obsolete; use products[].versions in a note file
 error docs/changelog/42.yaml type 'feature' does not match label-derived type 'bug-fix'
 ## product versions on an entry
-error docs/changelog/42.yaml products[].versions is only valid in changelog note files (note-*.yaml)
+error docs/changelog/42.yaml versions is only used in notes. Remove it, or rename the file to start with note- if it is a note.
 error docs/changelog/42.yaml type 'feature' does not match label-derived type 'bug-fix'
 ## lifecycle in upper case
 error docs/changelog/42.yaml type 'feature' does not match label-derived type 'bug-fix'
