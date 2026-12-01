@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.Text.RegularExpressions;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.ExternalCommands;
@@ -17,7 +18,7 @@ namespace Elastic.Documentation.LinkIndex;
 /// Reads the link index from a cloned git repository (elastic/codex-link-index).
 /// Uses local SSH credentials for cloning, enabling private access without S3.
 /// </summary>
-public class GitLinkIndexReader : ILinkIndexReader, IDisposable
+public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 {
 	private const string LinkIndexOrigin = "elastic/codex-link-index";
 	private static readonly string CloneDirectory = Path.Join(Paths.ApplicationData.FullName, "codex-link-index");
@@ -65,6 +66,8 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 	}
 
 	public string RegistryUrl => "https://github.com/elastic/codex-link-index";
+
+	private bool HasToken => !string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"));
 
 	private static void EnsureSafeRelativePath(string value, string paramName)
 	{
@@ -182,7 +185,7 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 				DescribeGitFailure(
 					$"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).",
 					_environmentVariables.IsRunningOnCI,
-					!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
+					HasToken
 				)
 			);
 	}
@@ -192,13 +195,23 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 	/// </summary>
 	private void RunGit(string workingDirectory, params string[] args)
 	{
-		var exitCode = ExecGit(workingDirectory, args, timeout: null);
+		int exitCode;
+		try
+		{
+			exitCode = ExecGit(workingDirectory, args, timeout: null);
+		}
+		catch (ProcExecException ex)
+		{
+			// ProcNet names the full command line, which can carry the token in a remote URL. Leave the inner exception out for the same reason.
+			throw new InvalidOperationException(DescribeGitFailure(ex.Message, _environmentVariables.IsRunningOnCI, HasToken));
+		}
+
 		if (exitCode != 0)
 			throw new InvalidOperationException(
 				DescribeGitFailure(
 					$"Git command failed (exit {exitCode}): git {string.Join(" ", args)}",
 					_environmentVariables.IsRunningOnCI,
-					!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
+					HasToken
 				)
 			);
 	}
@@ -214,8 +227,17 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		return Proc.Exec(arguments);
 	}
 
+	/// <summary>
+	/// Replaces credentials embedded in a URL, such as the <c>oauth2:{token}@</c> of the CI remote, so a token never reaches an exception message or a diagnostic.
+	/// </summary>
+	public static string RedactCredentials(string text) => UrlCredentialsRegex().Replace(text, "***@");
+
+	[GeneratedRegex(@"(?<=://)[^/@\s]+@", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex UrlCredentialsRegex();
+
 	private static string DescribeGitFailure(string message, bool onActions, bool hasToken)
 	{
+		message = RedactCredentials(message);
 		if (onActions && !hasToken)
 			return $"{message}{Environment.NewLine}{Environment.NewLine}"
 				+ "GitHub Actions did not provide GITHUB_TOKEN for the private Elastic Internal Docs link index."
