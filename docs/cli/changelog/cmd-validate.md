@@ -47,6 +47,18 @@ The comment lists each note and amend with its effect, and links to the files at
 `--require` counts only entry files. A PR that adds only a note or an amend still needs an entry file that references the PR when the check requires one.
 :::
 
+## Notes and amends need the skip label
+
+The command validates every note and amend file that a PR touches, whatever labels the PR carries. A skip label never turns that validation off.
+
+A PR whose changed files are only notes or numbered amends (at least one, and no other file) is not a change to the release notes. That PR needs one of the skip labels that `rules.create.exclude` in `changelog.yml` configures. Without one, the command reports this error:
+
+```text
+This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`.
+```
+
+The message lists every configured skip label. A type label such as `feature` does not satisfy the rule. The error shows in the PR comment like any other validation error. The rule applies to the full list of changed files, whether it comes from the GitHub API or from `--files`. It does not apply to a PR that adds an entry file or changes any other file, and it reports nothing when `changelog.yml` configures no skip label, because the PR could not meet it.
+
 ## Examples
 
 ```sh

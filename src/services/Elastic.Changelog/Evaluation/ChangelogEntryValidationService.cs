@@ -87,15 +87,15 @@ public class ChangelogEntryValidationService(
 		}
 
 		// ── Discover files ─────────────────────────────────────────────────────────────────────
-		DiscoveredFiles discovered;
+		IReadOnlyList<string> changedFiles;
 		if (input.Files is { Length: > 0 })
 		{
-			discovered = ClassifyFiles(input.Files, changelogDir, BundleScanDirectories(config));
+			changedFiles = input.Files;
 		}
 		else
 		{
-			var changedFiles = await gitHubPrService.FetchChangedFilesAsync(input.Owner, input.Repo, input.PrNumber, ctx);
-			if (changedFiles is null)
+			var fetchedFiles = await gitHubPrService.FetchChangedFilesAsync(input.Owner, input.Repo, input.PrNumber, ctx);
+			if (fetchedFiles is null)
 			{
 				collector.EmitError(
 					string.Empty,
@@ -103,8 +103,10 @@ public class ChangelogEntryValidationService(
 				);
 				return false;
 			}
-			discovered = ClassifyFiles(changedFiles, changelogDir, BundleScanDirectories(config));
+			changedFiles = [.. fetchedFiles];
 		}
+
+		var discovered = ClassifyFiles(changedFiles, changelogDir, BundleScanDirectories(config));
 
 		var filesToValidate = discovered.EntriesAndNotes;
 		var amendFiles = discovered.Amends;
@@ -323,6 +325,10 @@ public class ChangelogEntryValidationService(
 
 		var ownRepoNumbers = new HashSet<int>(filenamePrNumbers.Values);
 
+		// ── Notes and amends are not a change to the release notes ───────────────────────────
+		if (NotesOnlyWithoutSkipLabel(changedFiles, discovered, config, input.PrLabels) is { } skipLabelFinding)
+			allFindings.Add(skipLabelFinding);
+
 		// ── Presence check ────────────────────────────────────────────────────────────────────
 		if (input.RequireChangelogFile && !ownRepoNumbers.Contains(input.PrNumber))
 		{
@@ -388,6 +394,38 @@ public class ChangelogEntryValidationService(
 				return false;
 			return true;
 		}).ToList();
+	}
+
+	/// <summary>
+	/// A PR whose changed files are only notes and numbered amends (at least one, and no other file) is not a change to the release
+	/// notes, so it needs a skip label. The files are validated whatever the labels are; this only asks for the label. Without a
+	/// configured skip label the rule cannot be met, so nothing is reported.
+	/// </summary>
+	private static EntryFileFinding? NotesOnlyWithoutSkipLabel(
+		IReadOnlyList<string> changedFiles,
+		DiscoveredFiles discovered,
+		ChangelogConfiguration config,
+		IEnumerable<string> prLabels
+	)
+	{
+		var notes = discovered.EntriesAndNotes.Count(IsNoteFile);
+		var amends = discovered.Amends.Count(path => BundleAmendMerger.GetAmendFileNumber(path) > 0);
+		var onlyNotesAndAmends = notes + amends > 0 && changedFiles.Count == notes + amends && discovered.EntriesAndNotes.Count == notes;
+		if (!onlyNotesAndAmends)
+			return null;
+
+		var skipLabels = ChangelogPrEvaluationService.CollectExcludeLabels(config.Rules?.Create)?.Split(
+			',',
+			StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+		);
+		if (skipLabels is not { Length: > 0 } || prLabels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase)))
+			return null;
+
+		return new EntryFileFinding(
+			string.Empty,
+			FindingSeverity.Error,
+			$"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}."
+		);
 	}
 
 	private static bool IsNoteFile(string relPath) => Path.GetFileName(relPath).StartsWith("note-", StringComparison.OrdinalIgnoreCase);

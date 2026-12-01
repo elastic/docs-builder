@@ -1191,6 +1191,172 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		amends["docs/releases/9.3.0.amend-2.yaml"].Removed.Should().Be(1);
 	}
 
+	// ── a PR that only adds notes or amends needs the skip label ─────────────────────────────
+
+	private const string SkipLabels = "changelog:skip, skip:releaseNotes";
+
+	private static string ConfigWithSkipLabels => $"{Config}\nrules:\n  create:\n    exclude: \"{SkipLabels}\"\n";
+
+	// language=yaml
+	private const string EntryYaml =
+		"""
+		title: A fix
+		type: feature
+		products:
+		  - product: elasticsearch
+		    lifecycle: ga
+		""";
+
+	[Test]
+	public async Task NotesOnlyPr_WithoutASkipLabel_FailsAndListsEveryConfiguredLabel()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/note-known-issue-aggregations.yml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+			);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithoutASkipLabel_IsEntriesInvalidInTheDecisionMetadata()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, CiEnvironment(), [], ["docs/changelog/note-known-issue-aggregations.yml"]);
+
+		result.Should().BeFalse();
+		var metadata = await ReadMetadata();
+		metadata.Status.Should().Be("entries-invalid");
+		metadata.EntryFindings.Should().ContainSingle(f => f.File == string.Empty && f.Message.Contains("Add one of these labels"));
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithATypeLabelAndNoSkipLabel_Fails()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, null, ["type:feature"], ["docs/changelog/note-known-issue-aggregations.yml"]);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithASkipLabel_Passes()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, null, ["skip:releaseNotes"], ["docs/changelog/note-known-issue-aggregations.yml"]);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithASkipLabel_StillValidatesTheNote()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(
+			"docs/changelog/note-no-versions.yml",
+			"title: Known issue\ntype: known-issue\nproducts:\n  - product: elasticsearch\n"
+		);
+
+		var result = await Validate(null, null, ["changelog:skip"], ["docs/changelog/note-no-versions.yml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/changelog/note-no-versions.yml This note doesn't say which releases it applies to. Add the versions under versions:, for example versions: [9.3.0]."
+			);
+	}
+
+	[Test]
+	public async Task AmendOnlyPr_WithoutASkipLabel_Fails()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+
+		var result = await Validate(null, null, [], ["docs/releases/9.3.0.amend-1.yaml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+			);
+	}
+
+	[Test]
+	public async Task NotesAndAmendsOnlyPr_WithoutASkipLabel_FailsOnce()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+
+		var result = await Validate(
+			null,
+			null,
+			[],
+			["docs/changelog/note-known-issue-aggregations.yml", "docs/releases/9.3.0.amend-1.yaml"]
+		);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task NoteAndAnUnrelatedFile_WithoutASkipLabel_Passes()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/note-known-issue-aggregations.yml", "README.md"]);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task EntryAndANote_WithoutASkipLabel_Passes()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/note-known-issue-aggregations.yml", "docs/changelog/42-a-fix.yaml"]);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_WithNoSkipLabelConfigured_Passes()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/changelog/note-known-issue-aggregations.yml", NoteYaml);
+
+		var result = await Validate("docs/changelog/note-known-issue-aggregations.yml");
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────
 
 	private static string Registry(params string[] files) => Registry([.. files.Select(f => (f, (string?)null))]);
