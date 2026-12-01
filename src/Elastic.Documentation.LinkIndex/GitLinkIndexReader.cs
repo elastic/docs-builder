@@ -182,11 +182,7 @@ public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 
 		if (failure is not null)
 			throw new InvalidOperationException(
-				DescribeGitFailure(
-					$"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).",
-					_environmentVariables.IsRunningOnCI,
-					HasToken
-				)
+				DescribeGitFailure($"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).")
 			);
 	}
 
@@ -203,17 +199,11 @@ public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		catch (ProcExecException ex)
 		{
 			// ProcNet names the full command line, which can carry the token in a remote URL. Leave the inner exception out for the same reason.
-			throw new InvalidOperationException(DescribeGitFailure(ex.Message, _environmentVariables.IsRunningOnCI, HasToken));
+			throw new InvalidOperationException(DescribeGitFailure(ex.Message));
 		}
 
 		if (exitCode != 0)
-			throw new InvalidOperationException(
-				DescribeGitFailure(
-					$"Git command failed (exit {exitCode}): git {string.Join(" ", args)}",
-					_environmentVariables.IsRunningOnCI,
-					HasToken
-				)
-			);
+			throw new InvalidOperationException(DescribeGitFailure($"Git command failed (exit {exitCode}): git {string.Join(" ", args)}"));
 	}
 
 	private static int ExecGit(string workingDirectory, string[] args, TimeSpan? timeout)
@@ -235,10 +225,11 @@ public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 	[GeneratedRegex(@"(?<=://)[^/@\s]+@", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex UrlCredentialsRegex();
 
-	private static string DescribeGitFailure(string message, bool onActions, bool hasToken)
+	private string DescribeGitFailure(string message)
 	{
 		message = RedactCredentials(message);
-		if (onActions && !hasToken)
+		var onActions = _environmentVariables.IsRunningOnCI;
+		if (onActions && !HasToken)
 			return $"{message}{Environment.NewLine}{Environment.NewLine}"
 				+ "GitHub Actions did not provide GITHUB_TOKEN for the private Elastic Internal Docs link index."
 				+ $"{Environment.NewLine}Fork pull_request jobs do not receive the OIDC token needed to fetch this token. Push fork branches to the upstream repository."
