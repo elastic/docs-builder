@@ -5,9 +5,9 @@ navigation_title: Page feedback
 # Page feedback
 
 The documentation site records page-level reactions and optional comments in the
-`page-feedback-v1-{environment}` Elasticsearch index. The API uses the feedback
-identifier as the document `_id`, so later comment submissions and reaction
-changes replace the same document.
+`page-feedback-v1-{environment}` Elasticsearch index. The API derives the document
+`_id` from a key the browser keeps, so later comment submissions and reaction
+changes replace the same document. See [Feedback identity](#feedback-identity).
 
 The thumbs-up or thumbs-down selection writes a document with the reaction after
 a short debounce, so quickly changing the selection records only the final
@@ -54,6 +54,75 @@ the page URL filled in. A click with a modifier key opens that form in a new tab
 The banner sits outside `#main-container`, which boosted navigation swaps. After
 each swap `api-beta-banner.ts` replaces, inserts or removes the banner to match
 the new page, so the dialog always reports the page the reader is on.
+
+## Page URL validation
+
+The API stores `pageUrl` only when it is a site-relative path: it starts with one
+`/`, has at most 2048 characters, and contains no whitespace, control character or
+backslash. A browser drops tabs and line breaks from a URL and reads a backslash
+as a slash, so a path with those characters could turn into a link to another
+site wherever the stored URL is shown as a link.
+
+The API does not check that the page exists, and stores `pageTitle` as sent. Treat
+both as reader input in anything that displays them.
+
+## Feedback identity
+
+The browser creates two random UUIDs for each feedback: an id for the request path
+and a `feedbackKey` for the request body. It keeps both in the draft and sends
+them with every write. Whoever knows the key can replace the feedback, so the
+`feedbackKey` travels in the body, and the API neither stores it nor writes it to
+its logs.
+
+The document `_id`, also stored as `feedback_id`, is a SHA-256 hash of the key and
+the page URL. This has two effects:
+
+- Sending the same key again for the same page replaces the same document. A
+  reader can change their reaction until they submit the questionnaire, and
+  retries create no duplicates.
+- A key can't replace feedback on another page.
+
+The API and the site deploy independently, so the key is optional. When a request
+has no `feedbackKey`, the API uses the id in the path as the key. A site bundle
+that predates the key keeps working with a new API, and a new bundle keeps working
+with an API that ignores the field. A draft saved before keys existed keeps
+sending no key, because its first write was made under the id alone.
+
+For a request without a `feedbackKey`, the id in the path is still what replaces
+the feedback, and it is part of the request URL. Such an id does not expire: sent
+again without a key, it replaces that feedback for as long as the API accepts
+requests without a `feedbackKey`. Treat request logs and traces that record the
+URL as sensitive until the API rejects those requests, also after older bundles
+stop sending them.
+
+An id from the path and a `feedbackKey` hash differently, even when they hold the
+same UUID. An id read from a request URL is therefore of no use as a
+`feedbackKey`, and it stops working once the API rejects requests without one.
+
+The browser discards the id and the key when the questionnaire is submitted. Feedback
+given after a refresh gets a new id and key, and is stored as a new document.
+
+Documents written before this change have the browser's UUID as their `_id`.
+This API version stores every write under a hash, also for a request without a
+`feedbackKey`, so it never replaces one of those earlier documents. An earlier API
+version stores under the id in the path. A known `_id` can therefore still replace
+an earlier document while an instance of that version receives writes, during a
+rolling deploy or after a rollback.
+
+### Feedback in flight during a deploy
+
+A reader's reaction and their questionnaire land in the same document only when
+both writes derive the same `_id`. They derive different ones in two cases:
+
+- The two writes reach different API versions, one that stores under the id in the
+  path and one that stores under the hash. This can happen while the API is being
+  deployed or rolled back.
+- The site is rolled back while a reader has a draft open. The earlier bundle
+  rewrites the draft without the key, so later writes for that draft carry none.
+
+Each case leaves two documents for that reader: one with the reaction alone and one
+with the full feedback. The reader sees no error. Deploying the API before the
+site keeps the first case to readers who are mid-feedback during the API deploy.
 
 ## Provision the index
 
@@ -119,7 +188,7 @@ groups or targeted Bot Control, and the docs web ACLs use common Bot Control. `j
 loads `challenge.js`, which defines `AwsWafIntegration` a little later, so
 `waitForWafSdk` in `Assets/waf.ts` waits up to 5 seconds for the global.
 
-The `<page-feedback>` component sends the `PUT` through `AwsWafIntegration.fetch`. If the
+The `<page-feedback>` component and the design-system widget (`Assets/ds/feedback.ts`) send the `PUT` through `AwsWafIntegration.fetch`. If the
 SDK doesn't appear in time, the submit shows the normal error state instead of sending
 an unchallenged request.
 

@@ -5297,7 +5297,7 @@
               "name": "pr-labels",
               "type": "string",
               "required": false,
-              "summary": "Comma-separated list of PR labels. When supplied, validates that type: matches the label-derived type (use ${{ join(github.event.pull_request.labels.*.name, ',') }} in Actions)."
+              "summary": "Comma-separated list of PR labels. When supplied, validates that type: matches the label-derived type (use ${{ join(github.event.pull_request.labels.*.name, ',') }} in Actions). When omitted, the check that a PR with only notes or amends has a skip label reads the labels from GitHub."
             },
             {
               "role": "flag",

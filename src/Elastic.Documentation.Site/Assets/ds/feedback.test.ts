@@ -1,3 +1,4 @@
+import { config } from '../config'
 import { initFeedback } from './feedback'
 import type { Mock } from 'vitest'
 
@@ -23,6 +24,8 @@ const widget = `
   <p data-feedback-thanks hidden>Thanks</p>
 </section>`
 
+const feedbackKey = '00000000-0000-4000-8000-000000000002'
+
 const $ = <T extends Element>(selector: string) =>
     document.querySelector<T>(selector)!
 const click = (selector: string) => $<HTMLElement>(selector).click()
@@ -42,17 +45,22 @@ describe('initFeedback', () => {
     beforeEach(() => {
         vi.useFakeTimers()
         sessionStorage.clear()
+        const ids = ['feedback-1']
         fetchMock = vi.fn(async () => ({ ok: true, status: 200 }))
         global.fetch = fetchMock as unknown as typeof fetch
         Object.defineProperty(globalThis, 'crypto', {
-            value: { randomUUID: () => 'feedback-1' },
+            value: { randomUUID: () => ids.shift() ?? feedbackKey },
             configurable: true,
         })
         document.body.innerHTML = widget
         initFeedback()
     })
 
-    afterEach(() => vi.useRealTimers())
+    afterEach(() => {
+        vi.useRealTimers()
+        delete config.wafIntegrationUrl
+        delete window.AwsWafIntegration
+    })
 
     it('reveals the widget once the script runs', () => {
         expect($<HTMLElement>('[data-feedback]').hidden).toBe(false)
@@ -108,7 +116,44 @@ describe('initFeedback', () => {
             pageUrl: '/docs/page',
             pageTitle: 'Page',
             reaction: 'thumbsDown',
+            feedbackKey,
         })
+    })
+
+    it('sends no key for a draft saved before keys existed', async () => {
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/page',
+            JSON.stringify({
+                feedbackId: 'saved-id',
+                reaction: 'thumbsDown',
+                reasons: ['outOfDate'],
+                comment: '',
+            })
+        )
+        document.body.innerHTML = widget
+        initFeedback()
+        submit()
+        await vi.advanceTimersByTimeAsync(450)
+
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        const [url, init] = fetchMock.mock.calls[0]
+        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
+        expect(JSON.parse(init.body)).not.toHaveProperty('feedbackKey')
+    })
+
+    it('sends the request through the AWS WAF SDK when one is configured', async () => {
+        config.wafIntegrationUrl = 'https://waf.example/jsapi.js'
+        const wafFetch = vi.fn(async () => ({ ok: true, status: 204 }))
+        window.AwsWafIntegration = {
+            fetch: wafFetch as unknown as typeof fetch,
+            getToken: vi.fn(async () => 'token'),
+        }
+
+        click('[data-feedback-reaction="thumbsUp"]')
+        await vi.advanceTimersByTimeAsync(450)
+
+        expect(wafFetch).toHaveBeenCalledTimes(1)
+        expect(fetchMock).not.toHaveBeenCalled()
     })
 
     it('sends the reasons, the version and the trimmed comment, then says thanks', async () => {
@@ -132,6 +177,7 @@ describe('initFeedback', () => {
             reasons: ['accurate'],
             reasonSetVersion: 2,
             comment: 'great',
+            feedbackKey,
         })
         expect($<HTMLElement>('[data-feedback-thanks]').hidden).toBe(false)
         expect($<HTMLElement>('[data-feedback-form]').hidden).toBe(true)

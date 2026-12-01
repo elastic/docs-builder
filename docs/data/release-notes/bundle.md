@@ -304,7 +304,7 @@ docs-builder changelog bundle-amend \
   --output ./docs/releases
 ```
 
-That writes `9.3.0.amend-1.yaml` under `./docs/releases`. Upload the sidecar with [](/cli/changelog/upload.md) (`--artifact-type bundle`); the command does not upload it for you.
+That writes `9.3.0.amend-1.yaml` under `./docs/releases`. Commit it in a pull request: with the release notes workflow it is validated on the PR and published when the PR merges. Without the workflow, upload it with [](/cli/changelog/upload.md) (`--artifact-type bundle`); the command does not upload it for you.
 
 To read local changelog files from disk instead of the CDN, pass `--force-local`. A local parent file still works as before:
 
