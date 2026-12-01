@@ -102,6 +102,14 @@ public sealed record RelevanceSet(
 					.Source(sf => sf.Filter(f => f.Includes(new[] { "url", "title", "search_title", "path" }))),
 				ct
 			);
+			// A failed lookup would read as "no page of this set is in the index" and skip the test, hiding the failure.
+			if (!response.IsValidResponse)
+			{
+				throw new InvalidOperationException(
+					$"Could not look up the pages of the set in '{accessor.SearchIndex}': {response.ElasticsearchServerError?.Error?.Reason ?? response.DebugInformation}"
+				);
+			}
+
 			foreach (var hit in response.Hits)
 			{
 				if (hit.Source?.Url is { } url)
