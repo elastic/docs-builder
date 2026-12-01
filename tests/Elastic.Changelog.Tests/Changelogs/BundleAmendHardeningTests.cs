@@ -1013,6 +1013,38 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
+	[Test]
+	public async Task Amend_ForceRemoveEntryOfOneProductThatItsOwnTreeReplaced_ExcludesTheOldCopyToo()
+	{
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
+		const string givenVersion = "title: Existing replaced\ntype: feature\nproducts:\n  - product: elasticsearch\n";
+		var givenChecksum = ChangelogBundlingService.ComputeSha1(givenVersion);
+		const string replacedInElasticsearch = "products:\n  - product: elasticsearch\n    target: 9.3.0\n"
+			+ "exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: {0}\n"
+			+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: {1}\n    type: feature\n    title: Existing\n    products:\n      - product: elasticsearch\n        target: 9.3.0\n";
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", string.Format(replacedInElasticsearch, checksum, givenChecksum))
+			.WithProductRegistry("kibana", "9.3.0.yaml");
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(givenVersion, "existing.yaml")],
+				Force = true,
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		var amend = await FileSystem.File.ReadAllTextAsync(AmendFiles(bundlePath).Single(), Ct);
+		amend.Should().Contain($"checksum: {checksum}").And.Contain($"checksum: {givenChecksum}");
+	}
+
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
 	{
 		var products = string.Join(
