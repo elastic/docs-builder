@@ -490,11 +490,16 @@ public class ChangelogBundleAmendService(
 			.Distinct(StringComparer.Ordinal)
 			.ToList();
 
-	/// <summary>A failure that a retry cannot fix: a pool or file name that isn't valid, or a client error such as 403.</summary>
+	/// <summary>A failure that a retry cannot fix: a pool or file name that isn't valid, or a client error such as 403 (not a timeout or a rate limit, which pass).</summary>
 	private static bool IsPermanentFetchFailure(string message) =>
 		message.Contains("Invalid changelog pool", StringComparison.Ordinal)
 			|| message.Contains("is not a valid file name", StringComparison.Ordinal)
-			|| Regex.IsMatch(message, @"status code does not indicate success: 4\d\d", RegexOptions.None, RegexTimeouts.MatchTimeout);
+			|| Regex.IsMatch(
+				message,
+				@"status code does not indicate success: (?!408|429)4\d\d",
+				RegexOptions.None,
+				RegexTimeouts.MatchTimeout
+			);
 
 	private static bool IsNamedFetchNotFound(string message) => message.Contains("404 Not Found", StringComparison.Ordinal);
 

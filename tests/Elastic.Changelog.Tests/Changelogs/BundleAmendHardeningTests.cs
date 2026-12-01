@@ -2,12 +2,15 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Net;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing;
+using FakeItEasy;
 using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
@@ -426,6 +429,33 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		new() { BundlePath = bundlePath, AddFiles = [addFile], ForceLocal = true };
 
 	private IReadOnlyList<string> AmendFiles(string bundlePath) => ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath);
+
+	[Test]
+	public async Task Amend_ParentThatCannotBeRead_IsNotReportedAsInvalidYaml()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch");
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		A.CallTo(() => file.ReadAllTextAsync(bundlePath, A<CancellationToken>._)).Throws(new UnauthorizedAccessException("denied"));
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		A.CallTo(() => fileSystem.File).Returns(file);
+		var service = new ChangelogBundleAmendService(
+			LoggerFactory,
+			fileSystem,
+			bundleFetcher: new CdnChangelogFetcher(LoggerFactory, FileSystem, StubBundleRegistryHandler.Listing("9.3.0.yaml"))
+		);
+
+		var result = await service.AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't read '9.3.0.yaml'. Check that the file exists and that you can open it, then run the command again."
+			);
+		Logged.Should().Contain(m => m.Contains("Could not read") && m.Contains("UnauthorizedAccessException"));
+	}
 
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
 	{
