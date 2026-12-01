@@ -7,7 +7,55 @@ on:
 
 permissions: {}
 
+# Two pushes to main a few seconds apart start two runs. Without this they ran side by side, and the run for the older commit
+# could finish last and leave :edge, the digest that is attested, and the Pages site on the older commit.
+# The next run now waits for the running one. GitHub keeps only the newest waiting run, so an in-between commit is skipped.
+concurrency:
+  group: prerelease-main
+  cancel-in-progress: false
+
 jobs:
+  # A run can still start late, after a newer commit is already on main (for example when the newer run took the slot first).
+  # Such a run must not publish: it would put the older commit over the newer one.
+  fresh:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      is-head: ${{ steps.head.outputs.is-head }}
+    steps:
+      - name: Check that this commit is still the head of main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5 6; do
+            head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+            if [ "$head" = "$GITHUB_SHA" ]; then
+              echo "is-head=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # main is ahead, so a newer run should publish. GitHub keeps one waiting run per group, and a retried older run can
+            # take that place from the run of the head. The run of the head can also appear a few seconds after the push, and a
+            # waiting run can be replaced by a newer one while we look. So look again a few times, with a fresh read of the head,
+            # before a missing run counts as a problem.
+            publishing=$(gh run list --repo "$REPOSITORY" --workflow prerelease.yml --commit "$head" --json status,conclusion \
+              --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
+            if [ "$publishing" != "0" ]; then
+              echo "is-head=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "is-head=false" >> "$GITHUB_OUTPUT"
+          echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
+          exit 1
+
   deploy:
     runs-on: ubuntu-latest
     permissions:
@@ -22,6 +70,25 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry-1.outputs.page_url || steps.deployment-retry-2.outputs.page_url || steps.deployment-retry-3.outputs.page_url }}
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - id: repo-basename
         env:
           REPOSITORY: ${{ github.repository }}
@@ -107,6 +174,8 @@ jobs:
         uses: actions/deploy-pages@v5.0.1
 
   build:
+    needs: [fresh]
+    if: needs.fresh.outputs.is-head == 'true'
     # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
     runs-on: ubuntu-24.04
     permissions:
@@ -121,6 +190,25 @@ jobs:
       major-version: ${{ steps.bootstrap.outputs.major-version }}
 
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -215,7 +303,7 @@ jobs:
             -F client_payload[sha]="$SHA"
 
   notify-failure:
-    needs: [build, deploy]
+    needs: [fresh, build, deploy]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:

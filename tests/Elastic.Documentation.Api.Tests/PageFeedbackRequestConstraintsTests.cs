@@ -37,6 +37,30 @@ public class PageFeedbackRequestConstraintsTests
 			threads: 1
 		);
 
+	/// <summary>
+	/// Law: the same holds for requests built to hit every rule's boundary (control and whitespace characters, a backslash, undefined enums, blank and oversized text).
+	/// Consequence if broken: a rule drifts from the check it replaced on exactly the inputs a plain generator seldom builds.
+	/// </summary>
+	[Test]
+	public void TheRulesAcceptWhatTheOldCheckAccepted_OnBoundaryRequests() =>
+		PageFeedbackRequestAutoTests.Hostile.Sample(
+			request => Accepted(request).Should().Be(OldCheck(request), request.ToString()),
+			iter: 5000,
+			threads: 1
+		);
+
+	/// <summary>
+	/// Law: the same holds for legal requests with one odd piece in the URL, where only the URL rules can tell them from legal ones.
+	/// Consequence if broken: a URL rule accepts or rejects a path the check it replaced treated the other way.
+	/// </summary>
+	[Test]
+	public void TheRulesAcceptWhatTheOldCheckAccepted_OnNearLegalUrls() =>
+		PageFeedbackRequestAutoTests.NearLegal.Sample(
+			request => Accepted(request).Should().Be(OldCheck(request), request.ToString()),
+			iter: 5000,
+			threads: 1
+		);
+
 	[Test]
 	public void AValidRequest_IsAccepted() => PageFeedbackRequestConstraints.All.Validate(Valid).Should().BeEmpty();
 
@@ -48,6 +72,7 @@ public class PageFeedbackRequestConstraintsTests
 	[Arguments("pageUrl blank", "page-url-present", "PageUrl")]
 	[Arguments("pageUrl protocol-relative", "page-url-is-local-path", "PageUrl")]
 	[Arguments("pageUrl too long", "page-url-not-too-long", "PageUrl")]
+	[Arguments("pageUrl with a tab", "page-url-has-no-unsafe-characters", "PageUrl")]
 	[Arguments("pageTitle blank", "page-title-present", "PageTitle")]
 	[Arguments("pageTitle too long", "page-title-not-too-long", "PageTitle")]
 	[Arguments("reaction unspecified", "reaction-is-thumbs-up-or-down", "Reaction")]
@@ -62,6 +87,7 @@ public class PageFeedbackRequestConstraintsTests
 			"pageUrl blank" => Valid with { PageUrl = " " },
 			"pageUrl protocol-relative" => Valid with { PageUrl = "//elsewhere.example/x" },
 			"pageUrl too long" => Valid with { PageUrl = "/" + new string('a', 2048) },
+			"pageUrl with a tab" => Valid with { PageUrl = "/\t/example.org" },
 			"pageTitle blank" => Valid with { PageTitle = "" },
 			"pageTitle too long" => Valid with { PageTitle = new string('t', 501) },
 			"reaction unspecified" =>
@@ -78,12 +104,13 @@ public class PageFeedbackRequestConstraintsTests
 		violations.Should().Contain(v => v.ConstraintId == rule && v.Member == member);
 	}
 
-	// the check the endpoint had before it was a set of rules: kept as the specification the rules are held to
+	// the check the endpoint had before it was a set of rules (main's hand-written validator, including the unsafe-character check): kept as the specification the rules are held to
 	internal static bool OldCheck(PageFeedbackRequest request) =>
 		!string.IsNullOrWhiteSpace(request.PageUrl)
 			&& request.PageUrl.Length <= 2048
 			&& request.PageUrl.StartsWith('/')
 			&& !request.PageUrl.StartsWith("//", StringComparison.Ordinal)
+			&& !request.PageUrl.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c == '\\')
 			&& Uri.TryCreate(request.PageUrl, UriKind.Relative, out _)
 			&& !string.IsNullOrWhiteSpace(request.PageTitle)
 			&& request.PageTitle.Length <= 500

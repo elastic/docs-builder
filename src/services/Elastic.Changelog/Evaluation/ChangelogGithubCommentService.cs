@@ -83,6 +83,28 @@ public class ChangelogGithubCommentService(
 	{
 		var body = SelectBaseBody(metadata, metadataDir, owner, repo);
 
+		// A passing PR that adds notes or amends, or whose entry files only have warnings, says what the check found. It is one comment:
+		// with the opt-in outcome comment on, the sections go below the release-note outcome.
+		var notes = metadata.Notes ?? [];
+		var amends = metadata.Amends ?? [];
+		var warnings = IsSuccess(metadata.Status) && metadata.Gate == ValidationGate.Entries
+			? (metadata.EntryFindings ?? []).Where(f => f.Severity == "Warning").ToList()
+			: [];
+		if (body is null && IsSuccess(metadata.Status) && (notes.Count > 0 || amends.Count > 0 || warnings.Count > 0))
+		{
+			_logger.LogInformation("Rendering the valid-with-details body for PR #{PrNumber}", metadata.PrNumber);
+			var links = LinkBase(metadata, owner, repo);
+			body = metadata.CommentOnSuccess && metadata.Outcome is { } outcomeBeforeSections
+				? ChangelogCommentRenderer.AppendValidSections(
+					RenderOutcomeBody(metadata, outcomeBeforeSections, metadataDir),
+					notes,
+					amends,
+					warnings,
+					links
+				)
+				: ChangelogCommentRenderer.RenderValidPr(notes, amends, warnings, links);
+		}
+
 		// Opt-in: a passing check (or a skipped PR) says whether the PR will be part of the release notes, one comment in place of the other bodies below.
 		if (
 			body is null
@@ -152,6 +174,23 @@ public class ChangelogGithubCommentService(
 			_logger.LogWarning(ex, "Could not parse staged changelog YAML from {Dir}", metadataDir);
 			return null;
 		}
+	}
+
+	/// <summary>
+	/// The files a PR adds exist in its head until it merges, so links point at the head commit of the head repository, which is a fork
+	/// for a fork PR. Without a head ref there is nothing to link to.
+	/// </summary>
+	private static ChangelogCommentRenderer.BlobLinkBase? LinkBase(GithubDecisionMetadata metadata, string owner, string repo)
+	{
+		var reference = !string.IsNullOrWhiteSpace(metadata.HeadSha) ? metadata.HeadSha : metadata.HeadRef;
+		if (string.IsNullOrWhiteSpace(reference))
+			return null;
+
+		var headRepo = metadata.HeadRepo;
+		var slash = headRepo?.IndexOf('/') ?? -1;
+		return slash > 0 && slash < headRepo!.Length - 1
+			? new ChangelogCommentRenderer.BlobLinkBase(headRepo[..slash], headRepo[(slash + 1)..], reference)
+			: new ChangelogCommentRenderer.BlobLinkBase(owner, repo, reference);
 	}
 
 	private string? SelectBaseBody(GithubDecisionMetadata metadata, string metadataDir, string owner, string repo)
@@ -227,11 +266,11 @@ public class ChangelogGithubCommentService(
 			return ChangelogCommentRenderer.RenderRepositoryNotOnboarded(repo);
 		}
 
-		// Step 2 (entry gate): changelog entry file content has validation errors.
-		if (metadata.Gate == ValidationGate.Entries && metadata.EntryFindings is { Count: > 0 })
+		// Step 2 (entry gate): changelog entry file content has validation errors. A passing check with warnings is not a failure.
+		if (metadata.Gate == ValidationGate.Entries && metadata.EntryFindings is { Count: > 0 } && !IsSuccess(metadata.Status))
 		{
 			_logger.LogInformation("Rendering entries-invalid body for PR #{PrNumber}", metadata.PrNumber);
-			return ChangelogCommentRenderer.RenderEntriesInvalid(metadata.EntryFindings, owner, repo, metadata.DefaultBranch);
+			return ChangelogCommentRenderer.RenderEntriesInvalid(metadata.EntryFindings, LinkBase(metadata, owner, repo));
 		}
 
 		// Step 2 (file gate): changelog file missing (require-changelog-file failure).

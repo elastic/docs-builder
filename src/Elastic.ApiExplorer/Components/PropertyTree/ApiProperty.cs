@@ -215,6 +215,13 @@ public record ApiProperty
 	/// </summary>
 	public string PermalinkLabel => JsonPath is { Length: > 0 } path ? WithMapKeysAs(path, MapKeyKind) : IsMapKey ? MapKeyKind : Name;
 
+	/// <summary>
+	/// The name's own tooltip, written only where the one tooltip.ts reads from the permalink label would be wrong: under a map,
+	/// where the label says <see cref="MapKeyKind"/> and the tooltip <c>*</c>, and on a map's key row. Empty shows no tooltip.
+	/// tooltip.ts shows the label after "Link to ", or nothing where that is the name itself.
+	/// </summary>
+	public string? NameTooltip => (PermalinkLabel == DisplayName ? null : PermalinkLabel) == TooltipPath ? null : TooltipPath ?? "";
+
 	/// <summary>A JSON path as the page shows it: a map's key reads <c>*</c>, the JSONPath wildcard.</summary>
 	public static string ShownPath(string path) => WithMapKeysAs(path, "*");
 

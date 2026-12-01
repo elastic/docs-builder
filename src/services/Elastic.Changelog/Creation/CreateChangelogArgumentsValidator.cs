@@ -6,13 +6,14 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Creation;
 
 /// <summary>
 /// Service for validating changelog input against configuration
 /// </summary>
-public class CreateChangelogArgumentsValidator(IConfigurationContext configurationContext)
+public class CreateChangelogArgumentsValidator(IConfigurationContext configurationContext, ILogger? logger = null)
 {
 	/// <summary>
 	/// Validates that if a PR is just a number, owner and repo must be provided.
@@ -189,9 +190,13 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 		// Validate type is in allowed list (only if type is provided)
 		if (!string.IsNullOrWhiteSpace(input.Type) && !config.Types.Contains(input.Type))
 		{
+			logger?.LogInformation("Types enabled in this repository: {Types}", string.Join(", ", config.Types));
+			var known = ChangelogConfiguration.DefaultTypes.Contains(input.Type);
 			collector.EmitError(
 				string.Empty,
-				$"Type '{input.Type}' is not in the list of available types. Available types: {string.Join(", ", config.Types)}"
+				known
+					? $"'{input.Type}' isn't enabled in this repository. Add {input.Type}: under pivot.types in docs/changelog.yml."
+					: $"'{input.Type}' isn't a valid type. Use one of: {string.Join(", ", config.Types.Where(t => t != "invalid"))}."
 			);
 			return false;
 		}
@@ -201,7 +206,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 		{
 			collector.EmitError(
 				string.Empty,
-				$"Subtype '{input.Subtype}' is not in the list of available subtypes. Available subtypes: {string.Join(", ", config.SubTypes)}"
+				$"'{input.Subtype}' isn't a valid subtype. Use one of: {string.Join(", ", config.SubTypes)}."
 			);
 			return false;
 		}
@@ -211,9 +216,10 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 		{
 			foreach (var area in input.Areas.Where(area => !config.Areas.Contains(area)))
 			{
+				logger?.LogInformation("Areas enabled in this repository: {Areas}", string.Join(", ", config.Areas));
 				collector.EmitError(
 					string.Empty,
-					$"Area '{area}' is not in the list of available areas. Available areas: {string.Join(", ", config.Areas)}"
+					$"'{area}' isn't an area this repository uses. Add it under pivot.areas in docs/changelog.yml, or use one of the areas defined there."
 				);
 				return false;
 			}
@@ -227,11 +233,8 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 			var normalizedProductId = product.Product?.Replace('_', '-') ?? string.Empty;
 			if (!validProductIds.Contains(normalizedProductId))
 			{
-				var availableProducts = string.Join(", ", validProductIds.OrderBy(p => p));
-				collector.EmitError(
-					string.Empty,
-					$"Product '{product.Product}' is not in the list of available products from config/products.yml. Available products: {availableProducts}"
-				);
+				logger?.LogInformation("Known products: {Products}", string.Join(", ", validProductIds.OrderBy(p => p)));
+				collector.EmitError(string.Empty, $"'{product.Product}' isn't a known product. Check the spelling.");
 				return false;
 			}
 		}
@@ -247,7 +250,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 			{
 				collector.EmitError(
 					string.Empty,
-					$"Lifecycle '{product.Lifecycle}' for product '{product.Product}' is not in the list of available lifecycles. Available lifecycles: {string.Join(", ", availableLifecycleStrings)}"
+					$"'{product.Lifecycle}' isn't a valid lifecycle for {product.Product}. Use one of: {string.Join(", ", availableLifecycleStrings)}."
 				);
 				return false;
 			}

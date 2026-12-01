@@ -58,6 +58,18 @@ products:
 
 ## After creation
 
+When the command writes the note, it checks whether each version you listed is released and prints one hint per version:
+
+- `9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes, unless those were written by hand.`
+- `9.4.0 isn't released yet. The note will be included in its release notes.`
+- `Couldn't check whether 9.3.0 is released because the release notes service didn't respond. This doesn't stop the note from being created.` The hint also covers unexpected data from the service. When `DOCS_BUILDER_CHANGELOG_CDN` is not a valid URL, the hint says to unset it or set it to a full `https://` address.
+
+The note is always written; a check that cannot run never fails the command. The version is named without the product, unless the note lists more than one product.
+
+The first hint is a promise with one exception. After upload, the changelog scrubber adds the note to the published release notes of a version that has already shipped. It skips a release whose entries have no `file` annotations (a legacy or hand-authored release notes file), because it cannot tell which entries are already included. The check cannot see that, so it cannot promise attachment for such a release.
+
+The registry is read once per product, however many versions the note lists and however many `--products` arguments name the product, and each release gets one hint.
+
 Upload is the same as for other changelog YAML files.
 The scrubber writes two indexes per note:
 

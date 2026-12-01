@@ -90,6 +90,7 @@ public class BundleValidationService(ILoggerFactory logFactory, IFileSystem file
 	)
 	{
 		var amendBundles = new List<Bundle>();
+		var numberedAmendBundles = new List<Bundle>();
 
 		foreach (var amendFile in amendFiles)
 		{
@@ -98,6 +99,9 @@ public class BundleValidationService(ILoggerFactory logFactory, IFileSystem file
 				var amendContent = await fileSystem.File.ReadAllTextAsync(amendFile, ctx);
 				var amendBundle = ReleaseNotesSerialization.DeserializeBundle(amendContent);
 				amendBundles.Add(amendBundle);
+				// The scrubber-owned .amend-notes sidecar never changes the intro
+				if (!BundleAmendMerger.IsNotesAmendFile(amendFile))
+					numberedAmendBundles.Add(amendBundle);
 				_logger.LogInformation(
 					"Merging amend file {AmendFile} ({AddCount} additions, {ExcludeCount} exclusions)",
 					amendFile,
@@ -114,12 +118,9 @@ public class BundleValidationService(ILoggerFactory logFactory, IFileSystem file
 
 		var mergedEntries = BundleAmendMerger.MergeEntries(mainBundle.Entries, amendBundles);
 
-		return new Bundle
+		return mainBundle with
 		{
-			Products = mainBundle.Products,
-			Description = mainBundle.Description,
-			ReleaseDate = mainBundle.ReleaseDate,
-			HideFeatures = mainBundle.HideFeatures,
+			Description = BundleAmendMerger.MergeDescription(mainBundle.Description, numberedAmendBundles),
 			Entries = mergedEntries
 		};
 	}

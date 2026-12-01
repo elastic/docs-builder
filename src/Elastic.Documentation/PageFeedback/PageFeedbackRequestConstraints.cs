@@ -36,6 +36,13 @@ public static partial class PageFeedbackRequestConstraints
 		"The page URL must be a path on this site, starting with a single '/'."
 	);
 
+	// a browser drops tabs and line breaks from a URL and reads a backslash as a slash, so "/\t/host" and "/\\host" would link to another site
+	public static readonly Constraint<PageFeedbackRequest> PageUrlHasNoUnsafeCharacters = Constraints<PageFeedbackRequest>.Always(
+		r => r.PageUrl,
+		v => string.IsNullOrWhiteSpace(v) || !v.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c == '\\'),
+		"The page URL must not contain whitespace, control characters or backslashes."
+	);
+
 	public static readonly Constraint<PageFeedbackRequest> PageTitlePresent = Constraints<PageFeedbackRequest>.Always(
 		r => r.PageTitle,
 		v => !string.IsNullOrWhiteSpace(v),
