@@ -49,6 +49,7 @@ public class StaticWebHost
 #if DEBUG
 		builder.Services.AddElasticDocsApiServices("dev");
 		builder.Services.Replace(ServiceDescriptor.Singleton<IPageFeedbackService, DebugPageFeedbackService>());
+		builder.Services.Replace(ServiceDescriptor.Singleton<IPublishedPages, DebugPublishedPages>());
 #endif
 
 		_ = builder

@@ -176,6 +176,7 @@ public static class ServicesExtension
 			)
 		);
 		_ = services.AddSingleton<IPageFeedbackService, ElasticsearchPageFeedbackGateway>();
+		_ = services.AddSingleton<IPublishedPages, ElasticsearchPublishedPages>();
 		_ = services.AddHostedService<PageFeedbackBootstrapService>();
 	}
 }

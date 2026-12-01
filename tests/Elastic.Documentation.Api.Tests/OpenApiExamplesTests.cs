@@ -44,7 +44,8 @@ public class OpenApiExamplesTests
 	{
 		["ask-ai-stream"] = typeof(AskAiRequest),
 		["ask-ai-message-feedback"] = typeof(AskAiMessageFeedbackRequest),
-		["put-page-feedback"] = typeof(PageFeedbackRequest)
+		["put-page-feedback"] = typeof(PageFeedbackRequest),
+		["put-page-feedback-by-id"] = typeof(PageFeedbackRequest)
 	};
 
 	// The API's own JSON options, refusing a property its types don't have, so an example can't carry a stale field.
@@ -208,6 +209,7 @@ public class OpenApiExamplesTests
 
 	[Test]
 	[Arguments("put-page-feedback", "503", "feedback-unavailable")]
+	[Arguments("put-page-feedback-by-id", "503", "feedback-unavailable")]
 	[Arguments("ask-ai-message-feedback", "503", "feedback-unavailable")]
 	[Arguments("search", "503", "search-unavailable")]
 	[Arguments("get-api-operation", "404", "operation-not-found")]
@@ -250,7 +252,7 @@ public class OpenApiExamplesTests
 	[Test]
 	[Arguments("search", "q", "cluster health")]
 	[Arguments("get-api-operation", "operationId", "cluster-health")]
-	[Arguments("put-page-feedback", "feedbackId", "4f9d2c1a-7b3e-4c6d-9a8f-2e1b0c5d7a63")]
+	[Arguments("put-page-feedback-by-id", "feedbackId", "4f9d2c1a-7b3e-4c6d-9a8f-2e1b0c5d7a63")]
 	public async Task Parameters_TakeTheirExampleFromTheFirstExampleRequest(string operationId, string parameter, string value)
 	{
 		var operation = (await Operations()).Single(o => o.Operation.GetProperty("operationId").GetString() == operationId).Operation;

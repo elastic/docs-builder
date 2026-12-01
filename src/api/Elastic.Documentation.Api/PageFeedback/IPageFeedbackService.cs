@@ -34,9 +34,16 @@ public record PageFeedbackRecord(
 	private static string DeriveId(string kind, Guid key, string pageUrl) =>
 		Base64Url.EncodeToString(SHA256.HashData(Encoding.UTF8.GetBytes($"page-feedback/v1/{kind}\n{key:D}\n{pageUrl}")));
 
+	// The deprecated route with the id in the path.
 	public static PageFeedbackRecord From(Guid feedbackId, PageFeedbackRequest request) =>
+		request.FeedbackKey is { } feedbackKey ? FromKey(feedbackKey, request) : Create(IdForPathId(feedbackId, request.PageUrl), request);
+
+	public static PageFeedbackRecord FromKey(Guid feedbackKey, PageFeedbackRequest request) =>
+		Create(IdForKey(feedbackKey, request.PageUrl), request);
+
+	private static PageFeedbackRecord Create(string feedbackId, PageFeedbackRequest request) =>
 		new(
-			request.FeedbackKey is { } feedbackKey ? IdForKey(feedbackKey, request.PageUrl) : IdForPathId(feedbackId, request.PageUrl),
+			feedbackId,
 			request.PageUrl,
 			request.PageTitle,
 			request.Reaction,

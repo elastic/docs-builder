@@ -41,8 +41,10 @@ internal static class ApiDescriptions
 			+ "Each `data:` line is a JSON event: `conversation_start`, search and tool calls, `message_chunk` parts of the answer, "
 			+ "and `conversation_end`. Pass the conversation id to ask a follow-up.",
 		["ask-ai-message-feedback"] = "Records whether an Ask AI answer helped.",
-		["put-page-feedback"] = "Records or replaces a reader's rating of a page. The client chooses the id and the `feedbackKey`, so "
-			+ "sending them again for the same page updates the same feedback.",
+		["put-page-feedback"] = "Records or replaces a reader's rating of a page. The client chooses the `feedbackKey`, so "
+			+ "sending it again for the same page updates the same feedback. The page must be a published documentation page.",
+		["put-page-feedback-by-id"] = "Deprecated: send the `feedbackKey` to `PUT /docs/_api/v1/page-feedback` instead. "
+			+ "Records or replaces a reader's rating of a page; the id in the path is the key when the body has no `feedbackKey`.",
 		["list-apis"] = "Lists every API that API Explorer documents, with the keys and versions the other requests take.",
 		["get-api"] = "Reads one API by its key.",
 		["list-api-groups"] = "Counts an API's operations by group, without listing them. Deprecated operations count only with "
@@ -130,6 +132,7 @@ internal static class ApiDescriptions
 		["ask-ai-stream"] = "The answer, as server-sent events.",
 		["ask-ai-message-feedback"] = "The rating was stored.",
 		["put-page-feedback"] = "The feedback was stored.",
+		["put-page-feedback-by-id"] = "The feedback was stored.",
 		["list-apis"] = "Every API.",
 		["get-api"] = "The API.",
 		["list-api-groups"] = "The API's groups with their operation counts.",

@@ -373,29 +373,23 @@ public static class MappingsExtension
 		return builder;
 	}
 
-	private static void MapPageFeedback(IEndpointRouteBuilder group) =>
+	private static void MapPageFeedback(IEndpointRouteBuilder group)
+	{
 		_ = group
-			.MapPut("/page-feedback/{feedbackId:guid}", async (
-				Guid feedbackId,
+			.MapPut("/page-feedback", async (
 				PageFeedbackRequest request,
 				IPageFeedbackService feedbackService,
+				IPublishedPages publishedPages,
 				ILogger<Program> logger,
 				Cancel ctx
 			) =>
 			{
-				if (!IsValidPageFeedback(request))
-					return Invalid("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.");
+				if (request.FeedbackKey is not { } feedbackKey)
+					return Invalid("The page feedback is invalid. Send a feedbackKey.");
+				if (await RejectPageFeedbackAsync(request, publishedPages, logger, ctx) is { } rejected)
+					return rejected;
 
-				var record = PageFeedbackRecord.From(feedbackId, request);
-				var pageUrlForLog = SanitizeForLog(request.PageUrl);
-				if (!await feedbackService.UpsertFeedbackAsync(record, ctx))
-				{
-					logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
-					return FeedbackUnavailable();
-				}
-
-				logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
-				return Results.NoContent();
+				return await StorePageFeedbackAsync(PageFeedbackRecord.FromKey(feedbackKey, request), feedbackService, logger, ctx);
 			})
 			.DisableAntiforgery()
 			.WithTags(FeedbackTag)
@@ -403,6 +397,83 @@ public static class MappingsExtension
 			.WithSummary("Record or update feedback on a page")
 			.Produces(StatusCodes.Status204NoContent)
 			.ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status503ServiceUnavailable);
+
+		// Deprecated: the id in the path only keys feedback from a client that sends no feedbackKey. Remove with IdForPathId.
+		_ = group
+			.MapPut("/page-feedback/{feedbackId:guid}", async (
+				HttpContext context,
+				Guid feedbackId,
+				PageFeedbackRequest request,
+				IPageFeedbackService feedbackService,
+				IPublishedPages publishedPages,
+				ILogger<Program> logger,
+				Cancel ctx
+			) =>
+			{
+				context.Response.Headers["Deprecation"] = "true";
+				logger.LogInformation(
+					"Page feedback sent to the deprecated route; feedbackKey present: {HasFeedbackKey}",
+					request.FeedbackKey is not null
+				);
+				if (await RejectPageFeedbackAsync(request, publishedPages, logger, ctx) is { } rejected)
+					return rejected;
+
+				return await StorePageFeedbackAsync(PageFeedbackRecord.From(feedbackId, request), feedbackService, logger, ctx);
+			})
+			.DisableAntiforgery()
+			.WithTags(FeedbackTag)
+			.WithName("put-page-feedback-by-id")
+			.AddOpenApiOperationTransformer((operation, _, _) =>
+			{
+				operation.Deprecated = true;
+				return Task.CompletedTask;
+			})
+			.WithSummary("Record or update feedback on a page (deprecated)")
+			.Produces(StatusCodes.Status204NoContent)
+			.ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status503ServiceUnavailable);
+	}
+
+	// Null when the request can be recorded. A failed lookup records anyway: an Elasticsearch error must not drop a reader's feedback.
+	private static async Task<IResult?> RejectPageFeedbackAsync(
+		PageFeedbackRequest request,
+		IPublishedPages publishedPages,
+		ILogger logger,
+		Cancel ctx
+	)
+	{
+		if (!IsValidPageFeedback(request))
+			return Invalid("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.");
+
+		var isUnpublished = await publishedPages.LookupAsync(request.PageUrl, ctx) switch
+		{
+			PageNotPublished => true,
+			PagePublished or PageLookupFailed => false,
+			_ => throw new InvalidOperationException("PageLookup has no value")
+		};
+		if (!isUnpublished)
+			return null;
+
+		logger.LogInformation("Rejected page feedback for unpublished page {PageUrl}", SanitizeForLog(request.PageUrl));
+		return Invalid("The page feedback is invalid. The pageUrl is not a published documentation page.");
+	}
+
+	private static async Task<IResult> StorePageFeedbackAsync(
+		PageFeedbackRecord record,
+		IPageFeedbackService feedbackService,
+		ILogger logger,
+		Cancel ctx
+	)
+	{
+		var pageUrlForLog = SanitizeForLog(record.PageUrl);
+		if (!await feedbackService.UpsertFeedbackAsync(record, ctx))
+		{
+			logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
+			return FeedbackUnavailable();
+		}
+
+		logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
+		return Results.NoContent();
+	}
 
 	private static bool IsValidPageFeedback(PageFeedbackRequest request) =>
 		!string.IsNullOrWhiteSpace(request.PageUrl)
