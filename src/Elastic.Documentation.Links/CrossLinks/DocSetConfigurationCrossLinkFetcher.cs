@@ -97,7 +97,6 @@ public class DocSetConfigurationCrossLinkFetcher(
 
 			if (!linkReferences.ContainsKey(entry.Repository))
 				linkReferences.Add(entry.Repository, LinkManifest.Empty(entry.Repository));
-			}
 		}
 
 		return new FetchedCrossLinks
