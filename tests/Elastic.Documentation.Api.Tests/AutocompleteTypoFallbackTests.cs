@@ -37,7 +37,7 @@ public class AutocompleteTypoFallbackTests
 				          "fuzziness": "AUTO:4,100",
 				          "max_expansions": 50,
 				          "operator": "and",
-				          "prefix_length": 1,
+				          "prefix_length": 0,
 				          "query": "Troublsehooting connectors"
 				        }
 				      }

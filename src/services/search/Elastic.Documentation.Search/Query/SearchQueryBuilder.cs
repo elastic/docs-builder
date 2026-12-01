@@ -534,7 +534,8 @@ public static class SearchQueryBuilder
 	/// </summary>
 	public static Query BuildTitleTypoQuery(string searchQuery)
 	{
-		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery);
+		// No fixed first letter: this only runs after the strict query found nothing, and a typo is as likely in a word's first letter as anywhere.
+		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery, prefixLength: 0);
 		match.Operator = Operator.And;
 		match.MaxExpansions = 50;
 		return new ConstantScoreQuery { Filter = match };
