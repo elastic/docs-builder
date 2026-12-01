@@ -187,6 +187,52 @@ toc:
 	}
 
 	[Test]
+	public async Task GenerateAll_AfterASkipCrossLinksBuild_StillRebuildsUnchangedPagesOnTheNextCompleteBuild()
+	{
+		var fileSystem = new MockFileSystem(
+			new Dictionary<string, MockFileData>
+			{
+				{ "docs/docset.yml", new MockFileData("project: test\ntoc:\n- file: index.md\n") },
+				{ "docs/index.md", new MockFileData("# Test") }
+			},
+			new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName }
+		);
+
+		async Task<DocumentationGenerator> BuildAsync(ICrossLinkResolver linkResolver)
+		{
+			var logger = new TestLoggerFactory();
+			await using var collector = new DiagnosticsCollector([]).StartAsync(TestContext.Current!.Execution.CancellationToken);
+			var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
+			var context = new BuildContext(collector, TestHelpers.CreateDocumentationFileSystem(fileSystem), configurationContext)
+			{
+				SkipStaticAssetExtraction = true
+			};
+			var generator = new DocumentationGenerator(new DocumentationSet(context, logger, linkResolver), logger);
+			await generator.GenerateAll(TestContext.Current!.Execution.CancellationToken);
+			await collector.StopAsync(TestContext.Current!.Execution.CancellationToken);
+			return generator;
+		}
+
+		var incomplete = FetchedCrossLinks.Empty with
+		{
+			FetchFailures = new Dictionary<string, CrossLinkFetchFailure>
+			{
+				["elasticsearch"] = new RegistryUnavailable("offline")
+			}.ToFrozenDictionary()
+		};
+		var first = await BuildAsync(new CrossLinkResolver(incomplete));
+		var index = fileSystem.Path.Join(first.DocumentationSet.OutputDirectory.FullName, "index.html");
+
+		// --skip-cross-links validates nothing, so it must not clear the flag the failed fetch set.
+		var skipped = await BuildAsync(NoopCrossLinkResolver.Instance);
+		skipped.GetPreviousGenerationState()!.CrossLinksIncomplete.Should().BeTrue();
+
+		fileSystem.File.WriteAllText(index, "stale");
+		_ = await BuildAsync(new TestCrossLinkResolver());
+		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "the links of the skipped build were never validated");
+	}
+
+	[Test]
 	public void FilesWithSnippetsInNameNotTreatedAsSnippets()
 	{
 		var logger = new TestLoggerFactory();

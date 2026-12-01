@@ -57,6 +57,9 @@ public class NoopCrossLinkResolver : ICrossLinkResolver
 	/// <inheritdoc />
 	public bool IsDeclaredCrossLinkScheme(string scheme) => false;
 
+	/// <summary>A build that skips cross-links validates none of them, so it is never complete.</summary>
+	public bool IsComplete => false;
+
 	private NoopCrossLinkResolver() { }
 }
 
