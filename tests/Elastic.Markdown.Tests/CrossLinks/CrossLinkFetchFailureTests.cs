@@ -38,13 +38,17 @@ public class CrossLinkFetchFailureTests(ITestOutputHelper output)
 		var collector = new TestDiagnosticsCollector(output);
 		var crossLinks = BuildCrossLinksWithFetchFailure(
 			"synthetics-service",
-			"Git clone failed: fatal: could not read Username for 'https://github.com'");
+			"Git clone failed: fatal: could not read Username for 'https://github.com'"
+		);
 
 		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", crossLinks);
 
 		var diagnostic = collector.Diagnostics.Should().ContainSingle().Which;
 		diagnostic.File.Should().Be("/docs/docset.yml");
-		diagnostic.Message.Should().Contain("Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index");
+		diagnostic
+			.Message
+			.Should()
+			.Contain("Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index");
 		diagnostic.Message.Should().Contain("Git clone failed:");
 		diagnostic.Message.Should().Contain("Cross-links to synthetics-service were not validated.");
 		diagnostic.Message.Should().NotContain("is not a valid link");
@@ -75,10 +79,7 @@ public class CrossLinkFetchFailureTests(ITestOutputHelper output)
 			{
 				[repository] = "https://github.com/elastic/codex-link-index"
 			}.ToFrozenDictionary(),
-			RegistryByRepository = new Dictionary<string, DocSetRegistry>
-			{
-				[repository] = DocSetRegistry.Internal
-			}.ToFrozenDictionary(),
+			RegistryByRepository = new Dictionary<string, DocSetRegistry> { [repository] = DocSetRegistry.Internal }.ToFrozenDictionary(),
 			FetchFailures = new Dictionary<string, string> { [repository] = failureReason }.ToFrozenDictionary()
 		};
 	}

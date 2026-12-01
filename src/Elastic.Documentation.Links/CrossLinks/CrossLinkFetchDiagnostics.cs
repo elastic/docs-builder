@@ -23,9 +23,11 @@ public static class CrossLinkFetchDiagnostics
 	{
 		var fetchFailures = crossLinks.FetchFailures;
 		var repositories = fetchFailures.Keys.Order(StringComparer.Ordinal).ToArray();
-		var isCodexFailure = repositories.All(repository =>
-			crossLinks.RegistryByRepository?.GetValueOrDefault(repository) is { } registry
-			&& registry != DocSetRegistry.Public);
+		var isCodexFailure = repositories.All(
+			repository => crossLinks.RegistryByRepository?.GetValueOrDefault(
+				repository
+			) is { } registry && registry != DocSetRegistry.Public
+		);
 		var distinctReasons = fetchFailures.Values.Distinct(StringComparer.Ordinal).ToArray();
 		var heading = isCodexFailure && distinctReasons.Length == 1
 			? $"Could not fetch the Elastic Internal Docs link index from {CodexLinkIndexUrl}."

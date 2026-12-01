@@ -42,7 +42,8 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		string environment,
 		ApplicationDataFileSystem? fileSystem = null,
 		bool skipFetch = false,
-		IEnvironmentVariables? environmentVariables = null)
+		IEnvironmentVariables? environmentVariables = null
+	)
 	{
 		if (string.IsNullOrWhiteSpace(environment))
 			throw new ArgumentException(
@@ -177,11 +178,13 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		});
 
 		if (failure is not null)
-			throw new InvalidOperationException(DescribeGitFailure(
-				$"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).",
-				_environmentVariables.IsRunningOnCI,
-				!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
-			));
+			throw new InvalidOperationException(
+				DescribeGitFailure(
+					$"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).",
+					_environmentVariables.IsRunningOnCI,
+					!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
+				)
+			);
 	}
 
 	/// <summary>
@@ -191,11 +194,13 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 	{
 		var exitCode = ExecGit(workingDirectory, args, timeout: null);
 		if (exitCode != 0)
-			throw new InvalidOperationException(DescribeGitFailure(
-				$"Git command failed (exit {exitCode}): git {string.Join(" ", args)}",
-				_environmentVariables.IsRunningOnCI,
-				!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
-			));
+			throw new InvalidOperationException(
+				DescribeGitFailure(
+					$"Git command failed (exit {exitCode}): git {string.Join(" ", args)}",
+					_environmentVariables.IsRunningOnCI,
+					!string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"))
+				)
+			);
 	}
 
 	private static int ExecGit(string workingDirectory, string[] args, TimeSpan? timeout)

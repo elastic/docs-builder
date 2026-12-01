@@ -57,8 +57,7 @@ public class DocSetConfigurationCrossLinkFetcher(
 
 			if (registry is null)
 			{
-				fetchFailures[entry.Repository] =
-					registryFailure ?? $"Failed to fetch link index registry from {reader.RegistryUrl}";
+				fetchFailures[entry.Repository] = registryFailure ?? $"Failed to fetch link index registry from {reader.RegistryUrl}";
 			}
 			else
 			{
@@ -76,25 +75,32 @@ public class DocSetConfigurationCrossLinkFetcher(
 				catch (Exception ex)
 				{
 					fetchFailures[entry.Repository] = ex.Message;
-					_logger.LogWarning(ex, "Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly.", entry.Repository);
+					_logger.LogWarning(
+						ex,
+						"Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly.",
+						entry.Repository
+					);
 				}
 			}
 
 			if (!linkReferences.ContainsKey(entry.Repository))
 			{
-				linkReferences.Add(entry.Repository, new RepositoryLinks
-				{
-					Links = [],
-					Origin = new GitCheckoutInformation
+				linkReferences.Add(
+					entry.Repository,
+					new RepositoryLinks
 					{
-						Branch = "main",
-						RepositoryName = entry.Repository,
-						Remote = "origin",
-						Ref = "refs/heads/main"
-					},
-					UrlPathPrefix = "",
-					CrossLinks = []
-				});
+						Links = [],
+						Origin = new GitCheckoutInformation
+						{
+							Branch = "main",
+							RepositoryName = entry.Repository,
+							Remote = "origin",
+							Ref = "refs/heads/main"
+						},
+						UrlPathPrefix = "",
+						CrossLinks = []
+					}
+				);
 			}
 		}
 
