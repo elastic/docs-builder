@@ -429,8 +429,9 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 			amends[published.File] = downloaded.Bundle;
 		}
 
-		// The same PR may add or change an amend that the registry lists: the PR's version is the one that will be published.
-		foreach (var (name, bundle) in scope.Siblings)
+		// The same PR may add or change an amend that the registry lists: the PR's version is the one that will be published. An amend is
+		// uploaded only to the products it declares, so it applies to this tree only when it names this tree's product.
+		foreach (var (name, bundle) in scope.Siblings.Where(sibling => TargetsProduct(sibling.Bundle, tree.Product)))
 			amends[name] = bundle;
 
 		return BundleAmendMerger.MergeEntries(
@@ -438,6 +439,10 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 			[.. amends.OrderBy(a => BundleAmendMerger.GetAmendFileNumber(a.Key)).Select(a => a.Value)]
 		);
 	}
+
+	private static bool TargetsProduct(Bundle amend, string product) =>
+		// Upload builds the destination from the product id as written, so 'Kibana' is not uploaded to the kibana tree.
+		amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
 	private static EntryFileFinding Error(string filePath, string message) => new(filePath, FindingSeverity.Error, message);
 }

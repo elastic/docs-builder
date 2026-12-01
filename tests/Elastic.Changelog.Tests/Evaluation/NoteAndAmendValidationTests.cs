@@ -799,6 +799,44 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Amend_LowerAmendOfTheSamePrDeclaringTheProductWithAnotherCase_DoesNotApplyToThatTree()
+	{
+		// Upload keeps the case of the product id, so an amend for 'Kibana' is not uploaded to the kibana tree
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", TwoProductAmendYaml.Replace("product: kibana", "product: Kibana"));
+		await WriteFile(
+			"docs/releases/9.3.0.amend-2.yaml",
+			ExclusionAmendFor("elasticsearch", "kibana").Replace("existing.yaml", "late.yaml")
+		);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml"),
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml")
+		};
+
+		var result = await Validate(
+			Fetcher(files),
+			CiEnvironment(),
+			"docs/releases/9.3.0.amend-1.yaml",
+			"docs/releases/9.3.0.amend-2.yaml"
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for Kibana. The amend only takes effect there once it is.
+			warning docs/releases/9.3.0.amend-2.yaml 'late.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there.
+			"""
+			);
+	}
+
+	[Test]
 	public async Task Amend_ExclusionCheck_DownloadsOnlyTheParentAndTheEarlierAmends()
 	{
 		// amend-3 and the notes sidecar are listed but not served: a check that downloaded them would fail
@@ -927,6 +965,25 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 		result.Should().BeTrue();
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Amend_WithADatePrefixInABundleDirectory_IsNotTakenForAnEntry()
+	{
+		// 2026-07-07 parses as the PR number 2026, but the entry convention only applies in the changelog directory
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/serverless/2026-07-07.amend-one.yaml", AmendYaml);
+
+		var result = await Validate("docs/releases/serverless/2026-07-07.amend-one.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/serverless/2026-07-07.amend-one.yaml '2026-07-07.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml."
+			);
 	}
 
 	[Test]
@@ -1094,6 +1151,44 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		Logged.Should().Contain(
 			m => m.Contains("registry.json") && m.Contains("Could not fetch the changelog registry") && m.Contains("500")
 		);
+	}
+
+	[Test]
+	public async Task Amend_LowerAmendOfTheSamePr_AppliesOnlyToTheProductsItTargets()
+	{
+		// amend-1 adds late.yaml for elasticsearch only; kibana never gets it, so a kibana exclusion of it removes nothing there
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+		await WriteFile(
+			"docs/releases/9.3.0.amend-2.yaml",
+			ExclusionAmendFor("elasticsearch", "kibana").Replace("existing.yaml", "late.yaml")
+		);
+		var parent = AmendYaml.Replace("late.yaml", "existing.yaml");
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = parent,
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = parent
+		};
+
+		var result = await Validate(
+			Fetcher(files),
+			CiEnvironment(),
+			"docs/releases/9.3.0.amend-1.yaml",
+			"docs/releases/9.3.0.amend-2.yaml"
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning docs/releases/9.3.0.amend-2.yaml 'late.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there."
+			);
+		var amends = (await ReadMetadata()).Amends!.ToDictionary(a => a.File);
+		amends["docs/releases/9.3.0.amend-2.yaml"].Removed.Should().Be(1);
 	}
 
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────

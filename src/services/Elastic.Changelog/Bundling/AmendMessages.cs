@@ -144,6 +144,9 @@ public static class AmendMessages
 	public static string ExclusionMatchesNothingFor(string file, string version, string product) =>
 		$"'{file}' isn't in the {version} release notes for {product} (or its content changed), so removing it does nothing there.";
 
+	public static string AmendNumbersUsedUp(string version) =>
+		$"{version} already has an amend with the highest possible number, so a new amend can't be numbered. Ask the docs team to look at its amends.";
+
 	public static string Created(string file, int added, int removed) =>
 		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.";
 
