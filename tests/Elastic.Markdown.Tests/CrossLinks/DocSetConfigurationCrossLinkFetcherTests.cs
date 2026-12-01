@@ -122,4 +122,14 @@ public class DocSetConfigurationCrossLinkFetcherTests
 		_ = resolver.Resolve(new Uri("beta://index.md", UriKind.Absolute));
 		resolver.UnvalidatedRepositories.Should().BeEquivalentTo(["beta"]);
 	}
+
+	[Test]
+	public async Task FetchCrossLinks_WhenARepositoryReadIsCancelled_PropagatesTheCancellation()
+	{
+		var reader = new FakeReader(() => RegistryOf("alpha"), _ => throw new OperationCanceledException());
+
+		var act = () => FetchAsync(Configuration("alpha"), reader);
+
+		_ = await act.Should().ThrowAsync<OperationCanceledException>();
+	}
 }

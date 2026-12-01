@@ -76,7 +76,7 @@ public class DocSetConfigurationCrossLinkFetcher(
 					linkReferences.Add(entry.Repository, linkReference);
 					linkIndexEntries.Add(entry.Repository, linkIndexEntry);
 				}
-				catch (Exception ex)
+				catch (Exception ex) when (ex is not OperationCanceledException)
 				{
 					fetchFailures[entry.Repository] = new RepositoryUnavailable(ex.Message);
 					_logger.LogWarning(
