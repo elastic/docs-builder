@@ -5,7 +5,7 @@
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
-using Elastic.Documentation.Configuration.Products;
+using Elastic.Documentation.Catalog;
 using Elastic.Markdown.Myst;
 
 namespace Elastic.Markdown.Tests.AppliesTo;
@@ -13,9 +13,7 @@ namespace Elastic.Markdown.Tests.AppliesTo;
 /// <summary>The YAML reader reports a few checks while it reads; the model's rules say the same sentences about a block that was built.</summary>
 public class ApplicableToRulesMatchReaderTests
 {
-	private static readonly ProductsConfiguration Products = TestHelpers.CreateConfigurationContext(
-		new MockFileSystem()
-	).ProductsConfiguration;
+	private static readonly ProductCatalog Products = TestHelpers.CreateConfigurationContext(new MockFileSystem()).Catalog.Products;
 
 	[Test]
 	[Arguments("stack: beta =9.0, beta =9.1")]
