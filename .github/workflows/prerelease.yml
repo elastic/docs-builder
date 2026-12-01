@@ -18,7 +18,7 @@ jobs:
   # A run can still start late, after a newer commit is already on main (for example when the newer run took the slot first).
   # Such a run must not publish: it would put the older commit over the newer one.
   fresh:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -249,7 +249,7 @@ jobs:
             -F client_payload[sha]="$SHA"
 
   notify-failure:
-    needs: [build, deploy]
+    needs: [fresh, build, deploy]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:
