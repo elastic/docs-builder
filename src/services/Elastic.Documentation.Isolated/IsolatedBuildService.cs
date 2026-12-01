@@ -242,11 +242,13 @@ public class IsolatedBuildService(
 			apiSections.Attach(openApiGenerator);
 
 		var result = await generator.GenerateAll(ctx);
-		if (fetchedCrossLinkResolver is not null)
-			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, fetchedCrossLinkResolver);
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);
+
+		// After OpenAPI generation, so a link on an API `children:` page is counted as well.
+		if (fetchedCrossLinkResolver is not null)
+			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, fetchedCrossLinkResolver);
 
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("landing-page-path", set.FirstInterestingUrl);
