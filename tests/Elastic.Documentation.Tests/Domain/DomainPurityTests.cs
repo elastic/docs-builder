@@ -26,6 +26,7 @@ public class DomainPurityTests
 		"Elastic.Documentation.Catalog",
 		"Elastic.Documentation.OpenApi",
 		"Elastic.Documentation.PageFeedback",
+		"Elastic.Documentation.Search",
 		"Elastic.Documentation.Sync"
 	];
 
