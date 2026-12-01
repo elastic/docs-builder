@@ -20,7 +20,7 @@ public class CrossLinkFetchFailureTests
 	[Test]
 	public void Resolve_WhenFetchFailed_SynthesizesTheLinkWithoutAFailure()
 	{
-		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", "Git clone failed: auth error");
+		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable("Git clone failed: auth error"));
 
 		var resolution = CrossLinkResolver.Resolve(
 			crossLinks,
@@ -35,7 +35,7 @@ public class CrossLinkFetchFailureTests
 	public void EmitFetchFailures_WhenAPageLinksToTheFailedRepository_EmitsAnError()
 	{
 		var collector = new TestDiagnosticsCollector();
-		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason));
+		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason)));
 		_ = resolver.Resolve(new Uri("synthetics-service://index.md", UriKind.Absolute));
 
 		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
@@ -59,7 +59,7 @@ public class CrossLinkFetchFailureTests
 	public void EmitFetchFailures_WhenNoPageLinksToTheFailedRepository_EmitsAWarning()
 	{
 		var collector = new TestDiagnosticsCollector();
-		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason));
+		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason)));
 
 		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
 
@@ -79,10 +79,39 @@ public class CrossLinkFetchFailureTests
 	}
 
 	[Test]
+	public void EmitFetchFailures_WhenTheRegistryLoadedButTheRepositoryIsMissing_DoesNotBlameTheLinkIndexFetch()
+	{
+		var collector = new TestDiagnosticsCollector();
+		var resolver = new CrossLinkResolver(
+			BuildCrossLinksWithFetchFailure(
+				"synthetics-service",
+				new RepositoryUnavailable("Repository synthetics-service not found in link index")
+			)
+		);
+		_ = resolver.Resolve(new Uri("synthetics-service://index.md", UriKind.Absolute));
+
+		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			error /docs/docset.yml Could not fetch cross-link index data for: synthetics-service.
+
+			Repository synthetics-service not found in link index
+
+			Cross-links to synthetics-service were not validated.
+			"""
+			);
+	}
+
+	[Test]
 	public void EmitFetchFailureWarning_WhenLinkUseIsUnknown_EmitsAWarning()
 	{
 		var collector = new TestDiagnosticsCollector();
-		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason);
+		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason));
 
 		CrossLinkFetchDiagnostics.EmitFetchFailureWarning(collector, "/docs/docset.yml", crossLinks);
 
@@ -101,7 +130,7 @@ public class CrossLinkFetchFailureTests
 			);
 	}
 
-	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(string repository, string failureReason)
+	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(string repository, CrossLinkFetchFailure failure)
 	{
 		var emptyRepositoryLinks = new RepositoryLinks
 		{
@@ -127,7 +156,7 @@ public class CrossLinkFetchFailureTests
 				[repository] = "https://github.com/elastic/codex-link-index"
 			}.ToFrozenDictionary(),
 			RegistryByRepository = new Dictionary<string, DocSetRegistry> { [repository] = DocSetRegistry.Internal }.ToFrozenDictionary(),
-			FetchFailures = new Dictionary<string, string> { [repository] = failureReason }.ToFrozenDictionary()
+			FetchFailures = new Dictionary<string, CrossLinkFetchFailure> { [repository] = failure }.ToFrozenDictionary()
 		};
 	}
 }

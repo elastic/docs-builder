@@ -45,18 +45,19 @@ public static class CrossLinkFetchDiagnostics
 	{
 		var fetchFailures = crossLinks.FetchFailures;
 		var repositories = fetchFailures.Keys.Order(StringComparer.Ordinal).ToArray();
-		var isCodexFailure = repositories.All(
-			repository => crossLinks.RegistryByRepository?.GetValueOrDefault(
-				repository
-			) is { } registry && registry != DocSetRegistry.Public
-		);
-		var distinctReasons = fetchFailures.Values.Distinct(StringComparer.Ordinal).ToArray();
+		var isCodexFailure = fetchFailures.Values.All(failure => failure is RegistryUnavailable)
+			&& repositories.All(
+				repository => crossLinks.RegistryByRepository?.GetValueOrDefault(
+					repository
+				) is { } registry && registry != DocSetRegistry.Public
+			);
+		var distinctReasons = fetchFailures.Values.Select(failure => failure.Reason).Distinct(StringComparer.Ordinal).ToArray();
 		var heading = isCodexFailure && distinctReasons.Length == 1
 			? $"Could not fetch the Elastic Internal Docs link index from {CodexLinkIndexUrl}."
 			: $"Could not fetch cross-link index data for: {string.Join(", ", repositories)}.";
 		var details = distinctReasons.Length == 1
 			? distinctReasons[0]
-			: string.Join(Environment.NewLine, repositories.Select(repository => $"{repository}: {fetchFailures[repository]}"));
+			: string.Join(Environment.NewLine, repositories.Select(repository => $"{repository}: {fetchFailures[repository].Reason}"));
 		var validation = linkedRepositories switch
 		{
 			null => $"Cross-links to {JoinRepositories(repositories)} are not validated.",

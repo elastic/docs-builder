@@ -16,6 +16,15 @@ using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Links.CrossLinks;
 
+/// <summary>Why a repository's link index could not be loaded.</summary>
+public closed record CrossLinkFetchFailure(string Reason);
+
+/// <summary>The link index registry itself could not be fetched, so no repository on that registry loaded.</summary>
+public sealed record RegistryUnavailable(string Reason) : CrossLinkFetchFailure(Reason);
+
+/// <summary>The registry loaded, but this repository has no entry in it or its <c>links.json</c> could not be read.</summary>
+public sealed record RepositoryUnavailable(string Reason) : CrossLinkFetchFailure(Reason);
+
 public record FetchedCrossLinks
 {
 	public required FrozenDictionary<string, RepositoryLinks> LinkReferences { get; init; }
@@ -49,10 +58,10 @@ public record FetchedCrossLinks
 	public bool IsComplete => FetchFailures.Count == 0;
 
 	/// <summary>
-	/// Repositories whose link index could not be fetched, mapped to a human-readable reason.
+	/// Repositories whose link index could not be fetched, mapped to the failure.
 	/// Callers emit one summary diagnostic and suppress per-link path errors for these repositories.
 	/// </summary>
-	public FrozenDictionary<string, string> FetchFailures { get; init; } = [];
+	public FrozenDictionary<string, CrossLinkFetchFailure> FetchFailures { get; init; } = [];
 
 	public static FetchedCrossLinks Empty { get; } = new()
 	{

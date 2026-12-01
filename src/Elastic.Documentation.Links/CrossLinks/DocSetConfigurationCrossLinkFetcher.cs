@@ -28,7 +28,7 @@ public class DocSetConfigurationCrossLinkFetcher(
 		var linkIndexEntries = new Dictionary<string, LinkRegistryEntry>();
 		var registryUrlsByRepository = new Dictionary<string, string>();
 		var registryByRepository = new Dictionary<string, DocSetRegistry>();
-		var fetchFailures = new Dictionary<string, string>();
+		var fetchFailures = new Dictionary<string, CrossLinkFetchFailure>();
 		var codexRepositories = new HashSet<string>();
 		var declaredRepositories = new HashSet<string>();
 
@@ -57,7 +57,9 @@ public class DocSetConfigurationCrossLinkFetcher(
 
 			if (registry is null)
 			{
-				fetchFailures[entry.Repository] = registryFailure ?? $"Failed to fetch link index registry from {reader.RegistryUrl}";
+				fetchFailures[entry.Repository] = new RegistryUnavailable(
+					registryFailure ?? $"Failed to fetch link index registry from {reader.RegistryUrl}"
+				);
 			}
 			else
 			{
@@ -74,7 +76,7 @@ public class DocSetConfigurationCrossLinkFetcher(
 				}
 				catch (Exception ex)
 				{
-					fetchFailures[entry.Repository] = ex.Message;
+					fetchFailures[entry.Repository] = new RepositoryUnavailable(ex.Message);
 					_logger.LogWarning(
 						ex,
 						"Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly.",
