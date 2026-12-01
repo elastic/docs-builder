@@ -837,6 +837,32 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Amend_ExclusionsOfTheSameFileThatEachMatchInADifferentTree_DoNotWarn()
+	{
+		// elasticsearch's bundle has existing.yaml as abc123, kibana's as def456; the amend removes each version
+		await WriteFile("changelog.yml", Config);
+		await WriteFile(
+			"docs/releases/9.3.0.amend-1.yaml",
+			"products:\n  - product: elasticsearch\n    target: 9.3.0\n    repo: elasticsearch\n    owner: elastic\n  - product: kibana\n    target: 9.3.0\n    repo: kibana\n    owner: elastic\n" +
+				"exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: abc123\n  - file:\n      name: existing.yaml\n      checksum: def456\n"
+		);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml"),
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml").Replace("abc123", "def456")
+		};
+
+		var result = await Validate(Fetcher(files), CiEnvironment(), "docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+		var amend = (await ReadMetadata()).Amends.Should().ContainSingle().Which;
+		(amend.Removed, amend.Unmatched).Should().Be((2, 0));
+	}
+
+	[Test]
 	public async Task Amend_ExclusionCheck_DownloadsOnlyTheParentAndTheEarlierAmends()
 	{
 		// amend-3 and the notes sidecar are listed but not served: a check that downloaded them would fail

@@ -393,8 +393,23 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 			foreach (var entry in matching.SelectMany(t => t.MatchesPerExclusion[i]))
 				_ = removed.Add($"{entry.File?.Name}|{entry.File?.Checksum}");
 
+			// Exclusions of one file can name its different versions, one for each product tree that holds one. A tree is a no-op for the
+			// file only when none of them matches there, and that is said once, with the first exclusion of the file that matched.
+			var sameFile = Enumerable
+				.Range(0, amend.Amend.ExcludeEntries.Count)
+				.Where(
+					j => string.Equals(
+						BundleAmendMerger.NormalizeFileName(amend.Amend.ExcludeEntries[j].File?.Name),
+						BundleAmendMerger.NormalizeFileName(name),
+						StringComparison.OrdinalIgnoreCase
+					)
+				)
+				.ToList();
+			if (i != sameFile.First(j => perTree.Any(t => t.MatchesPerExclusion[j].Count > 0)))
+				continue;
+
 			findings.AddRange(
-				perTree.Where(t => t.MatchesPerExclusion[i].Count == 0).Select(
+				perTree.Where(t => sameFile.All(j => t.MatchesPerExclusion[j].Count == 0)).Select(
 					t => new EntryFileFinding(
 						amend.FilePath,
 						FindingSeverity.Warning,

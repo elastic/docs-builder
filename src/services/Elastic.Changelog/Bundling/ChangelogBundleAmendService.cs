@@ -1003,7 +1003,18 @@ public class ChangelogBundleAmendService(
 		}
 
 		// Trees can hold different versions of the file. A removal has to cover each of them, so none stays behind.
-		var versions = nameMatches.Select(e => e.File?.Checksum ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		// A tree holds an entry for its own product: an entry of another product is in the tree's file but not in its release notes, so it is
+		// not a version of the file there.
+		var versions = context
+			.Trees
+			.SelectMany(
+				t => t.Effective.Where(e => BundleAmendMerger.EntryMatchesExclusion(e, nameOnlyExclusion) && BelongsToTree(e, t.Product))
+			)
+			.Select(e => e.File?.Checksum ?? string.Empty)
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+		if (versions.Count == 0)
+			versions = [.. nameMatches.Select(e => e.File?.Checksum ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase)];
 		var holdsGivenVersion = !string.IsNullOrEmpty(fileChecksum) && versions.Contains(fileChecksum, StringComparer.OrdinalIgnoreCase);
 		if (!force && (!holdsGivenVersion || versions.Count > 1))
 		{
@@ -1029,6 +1040,11 @@ public class ChangelogBundleAmendService(
 
 		return new RemoveExclusionResult.Add(exclusions);
 	}
+
+	private static bool BelongsToTree(BundledEntry entry, string product) =>
+		string.IsNullOrEmpty(product)
+			|| entry.Products is not { Count: > 0 }
+			|| entry.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
 	private abstract record RemoveExclusionResult
 	{
