@@ -436,7 +436,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges."
+				"warning {repo}/Guid_1/9.3.0.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is."
 			);
 	}
 
@@ -619,6 +619,98 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 				"error {repo}/Guid_1/9.3.0.yaml Couldn't read '9.3.0.yaml'. Check that the file exists and that you can open it, then run the command again."
 			);
 		Logged.Should().Contain(m => m.Contains("Could not read") && m.Contains("UnauthorizedAccessException"));
+	public async Task Amend_LocalAmendOfOneProduct_DoesNotApplyToTheOtherProductsHistory()
+	{
+		// amend-1 removes existing.yaml for elasticsearch only; kibana still has the entry, so a removal is still needed there
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
+		var onlyElasticsearch = ExclusionAmend("existing.yaml", checksum, "elasticsearch");
+		await WriteSiblingAsync(bundlePath, "9.3.0.amend-1.yaml", onlyElasticsearch);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("elasticsearch", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", onlyElasticsearch);
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-1.yaml", "9.3.0.amend-2.yaml");
+	}
+
+	[Test]
+	public async Task Amend_EntryOnlyOneTreesNotesHaveButAnotherTreesAmendHas_CannotBeRemoved()
+	{
+		// elasticsearch has the note through .amend-notes alone, so a removal cannot take it out there even though kibana's amend-1 has it
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		// language=yaml
+		const string note =
+			"""
+			title: Known issue
+			type: known-issue
+			products:
+			  - product: elasticsearch
+			    versions:
+			      - 9.3.0
+			""";
+		var checksum = ChangelogBundlingService.ComputeSha1(note);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-notes.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-notes.yaml", AmendYaml("note-known-issue.yml", checksum, "elasticsearch", "kibana"))
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("kibana", "9.3.0.amend-1.yaml", AmendYaml("note-known-issue.yml", checksum, "elasticsearch", "kibana"));
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(note, "note-known-issue.yml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/note-known-issue.yml 'note-known-issue.yml' was added to 9.3.0 automatically and can't be removed with an amend. Ask the docs team to remove it."
+			);
+		AmendFiles(bundlePath).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Amend_AmendWithTheHighestPossibleNumber_FailsWithoutWriting()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml").WithProductRegistry("kibana", "9.3.0.amend-2147483647.yaml");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning {repo}/Guid_1/9.3.0.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is.
+			error  9.3.0 already has an amend with the highest possible number, so a new amend can't be numbered. Ask the docs team to look at its amends.
+			"""
+			);
+		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)

@@ -40,8 +40,8 @@ public static class AmendFingerprint
 			$"subtype:{entry.Subtype}",
 			$"feature:{entry.FeatureId}",
 			$"highlight:{entry.Highlight == true}",
-			$"areas:{Encode(entry.Areas ?? [])}",
-			$"products:{Encode((entry.Products ?? []).Select(ProductKey))}"
+			$"areas:{Encode((entry.Areas ?? []).Select(area => area ?? string.Empty))}",
+			$"products:{Encode((entry.Products ?? []).Where(product => product is not null).Select(ProductKey))}"
 		);
 
 	/// <summary>

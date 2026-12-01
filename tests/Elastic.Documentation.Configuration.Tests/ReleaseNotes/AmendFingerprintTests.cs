@@ -38,6 +38,15 @@ public class AmendFingerprintTests
 		};
 
 	[Test]
+	public void Compute_NullAreaInTheList_DoesNotThrowAndCountsAsBlank()
+	{
+		var withNull = Amend([Entry("a.yaml", "111") with { Areas = [null!] }]);
+		var withBlank = Amend([Entry("a.yaml", "111") with { Areas = [string.Empty] }]);
+
+		AmendFingerprint.Compute(withNull).Should().Be(AmendFingerprint.Compute(withBlank));
+	}
+
+	[Test]
 	public void Compute_ScrubbedCopy_HasTheSameFingerprint()
 	{
 		// The scrubber drops private PR and issue references and scrubs the description, impact and action of an entry, and the intro

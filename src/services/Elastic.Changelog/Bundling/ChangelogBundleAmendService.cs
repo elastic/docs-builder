@@ -805,6 +805,10 @@ public class ChangelogBundleAmendService(
 
 			foreach (var (fileName, (amendPath, localBundle)) in local)
 			{
+				// The upload writes a local amend only to the products it declares; a legacy file that declares none goes to every product.
+				if (!AppliesToTree(localBundle, tree.Product))
+					continue;
+
 				if (BundleAmendMerger.IsNotesAmendFile(fileName))
 				{
 					// The scrubber's file: the published copy of this tree wins.
@@ -834,8 +838,17 @@ public class ChangelogBundleAmendService(
 			));
 		}
 
-		var nextNumber = allNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max() + 1;
-		return (true, new ExistingAmends(trees, nextNumber));
+		var highest = allNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max();
+		if (highest == int.MaxValue)
+		{
+			collector.EmitError(
+				string.Empty,
+				AmendMessages.AmendNumbersUsedUp(AmendMessages.VersionOf(parent.Bundle.Products, parent.FileName))
+			);
+			return (false, ExistingAmends.None);
+		}
+
+		return (true, new ExistingAmends(trees, highest + 1));
 	}
 
 	/// <summary>Reads a file; a file that can't be opened is reported as that, not as invalid YAML.</summary>
@@ -852,6 +865,11 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 	}
+
+	private static bool AppliesToTree(Bundle amend, string product) =>
+		string.IsNullOrEmpty(product)
+			|| amend.Products.Count == 0
+			|| amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.OrdinalIgnoreCase));
 
 	private bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
 	{
@@ -912,14 +930,15 @@ public class ChangelogBundleAmendService(
 	{
 		static IEnumerable<string> Names(IEnumerable<BundledEntry> entries) => entries.Select(e => e.File?.Name).OfType<string>();
 
-		var withNotes = trees.SelectMany(t => Names(BundleAmendMerger.MergeEntries(parent.Entries, t.All))).ToHashSet(
-			StringComparer.OrdinalIgnoreCase
-		);
-		var numbered = trees.SelectMany(t => Names(BundleAmendMerger.MergeEntries(parent.Entries, t.Numbered))).ToHashSet(
-			StringComparer.OrdinalIgnoreCase
-		);
-		withNotes.ExceptWith(numbered);
-		return withNotes;
+		// Per tree: an entry that a numbered amend of another tree has is still in this tree through the sidecar alone.
+		var notesOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var tree in trees)
+		{
+			var numbered = Names(BundleAmendMerger.MergeEntries(parent.Entries, tree.Numbered)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			notesOnly.UnionWith(Names(BundleAmendMerger.MergeEntries(parent.Entries, tree.All)).Where(name => !numbered.Contains(name)));
+		}
+
+		return notesOnly;
 	}
 
 	/// <summary>
