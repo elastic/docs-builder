@@ -999,6 +999,32 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		apiOnly.Results.Should().HaveCount(10);
 	}
 
+	/// <summary>
+	/// Min-max normalisation depends on the fusion window, so pages ranked from windows of different sizes repeat results.
+	/// Pages 6 to 10 at 20 results a page share one window and must list 100 different pages.
+	/// </summary>
+	[Test]
+	[Arguments("how do I run a knn search")]
+	[Arguments("data stream")]
+	public async Task FullSearch_PagesInsideOneWindowStep_RepeatNoResult(string query)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+		var search = CreateSearchService(clientAccessor);
+
+		var urls = new List<string>();
+		foreach (var page in Enumerable.Range(6, 5))
+		{
+			var response = await search.SearchAsync(new SearchRequest { Query = query, PageNumber = page, PageSize = 20 }, ct);
+			urls.AddRange(response.Results.Select(r => r.Document.Url));
+		}
+
+		urls.Should().HaveCount(100);
+		urls.Should().OnlyHaveUniqueItems();
+	}
+
 	/// <summary>The urls the docs-wide full search returns for <paramref name="query"/>, in order. Skips the test when there is no cluster.</summary>
 	private static async Task<List<string>> FullSearchUrlsAsync(string query)
 	{

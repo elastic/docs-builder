@@ -33,6 +33,13 @@ public static class DocsSearchWeights
 	/// <summary>A document ranked by one child only is still fused, so the window has to cover a result page and the next ones.</summary>
 	public const int RankWindowSize = 100;
 
+	/// <summary>
+	/// The window for a page whose last result is <paramref name="resultWindow"/>, in steps of <see cref="RankWindowSize"/>. Min-max
+	/// normalisation depends on the window, so a window that grew with every page reordered the results between pages and repeated some.
+	/// Pages inside one step share a window and an order. The order can still shift where a reader crosses a step.
+	/// </summary>
+	public static int RankWindowFor(int resultWindow) => Math.Max(1, (resultWindow + RankWindowSize - 1) / RankWindowSize) * RankWindowSize;
+
 	/// <summary>The best field scores in full and every other matching field adds this share, as <c>dis_max</c> does.</summary>
 	public const double TieBreaker = 0.3;
 

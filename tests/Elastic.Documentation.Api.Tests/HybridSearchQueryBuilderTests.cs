@@ -225,8 +225,11 @@ public class HybridSearchQueryBuilderTests
 	[Test]
 	[Arguments(10, 100)]
 	[Arguments(100, 100)]
-	[Arguments(240, 240)]
-	public void Build_RankWindow_CoversTheLastResultOfThePage(int resultWindow, int expectedWindow)
+	[Arguments(101, 200)]
+	[Arguments(120, 200)]
+	[Arguments(200, 200)]
+	[Arguments(240, 300)]
+	public void Build_RankWindow_IsTheSameForEveryPageInsideAStepOfOneHundred(int resultWindow, int expectedWindow)
 	{
 		using var json = JsonDocument.Parse(Serialize(Build("rollover", resultWindow: resultWindow)));
 

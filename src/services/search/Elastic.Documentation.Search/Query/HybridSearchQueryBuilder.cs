@@ -16,11 +16,11 @@ public static class HybridSearchQueryBuilder
 {
 	/// <summary>
 	/// The <paramref name="filters"/> apply to every child, so a hidden or filtered-out document cannot come in through a semantic one.
-	/// <paramref name="resultWindow"/> is the last result the requested page reaches, so a deep page is still ranked from fused scores.
+	/// <paramref name="resultWindow"/> is the last result the requested page reaches. <see cref="DocsSearchWeights.RankWindowFor"/> turns it into the window.
 	/// </summary>
 	public static Retriever Build(string searchQuery, ICollection<Query> filters, SearchQueryConfiguration config, int resultWindow)
 	{
-		var window = Math.Max(DocsSearchWeights.RankWindowSize, resultWindow);
+		var window = DocsSearchWeights.RankWindowFor(resultWindow);
 		List<InnerRetriever> children =
 		[
 			Child(BuildLexicalChild(searchQuery), DocsSearchWeights.Lexical),
