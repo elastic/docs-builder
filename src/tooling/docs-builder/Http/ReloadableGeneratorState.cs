@@ -106,6 +106,9 @@ public class ReloadableGeneratorState : IDisposable
 		if (crossLinks is null || reloadConfiguration)
 		{
 			crossLinks = await _crossLinkFetcher.FetchCrossLinks(ctx);
+			// With the HUD on, the validation build scheduled after this reload reports the same failure.
+			if (!_context.Configuration.Features.DiagnosticsPanelEnabled)
+				CrossLinkFetchDiagnostics.EmitFetchFailureWarning(_context.Collector, _context.ConfigurationPath.FullName, crossLinks);
 			// Only cache successful fetches so transient failures get retried on the next reload.
 			_cachedCrossLinks = crossLinks.IsComplete ? crossLinks : null;
 		}

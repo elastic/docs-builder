@@ -510,6 +510,15 @@ public partial class DocumentationGenerator
 			return CompilationMode.Full;
 		}
 
+		// A skipped page never reaches the resolver, so neither build may skip pages while links are unvalidated.
+		if (generationState.CrossLinksIncomplete || !DocumentationSet.CrossLinkResolver.IsComplete)
+		{
+			_logger.LogInformation(
+				"Full compilation: this or the previous build could not fetch every cross-link index, so its links were not validated"
+			);
+			return CompilationMode.Full;
+		}
+
 		if (offendingFiles.Count > 0)
 		{
 			_logger.LogInformation("Incremental compilation. since: {LastWrite}", DocumentationSet.LastWrite);
@@ -562,6 +571,7 @@ public partial class DocumentationGenerator
 			InvalidFiles = badFiles,
 			Git = Context.Git,
 			SkipOpenApi = Context.SkipOpenApi,
+			CrossLinksIncomplete = !DocumentationSet.CrossLinkResolver.IsComplete,
 			Exporter = _documentationFileExporter.Name
 		};
 		var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.GenerationState);
