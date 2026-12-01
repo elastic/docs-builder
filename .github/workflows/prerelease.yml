@@ -33,21 +33,28 @@ jobs:
         # language=bash
         run: |
           set -euo pipefail
-          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
-          if [ "$head" = "$GITHUB_SHA" ]; then
-            echo "is-head=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is-head=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
-            # GitHub keeps one waiting run per group, and a retried older run can take that place from the run of the head.
-            # Skipping would then leave nothing to publish, so say so loudly instead of leaving :edge behind without an alert.
+          for try in 1 2 3 4 5 6; do
+            head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+            if [ "$head" = "$GITHUB_SHA" ]; then
+              echo "is-head=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # main is ahead, so a newer run should publish. GitHub keeps one waiting run per group, and a retried older run can
+            # take that place from the run of the head. The run of the head can also appear a few seconds after the push, and a
+            # waiting run can be replaced by a newer one while we look. So look again a few times, with a fresh read of the head,
+            # before a missing run counts as a problem.
             publishing=$(gh run list --repo "$REPOSITORY" --workflow prerelease.yml --commit "$head" --json status,conclusion \
               --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
-            if [ "$publishing" = "0" ]; then
-              echo "::error::No pre-release run is waiting, running or successful for ${head}, the head of main. Re-run the workflow for that commit."
-              exit 1
+            if [ "$publishing" != "0" ]; then
+              echo "is-head=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+              exit 0
             fi
-          fi
+            sleep 10
+          done
+          echo "is-head=false" >> "$GITHUB_OUTPUT"
+          echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
+          exit 1
 
   deploy:
     runs-on: ubuntu-latest
@@ -68,9 +75,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
         # language=bash
         run: |
           set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
           head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
           if [ "$head" != "$GITHUB_SHA" ]; then
             echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
@@ -183,9 +195,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
         # language=bash
         run: |
           set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
           head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
           if [ "$head" != "$GITHUB_SHA" ]; then
             echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
