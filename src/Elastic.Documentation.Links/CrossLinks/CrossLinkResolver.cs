@@ -28,6 +28,12 @@ public interface ICrossLinkResolver
 	/// A resolver that holds no section for that API cannot tell, and answers <see cref="ApiPageStatus.Unknown"/>.
 	/// </summary>
 	ApiPageStatus CheckApiPage(string sitePath) => ApiPageStatus.Unknown;
+
+	/// <summary>
+	/// False when the link index of a declared repository could not be fetched, so its cross-links were not validated.
+	/// A build that is not complete must not be skipped by the next incremental build.
+	/// </summary>
+	bool IsComplete => true;
 }
 
 public enum ApiPageStatus
@@ -60,6 +66,9 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 	public IUriEnvironmentResolver UriResolver { get; } = uriResolver ?? new IsolatedBuildEnvironmentUriResolver();
 
 	public FetchedCrossLinks CrossLinks { get; private set; } = crossLinks;
+
+	/// <inheritdoc />
+	public bool IsComplete => CrossLinks.IsComplete;
 
 	/// <summary>Repositories with a failed fetch that at least one resolved link pointed to, so that link was not validated.</summary>
 	public IReadOnlyCollection<string> UnvalidatedRepositories => _unvalidatedRepositories.Keys.Order(StringComparer.Ordinal).ToArray();

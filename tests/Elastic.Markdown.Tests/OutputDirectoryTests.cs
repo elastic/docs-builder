@@ -2,10 +2,12 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Frozen;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Markdown.IO;
 
 namespace Elastic.Markdown.Tests;
@@ -94,6 +96,50 @@ toc:
 		fileSystem.File.WriteAllText(index, "stale");
 		await BuildAsync(skipOpenApi: false);
 		fileSystem.File.ReadAllText(index).Should().NotBe("stale");
+	}
+
+	[Test]
+	public async Task GenerateAll_AfterAnIncompleteCrossLinkFetch_RebuildsUnchangedPages()
+	{
+		var fileSystem = new MockFileSystem(
+			new Dictionary<string, MockFileData>
+			{
+				{ "docs/docset.yml", new MockFileData("project: test\ntoc:\n- file: index.md\n") },
+				{ "docs/index.md", new MockFileData("# Test") }
+			},
+			new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName }
+		);
+
+		async Task<DocumentationGenerator> BuildAsync(ICrossLinkResolver linkResolver)
+		{
+			var logger = new TestLoggerFactory();
+			await using var collector = new DiagnosticsCollector([]).StartAsync(TestContext.Current!.Execution.CancellationToken);
+			var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
+			var context = new BuildContext(collector, TestHelpers.CreateDocumentationFileSystem(fileSystem), configurationContext)
+			{
+				SkipStaticAssetExtraction = true
+			};
+			var generator = new DocumentationGenerator(new DocumentationSet(context, logger, linkResolver), logger);
+			await generator.GenerateAll(TestContext.Current!.Execution.CancellationToken);
+			await collector.StopAsync(TestContext.Current!.Execution.CancellationToken);
+			return generator;
+		}
+
+		var incomplete = FetchedCrossLinks.Empty with
+		{
+			FetchFailures = new Dictionary<string, CrossLinkFetchFailure>
+			{
+				["elasticsearch"] = new RegistryUnavailable("offline")
+			}.ToFrozenDictionary()
+		};
+		var first = await BuildAsync(new CrossLinkResolver(incomplete));
+		first.GetPreviousGenerationState()!.CrossLinksIncomplete.Should().BeTrue();
+		var index = fileSystem.Path.Join(first.DocumentationSet.OutputDirectory.FullName, "index.html");
+
+		fileSystem.File.WriteAllText(index, "stale");
+		var recovered = await BuildAsync(new TestCrossLinkResolver());
+		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "the previous build did not validate every cross-link");
+		recovered.GetPreviousGenerationState()!.CrossLinksIncomplete.Should().BeFalse();
 	}
 
 	[Test]
