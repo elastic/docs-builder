@@ -138,6 +138,9 @@ public static class AmendMessages
 	public static string NotesOnlyRemoval(string file, string version) =>
 		$"'{file}' was added to {version} automatically and can't be removed with an amend. Ask the docs team to remove it.";
 
+	public static string SeveralVersionsInRelease(string file, string version) =>
+		$"'{file}' is in the {version} release notes in more than one version, and the file you gave is only one of them. Use --force to remove every version.";
+
 	public static string ExclusionMatchesNothing(string file, string version) =>
 		$"'{file}' isn't in the {version} release notes (or its content changed), so removing it does nothing. Check the file name.";
 

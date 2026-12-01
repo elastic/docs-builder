@@ -147,7 +147,7 @@ docs-builder changelog bundle-amend \
 ```
 
 The CLI computes the checksum of the sourced YAML and matches it against the effective bundle (parent plus any existing amend files).
-If the bundle contains the file with a different checksum, or no YAML can be sourced (for example a git-ref entry that exists only in the bundle), the command fails unless you pass `--force` to remove by file name only.
+If the bundle contains the file with a different checksum, or no YAML can be sourced (for example a git-ref entry that exists only in the bundle), the command fails unless you pass `--force` to remove by file name only. The same applies when products hold different versions of the file and the one you give is only one of them: pass `--force` to remove every version, so none stays in a product's release notes. A local `.amend-notes` copy next to the parent is not read when the published release notes list the sidecar of each product.
 
 `--remove` works the same for a changelog note (`note-*.yml`). That does not unpublish the pool file. For late notes and the scrubber-owned `.amend-notes` sidecar, refer to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
 

@@ -206,6 +206,28 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Amend_Add_CdnPoolTimesOut_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.RequestTimeout)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
+			);
+	}
+
+	[Test]
 	public async Task Amend_ForceLocal_DoesNotHitCdn()
 	{
 		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
