@@ -194,12 +194,16 @@ public class ApplicableToConstraintsTests
 	{
 		var withDiagnostics = ApplicableTo.ForStack(ProductLifecycle.Beta, null) with
 		{
+			Deployment = new DeploymentApplicability { Self = Collection(Of(ProductLifecycle.GenerallyAvailable, "9.0")) },
+			Serverless = new ServerlessProjectApplicability { Security = Collection(Of(ProductLifecycle.Beta, null)) },
 			Diagnostics = new ApplicabilityDiagnosticsCollection([(Elastic.Documentation.Diagnostics.Severity.Hint, "h")])
 		};
 
 		var cleaned = withDiagnostics.WithoutDiagnostics();
 
 		cleaned.Diagnostics.Should().BeNull();
+		cleaned.Should().Be(withDiagnostics with { Diagnostics = null });
 		cleaned.Stack.Should().Equal(withDiagnostics.Stack!);
+		withDiagnostics.Diagnostics.Should().NotBeNull("the original keeps its diagnostics");
 	}
 }

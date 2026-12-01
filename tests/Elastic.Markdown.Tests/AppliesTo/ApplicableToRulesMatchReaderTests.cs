@@ -21,6 +21,7 @@ public class ApplicableToRulesMatchReaderTests
 	[Arguments("stack: beta =9.0, beta =9.1")]
 	[Arguments("stack: ga 9.5-9.1")]
 	[Arguments("stack: beta 9.0-9.3, ga 9.2-9.5")]
+	[Arguments("stack: beta 9.0.1+, ga 9.1.1+")]
 	[Arguments("deployment:\n  ess: ga 9.0")]
 	[Arguments("serverless:\n  security: ga 9.0")]
 	public void Read_ProblemsTheRulesCover_AreWordedAsTheRulesWordThem(string yaml)
@@ -32,6 +33,21 @@ public class ApplicableToRulesMatchReaderTests
 
 		reported.Should().NotBeEmpty();
 		byRules.Should().BeEquivalentTo(reported);
+	}
+
+	/// <summary>
+	/// A known difference, not a parity: the model cannot tell a shorthand from the keys it expands to, so the rules report once per expanded
+	/// key where the reader reports the shorthand once. Nothing runs the rules on the load path, so authors see the reader's single finding.
+	/// </summary>
+	[Test]
+	[Arguments("serverless: ga 9.0", 4)]
+	[Arguments("deployment: beta =9.0, beta =9.1", 3)]
+	public void Read_AShorthandKey_IsReportedOnceByTheReaderAndPerExpandedKeyByTheRules(string yaml, int expandedKeys)
+	{
+		var read = YamlSerialization.Deserialize<ApplicableTo>(yaml, Products);
+
+		read.Diagnostics!.Should().ContainSingle();
+		ApplicableTo.Constraints.Validate(read).Should().HaveCountGreaterThanOrEqualTo(expandedKeys);
 	}
 
 	public static IEnumerable<string> ProductKeys() =>
