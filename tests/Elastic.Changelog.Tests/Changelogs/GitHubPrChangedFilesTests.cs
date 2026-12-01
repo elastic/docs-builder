@@ -44,4 +44,23 @@ public class GitHubPrChangedFilesTests : ChangelogTestBase
 			"docs/changelog/changed.yaml"
 		);
 	}
+
+	[Test]
+	public async Task FetchRemovedFilesAsync_ListsRemovedFilesAndTheOldPathOfARename()
+	{
+		// language=json
+		const string json =
+			"""
+			[
+			  { "filename": "docs/changelog/added.yaml", "status": "added" },
+			  { "filename": "docs/changelog/note-renamed.yml", "previous_filename": "docs/other/old.yml", "status": "renamed" },
+			  { "filename": "docs/changelog/removed.yaml", "status": "removed" }
+			]
+			""";
+		var service = new GitHubPrService(LoggerFactory, new GitHubApiTransport(new StubHandler(json), "test-token"));
+
+		var files = await service.FetchRemovedFilesAsync("elastic", "repo", 42, TestContext.Current!.Execution.CancellationToken);
+
+		files.Should().Equal("docs/other/old.yml", "docs/changelog/removed.yaml");
+	}
 }
