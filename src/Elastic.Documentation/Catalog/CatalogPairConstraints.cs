@@ -49,10 +49,15 @@ public static partial class ProductCatalogInVersioningSystemCatalogConstraints
 [Constraints<LegacyUrlMappingCatalogInProductCatalog>]
 public static partial class LegacyUrlMappingCatalogInProductCatalogConstraints
 {
-	public static readonly Constraint<LegacyUrlMappingCatalogInProductCatalog> LegacyMappingProductDefined = Constraints<LegacyUrlMappingCatalogInProductCatalog>.References(
+	// Looked up in the products as the catalog itself looks them up: its key comparer is not known to a rule that is declared once.
+	public static readonly Constraint<LegacyUrlMappingCatalogInProductCatalog> LegacyMappingProductDefined = Constraints<LegacyUrlMappingCatalogInProductCatalog>.EachCheck(
 		p => p.LegacyUrlMappings?.Mappings?.Where(m => m?.Product is not null) ?? [],
-		m => Enumerable.Repeat(m.Product.Id, 1),
-		p => p.Products?.Products?.Keys ?? [],
-		describe: (m, id) => $"Legacy url mapping '{m.BaseUrl}' refers to product '{id}', which is not defined in products.yml."
+		(p, m) => p.Products?.Products?.ContainsKey(m.Product.Id) ?? false
+			? []
+			: [
+				Violation.Error(
+					$"Legacy url mapping '{m.BaseUrl}' refers to product '{m.Product.Id}', which is not defined in products.yml."
+				)
+			]
 	).Describe("G93: A legacy url mapping's product is defined in products.yml.");
 }

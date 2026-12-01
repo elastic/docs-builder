@@ -27,6 +27,14 @@ public sealed partial record RelatedLearningCatalog : IHaveConstraints<RelatedLe
 	[UnorderedEquality]
 	public required IReadOnlyDictionary<string, RelatedLearningLink> Links { get; init; }
 
+	/// <summary>Whether ids match ignoring case: the comparer decides <see cref="TryGet"/>, so catalogs with the same links but another comparer are not equal.</summary>
+	internal bool IdsIgnoreCase => Links switch
+	{
+		FrozenDictionary<string, RelatedLearningLink> frozen => frozen.Comparer.Equals("a", "A"),
+		Dictionary<string, RelatedLearningLink> dictionary => dictionary.Comparer.Equals("a", "A"),
+		_ => false
+	};
+
 	public bool TryGet(string id, [NotNullWhen(true)] out RelatedLearningLink? link) => Links.TryGetValue(id, out link);
 }
 

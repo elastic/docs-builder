@@ -198,6 +198,44 @@ public class CatalogConstraintsTests
 			);
 	}
 
+	[Test]
+	public void LegacyUrlMappingInProductCatalog_ProductFoundByTheCatalogsOwnComparer_HasNoViolation()
+	{
+		var legacy = new LegacyUrlMappingCatalog
+		{
+			Mappings =
+			[
+				new LegacyUrlMapping { BaseUrl = "en/widgets/", Product = Widgets(Stack) with { Id = "WIDGETS" }, LegacyVersions = ["1.0"] }
+			]
+		};
+		var products = new ProductCatalog
+		{
+			Products = new Dictionary<string, Product> { ["widgets"] = Widgets(Stack) }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase)
+		};
+
+		LegacyUrlMappingCatalogInProductCatalog
+			.Constraints
+			.Report(new LegacyUrlMappingCatalogInProductCatalog(legacy, products))
+			.Violations
+			.Should()
+			.BeEmpty();
+	}
+
+	[Test]
+	public void RelatedLearning_SameLinksWithAnotherKeyComparer_AreNotEqual()
+	{
+		var links = new Dictionary<string, RelatedLearningLink>
+		{
+			["demo"] = new() { Id = "demo", Title = "Demo", Url = "https://www.elastic.co/training/demo" }
+		};
+		var ordinal = new RelatedLearningCatalog { Links = links.ToFrozenDictionary() };
+		var ignoringCase = new RelatedLearningCatalog { Links = links.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) };
+
+		ordinal.Should().NotBe(ignoringCase);
+		ignoringCase.Should().Be(new RelatedLearningCatalog { Links = links.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) });
+		ordinal.Should().Be(new RelatedLearningCatalog { Links = links.ToFrozenDictionary() });
+	}
+
 	/// <summary>
 	/// A versioning system whose base is after its current version is read without a finding today. Reporting it is a behaviour change,
 	/// deferred with the rest of the catalog's warnings.
