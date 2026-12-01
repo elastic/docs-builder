@@ -191,9 +191,12 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 		if (!string.IsNullOrWhiteSpace(input.Type) && !config.Types.Contains(input.Type))
 		{
 			logger?.LogInformation("Types enabled in this repository: {Types}", string.Join(", ", config.Types));
+			var known = ChangelogConfiguration.DefaultTypes.Contains(input.Type);
 			collector.EmitError(
 				string.Empty,
-				$"'{input.Type}' isn't enabled in this repository. Add {input.Type}: under pivot.types in docs/changelog.yml."
+				known
+					? $"'{input.Type}' isn't enabled in this repository. Add {input.Type}: under pivot.types in docs/changelog.yml."
+					: $"'{input.Type}' isn't a valid type. Use one of: {string.Join(", ", ChangelogConfiguration.DefaultTypes.Where(t => t != "invalid"))}."
 			);
 			return false;
 		}

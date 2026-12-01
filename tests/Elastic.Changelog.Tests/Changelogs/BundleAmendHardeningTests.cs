@@ -141,7 +141,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges."
+				"warning {repo}/Guid_1/9.3.0.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is."
 			);
 		AmendFiles(bundlePath).Should().HaveCount(1);
 	}
@@ -209,7 +209,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.amend-1.yaml Your copy of '9.3.0.amend-1.yaml' doesn't match the published one. Restore it (git checkout -- {repo}/Guid_1/9.3.0.amend-1.yaml) or delete it, then run the command again."
+				"error {repo}/Guid_1/9.3.0.amend-1.yaml Your copy of '9.3.0.amend-1.yaml' doesn't match the published one. Delete it or move it out of the folder, then run the command again. To get the published copy back, check it out from your main branch."
 			);
 	}
 
@@ -328,6 +328,40 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 	// ── notes added through an amend ──────────────────────────────────────────────────────────
 
 	[Test]
+	public async Task Amend_AddedNoteWithBlankVersionForOneOfTwoProducts_NamesThatProduct()
+	{
+		var bundlePath = await WriteParentAsync("elasticsearch");
+		// language=yaml
+		const string note =
+			"""
+			title: Known issue
+			type: known-issue
+			products:
+			  - product: elasticsearch
+			    versions:
+			      - 9.3.0
+			  - product: kibana
+			    versions:
+			      - " "
+			""";
+
+		var result = await ServiceWithConfig("9.3.0.yaml").AmendBundle(
+			Collector,
+			ArgumentsFor(bundlePath, await WriteChangelogAsync(note, "note-known-issue.yml")),
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/note-known-issue.yml This note doesn't name a release for kibana: a version of '*' or blank doesn't count. Replace it with real versions, for example versions: [9.3.0]."
+			);
+	}
+
+	[Test]
 	public async Task Amend_AddedNoteWithOnlyAWildcardVersion_Fails()
 	{
 		var bundlePath = await WriteParentAsync("elasticsearch");
@@ -354,7 +388,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/note-known-issue.yml This note only lists '*', which doesn't name a release. Replace it with real versions, for example versions: [9.3.0]."
+				"error {repo}/Guid_1/note-known-issue.yml This note doesn't name a release for its product: a version of '*' or blank doesn't count. Replace it with real versions, for example versions: [9.3.0]."
 			);
 	}
 

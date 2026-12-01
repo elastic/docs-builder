@@ -272,7 +272,8 @@ public class ChangelogCreationService(
 
 	private static string DescribeReleaseStatus(string release, ReleaseStatus status) => status switch
 	{
-		Published => $"{release} is already released. Once this note is uploaded it's added to the published {release} release notes.",
+		Published =>
+			$"{release} is already released. Once this note is uploaded it's added to the published {release} release notes, unless those were written by hand.",
 		NotPublished => $"{release} isn't released yet. The note will be included in its release notes.",
 		RegistryUnavailable unavailable =>
 			$"Couldn't check whether {release} is released because {unavailable.Reason}. This doesn't stop the note from being created.",

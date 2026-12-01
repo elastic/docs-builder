@@ -163,7 +163,7 @@ public static class ChangelogEntryValidator
 					findings.Add(
 						Error(
 							filePath,
-							"This note only lists '*', which doesn't name a release. Replace it with real versions, for example versions: [9.3.0]."
+							$"This note doesn't name a release for {(productCount > 1 ? product.Product : "its product")}: a version of '*' or blank doesn't count. Replace it with real versions, for example versions: [9.3.0]."
 						)
 					);
 				else if (!isNote && product.Versions is { Count: > 0 })

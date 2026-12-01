@@ -634,7 +634,7 @@ public class ChangelogCommentRendererTests
 			✅ **Changelog notes and amends are valid**
 
 			**Notes**
-			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released: this note is added to its published release notes when the PR merges. `elasticsearch 9.4.0` isn't released yet. The note will be included in its release notes. I couldn't check whether `kibana 9.3.0` is released. This doesn't block the PR.
+			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released: this note is added to its published release notes when the PR merges, unless those were written by hand. `elasticsearch 9.4.0` isn't released yet. The note will be included in its release notes. I couldn't check whether `kibana 9.3.0` is released. This doesn't block the PR.
 
 			**Amends**
 			- [`docs/releases/9.3.0.amend-1.yaml`](https://github.com/elastic/test-repo/blob/main/docs/releases/9.3.0.amend-1.yaml): Changes the `9.3.0` release notes: adds 1 entry, removes 2 entries, replaces the intro. Published when the PR merges.
@@ -673,7 +673,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("removes 1 entry (2 files named in it aren't in the release notes)");
+		body.Should().Contain("removes 1 entry (2 removals don't match the release notes)");
 	}
 
 	[Test]
@@ -719,7 +719,7 @@ public class ChangelogCommentRendererTests
 
 		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
 
-		body.Should().Contain("removes nothing (1 file named in it isn't in the release notes)");
+		body.Should().Contain("removes nothing (1 removal doesn't match the release notes)");
 	}
 
 	[Test]

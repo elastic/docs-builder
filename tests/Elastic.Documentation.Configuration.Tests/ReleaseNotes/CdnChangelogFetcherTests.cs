@@ -8,6 +8,7 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Configuration.Tests.ReleaseNotes;
@@ -1034,11 +1035,16 @@ public class CdnChangelogFetcherTests
 	private async Task<IReadOnlyList<string>> NamedBundleErrorsAsync(
 		Func<HttpRequestMessage, HttpResponseMessage> respond,
 		string product = "elasticsearch",
-		string file = "9.3.0.yaml"
+		string file = "9.3.0.yaml",
+		CapturedLog? log = null
 	)
 	{
 		var (errors, _, emitError, _) = Diagnostics();
-		using var fetcher = CreateFetcher(new StubHandler(respond));
+		using var fetcher = new CdnChangelogFetcher(
+			log ?? (ILoggerFactory)NullLoggerFactory.Instance,
+			new FileSystem(),
+			new StubHandler(respond)
+		);
 
 		var named = await fetcher.FetchNamedBundleAsync(
 			BaseUri,
@@ -1055,11 +1061,37 @@ public class CdnChangelogFetcherTests
 	[Test]
 	public async Task FetchNamedBundleAsync_ServiceDoesNotRespond_SaysTryAgainAndLogsTheUrl()
 	{
-		var errors = await NamedBundleErrorsAsync(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError), log: log);
 
 		errors.Should().Equal(
 			"Couldn't get the published release notes for elasticsearch because the release notes service didn't respond. Try again in a few minutes."
 		);
+		// The URL and the HTTP status stay available for troubleshooting, at a level the author opts into.
+		log.Entries.Should().Contain(e => e.Level == LogLevel.Debug && e.Text.Contains("registry.json") && e.Text.Contains("500"));
+		log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_NothingPublishedForTheProduct_SaysToCheckTheName()
+	{
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => NotFound(), product: "kibna", log: log);
+
+		errors.Should().Equal("Nothing is published for 'kibna' yet. Check the product name.");
+		log.Entries.Should().Contain(e => e.Level == LogLevel.Debug && e.Text.Contains("/bundle/kibna/registry.json"));
+	}
+
+	[Test]
+	public async Task FetchNamedBundleAsync_RegistryIsNotJson_SaysItIsUnexpected()
+	{
+		var log = new CapturedLog();
+		var errors = await NamedBundleErrorsAsync(_ => Json("{ not json"), log: log);
+
+		errors.Should().Equal(
+			"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
+		);
+		log.Entries.Should().NotContain(e => e.Level >= LogLevel.Warning);
 	}
 
 	[Test]
@@ -1110,9 +1142,27 @@ public class CdnChangelogFetcherTests
 			.Should()
 			.BeOfType<RegistryUnavailable>()
 			.Which
-			.Reason
 			.Should()
-			.Be("this version of docs-builder is too old to read the release notes service; update docs-builder");
+			.BeEquivalentTo(new RegistryUnavailable(
+				"elasticsearch",
+				"this version of docs-builder is too old to read the release notes service; update docs-builder"
+			)
+			{ CanRetry = false });
+	}
+
+	[Test]
+	public async Task GetBundleStatusAsync_ServiceDoesNotRespond_CanBeRetried()
+	{
+		using var fetcher = CreateFetcher(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError)));
+
+		var status = await fetcher.GetBundleStatusAsync(
+			BaseUri,
+			"elasticsearch",
+			"9.3.0.yaml",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		status.Value.Should().BeOfType<RegistryUnavailable>().Which.CanRetry.Should().BeTrue();
 	}
 
 	[Test]
@@ -1127,7 +1177,32 @@ public class CdnChangelogFetcherTests
 			TestContext.Current!.Execution.CancellationToken
 		);
 
-		status.Value.Should().BeOfType<RegistryUnavailable>().Which.Reason.Should().Be("'bad product' isn't a valid product name");
+		var unavailable = status.Value.Should().BeOfType<RegistryUnavailable>().Subject;
+		unavailable.Reason.Should().Be("'bad product' isn't a valid product name");
+		unavailable.CanRetry.Should().BeFalse();
+	}
+
+	private sealed class CapturedLog : ILoggerFactory, ILogger
+	{
+		public List<(LogLevel Level, string Text)> Entries { get; } = [];
+
+		public void AddProvider(ILoggerProvider provider) { }
+
+		public ILogger CreateLogger(string categoryName) => this;
+
+		public void Dispose() { }
+
+		public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+		public bool IsEnabled(LogLevel logLevel) => true;
+
+		public void Log<TState>(
+			LogLevel logLevel,
+			EventId eventId,
+			TState state,
+			Exception? exception,
+			Func<TState, Exception?, string> formatter
+		) => Entries.Add((logLevel, exception is null ? formatter(state, exception) : $"{formatter(state, exception)} {exception}"));
 	}
 
 	private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

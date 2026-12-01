@@ -508,16 +508,16 @@ public class BundleAmendTests : ChangelogTestBase
 		var result = await Service.AmendBundle(amendCollector, input, ct);
 
 		result.Should().BeFalse();
-		// The exception is appended to the message for the verbose log; a snapshot of it would hold stack frames and line numbers
+		// The parser's exception text is for the verbose log: the diagnostic is the author-facing sentence alone.
 		amendCollector
 			.Diagnostics
 			.Should()
-			.ContainSingle(
-				d => d.Severity == Severity.Error && d.Message.StartsWith(
-					"Couldn't read 'bundle.amend-1.yaml': it isn't valid YAML.",
-					StringComparison.Ordinal
-				)
-			);
+			.ContainSingle(d => d.Severity == Severity.Error)
+			.Which
+			.Message
+			.Should()
+			.Be("Couldn't read 'bundle.amend-1.yaml': it isn't valid YAML.");
+		Logged.Should().Contain(l => l.Contains("Exception"));
 
 		var amendFiles = ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath);
 		amendFiles.Should().HaveCount(1, "corrupt amend should not produce a second amend file");

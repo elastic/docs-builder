@@ -209,12 +209,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 
 		if (unavailable.Count > 0)
 			return new RegistryCheck(
-				[
-					Error(
-						amend.FilePath,
-						AmendMessages.ExistingAmendsUnknown(VersionOf(amend), unavailable.Select(u => (u.Product, u.Reason)))
-					)
-				],
+				[Error(amend.FilePath, AmendMessages.ExistingAmendsUnknown(VersionOf(amend), unavailable))],
 				trees,
 				baseUri
 			);
@@ -226,7 +221,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 				new EntryFileFinding(
 					amend.FilePath,
 					FindingSeverity.Warning,
-					AmendMessages.NotReleasedForProducts(VersionOf(amend), withoutParent)
+					AmendMessages.NotReleasedForProducts(amend.Amend.Products, amend.ParentFile, withoutParent)
 				)
 			);
 
@@ -238,8 +233,8 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 
 	private static EntryFileFinding NotReleased(AmendUnderCheck amend, IReadOnlyList<RegistryUnavailable> unavailable) =>
 		unavailable.Count > 0
-			? Error(amend.FilePath, AmendMessages.ReleaseUnknown(VersionOf(amend), unavailable.Select(u => u.Reason)))
-			: Error(amend.FilePath, AmendMessages.NotReleased(VersionOf(amend)));
+			? Error(amend.FilePath, AmendMessages.ReleaseUnknown(VersionOf(amend), unavailable))
+			: Error(amend.FilePath, AmendMessages.NotReleased(VersionOf(amend), amend.ParentFile));
 
 	private static string VersionOf(AmendUnderCheck amend) => AmendMessages.VersionOf(amend.Amend.Products, amend.ParentFile);
 
@@ -273,7 +268,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 			return [
 				Error(
 					amend.FilePath,
-					AmendMessages.ExistingAmendsUnknown(VersionOf(amend), [(tree.Product, "the release notes service didn't respond")])
+					AmendMessages.ExistingAmendsUnknown(VersionOf(amend), [Unreadable(tree.Product, fileName, published.Unreadable)])
 				)
 			];
 		}
@@ -291,7 +286,13 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 		return [Error(amend.FilePath, AmendMessages.PublishedAmendEdited(fileName, nextName))];
 	}
 
-	private readonly record struct DownloadedBundle(Bundle? Bundle, string Problem);
+	private readonly record struct DownloadedBundle(Bundle? Bundle, string Problem, bool Unreadable = false);
+
+	/// <summary>A published amend that could not be used: the service did not answer (a retry can help), or it answered with a file that does not parse (it cannot).</summary>
+	private static RegistryUnavailable Unreadable(string product, string file, bool parseFailure) =>
+		parseFailure
+			? new RegistryUnavailable(product, $"the published '{file}' isn't valid YAML; tell the docs team") { CanRetry = false }
+			: new RegistryUnavailable(product, "the release notes service didn't respond");
 
 	private async Task<DownloadedBundle> DownloadBundleAsync(Uri baseUri, string product, PublishedFile file, Cancel ctx)
 	{
@@ -306,7 +307,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			return new DownloadedBundle(null, $"it does not parse: {ex.Message}");
+			return new DownloadedBundle(null, $"it does not parse: {ex.Message}", Unreadable: true);
 		}
 	}
 

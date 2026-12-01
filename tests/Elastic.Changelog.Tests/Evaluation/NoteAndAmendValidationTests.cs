@@ -140,7 +140,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml 9.3.0 isn't released yet, so it can't be amended. Add or edit its changelog files instead; they're included when it's released."
+				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 	}
 
@@ -257,7 +257,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml The entry \"A late addition\" is for kibana, but this amend changes elasticsearch. Change the entry's product, or move it to an amend of a kibana release."
+				"error docs/releases/9.3.0.amend-1.yaml The entry `A late addition` is for kibana, but this amend changes elasticsearch. Change the entry's product, or move it to an amend of a kibana release."
 			);
 	}
 
@@ -402,7 +402,30 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning docs/releases/9.3.0.amend-1.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges."
+				"warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is."
+			);
+	}
+
+	[Test]
+	public async Task Amend_PublishedAmendOfTheSameNameIsNotValidYaml_SaysSoWithoutAskingToRetry()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml", "9.3.0.amend-1.yaml"),
+			["/bundle/elasticsearch/9.3.0.amend-1.yaml"] = "entries: [unclosed"
+		};
+
+		var result = await Validate(Fetcher(files), "docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.amend-1.yaml Couldn't check the existing amends of 9.3.0 (elasticsearch: the published '9.3.0.amend-1.yaml' isn't valid YAML; tell the docs team)."
 			);
 	}
 
@@ -617,7 +640,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error 9.3.0.amend-1.yaml 9.3.0 isn't released yet, so it can't be amended. Add or edit its changelog files instead; they're included when it's released."
+				"error 9.3.0.amend-1.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 	}
 
@@ -698,7 +721,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.MatchInlineSnapshot(
 				"""
 				error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published and can't be changed. Undo your edits to it and put them in a new file named '9.3.0.amend-2.yaml'.
-				warning docs/releases/9.3.0.amend-1.yaml 9.3.0 isn't released yet for kibana. The amend is still published there when the PR merges.
+				warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is.
 				"""
 			);
 	}
@@ -954,13 +977,13 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			error docs/releases/9.3.0.amend-1.yaml The first entry has no title. Add a title: line to it.
-			error docs/releases/9.3.0.amend-1.yaml The first entry has no type. Add a type: line to it.
-			error docs/releases/9.3.0.amend-1.yaml The first entry has no products. Add a products: list to it.
-			error docs/releases/9.3.0.amend-1.yaml The entry "Second entry" has no type. Add a type: line to it.
-			error docs/releases/9.3.0.amend-1.yaml The entry "Second entry" has no products. Add a products: list to it.
-			error docs/releases/9.3.0.amend-1.yaml The first removal has no file name. Add a name: line under its file: block.
-			"""
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no title. Add a title: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no type. Add a type: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no products. Add a products: list to it.
+				error docs/releases/9.3.0.amend-1.yaml The entry `Second entry` has no type. Add a type: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The entry `Second entry` has no products. Add a products: list to it.
+				error docs/releases/9.3.0.amend-1.yaml The first removal has no file name. Add a name: line under its file: block.
+				"""
 			);
 	}
 
@@ -1068,7 +1091,9 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 		result.Should().BeFalse();
 		Collector.Diagnostics.ToSnapshotText().Should().NotContain("http").And.NotContain("500");
-		Logged.Should().Contain(m => m.Contains("registry.json") && m.Contains("Could not fetch the changelog registry"));
+		Logged.Should().Contain(
+			m => m.Contains("registry.json") && m.Contains("Could not fetch the changelog registry") && m.Contains("500")
+		);
 	}
 
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────

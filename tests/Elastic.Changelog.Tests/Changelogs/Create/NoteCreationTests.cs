@@ -88,7 +88,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.
+				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes, unless those were written by hand.
 				hint  9.4.0 isn't released yet. The note will be included in its release notes.
 				"""
 			);
@@ -195,7 +195,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.
+				hint  9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes, unless those were written by hand.
 				hint  9.4.0 isn't released yet. The note will be included in its release notes.
 				hint  9.5.0 isn't released yet. The note will be included in its release notes.
 				"""

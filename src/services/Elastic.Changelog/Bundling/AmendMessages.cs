@@ -53,20 +53,39 @@ public static class AmendMessages
 	/// <summary>The entry the author means: by its title when it has one, otherwise by its position ("The second entry").</summary>
 	public static string EntrySubject(int index, string? title) =>
 		!string.IsNullOrWhiteSpace(title)
-			? $"The entry \"{Shorten(title)}\""
+			? $"The entry `{Literal(title)}`"
 			: index < Ordinals.Length ? $"The {Ordinals[index]} entry" : $"Entry {index + 1}";
 
-	public static string NotReleased(string version) =>
-		$"{version} isn't released yet, so it can't be amended. Add or edit its changelog files instead; they're included when it's released.";
+	public static string NotReleased(string version, string parentFile) =>
+		$"'{parentFile}' isn't a published release notes file, so {version} can't be amended. If {version} is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released.";
 
-	public static string ReleaseUnknown(string version, IEnumerable<string> reasons) =>
-		$"Couldn't check whether {version} is released because {List(reasons)}. {TryAgain}";
+	public static string ReleaseUnknown(string version, IReadOnlyCollection<RegistryUnavailable> unavailable) =>
+		$"Couldn't check whether {version} is released because {List(unavailable.Select(u => u.Reason))}.{Closing(unavailable)}";
 
-	public static string ExistingAmendsUnknown(string version, IEnumerable<(string Product, string Reason)> unreadable) =>
-		$"Couldn't check the existing amends of {version} ({string.Join("; ", unreadable.Select(u => $"{u.Product}: {u.Reason}"))}). {TryAgain}";
+	public static string ExistingAmendsUnknown(string version, IReadOnlyCollection<RegistryUnavailable> unavailable) =>
+		$"Couldn't check the existing amends of {version} ({string.Join("; ", unavailable.Select(u => $"{u.Product}: {u.Reason}"))}).{Closing(unavailable)}";
 
-	public static string NotReleasedForProducts(string version, IEnumerable<string> products) =>
-		$"{version} isn't released yet for {List(products)}. The amend is still published there when the PR merges.";
+	/// <summary>The release of each product that has none yet, named by that product's own version, as the parent bundle declares it.</summary>
+	public static string NotReleasedForProducts(
+		IReadOnlyList<BundledProduct> products,
+		string parentFileName,
+		IEnumerable<string> unreleased
+	)
+	{
+		var byVersion = unreleased
+			.Distinct(StringComparer.Ordinal)
+			.GroupBy(id => VersionOf([.. products.Where(p => string.Equals(p.ProductId, id, StringComparison.Ordinal))], parentFileName))
+			.ToList();
+		var where = string.Join("; ", byVersion.Select(g => $"{g.Key} for {List(g)}"));
+		return $"Not released yet: {where}. The amend only takes effect there once it is.";
+	}
+
+	public static string NotPublishedYet(string file, bool canForce) =>
+		canForce
+			? $"'{file}' hasn't been published yet. Merge the pull request that adds it, pass --force-local to read a local file, or pass --force to remove it by file name only."
+			: $"'{file}' hasn't been published yet. Merge the pull request that adds it, or pass --force-local to read a local file.";
+
+	public static string EntryFetchFailed(string file) => $"Couldn't get '{file}' from the release notes service. {TryAgain}";
 
 	public static string BadCdnSetting() =>
 		$"{ChangelogCdn.BaseUrlEnvironmentVariable} isn't a valid URL. Unset it, or set it to a full https:// address.";
@@ -99,8 +118,8 @@ public static class AmendMessages
 	public static string PublishedAmendEdited(string file, string nextName) =>
 		$"'{file}' is already published and can't be changed. Undo your edits to it and put them in a new file named '{nextName}'.";
 
-	public static string LocalAmendOutOfDate(string file, string path) =>
-		$"Your copy of '{file}' doesn't match the published one. Restore it (git checkout -- {path}) or delete it, then run the command again.";
+	public static string LocalAmendOutOfDate(string file) =>
+		$"Your copy of '{file}' doesn't match the published one. Delete it or move it out of the folder, then run the command again. To get the published copy back, check it out from your main branch.";
 
 	public static string PublishedAmendsDiffer(string file, string productA, string productB) =>
 		$"'{file}' is published with different contents for {productA} and {productB}, so this release can't be amended safely. Ask the docs team to bring them in line.";
@@ -120,7 +139,16 @@ public static class AmendMessages
 		$"'{file}' isn't in the {version} release notes for {product} (or its content changed), so removing it does nothing there.";
 
 	public static string Created(string file, int added, int removed) =>
-		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. It's published when the PR merges.";
+		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog upload --artifact-type bundle.";
 
-	private static string Shorten(string title) => title.Length <= 60 ? title : $"{title[..57]}...";
+	/// <summary>The closing advice: retry only when a retry can help, since the other reasons already say what to change.</summary>
+	private static string Closing(IEnumerable<RegistryUnavailable> unavailable) =>
+		unavailable.Any(u => u.CanRetry) ? $" {TryAgain}" : string.Empty;
+
+	/// <summary>A title as one short literal value: one line, no backticks, so it can't alter the Markdown around it.</summary>
+	private static string Literal(string title)
+	{
+		var oneLine = string.Join(' ', title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Replace('`', '\'');
+		return oneLine.Length <= 60 ? oneLine : $"{oneLine[..57]}...";
+	}
 }

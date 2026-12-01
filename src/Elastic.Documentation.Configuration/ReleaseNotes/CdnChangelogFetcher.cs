@@ -197,14 +197,14 @@ public sealed class CdnChangelogFetcher : IDisposable
 	{
 		if (!ChangelogKeys.IsValidProduct(product))
 		{
-			_logger.LogWarning("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
+			_logger.LogDebug("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
 			emitError($"'{product}' isn't a valid product name.");
 			return null;
 		}
 
 		if (!ChangelogKeys.IsSafeFileName(fileName))
 		{
-			_logger.LogWarning("Invalid changelog bundle file name '{FileName}'", fileName);
+			_logger.LogDebug("Invalid changelog bundle file name '{FileName}'", fileName);
 			emitError($"'{fileName}' isn't a valid release notes file name.");
 			return null;
 		}
@@ -218,14 +218,21 @@ public sealed class CdnChangelogFetcher : IDisposable
 			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
 		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			_logger.LogDebug(ex, "No changelog registry is published for product '{Product}' at {RegistryUri}", product, registryUri);
+			emitError($"Nothing is published for '{product}' yet. Check the product name.");
+			return null;
+		}
+		catch (JsonException ex)
+		{
+			_logger.LogDebug(ex, "The changelog registry for product '{Product}' at {RegistryUri} is not valid JSON", product, registryUri);
+			emitError("The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team.");
+			return null;
+		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			_logger.LogWarning(
-				ex,
-				"Could not fetch the changelog registry for product '{Product}' from {RegistryUri}",
-				product,
-				registryUri
-			);
+			_logger.LogDebug(ex, "Could not fetch the changelog registry for product '{Product}' from {RegistryUri}", product, registryUri);
 			emitError(
 				$"Couldn't get the published release notes for {product} because the release notes service didn't respond. Try again in a few minutes."
 			);
@@ -234,7 +241,7 @@ public sealed class CdnChangelogFetcher : IDisposable
 
 		if (registry is null)
 		{
-			_logger.LogWarning(
+			_logger.LogDebug(
 				"The changelog registry for product '{Product}' at {RegistryUri} was empty or unparseable",
 				product,
 				registryUri
@@ -245,7 +252,7 @@ public sealed class CdnChangelogFetcher : IDisposable
 
 		if (registry.SchemaVersion > SupportedSchemaVersion)
 		{
-			_logger.LogWarning(
+			_logger.LogDebug(
 				"The changelog registry for product '{Product}' uses schema version {SchemaVersion}, but this build only understands version {Supported}",
 				product,
 				registry.SchemaVersion,
@@ -380,7 +387,7 @@ public sealed class CdnChangelogFetcher : IDisposable
 	{
 		RegistryLoaded loaded => isListed(loaded.Registry) ? new Published(product) : new NotPublished(product),
 		RegistryMissing => new NotPublished(product),
-		RegistryUnreadable unreadable => new RegistryUnavailable(product, unreadable.Reason),
+		RegistryUnreadable unreadable => new RegistryUnavailable(product, unreadable.Reason) { CanRetry = unreadable.CanRetry },
 		_ => throw new InvalidOperationException("RegistryRead has no value")
 	};
 
@@ -393,8 +400,8 @@ public sealed class CdnChangelogFetcher : IDisposable
 	{
 		if (!ChangelogKeys.IsValidProduct(product))
 		{
-			_logger.LogWarning("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
-			return new RegistryUnreadable($"'{product}' isn't a valid product name");
+			_logger.LogDebug("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
+			return new RegistryUnreadable($"'{product}' isn't a valid product name", CanRetry: false);
 		}
 
 		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
@@ -406,7 +413,7 @@ public sealed class CdnChangelogFetcher : IDisposable
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
 			if (!HasBundleList(registryText))
 			{
-				_logger.LogWarning("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
+				_logger.LogDebug("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
 				return new RegistryUnreadable(ServiceReturnedBadData);
 			}
 		}
@@ -416,36 +423,39 @@ public sealed class CdnChangelogFetcher : IDisposable
 		}
 		catch (JsonException ex)
 		{
-			_logger.LogWarning(ex, "The changelog registry at {RegistryUri} is not valid JSON", registryUri);
+			_logger.LogDebug(ex, "The changelog registry at {RegistryUri} is not valid JSON", registryUri);
 			return new RegistryUnreadable(ServiceReturnedBadData);
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
 		{
-			_logger.LogWarning(ex, "Could not fetch the changelog registry from {RegistryUri}", registryUri);
+			_logger.LogDebug(ex, "Could not fetch the changelog registry from {RegistryUri}", registryUri);
 			return new RegistryUnreadable(ServiceDidNotRespond);
 		}
 
 		if (registry is null)
 		{
-			_logger.LogWarning("The changelog registry at {RegistryUri} was empty or unparseable", registryUri);
+			_logger.LogDebug("The changelog registry at {RegistryUri} was empty or unparseable", registryUri);
 			return new RegistryUnreadable(ServiceReturnedBadData);
 		}
 
 		if (registry.SchemaVersion > SupportedSchemaVersion)
 		{
-			_logger.LogWarning(
+			_logger.LogDebug(
 				"The changelog registry at {RegistryUri} uses schema version {SchemaVersion}, but this build only understands version {Supported}",
 				registryUri,
 				registry.SchemaVersion,
 				SupportedSchemaVersion
 			);
-			return new RegistryUnreadable("this version of docs-builder is too old to read the release notes service; update docs-builder");
+			return new RegistryUnreadable(
+				"this version of docs-builder is too old to read the release notes service; update docs-builder",
+				CanRetry: false
+			);
 		}
 
 		// A JSON null deserializes into a non-nullable property, so the type system cannot be trusted here.
 		if (registry.Bundles is null || registry.Bundles.Any(b => b is null))
 		{
-			_logger.LogWarning("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
+			_logger.LogDebug("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
 			return new RegistryUnreadable(ServiceReturnedBadData);
 		}
 

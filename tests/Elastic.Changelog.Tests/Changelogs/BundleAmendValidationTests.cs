@@ -38,7 +38,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet, so it can't be amended. Add or edit its changelog files instead; they're included when it's released."
+				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -57,7 +57,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml 9.3.0 isn't released yet, so it can't be amended. Add or edit its changelog files instead; they're included when it's released."
+				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}

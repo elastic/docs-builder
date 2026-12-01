@@ -111,7 +111,7 @@ public class ValidationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  'invalid-type' isn't enabled in this repository. Add invalid-type: under pivot.types in docs/changelog.yml."
+				"error  'invalid-type' isn't a valid type. Use one of: feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other."
 			);
 	}
 

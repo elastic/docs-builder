@@ -519,7 +519,8 @@ internal static class ChangelogCommentRenderer
 
 	private static string DescribeState(string release, NoteReleaseState state) => state switch
 	{
-		NoteReleaseState.Released => $"{release} is released: this note is added to its published release notes when the PR merges.",
+		NoteReleaseState.Released =>
+			$"{release} is released: this note is added to its published release notes when the PR merges, unless those were written by hand.",
 		NoteReleaseState.Unreleased => $"{release} isn't released yet. The note will be included in its release notes.",
 		_ => $"I couldn't check whether {release} is released. This doesn't block the PR."
 	};
@@ -550,7 +551,7 @@ internal static class ChangelogCommentRenderer
 		// Removed counts distinct entries: two exclusions that name the same entry remove it once. An exclusion that names no entry is not a removal.
 		var removes = amend.Removed > 0 ? $"removes {Entries(amend.Removed)}" : "removes nothing";
 		return amend.Unmatched > 0
-			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "file named in it isn't" : "files named in it aren't")} in the release notes)"
+			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "removal doesn't" : "removals don't")} match the release notes)"
 			: removes;
 	}
 
