@@ -47,6 +47,7 @@ internal static class ApiExamples
 	}
 
 	private const string FeedbackId = "4f9d2c1a-7b3e-4c6d-9a8f-2e1b0c5d7a63";
+	private const string FeedbackKey = "c2a8e5d1-6f04-4b7a-8d39-1e5f7a9b0c24";
 	private const string MessageId = "0b6f1e2d-3c4a-4b5d-8e7f-9a0b1c2d3e4f";
 	private const string ConversationId = "7c8d9e0f-1a2b-4c3d-9e4f-5a6b7c8d9e0f";
 
@@ -98,7 +99,8 @@ internal static class ApiExamples
 					["reaction"] = "thumbsDown",
 					["reasons"] = new JsonArray("missingInformation"),
 					["reasonSetVersion"] = 1,
-					["comment"] = "An example of the yellow status would help."
+					["comment"] = "An example of the yellow status would help.",
+					["feedbackKey"] = FeedbackKey
 				}
 			}
 		],

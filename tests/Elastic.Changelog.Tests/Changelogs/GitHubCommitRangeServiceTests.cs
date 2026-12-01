@@ -488,7 +488,7 @@ public partial class GitHubCommitRangeServiceTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task ResolvePullRequests_ColdCompareStaysUnprocessable_IsAnErrorAfterOneRetryOfTheWholeRange()
+	public async Task ResolvePullRequests_ColdCompareStaysUnprocessable_IsAnErrorAfterTheRetriesOfTheWholeRange()
 	{
 		var range = new ColdRange(() => true);
 
@@ -496,7 +496,25 @@ public partial class GitHubCommitRangeServiceTests() : ChangelogTestBase()
 
 		result.Should().BeNull();
 		Collector.Errors.Should().Be(1);
-		range.Compared.Count(sha => sha == ColdSha(ColdRangeCommits)).Should().Be(2);
+		Collector.Diagnostics.Single().Message.Should().Contain("taking too long to generate");
+		// The request, the one after the stages, and three more after growing waits.
+		range.Compared.Count(sha => sha == ColdSha(ColdRangeCommits)).Should().Be(5);
+		range.Delays.Should().Equal(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(30));
+	}
+
+	[Test]
+	public async Task ResolvePullRequests_ColdDivergedRange_WaitsAndResolvesWithoutStages()
+	{
+		var whole = 0;
+		var range = new ColdRange(() => ++whole <= 3);
+		var args = new CommitRangeArguments { Owner = Owner, Repo = Repo, StartRef = "deadbeef", EndRef = ColdSha(ColdRangeCommits) };
+
+		var result = await range.Service().ResolvePullRequestsAsync(Collector, args, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().NotBeNull();
+		Collector.Errors.Should().Be(0);
+		range.Compared.Should().Equal(Enumerable.Repeat(ColdSha(ColdRangeCommits), 4));
+		range.Delays.Should().Equal(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20));
 	}
 
 	[Test]
@@ -834,6 +852,28 @@ public partial class GitHubCommitRangeServiceTests() : ChangelogTestBase()
 		result.TotalCommits.Should().Be(0);
 		result.PullRequests.Should().BeEmpty();
 		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Warning && d.Message.Contains("identical"));
+	}
+
+	[Test]
+	[Arguments(false, Severity.Warning)]
+	[Arguments(true, Severity.Hint)]
+	public async Task ResolvePullRequests_DivergedRefs_AreAWarningUnlessDivergenceIsExpected(bool divergenceIsExpected, Severity expected)
+	{
+		var sha1 = Sha(1);
+		var handler = Handler(
+			_ => CompareJson(1, [sha1], status: "diverged"),
+			_ => GraphQlJson([(sha1, [PrNode(11, mergeCommitSha: sha1)])])
+		);
+
+		var result = await Service(handler).ResolvePullRequestsAsync(
+			Collector,
+			Args with { DivergenceIsExpected = divergenceIsExpected },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().NotBeNull();
+		Collector.Errors.Should().Be(0);
+		Collector.Diagnostics.Where(d => d.Message.Contains("have diverged")).Select(d => d.Severity).Should().Equal(expected);
 	}
 
 	[Test]

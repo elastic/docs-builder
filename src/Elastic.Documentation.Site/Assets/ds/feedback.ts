@@ -1,5 +1,8 @@
 // Page feedback: a reaction, then reasons and an optional comment. The server renders the whole widget, hidden;
 // this module reveals it and sends the feedback. Hooks are data attributes, never styling classes.
+import { storedFeedbackKey } from '../page-feedback-key'
+import { waitForWafSdk } from '../waf'
+
 const commentMaxLength = 2000
 const reactionSaveDelay = 400
 const draftPrefix = 'docs-page-feedback:'
@@ -8,6 +11,7 @@ type Reaction = 'thumbsUp' | 'thumbsDown'
 
 interface Draft {
     feedbackId: string
+    feedbackKey?: string
     reaction: Reaction
     reasons: string[]
     comment: string
@@ -28,6 +32,7 @@ function readDraft(pageUrl: string, known: Set<string>): Draft | null {
         }
         return {
             feedbackId: parsed.feedbackId,
+            feedbackKey: storedFeedbackKey(parsed.feedbackKey),
             reaction: parsed.reaction,
             reasons: Array.isArray(parsed.reasons)
                 ? parsed.reasons.filter((r) => known.has(r))
@@ -71,6 +76,7 @@ class PageFeedback {
     private readonly thanks: HTMLElement
     private readonly buttons: HTMLButtonElement[]
     private readonly feedbackId: string
+    private readonly feedbackKey: string | undefined
     private reaction: Reaction | null = null
     private saving = false
     private initialSave: Promise<void> = Promise.resolve()
@@ -104,6 +110,7 @@ class PageFeedback {
         )
         const draft = readDraft(this.pageUrl, known)
         this.feedbackId = draft?.feedbackId ?? crypto.randomUUID()
+        this.feedbackKey = draft ? draft.feedbackKey : crypto.randomUUID()
 
         this.buttons.forEach((button) =>
             button.addEventListener('click', () =>
@@ -223,6 +230,7 @@ class PageFeedback {
         if (this.reaction) {
             writeDraft(this.pageUrl, {
                 feedbackId: this.feedbackId,
+                feedbackKey: this.feedbackKey,
                 reaction: this.reaction,
                 reasons: this.selected(),
                 comment: text,
@@ -230,13 +238,20 @@ class PageFeedback {
         }
     }
 
-    private async put(payload: Record<string, unknown>) {
-        const response = await fetch(`${this.api}/${this.feedbackId}`, {
-            method: 'PUT',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        })
+    private async put(feedback: Record<string, unknown>) {
+        const waf = await waitForWafSdk()
+        const response = await (waf?.fetch ?? fetch)(
+            `${this.api}/${this.feedbackId}`,
+            {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ...feedback,
+                    feedbackKey: this.feedbackKey,
+                }),
+            }
+        )
         if (!response.ok)
             throw new Error(
                 `Feedback request failed with status ${response.status}`

@@ -3676,7 +3676,15 @@ public class BundleChangelogsTests : ChangelogTestBase
 		var changelogFile = FileSystem.Path.Join(changelogDir, "1755268140-resolved-feature.yaml");
 		await FileSystem.File.WriteAllTextAsync(changelogFile, changelogWithComments, TestContext.Current!.Execution.CancellationToken);
 
-		var amendService = new ChangelogBundleAmendService(LoggerFactory, FileSystem);
+		var amendService = new ChangelogBundleAmendService(
+			LoggerFactory,
+			FileSystem,
+			bundleFetcher: new Elastic.Documentation.Configuration.ReleaseNotes.CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 
 		var amendInput = new AmendBundleArguments { BundlePath = bundleFile, AddFiles = [changelogFile] };
 

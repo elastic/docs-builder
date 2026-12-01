@@ -46,7 +46,8 @@ public class ApiTopicsNavigationBuilder(ILogger logger, BuildContext context)
 		string apiUrlSuffix,
 		OpenApiDocument openApiDocument,
 		IReadOnlyList<IFileInfo> children,
-		LandingNavigationItem landing
+		LandingNavigationItem landing,
+		bool isMirror = false
 	)
 	{
 		var topics = OpenApiExtensionReader.ParseXTopics(openApiDocument);
@@ -61,6 +62,9 @@ public class ApiTopicsNavigationBuilder(ILogger logger, BuildContext context)
 			landing
 		);
 		var topicItems = CreateTopicNavigationItems(apiUrlSuffix, remainingTopics, landing);
+		// The mirror of the default major reads the same spec and children: pages, so only the first copy reports.
+		if (!isMirror && topicItems.Count > 0)
+			EmitDeprecatedTopicsHint(apiUrlSuffix, topicItems);
 		var hasAuthenticationTopic = remainingTopics.Any(static topic => topic.IsAuthentication);
 		var listsAuthentication = authenticationChild is null && (hasAuthenticationTopic || hasSchemes);
 		if (authenticationChild is null && hasSchemes && !hasAuthenticationTopic)
@@ -76,6 +80,16 @@ public class ApiTopicsNavigationBuilder(ILogger logger, BuildContext context)
 		);
 		return (PinnedFirst([.. childItems, .. topicsByTitle]), listsAuthentication);
 	}
+
+	/// <summary>
+	/// Lists the pages built from <c>x-topics</c>, one per URL. A hint, not a warning: strict builds would fail every docset
+	/// that fetches a spec still using <c>x-topics</c>.
+	/// </summary>
+	private void EmitDeprecatedTopicsHint(string apiUrlSuffix, IReadOnlyList<INavigationItem> topicItems) =>
+		context.EmitHint(
+			context.ConfigurationPath,
+			$"API '{apiUrlSuffix}' builds pages from the deprecated x-topics extension: {string.Join(", ", topicItems.Select(static item => $"'{item.NavigationTitle}'"))}. Write each one as a children: page under api/<key>/ whose first heading matches the topic title, and redirect its topic URL in elastic/docs-infra."
+		);
 
 	/// <summary>
 	/// Authentication, then Rate limiting, lead the guide pages whether they come from a <c>children:</c> page or the spec. The rest
