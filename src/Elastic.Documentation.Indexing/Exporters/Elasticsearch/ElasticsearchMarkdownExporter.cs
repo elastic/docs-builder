@@ -6,9 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Elastic.Channels;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Search;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Indexing;
 using Elastic.Documentation.Search;
@@ -43,8 +42,8 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 	private readonly ElasticsearchTypeContext _lexicalTypeContext;
 	private readonly ElasticsearchTypeContext _semanticTypeContext;
 
-	private readonly VersionsConfiguration _versionsConfiguration;
-	private readonly IReadOnlyList<string[]> _synonyms;
+	private readonly VersioningSystemCatalog _versionsConfiguration;
+	private readonly IReadOnlyList<SynonymGroup> _synonyms;
 	private readonly IReadOnlyCollection<QueryRule> _rules;
 	private readonly string _fixedSynonymsHash;
 
@@ -81,9 +80,9 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		_endpoint = endpoints.Elasticsearch;
 		_buildType = endpoints.BuildType;
 		_environment = endpoints.Environment;
-		_versionsConfiguration = context.VersionsConfiguration;
-		_synonyms = context.SearchConfiguration.Synonyms;
-		_rules = context.SearchConfiguration.Rules;
+		_versionsConfiguration = context.Catalog.VersioningSystems;
+		_synonyms = context.SearchTuning.Synonyms;
+		_rules = context.SearchTuning.Rules;
 		var es = endpoints.Elasticsearch;
 
 		_transport = ElasticsearchTransportFactory.Create(es);
@@ -248,8 +247,16 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 			$"PUT {target}/_mapping",
 			ctx
 		).ConfigureAwait(false);
-		if (!response.ApiCallDetails.HasSuccessfulStatusCode)
-			throw new InvalidOperationException($"Could not update API property mapping on '{target}': {response}");
+		if (response.ApiCallDetails.HasSuccessfulStatusCode)
+			return;
+
+		// The in-place update only spares a rollover for additive changes. A change the live index rejects
+		// still lands, because the mapping hash differs and the orchestrator's bootstrap rolls over to the new mapping.
+		_logger.LogWarning(
+			"Live index '{Target}' rejected the in-place API property mapping update; the bootstrap rollover applies it instead. {Reason}",
+			target,
+			response.Body
+		);
 	}
 
 	/// <inheritdoc />
@@ -330,11 +337,14 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		var setName = $"docs-{_buildType}-{_environment}";
 		_logger.LogInformation("Publishing synonym set '{SetName}' to Elasticsearch", setName);
 
-		var synonymRules = _synonyms.Select(s => new SynonymRule { Id = s[0], Synonyms = string.Join(", ", s) }).ToList();
+		var synonymRules = ToSynonymRules(_synonyms);
 
 		var synonymsSet = new SynonymsSet { Synonyms = synonymRules };
 		await PutSynonyms(synonymsSet, setName, ctx);
 	}
+
+	internal static List<SynonymRule> ToSynonymRules(IReadOnlyList<SynonymGroup> groups) =>
+		groups.Select(s => new SynonymRule { Id = s.Terms[0], Synonyms = string.Join(", ", s.Terms) }).ToList();
 
 	private async Task PutSynonyms(SynonymsSet synonymsSet, string setName, Cancel ctx)
 	{

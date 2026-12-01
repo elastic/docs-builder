@@ -7,20 +7,21 @@ using System.Collections.Frozen;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Net;
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Navigation;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using FakeItEasy;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.OpenApi;
+using Nullean.Snapshots;
 
 namespace Elastic.ApiExplorer.Tests;
 
@@ -48,12 +49,12 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 
 		var write = context.WriteFileSystem.File;
 		write.Exists(Path.Join(outputRoot, "api.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "authentication.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "servers.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "group", "endpoint-search.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "operation", "operation-search.md")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "types", "_types-query_dsl-querycontainer.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "authentication.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "servers.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "group", "endpoint-search.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "operation", "operation-search.md")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "types", "_types-query_dsl-querycontainer.md")).Should().BeTrue();
 	}
 
 	[Test]
@@ -76,12 +77,12 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 		var landing = await context
 			.WriteFileSystem
 			.File
-			.ReadAllTextAsync(Path.Join(outputRoot, "api", "doc", "elasticsearch.md"), TestContext.Current!.Execution.CancellationToken);
+			.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch.md"), TestContext.Current!.Execution.CancellationToken);
 		var operation = await context
 			.WriteFileSystem
 			.File
 			.ReadAllTextAsync(
-				Path.Join(outputRoot, "api", "doc", "elasticsearch", "operation", "operation-search.md"),
+				Path.Join(outputRoot, "api", "elasticsearch", "operation", "operation-search.md"),
 				TestContext.Current!.Execution.CancellationToken
 			);
 		var catalog = await context
@@ -89,42 +90,90 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 			.File
 			.ReadAllTextAsync(Path.Join(outputRoot, "api.md"), TestContext.Current!.Execution.CancellationToken);
 
-		landing.Should().StartWith("---");
-		landing.Should().Contain("type: api");
-		landing.Should().Contain("title: Fixture API");
-		landing.Should().Contain("url: /api/doc/elasticsearch");
-		landing.Should().Contain("resource: /api/doc/elasticsearch");
-		landing.Should().Contain("  - elasticsearch");
-		landing.Should().NotContain("applies_to:");
-		landing.Should().Contain("# Fixture API");
-		landing.Should().Contain("Search APIs");
-		landing.Should().NotContain("<!DOCTYPE");
-		landing.Should().NotContain("<html");
+		landing.Should().MatchSnapshot(name: "landing");
+		operation.Should().MatchSnapshot(name: "operation");
+		catalog.Should().MatchSnapshot(name: "catalog");
+	}
 
-		operation.Should().Contain("type: api");
-		operation.Should().Contain("title: Run a search");
-		operation.Should().Contain("# Run a search");
-		operation.Should().Contain("`POST`");
-		operation.Should().Contain("`/{index}/_search`");
-		operation.Should().Contain("## Description");
-		operation.Should().Contain("Returns hits that match the query");
-		operation.Should().Contain("Supports pagination through `size` and `from`.");
-		operation.Should().Contain("#### `200`");
-		operation.Should().Contain("Search results");
-		operation.Should().NotContain("#### `200` Search results");
-		operation.Should().Contain("`application/json`");
-		operation.Should().NotContain("<!DOCTYPE");
-		operation.Should().NotContain("<html");
+	[Test]
+	public async Task Generate_NameWithAngleBrackets_IsEscapedInMarkdownAndPlainInFrontMatter()
+	{
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-md-literal-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(outputRoot);
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MainOnlyHandler(), sleep: (_, _) => Task.CompletedTask);
+		var generator = new OpenApiGenerator(
+			NullLoggerFactory.Instance,
+			context,
+			PassthroughMarkdownRenderer.Instance,
+			versionIndexClient,
+			CreateSequentialReader(LiteralNameSpec())
+		);
 
-		catalog.Should().Contain("type: api");
-		catalog.Should().Contain("title: Elastic APIs");
-		catalog.Should().Contain("description: Reference documentation for Elastic REST APIs");
-		catalog.Should().Contain("# Elastic APIs");
-		catalog.Should().Contain("Fixture API");
-		catalog.Should().Contain("`elasticsearch`");
-		catalog.Should().Contain("[Markdown](/api/doc/elasticsearch.md)");
-		catalog.Should().Contain("[JSON](/api/doc/elasticsearch.json)");
-		catalog.Should().Contain("[YAML](/api/doc/elasticsearch.yaml)");
+		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
+
+		var group = await context
+			.WriteFileSystem
+			.File
+			.ReadAllTextAsync(
+				Path.Join(outputRoot, "api", "elasticsearch", "group", "endpoint-codes.md"),
+				TestContext.Current!.Execution.CancellationToken
+			);
+		group = group.ReplaceLineEndings("\n");
+		group.Should().StartWith("---\ntype: api\ntitle: \"HTTP <code> responses\"\n");
+		group.Should().Contain("\n# HTTP \\<code\\> responses\n");
+
+		// The title is read as a heading, so `1.` is not taken for a list marker.
+		var numbered = await context
+			.WriteFileSystem
+			.File
+			.ReadAllTextAsync(
+				Path.Join(outputRoot, "api", "elasticsearch", "group", "endpoint-core.md"),
+				TestContext.Current!.Execution.CancellationToken
+			);
+		numbered.ReplaceLineEndings("\n").Should().StartWith("---\ntype: api\ntitle: \"1. List roles\"\n");
+	}
+
+	private static OpenApiDocument LiteralNameSpec()
+	{
+		static OpenApiPathItem Get(string id, string tag) =>
+			new()
+			{
+				Operations = new Dictionary<HttpMethod, OpenApiOperation>
+				{
+					[HttpMethod.Get] = new()
+					{
+						OperationId = id,
+						Summary = id,
+						Tags = new HashSet<OpenApiTagReference> { new(tag) },
+						Responses = new OpenApiResponses { ["200"] = new OpenApiResponse { Description = "ok" } }
+					}
+				}
+			};
+
+		return new OpenApiDocument
+		{
+			Info = new OpenApiInfo { Title = "Elasticsearch", Version = "1.0" },
+			Paths = new OpenApiPaths { ["/codes"] = Get("codes", "codes"), ["/ping"] = Get("ping", "core") },
+			Tags = new HashSet<OpenApiTag>
+			{
+				new()
+				{
+					Name = "codes",
+					Extensions = new Dictionary<string, IOpenApiExtension>
+					{
+						["x-displayName"] = new JsonNodeExtension(JsonValue.Create("HTTP <code> responses"))
+					}
+				},
+				new()
+				{
+					Name = "core",
+					Extensions = new Dictionary<string, IOpenApiExtension>
+					{
+						["x-displayName"] = new JsonNodeExtension(JsonValue.Create("1. List roles"))
+					}
+				}
+			}
+		};
 	}
 
 	[Test]
@@ -147,24 +196,21 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 		var html = await context
 			.WriteFileSystem
 			.File
-			.ReadAllTextAsync(
-				Path.Join(outputRoot, "api", "doc", "elasticsearch", "index.html"),
-				TestContext.Current!.Execution.CancellationToken
-			);
+			.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch", "index.html"), TestContext.Current!.Execution.CancellationToken);
 		var operationHtml = await context
 			.WriteFileSystem
 			.File
 			.ReadAllTextAsync(
-				Path.Join(outputRoot, "api", "doc", "elasticsearch", "operation", "operation-search", "index.html"),
+				Path.Join(outputRoot, "api", "elasticsearch", "operation", "operation-search", "index.html"),
 				TestContext.Current!.Execution.CancellationToken
 			);
 
-		html.Should().Contain("""<link rel="alternate" type="text/markdown" href="/api/doc/elasticsearch.md" title="Markdown export"/>""");
+		html.Should().Contain("""<link rel="alternate" type="text/markdown" href="/api/elasticsearch.md" title="Markdown export"/>""");
 		html.Should().Contain("View as Markdown");
 		html.Should().Contain("Copy page");
 		html.Should().Contain("api-page-actions");
 		operationHtml.Should().Contain(
-			"""<link rel="alternate" type="text/markdown" href="/api/doc/elasticsearch/operation/operation-search.md" title="Markdown export"/>"""
+			"""<link rel="alternate" type="text/markdown" href="/api/elasticsearch/operation/operation-search.md" title="Markdown export"/>"""
 		);
 		operationHtml.Should().Contain("View as Markdown");
 		operationHtml.Should().Contain("Copy page");
@@ -183,7 +229,7 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 			"kibana-api-overview.md"
 		);
 		var file = new FileSystem().FileInfo.New(introPath);
-		var item = new SimpleMarkdownNavigationItem("/api/doc/kibana/kibana-api-overview", "Spaces", file, fixture.Navigation);
+		var item = new SimpleMarkdownNavigationItem("/api/kibana/kibana-api-overview", "Spaces", file, fixture.Navigation);
 		var renderContext = new ApiRenderContext(
 			fixture.Context,
 			fixture.Document,
@@ -197,13 +243,26 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 
 		var wrapped = ApiMarkdownFrontMatter.Wrap(markdown!, item, renderContext, item);
 
-		wrapped.Should().StartWith("---");
-		wrapped.Should().Contain("type: api");
-		wrapped.Should().Contain("title: Kibana spaces");
-		wrapped.Should().NotContain("navigation_title:");
-		wrapped.Should().Contain("description: Spaces enable you to organize");
-		wrapped.Should().Contain("# Kibana spaces");
-		wrapped.Should().NotContain("<!DOCTYPE");
+		wrapped.Should().MatchSnapshot();
+	}
+
+	[Test]
+	public async Task Generate_EmptyAuthoredPage_StillWritesTheExportItsCopyPageLinksTo()
+	{
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-md-empty-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(outputRoot, emptyPage: "empty-guide.md");
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MainOnlyHandler(), sleep: (_, _) => Task.CompletedTask);
+		var generator = new OpenApiGenerator(
+			NullLoggerFactory.Instance,
+			context,
+			PassthroughMarkdownRenderer.Instance,
+			versionIndexClient,
+			CreateSequentialReader(fixture.Document)
+		);
+
+		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
+
+		context.WriteFileSystem.File.Exists(Path.Join(outputRoot, "api", "elasticsearch", "empty-guide.md")).Should().BeTrue();
 	}
 
 	[Test]
@@ -222,13 +281,13 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 
 		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
 
-		var operationDir = Path.Join(outputRoot, "api", "doc", "elasticsearch", "operation");
+		var operationDir = Path.Join(outputRoot, "api", "elasticsearch", "operation");
 		var file = context.WriteFileSystem.File;
 		var canonical = await file.ReadAllTextAsync(Path.Join(operationDir, "operation-search", "index.html"));
 		var former = await file.ReadAllTextAsync(Path.Join(operationDir, "operation-search-1", "index.html"));
-		canonical.Should().Contain("api-url-also-method");
+		canonical.Should().Contain("class=\"api-method-group\"");
 		former.Should().Contain(
-			"window.location.replace(\"/api/doc/elasticsearch/operation/operation-search\" + window.location.search + window.location.hash)"
+			"window.location.replace(\"/api/elasticsearch/operation/operation-search\" + window.location.search + window.location.hash)"
 		);
 		file.Exists(Path.Join(operationDir, "operation-search-1.md")).Should().BeFalse();
 	}
@@ -248,7 +307,7 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 		}
 		""";
 
-	private static BuildContext CreateGenerateContext(string outputRoot)
+	private static BuildContext CreateGenerateContext(string outputRoot, string? emptyPage = null)
 	{
 		var collector = new DiagnosticsCollector([]);
 		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
@@ -264,15 +323,13 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 			""";
 		var fs = new MockFileSystem(new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName });
 		fs.AddDirectory(Path.Join(repoRoot, ".git"));
-		fs.AddFile(configPath, new MockFileData(docsetYaml));
-		var products = new ProductsConfiguration
+		if (emptyPage is not null)
 		{
-			Products = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			PublicReferenceProducts = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			ProductDisplayNames = new Dictionary<string, string> { [product.Id] = product.DisplayName ?? product.Id }.ToFrozenDictionary(
-				StringComparer.OrdinalIgnoreCase
-			)
-		};
+			docsetYaml += $"\n      children:\n        - file: {emptyPage}\n";
+			fs.AddFile(Path.Join(repoRoot, "docs", "api", "elasticsearch", emptyPage), new MockFileData(string.Empty));
+		}
+		fs.AddFile(configPath, new MockFileData(docsetYaml));
+		var products = new ProductCatalog { Products = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase) };
 		var configurationContext = TestHelpers.CreateConfigurationContext(fs, stack, products);
 
 		return new BuildContext(

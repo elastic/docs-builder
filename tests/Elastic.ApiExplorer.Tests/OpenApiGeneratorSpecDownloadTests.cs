@@ -9,9 +9,8 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Model;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using FakeItEasy;
@@ -43,8 +42,8 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
 
 		var write = context.WriteFileSystem.File;
-		var jsonPath = Path.Join(outputRoot, "api", "doc", "elasticsearch.json");
-		var yamlPath = Path.Join(outputRoot, "api", "doc", "elasticsearch.yaml");
+		var jsonPath = Path.Join(outputRoot, "api", "elasticsearch.json");
+		var yamlPath = Path.Join(outputRoot, "api", "elasticsearch.yaml");
 		write.Exists(jsonPath).Should().BeTrue();
 		write.Exists(yamlPath).Should().BeTrue();
 
@@ -77,8 +76,8 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
 
 		var write = context.WriteFileSystem.File;
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "v8.json")).Should().BeTrue();
-		write.Exists(Path.Join(outputRoot, "api", "doc", "elasticsearch", "v8.yaml")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "v8.json")).Should().BeTrue();
+		write.Exists(Path.Join(outputRoot, "api", "elasticsearch", "v8.yaml")).Should().BeTrue();
 	}
 
 	[Test]
@@ -101,14 +100,11 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		var html = await context
 			.WriteFileSystem
 			.File
-			.ReadAllTextAsync(
-				Path.Join(outputRoot, "api", "doc", "elasticsearch", "index.html"),
-				TestContext.Current!.Execution.CancellationToken
-			);
+			.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch", "index.html"), TestContext.Current!.Execution.CancellationToken);
 
 		html.Should().Contain("Download OpenAPI spec (JSON)");
-		html.Should().Contain("href=\"/api/doc/elasticsearch.json\"");
-		html.Should().Contain("href=\"/api/doc/elasticsearch.yaml\"");
+		html.Should().Contain("href=\"/api/elasticsearch.json\"");
+		html.Should().Contain("href=\"/api/elasticsearch.yaml\"");
 		html.Should().Contain("download");
 		// One place for the download: the old landing fact is gone.
 		html.Should().NotContain("<dt>Download spec</dt>");
@@ -131,16 +127,13 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
 
 		var ct = TestContext.Current!.Execution.CancellationToken;
-		var html = await context
-			.WriteFileSystem
-			.File
-			.ReadAllTextAsync(Path.Join(outputRoot, "api", "doc", "elasticsearch", "index.html"), ct);
+		var html = await context.WriteFileSystem.File.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch", "index.html"), ct);
 		html.Should().Contain("<dt>Base URL");
 		html.Should().Contain("data-copy=\"https://fixture.example.com\"");
 		html.Should().Contain("<dt>Version</dt>").And.Contain("1.2.3");
 		html.Should().Contain("api-index");
 
-		var markdown = await context.WriteFileSystem.File.ReadAllTextAsync(Path.Join(outputRoot, "api", "doc", "elasticsearch.md"), ct);
+		var markdown = await context.WriteFileSystem.File.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch.md"), ct);
 		markdown = markdown.ReplaceLineEndings("\n");
 		markdown.Should().Contain("version: \"1.2.3\"");
 		markdown.Should().Contain("servers:\n  - \"https://fixture.example.com\"");
@@ -169,10 +162,7 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 
 		await generator.Generate(ct);
 
-		var html = await context
-			.WriteFileSystem
-			.File
-			.ReadAllTextAsync(Path.Join(outputRoot, "api", "doc", "elasticsearch", "index.html"), ct);
+		var html = await context.WriteFileSystem.File.ReadAllTextAsync(Path.Join(outputRoot, "api", "elasticsearch", "index.html"), ct);
 		html.Should().Contain("<dt>Version</dt>");
 		html.Should().NotContain("<dt>License").And.NotContain("Apache 2.0");
 	}
@@ -194,14 +184,7 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		var fs = new MockFileSystem(new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName });
 		fs.AddDirectory(Path.Join(repoRoot, ".git"));
 		fs.AddFile(configPath, new MockFileData(docsetYaml));
-		var products = new ProductsConfiguration
-		{
-			Products = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			PublicReferenceProducts = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			ProductDisplayNames = new Dictionary<string, string> { [product.Id] = product.DisplayName ?? product.Id }.ToFrozenDictionary(
-				StringComparer.OrdinalIgnoreCase
-			)
-		};
+		var products = new ProductCatalog { Products = new[] { product }.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase) };
 		var configurationContext = TestHelpers.CreateConfigurationContext(fs, stack, products);
 
 		return new BuildContext(

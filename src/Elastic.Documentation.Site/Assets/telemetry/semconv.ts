@@ -4,6 +4,9 @@
  * This file defines custom attribute names for search telemetry.
  * Standard OpenTelemetry semconv attributes are imported from @opentelemetry/semantic-conventions.
  *
+ * Add every new attribute key to browser-allowlist.json too. The collectors keep only the keys on that list and
+ * drop the rest without an error. browser-allowlist.test.ts fails when a key here is missing from it.
+ *
  * References:
  * - https://opentelemetry.io/docs/specs/semconv/
  * - https://opentelemetry.io/docs/specs/semconv/attributes-registry/
@@ -260,3 +263,19 @@ export const ATTR_EVENT_NAME = 'event.name'
  * @example "ui"
  */
 export const ATTR_EVENT_CATEGORY = 'event.category'
+
+// ============================================================================
+// API EXAMPLES ATTRIBUTES (Custom)
+// ============================================================================
+
+/**
+ * Language of the API code example a reader picked or copied
+ * @example "curl"
+ */
+export const ATTR_API_EXAMPLE_LANGUAGE = 'api_example.language'
+
+/**
+ * Id of the example scenario (the chip) on an API operation page. Pair it with url.path to name one example.
+ * @example "term-search"
+ */
+export const ATTR_API_EXAMPLE_SCENARIO = 'api_example.scenario'

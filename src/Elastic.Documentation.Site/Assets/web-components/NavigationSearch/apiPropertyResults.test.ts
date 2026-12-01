@@ -1,5 +1,6 @@
 import {
-    LOCATION_LABELS,
+    ApiPropertyResult,
+    locationLabel,
     fieldSearchTerms,
     groupSearchResults,
     navigableRowCount,
@@ -14,12 +15,12 @@ const property = (path: string, location: 'query' | 'request') => ({
     description: 'Count hits',
     anchor: `${location}-${path}`,
     location,
-    url: `/docs/api/doc/elasticsearch/operation/operation-search#${location}-${path}`,
+    url: `/docs/api/elasticsearch/operation/operation-search#${location}-${path}`,
 })
 
 const search: SearchResultItem = {
     type: 'api',
-    url: '/docs/api/doc/elasticsearch/operation/operation-search',
+    url: '/docs/api/elasticsearch/operation/operation-search',
     title: 'Search',
     description: 'Run a search',
     score: 5,
@@ -61,8 +62,24 @@ it.each([
     ['header', 'header'],
     ['request', 'request body'],
     ['response', 'response body'],
+    ['field', 'field'],
+    ['cookie', 'cookie'],
 ] as const)('labels the %s location as %s', (location, label) => {
-    expect(LOCATION_LABELS[location]).toBe(label)
+    expect(locationLabel(location)).toBe(label)
+})
+
+it('reads a property row whose location this bundle does not know', () => {
+    expect(
+        ApiPropertyResult.safeParse({
+            name: 'session',
+            path: 'session',
+            type: 'string',
+            description: '',
+            anchor: 'session',
+            location: 'cookie',
+            url: '/docs/api/x#session',
+        }).success
+    ).toBe(true)
 })
 
 it('lists no properties under a docs page even when the payload carries some', () => {
@@ -81,20 +98,33 @@ const routes = [
 
 it.each([
     ['_search', ['_search'], '/_search'],
-    ['/_search', ['_search'], '/_search'],
-    ['GET /_search knn', ['_search', 'knn'], '/_search'],
+    ['/_search', ['/_search'], '/_search'],
+    ['GET /_search knn', ['/_search', 'knn'], '/_search'],
+    ['/', [], '/{index}/_search'],
     ['search', ['search'], '/{index}/_search'],
     ['index', [], '/{index}/_search'],
     ['in', [], '/{index}/_search'],
     ['scroll', ['scroll'], '/_search/scroll'],
     ['knn', [], '/{index}/_search'],
     ['get', [], '/{index}/_search'],
-    ['GET /_search', ['_search'], '/_search'],
+    ['GET /_search', ['/_search'], '/_search'],
     ['a', [], '/{index}/_search'],
 ])('picks the route for %s', (searchTerm, tokens, path) => {
     const matched = primaryRoute(routes, searchTerm)
     expect(matched.tokens).toEqual(tokens)
     expect(matched.route?.path).toBe(path)
+})
+
+it('highlights the leading slash of a typed route', () => {
+    const matched = primaryRoute(
+        [
+            { path: '/api/fleet/agents', methods: ['GET'] },
+            { path: '/api/fleet/agent_policies', methods: ['GET'] },
+        ],
+        '/api/fleet'
+    )
+    expect(matched.tokens).toEqual(['/api/fleet'])
+    expect(matched.route?.path).toBe('/api/fleet/agents')
 })
 
 it("falls back to the page's primary route when no query word names one", () => {

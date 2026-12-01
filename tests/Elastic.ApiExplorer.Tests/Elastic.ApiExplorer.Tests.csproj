@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,8 +11,6 @@
   <ItemGroup>
     <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Nullean.ScopedFileSystem" />
-    <PackageReference Include="Nullean.Snapshots.Html" />
-    <PackageReference Include="Nullean.Snapshots.TUnit" />
   </ItemGroup>
 
   <ItemGroup>

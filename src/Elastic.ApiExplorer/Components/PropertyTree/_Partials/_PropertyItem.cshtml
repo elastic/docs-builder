@@ -2,18 +2,21 @@
 @{
 	var hasChildren = Model.Children.Kind != ChildKind.None;
 }
-<div class="property-item depth-@Model.Depth @(Model.IsLast ? "last-sibling" : "") @(hasChildren ? "has-children" : "") @(Model.IsCollapsible ? (Model.DefaultExpanded ? "expanded" : "collapsed") : "") @(Model.ShowDeprecatedBadge ? "deprecated" : "")">
+<div class="property-item depth-@Model.Depth @(Model.IsLast ? "last-sibling" : "") @(hasChildren ? "has-children" : "") @(Model.IsCollapsible ? (Model.DefaultExpanded ? "expanded" : "collapsed") : "")">
 	<dt id="@Model.AnchorId">
-		<a class="property-anchor" href="#@Model.AnchorId" aria-label="Link to @Model.PermalinkLabel">
-			<span class="property-anchor-icon" data-tippy-content="Copy link" aria-hidden="true"></span>
-		</a>
-		@if (Model.TooltipPath is { } path)
+		<a class="property-anchor" href="#@Model.AnchorId" aria-label="Link to @Model.PermalinkLabel" data-tooltip="Copy link"></a>
+		@* The path tooltip reads the permalink's label (tooltip.ts), so most rows print the path once; NameTooltip covers the rest. *@
+		@if (Model.NameTooltip is { } tooltip)
 		{
-			<code data-tippy-content="@path" data-tippy-theme="mono">@Model.Name</code>
+			<code data-tooltip="@tooltip">@Model.DisplayName</code>
 		}
 		else
 		{
-			<code>@Model.Name</code>
+			<code>@Model.DisplayName</code>
+		}
+		@if (Model.IsMapKey)
+		{
+			<span class="values-label">@ApiProperty.MapKeyKind</span>
 		}
 		@(await RenderPartialAsync<_SchemaType, TypeAnnotation>(Model.Type))
 		@if (Model.IsRequired)
@@ -26,7 +29,7 @@
 		}
 		@if (Model.IsNullable)
 		{
-			<span class="nullable-badge @SchemaHelpers.StatusCssClass" data-tippy-content="This value can be null">nullable</span>
+			<span class="nullable-badge @SchemaHelpers.StatusCssClass" data-tooltip="This value can be null">nullable</span>
 		}
 		@if (Model.ShowDeprecatedBadge)
 		{
@@ -91,6 +94,13 @@
 			<code>@example</code>
 		</dd>
 	}
+	@if (Model.DefaultValue is { } defaultValue)
+	{
+		<dd class="example-value">
+			<span class="values-label">Default:</span>
+			<code>@defaultValue</code>
+		</dd>
+	}
 	@if (Model.Union is not null && Model.Repeats is null)
 	{
 		if (Model.Union.Kind == UnionDisplayKind.Badges)
@@ -128,7 +138,7 @@
 	{
 		<dd class="union-options">
 			<span class="values-label">@repeated.Label</span>
-			<a href="#@repeated.AnchorId"><code>@repeated.Name</code></a>
+			<a href="#@repeated.AnchorId"><code>@repeated.DisplayName</code></a>
 			@if (repeated.Owner is { Length: > 0 } owner)
 			{
 				<span class="values-label">in</span>
@@ -153,9 +163,9 @@
 	@if (Model.IsCollapsible)
 	{
 		<dd class="expand-toggle-row">
-			<button class="expand-toggle" aria-expanded="@(Model.DefaultExpanded ? "true" : "false")" aria-controls="@Model.ChildrenId">
+			<button class="expand-toggle" aria-expanded="@(Model.DefaultExpanded ? "true" : "false")" aria-controls="@Model.ChildrenId" data-count="@Model.NestedCount">
 				<span class="toggle-icon">@(Model.DefaultExpanded ? "−" : "+")</span>
-				<span class="toggle-label">@(Model.DefaultExpanded ? "hide" : "show") properties</span>
+				<span class="toggle-label">@PropertyToggle.Label(Model.DefaultExpanded, Model.NestedCount)</span>
 			</button>
 		</dd>
 	}
@@ -166,23 +176,16 @@
 				<dl class="property-list">
 					<div class="property-item depth-@dict.Depth last-sibling has-children @(dict.IsCollapsible ? (dict.DefaultExpanded ? "expanded" : "collapsed") : "")">
 						<dt id="@dict.KeyAnchorId">
-							@if (dict.JsonPath is { } keyPath)
-							{
-								<code data-tippy-content="@keyPath" data-tippy-theme="mono">&lt;string&gt;</code>
-							}
-							else
-							{
-								<code>&lt;string&gt;</code>
-							}
+							@(await RenderPartialAsync<_MapKeyLabel, string?>(dict.TooltipPath))
 							@(await RenderPartialAsync<_SchemaType, TypeAnnotation>(dict.ValueType))
 						</dt>
 						@(await RenderPartialAsync<_EnumValues, EnumValueList>(new EnumValueList(dict.EnumValues)))
 						@if (dict.IsCollapsible)
 						{
 							<dd class="expand-toggle-row">
-								<button class="expand-toggle" aria-expanded="@(dict.DefaultExpanded ? "true" : "false")" aria-controls="@dict.ChildrenId">
+								<button class="expand-toggle" aria-expanded="@(dict.DefaultExpanded ? "true" : "false")" aria-controls="@dict.ChildrenId" data-count="@dict.NestedCount">
 									<span class="toggle-icon">@(dict.DefaultExpanded ? "−" : "+")</span>
-									<span class="toggle-label">@(dict.DefaultExpanded ? "hide" : "show") properties</span>
+									<span class="toggle-label">@PropertyToggle.Label(dict.DefaultExpanded, dict.NestedCount)</span>
 								</button>
 							</dd>
 						}
@@ -190,12 +193,14 @@
 						{
 							<div class="nested-properties" id="@dict.ChildrenId" hidden="until-found">
 								@(await RenderPartialAsync<_PropertyList, ApiPropertyList>(dict.Properties))
+								@(await RenderPartialAsync<_UnionOptions, ApiUnionVariants>(dict.Variants ?? ApiUnionVariants.Empty))
 							</div>
 						}
 						else
 						{
 							<div class="nested-properties" id="@dict.ChildrenId">
 								@(await RenderPartialAsync<_PropertyList, ApiPropertyList>(dict.Properties))
+								@(await RenderPartialAsync<_UnionOptions, ApiUnionVariants>(dict.Variants ?? ApiUnionVariants.Empty))
 							</div>
 						}
 					</div>

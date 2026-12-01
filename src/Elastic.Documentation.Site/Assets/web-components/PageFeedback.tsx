@@ -1,4 +1,6 @@
 import { config } from '../config'
+import { storedFeedbackKey } from '../page-feedback-key'
+import { waitForWafSdk } from '../waf'
 import r2wc from '@r2wc/react-to-web-component'
 import * as React from 'react'
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
@@ -86,7 +88,11 @@ const POSITIVE_REASONS: ReasonOption[] = [
         label: 'Easy to find',
         description: 'I found the information I was looking for quickly.',
     },
-    { value: 'anotherReason', label: 'Another reason' },
+    {
+        value: 'anotherReason',
+        label: 'Another reason',
+        description: 'Something else helped. Tell us more below.',
+    },
 ]
 
 const NEGATIVE_REASONS: ReasonOption[] = [
@@ -115,7 +121,11 @@ const NEGATIVE_REASONS: ReasonOption[] = [
         label: "Couldn't find what I needed",
         description: 'Missing important information.',
     },
-    { value: 'anotherReason', label: 'Another reason' },
+    {
+        value: 'anotherReason',
+        label: 'Another reason',
+        description: 'Something else went wrong. Tell us more below.',
+    },
 ]
 
 const reasonsFor = (surface: Surface, options: ReasonOption[]) =>
@@ -130,6 +140,7 @@ const REASON_VALUES = new Set<Reason>([
 
 interface FeedbackDraft {
     feedbackId: string
+    feedbackKey?: string
     reaction: Reaction
     reasons: Reason[]
     comment: string
@@ -161,6 +172,7 @@ const readDraft = (pageUrl: string): FeedbackDraft | null => {
 
         return {
             feedbackId: parsed.feedbackId,
+            feedbackKey: storedFeedbackKey(parsed.feedbackKey),
             reaction: parsed.reaction,
             reasons,
             comment:
@@ -221,56 +233,13 @@ const ThumbIcon = ({ down = false }: { down?: boolean }) => (
     </svg>
 )
 
-declare global {
-    interface Window {
-        AwsWafIntegration?: { fetch: typeof fetch }
-    }
-}
-
-const WAF_SDK_TIMEOUT = 5000
-
-let wafSdkLoad: Promise<typeof fetch | null> | undefined
-
-const loadWafSdk = (): Promise<typeof fetch | null> => {
-    const url = config.wafIntegrationUrl
-    if (!url) return Promise.resolve(null)
-    if (window.AwsWafIntegration)
-        return Promise.resolve(window.AwsWafIntegration.fetch)
-    if (wafSdkLoad) return wafSdkLoad
-
-    wafSdkLoad = new Promise<typeof fetch>((resolve, reject) => {
-        const script = document.createElement('script')
-        const fail = (reason: string) => {
-            clearTimeout(timer)
-            script.remove()
-            reject(new Error(reason))
-        }
-        const timer = setTimeout(
-            () => fail('AWS WAF SDK load timed out'),
-            WAF_SDK_TIMEOUT
-        )
-        script.src = url
-        script.defer = true
-        script.onload = () => {
-            clearTimeout(timer)
-            const wafFetch = window.AwsWafIntegration?.fetch
-            if (wafFetch) resolve(wafFetch)
-            else fail('AWS WAF SDK loaded without AwsWafIntegration')
-        }
-        script.onerror = () => fail('AWS WAF SDK failed to load')
-        document.head.appendChild(script)
-    }).finally(() => {
-        wafSdkLoad = undefined
-    })
-    return wafSdkLoad
-}
-
 const submitFeedback = async (
     feedbackId: string,
+    feedbackKey: string | undefined,
     payload: PageFeedbackPayload
 ) => {
-    const wafFetch = await loadWafSdk()
-    const response = await (wafFetch ?? fetch)(
+    const waf = await waitForWafSdk()
+    const response = await (waf?.fetch ?? fetch)(
         `${config.apiBasePath}/v1/page-feedback/${feedbackId}`,
         {
             method: 'PUT',
@@ -278,7 +247,7 @@ const submitFeedback = async (
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ ...payload, feedbackKey }),
         }
     )
 
@@ -305,6 +274,9 @@ export const PageFeedback = ({
     const [feedbackId] = useState(
         () => draft?.feedbackId ?? crypto.randomUUID()
     )
+    const [feedbackKey] = useState(() =>
+        draft ? draft.feedbackKey : crypto.randomUUID()
+    )
     const [reaction, setReaction] = useState<Reaction | null>(
         () => draft?.reaction ?? null
     )
@@ -326,19 +298,28 @@ export const PageFeedback = ({
 
     useEffect(() => {
         if (showThanks || !reaction) return
-        writeDraft(pageUrl, { feedbackId, reaction, reasons, comment })
-    }, [pageUrl, feedbackId, reaction, reasons, comment, showThanks])
+        writeDraft(pageUrl, {
+            feedbackId,
+            feedbackKey,
+            reaction,
+            reasons,
+            comment,
+        })
+    }, [
+        pageUrl,
+        feedbackId,
+        feedbackKey,
+        reaction,
+        reasons,
+        comment,
+        showThanks,
+    ])
 
     useEffect(() => () => pendingReactionSaveRef.current?.(false), [])
 
-    useEffect(() => {
-        // Warm the WAF token; a failure resurfaces on submit.
-        loadWafSdk().catch(() => {})
-    }, [])
-
     const saveInitialReaction = async (nextReaction: Reaction) => {
         try {
-            await submitFeedback(feedbackId, {
+            await submitFeedback(feedbackId, feedbackKey, {
                 pageUrl,
                 pageTitle,
                 reaction: nextReaction,
@@ -412,7 +393,7 @@ export const PageFeedback = ({
         try {
             pendingReactionSaveRef.current?.(false)
             await initialSaveRef.current
-            await submitFeedback(feedbackId, payload)
+            await submitFeedback(feedbackId, feedbackKey, payload)
             clearDraft(pageUrl)
             setShowThanks(true)
         } catch {
@@ -527,7 +508,7 @@ export const PageFeedback = ({
 
                     <div className="page-feedback__details">
                         <label
-                            className="sr-only"
+                            className="page-feedback__comment-label"
                             htmlFor={`${questionId}-comment`}
                         >
                             Tell us more (optional)
@@ -537,7 +518,6 @@ export const PageFeedback = ({
                             className="page-feedback__textarea"
                             value={comment}
                             maxLength={COMMENT_MAX_LENGTH}
-                            placeholder="Tell us more (optional)"
                             aria-describedby={guidanceId}
                             disabled={isSaving}
                             onChange={(event) => setComment(event.target.value)}

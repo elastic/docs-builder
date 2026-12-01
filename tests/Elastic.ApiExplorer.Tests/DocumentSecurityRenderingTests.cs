@@ -10,6 +10,8 @@ using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Structural;
 using Elastic.ApiExplorer.Topics;
 using Elastic.Documentation.Site.FileProviders;
+using Nullean.Snapshots;
+using Nullean.Snapshots.Html;
 
 namespace Elastic.ApiExplorer.Tests;
 
@@ -23,9 +25,7 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("inherits");
 
-		html.Should().Contain(
-			"<a class=\"applicable-info\" href=\"/api/doc/fixture/authentication\"><span class=\"applicable-name\">Auth</span></a>"
-		);
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
 		html.Should().NotContain(AuthenticationSection);
 	}
 
@@ -34,7 +34,7 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("repeats");
 
-		html.Should().Contain("href=\"/api/doc/fixture/authentication\"><span class=\"applicable-name\">Auth</span></a>");
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
 		html.Should().NotContain(AuthenticationSection);
 	}
 
@@ -43,8 +43,8 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("narrows");
 
-		html.Should().Contain("<a class=\"applicable-info\" href=\"#authentication\"><span class=\"applicable-name\">Auth</span></a>");
-		html.Should().Contain(AuthenticationSection).And.Contain("Authorization: Bearer &lt;token&gt;");
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#authentication-list"), "authentication");
 	}
 
 	[Test]
@@ -52,8 +52,8 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("optional");
 
-		html.Should().Contain("href=\"#authentication\"><span class=\"applicable-name\">Auth optional</span></a>");
-		html.Should().Contain("Authentication is optional.");
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#authentication-list"), "authentication");
 	}
 
 	[Test]
@@ -61,8 +61,8 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("relaxes");
 
-		html.Should().Contain("href=\"#authentication\"><span class=\"applicable-name\">Auth optional</span></a>");
-		html.Should().Contain(AuthenticationSection).And.Contain("Authentication is optional.");
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#authentication-list"), "authentication");
 	}
 
 	[Test]
@@ -71,7 +71,7 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 		var nav = fixture.Walk().OfType<OperationNavigationItem>().First();
 
 		nav.NavigationRoot.Should().BeOfType<ClassificationNavigationItem>();
-		LandingNavigationItem.Of(nav.NavigationRoot)!.AuthenticationUrl.Should().Be("/api/doc/fixture/authentication");
+		LandingNavigationItem.Of(nav.NavigationRoot)!.AuthenticationUrl.Should().Be("/api/fixture/authentication");
 	}
 
 	[Test]
@@ -79,17 +79,25 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 	{
 		var html = await RenderOperationAsync("anonymous");
 
-		html.Should().Contain("<span class=\"applicable-info\"><span class=\"applicable-name\">No auth</span></span>");
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select(".api-title-badges"));
 		html.Should().NotContain(AuthenticationSection);
 	}
 
 	[Test]
-	public void CreateNavigation_DocumentSecurity_ListsTheAuthenticationPageUnderTopicsAndPointsTheBadgeAtIt()
+	public void CreateNavigation_DocumentSecurity_ListsTheAuthenticationPageAsAGuidePageAndPointsTheBadgeAtIt()
 	{
-		var topics = fixture.Walk().OfType<TopicsNavigationItem>().Single();
-
-		topics.NavigationItems.Should().ContainSingle().Which.Should().BeOfType<StructuralNavigationItem>().Which.Hidden.Should().BeFalse();
-		fixture.Navigation.AuthenticationUrl.Should().Be("/api/doc/fixture/authentication");
+		ApiExplorerFixture
+			.GuidePages(fixture.Navigation)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.BeOfType<StructuralNavigationItem>()
+			.Which
+			.Hidden
+			.Should()
+			.BeFalse();
+		fixture.Navigation.AuthenticationUrl.Should().Be("/api/fixture/authentication");
 	}
 
 	[Test]
@@ -99,8 +107,25 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 
 		var markdown = await item.Model.RenderCommonMarkAsync(RenderContext(item), null, TestContext.Current!.Execution.CancellationToken);
 
-		markdown.Should().Contain("- Api key: `Authorization: <value>`").And.Contain("- Basic: `Authorization: Basic <credentials>`");
-		markdown.Should().NotContain("Bearer");
+		markdown.Should().MatchInlineSnapshot(
+			"""
+			# Authentication
+
+			## Api key
+
+			Send the encoded key with the ApiKey prefix.
+
+			```http
+			Authorization: ApiKey <api-key>
+			```
+
+			## Basic
+
+			```http
+			Authorization: Basic <credentials>
+			```
+			"""
+		);
 	}
 
 	private async Task<string> RenderOperationAsync(string operationId)

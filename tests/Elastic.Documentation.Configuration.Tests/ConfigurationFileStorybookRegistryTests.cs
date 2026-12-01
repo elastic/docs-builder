@@ -6,10 +6,9 @@ using System.Collections.Frozen;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
-using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 
@@ -42,7 +41,7 @@ public class ConfigurationFileStorybookRegistryTests
 	[Test]
 	public void DisallowedVariable_IsLeftLiteral_AndWarns()
 	{
-		var collector = new DiagnosticsCollector([]);
+		var collector = new CapturingDiagnosticsCollector();
 		var config = CreateConfiguration(
 			"${AWS_SECRET_ACCESS_KEY:-fallback}",
 			new MockEnvironment { ["AWS_SECRET_ACCESS_KEY"] = "super-secret" },
@@ -51,7 +50,13 @@ public class ConfigurationFileStorybookRegistryTests
 
 		config.StorybookRegistry.Should().Be("${AWS_SECRET_ACCESS_KEY:-fallback}");
 		config.StorybookRegistry.Should().NotContain("super-secret");
-		collector.Warnings.Should().Be(1, "a disallowed interpolation variable must emit exactly one warning");
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning {repo}/docs/_docset.yml 'storybook.registry' references environment variable 'AWS_SECRET_ACCESS_KEY' which is not allow-listed for interpolation and is left literal. Allowed: KIBANA_STORYBOOK_REGISTRY."
+			);
 	}
 
 	private static ConfigurationFile CreateConfiguration(
@@ -69,13 +74,8 @@ public class ConfigurationFileStorybookRegistryTests
 		var docsDir = fileSystem.DirectoryInfo.New(Path.Join(root, "docs"));
 
 		var context = new MockDocumentationSetContext(collector, fileSystem, configPath, docsDir, environment);
-		var versionsConfig = new VersionsConfiguration { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
-		var productsConfig = new ProductsConfiguration
-		{
-			Products = new Dictionary<string, Product>().ToFrozenDictionary(),
-			PublicReferenceProducts = new Dictionary<string, Product>().ToFrozenDictionary(),
-			ProductDisplayNames = new Dictionary<string, string>().ToFrozenDictionary()
-		};
+		var versionsConfig = new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
+		var productsConfig = new ProductCatalog { Products = new Dictionary<string, Product>().ToFrozenDictionary() };
 
 		var docSet = new DocumentationSetFile
 		{

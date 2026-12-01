@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Versions;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
@@ -163,6 +164,11 @@ public static class ProductDescriptions
 		),
 		[VersioningSystemId.EdotBrowser] = new ProductInfo(
 			Description: "The <strong>Elastic Distribution of OpenTelemetry (EDOT) Browser SDK</strong> (RUM) collects performance metrics, traces, and logs from web applications in OpenTelemetry format, and sends them to Elastic Observability.",
+			AdditionalAvailabilityInfo: null,
+			IncludeVersionNote: true
+		),
+		[VersioningSystemId.EdotReactNative] = new ProductInfo(
+			Description: "The <strong>Elastic Distribution of OpenTelemetry (EDOT) React Native SDK</strong> collects performance metrics, traces, and logs from React Native applications in OpenTelemetry format, and sends them to Elastic Observability.",
 			AdditionalAvailabilityInfo: null,
 			IncludeVersionNote: true
 		),

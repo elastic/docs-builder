@@ -1,4 +1,5 @@
 import { config } from '../../config'
+import { DeprecatedBadge } from '../NavigationSearch/DeprecatedBadge'
 import { SanitizedHtmlContent } from '../NavigationSearch/SanitizedHtmlContent'
 import { useHtmxLink } from '../shared/htmx/useHtmxLink'
 import {
@@ -262,7 +263,7 @@ const ModalSearchResultRow = ({
                 `}
             >
                 <Breadcrumb items={breadcrumbItems} />
-                <Title text={result.title} />
+                <Title text={result.title} deprecated={result.deprecated} />
                 {result.description && (
                     <Description text={result.description} />
                 )}
@@ -337,7 +338,13 @@ const Breadcrumb = ({ items }: { items: string[] }) => {
     )
 }
 
-const Title = ({ text }: { text: string }) => {
+const Title = ({
+    text,
+    deprecated,
+}: {
+    text: string
+    deprecated?: boolean
+}) => {
     const { euiTheme } = useEuiTheme()
 
     return (
@@ -358,6 +365,7 @@ const Title = ({ text }: { text: string }) => {
             `}
         >
             <SanitizedHtmlContent htmlContent={text} />
+            {deprecated && <DeprecatedBadge />}
         </div>
     )
 }

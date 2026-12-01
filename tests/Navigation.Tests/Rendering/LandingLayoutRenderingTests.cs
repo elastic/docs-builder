@@ -6,10 +6,10 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Toc;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Tests.Isolation;
@@ -101,7 +101,7 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 		var pattern = navigationPreviewEnabled
 			? "(<a [^>]*landing__reference[^>]*>)(?:(?!</a>).)*?Elastic APIs"
 			: "Elastic APIs.*?(<a [^>]*>)";
-		var match = Regex.Match(html, pattern, RegexOptions.Singleline);
+		var match = Regex.Match(html, pattern, RegexOptions.Singleline, RegexTimeouts.MatchTimeout);
 		match.Success.Should().BeTrue("the landing page has an Elastic APIs card");
 		return match.Groups[1].Value;
 	}

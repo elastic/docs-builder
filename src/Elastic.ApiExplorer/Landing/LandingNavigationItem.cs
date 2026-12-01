@@ -16,21 +16,19 @@ namespace Elastic.ApiExplorer.Landing;
 
 public class ApiLanding : IApiGroupingModel
 {
-	public object? CreatePageModel(ApiRenderContext context) =>
+	public object? CreatePageModel(ApiRenderContext context) => OverviewRows(context);
+
+	private static IReadOnlyList<ApiOverviewRow> OverviewRows(ApiRenderContext context) =>
 		ApiOverviewBuilder.Build(
 			context.CurrentNavigation.NavigationRoot,
-			context.BuildContext.VersionsConfiguration,
-			context.BuildContext.Configuration.Features.NavigationPreviewEnabled
+			context.BuildContext.Catalog.VersioningSystems,
+			context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
+			tag => ApiMarkdownFrontMatter.TagSummary(tag, context)
 		);
 
 	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default)
 	{
-		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow>
-			?? ApiOverviewBuilder.Build(
-				context.CurrentNavigation.NavigationRoot,
-				context.BuildContext.VersionsConfiguration,
-				context.BuildContext.Configuration.Features.NavigationPreviewEnabled
-			);
+		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow> ?? OverviewRows(context);
 		var viewModel = new LandingViewModel(context) { Landing = this, ApiInfo = context.Model.Info, OverviewRows = overviewRows };
 		var slice = LandingView.Create(viewModel);
 		await slice.RenderAsync(stream, cancellationToken: ctx);
@@ -41,21 +39,21 @@ public class ApiLanding : IApiGroupingModel
 
 	public Task<string?> RenderCommonMarkAsync(ApiRenderContext context, object? pageModel, Cancel ctx = default)
 	{
-		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow>
-			?? ApiOverviewBuilder.Build(
-				context.CurrentNavigation.NavigationRoot,
-				context.BuildContext.VersionsConfiguration,
-				context.BuildContext.Configuration.Features.NavigationPreviewEnabled
-			);
+		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow> ?? OverviewRows(context);
 		return Task.FromResult<string?>(
-			LandingCommonMark.Product(context.Model.Info, overviewRows, context.CurrentNavigation.NavigationRoot.Url)
+			LandingCommonMark.Product(
+				context.Model.Info,
+				overviewRows,
+				context.CurrentNavigation.NavigationRoot.Url,
+				ApiPageTitle.ReleasedVersionLabel(context.VersionSwitcherItems)
+			)
 		);
 	}
 
 	public Task<string?> RenderCommonMarkAsync(ApiRenderContext context, Cancel ctx = default) => RenderCommonMarkAsync(context, null, ctx);
 }
 
-public class LandingNavigationItem : IApiGroupingNavigationItem<ApiLanding, INavigationItem>, IRootNavigationItem<ApiLanding, INavigationItem>
+public class LandingNavigationItem : IApiGroupingNavigationItem<ApiLanding, INavigationItem>, IRootNavigationItem<ApiLanding, INavigationItem>, ISidebarOverviewRowNavigationItem
 {
 	public IRootNavigationItem<INavigationModel, INavigationItem> NavigationRoot { get; }
 	public string Id { get; }
@@ -76,7 +74,16 @@ public class LandingNavigationItem : IApiGroupingNavigationItem<ApiLanding, INav
 	};
 
 	public string Url => Index.Url;
-	public bool Hidden => false;
+
+	/// <summary>True for a version tree that is not the current one, so navigation and first-level walks skip it.</summary>
+	public bool Hidden { get; set; }
+
+	/// <summary>Whether the sitemap lists the pages of this tree. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
+	public bool InSitemap { get; set; } = true;
+
+	/// <summary>The landing of a tree hidden from navigation is still a page to index. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
+	public bool ExcludeFromIndexing => false;
+
 	public Uri Identifier { get; } = new Uri("todo://");
 
 	public string NavigationTitle => Index.NavigationTitle;
@@ -145,7 +152,7 @@ public class ClassificationNavigationItem(
 	classification,
 	rootNavigation,
 	parent
-), IRootNavigationItem<ApiClassification, INavigationItem>, ISidebarHeadingNavigationItem
+), IRootNavigationItem<ApiClassification, INavigationItem>, ISidebarHeadingNavigationItem, ISidebarOverviewRowNavigationItem
 {
 	public LandingNavigationItem Landing => rootNavigation;
 
@@ -159,7 +166,10 @@ public class ClassificationNavigationItem(
 	public override string NavigationTitle { get; } = classification.Name;
 
 	/// <inheritdoc />
-	public override string Id { get; } = ShortId.Create(classification.Name);
+	/// <remarks>
+	/// The prefix sits outside the hash: tag ids are eight hex characters, so no tag name can produce a group's toggle id.
+	/// </remarks>
+	public override string Id { get; } = $"group-{ShortId.Create(classification.Name)}";
 
 	/// <inheritdoc />
 	public bool IsUsingNavigationDropdown => false;

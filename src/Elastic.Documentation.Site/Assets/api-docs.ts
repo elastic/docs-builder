@@ -4,13 +4,15 @@
  * for both OperationView and SchemaView pages.
  */
 import { decorateApiCodeTokens } from './api-code-tokens'
+import { initApiColumnResize } from './api-column-resize'
+import { initExamplesBalance } from './api-examples-balance'
 import { initApiExamples, syncDescriptions } from './api-examples-carousel'
 import { fitParamSummaries } from './api-param-summary'
 import { initUnionChips, revealVariantsAround } from './api-union-chips'
 import { iconCheckEui, iconCopyEui } from './copybutton'
-import { initToc } from './ds/toc'
+import { fragmentId, initToc } from './ds/toc'
 import { prefersReducedMotion } from './motion'
-import { flashTooltip, initTooltips } from './tooltip'
+import { flashTooltip } from './tooltip'
 
 // Check if hidden="until-found" is supported (for find-in-page in collapsed sections)
 const supportsHiddenUntilFound = 'onbeforematch' in document.body
@@ -25,7 +27,14 @@ function setDisclosureToggle(
     const icon = toggleBtn.querySelector('.toggle-icon')
     const label = toggleBtn.querySelector('.toggle-label')
     if (icon) icon.textContent = expanded ? '−' : '+'
-    if (label && noun)
+    const count = Number((toggleBtn as HTMLElement).dataset.count)
+    if (
+        label &&
+        !Number.isNaN(count) &&
+        (toggleBtn as HTMLElement).dataset.count
+    )
+        label.textContent = `${expanded ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'property' : 'properties'}`
+    else if (label && noun)
         label.textContent = `${expanded ? 'hide' : 'show'} ${noun}`
 }
 
@@ -100,6 +109,11 @@ const DISCLOSURES: Disclosure[] = [
     RESPONSE_DISCLOSURE,
 ]
 
+// Only clicks within these count; the path list sits in the header, outside them.
+// #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
+const API_ROOTS =
+    '#elastic-api-v3, #elastic-docs-v3, #schema-definition, #paths'
+
 function disclosureFor(el: Element): Disclosure | undefined {
     return DISCLOSURES.find((d) => el.matches(d.container))
 }
@@ -116,8 +130,15 @@ function setDisclosureExpanded(
     if (expanded && d === RESPONSE_DISCLOSURE) onResponseOpened(container)
 }
 
-/** Opening a response keeps the examples rail on the same status code. */
+/** Responses behave as an accordion and keep the examples rail on the same status code. */
 function onResponseOpened(panel: HTMLElement): void {
+    panel
+        .closest('[data-api-responses]')
+        ?.querySelectorAll<HTMLElement>('.response-panel.expanded')
+        .forEach((other) => {
+            if (other !== panel)
+                setDisclosureExpanded(other, RESPONSE_DISCLOSURE, false)
+        })
     const status = panel.dataset.status
     if (!status) return
     document
@@ -137,7 +158,9 @@ function openMainResponse(status: string): void {
     const panel = document.querySelector<HTMLElement>(
         `[data-api-responses] .response-panel:not(.response-panel--static)[data-status="${status}"]`
     )
-    if (panel) setDisclosureExpanded(panel, RESPONSE_DISCLOSURE, true)
+    if (!panel) return
+    setDisclosureExpanded(panel, RESPONSE_DISCLOSURE, true)
+    syncExpandAll()
 }
 
 /**
@@ -155,6 +178,7 @@ export function revealCollapsedAncestors(target: HTMLElement): boolean {
         setDisclosureExpanded(el, d, true)
         revealed = true
     }
+    if (revealed) syncExpandAll()
     return revealed
 }
 
@@ -205,12 +229,7 @@ export function revealHiddenAncestors(target: HTMLElement): boolean {
 }
 
 function hashTarget(): HTMLElement | null {
-    let id = window.location.hash.slice(1)
-    try {
-        id = decodeURIComponent(id)
-    } catch {
-        // A malformed escape is looked up as written
-    }
+    const id = fragmentId(window.location.hash)
     return id ? document.getElementById(id) : null
 }
 
@@ -281,7 +300,8 @@ function playFlashWhenSettled(el: HTMLElement): void {
  * heading keeps the browser's plain jump, and anything else pulses as a whole.
  */
 function flashTarget(target: HTMLElement): void {
-    if (target.matches('h1, h2, h3, h4, h5, h6')) return
+    // A heading needs no pointing out, and neither does the page intro: reaching it is going back to the top.
+    if (target.matches('h1, h2, h3, h4, h5, h6, .api-page-intro')) return
     const name = target.matches('dt')
         ? target.querySelector<HTMLElement>(':scope > code')
         : null
@@ -313,7 +333,8 @@ function updateExamplesButtonVisibility(): void {
 }
 
 function initOperationView(): void {
-    initToc()
+    // Only the sticky section links are this bundle's: the production On this page list has its own scroll spy (toc-nav.ts).
+    initToc(document, '[data-toc][data-toc-sticky]')
     // Bound once: htmx swaps the section, so the handler looks the elements up each time
     if (!examplesScrollBound) {
         examplesScrollBound = true
@@ -358,10 +379,33 @@ function initGlobalClickHandlers(): void {
 
         // Only handle clicks within API doc sections; the path list sits in the header, outside them.
         // #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
-        const apiSection = target.closest(
-            '#elastic-api-v3, #elastic-docs-v3, #schema-definition, #paths'
-        ) as HTMLElement
+        const apiSection = target.closest<HTMLElement>(API_ROOTS)
         if (!apiSection) return
+
+        const backToTop = target.closest<HTMLElement>('[data-api-back-to-top]')
+        if (backToTop) {
+            // A modified click on the Overview link opens it elsewhere, as any link does.
+            if (
+                e.button !== 0 ||
+                e.metaKey ||
+                e.ctrlKey ||
+                e.shiftKey ||
+                e.altKey
+            )
+                return
+            e.preventDefault()
+            // The address follows, so a reload or a shared link opens at the top rather than the section left behind.
+            // Pushed before scrolling: the entry left behind keeps the reader's place, which an instant scroll (reduced
+            // motion) would otherwise have reset to the top, so Back returns to that section.
+            const hash = backToTop.getAttribute('href')
+            if (hash?.startsWith('#') && window.location.hash !== hash)
+                history.pushState(null, '', hash)
+            window.scrollTo({
+                top: 0,
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            })
+            return
+        }
 
         // Before the generic .expand-toggle branch, which would toggle the enclosing property instead
         const enumValuesToggle = target.closest<HTMLButtonElement>(
@@ -390,6 +434,7 @@ function initGlobalClickHandlers(): void {
                 d,
                 !container.classList.contains('expanded')
             )
+            syncExpandAll()
             // pushState sets the hash without a hashchange, so the page doesn't jump to the
             // title and the section the click just collapsed isn't re-opened.
             if (
@@ -400,9 +445,76 @@ function initGlobalClickHandlers(): void {
             return
         }
 
+        if (target.closest('[data-api-expand-all]')) {
+            e.preventDefault()
+            setAllExpanded(apiSection, !isAllExpanded(expandable(apiSection)))
+            return
+        }
+
         const link = target.closest<HTMLAnchorElement>('a[href^="#"]')
         if (link) scrollToLinkTarget(e, link)
     })
+}
+
+/** Every disclosure with a toggle, so rows with nothing to fold are left out. Collapse all folds them all. */
+function collapsible(root: HTMLElement): [HTMLElement, Disclosure][] {
+    return DISCLOSURES.flatMap((d) =>
+        [...root.querySelectorAll<HTMLElement>(d.container)]
+            .filter((container) => container.querySelector(d.toggle))
+            .map((container): [HTMLElement, Disclosure] => [container, d])
+    )
+}
+
+/**
+ * Responses are an accordion, so Expand all opens one response, the open one or else the one the page
+ * opened on load, with its fields, and leaves the others closed.
+ */
+function expandable(root: HTMLElement): [HTMLElement, Disclosure][] {
+    const all = collapsible(root)
+    const responses = all
+        .filter(([, d]) => d === RESPONSE_DISCLOSURE)
+        .map(([container]) => container)
+    const target =
+        responses.find((r) => r.classList.contains('expanded')) ??
+        responses.find((r) => r.dataset.apiResponseDefault === 'true')
+    return all.filter(([container]) => {
+        const response = container.closest(RESPONSE_DISCLOSURE.container)
+        return response === null || response === target
+    })
+}
+
+function isAllExpanded(disclosures: [HTMLElement, Disclosure][]): boolean {
+    return disclosures.every(([container]) =>
+        container.classList.contains('expanded')
+    )
+}
+
+/** Expand all and Collapse all share one button. */
+export function setAllExpanded(root: HTMLElement, expanded: boolean): void {
+    const disclosures = expanded ? expandable(root) : collapsible(root)
+    disclosures.forEach(([container, d]) =>
+        setDisclosureExpanded(container, d, expanded)
+    )
+    syncExpandAll()
+}
+
+/** The page control offers whichever of the two the page is not in already, and is absent where nothing can fold. */
+function syncExpandAll(): void {
+    document
+        .querySelectorAll<HTMLElement>('[data-api-expand-all]')
+        .forEach((button) => {
+            const root = button.closest<HTMLElement>(API_ROOTS)
+            if (!root) return
+            const disclosures = expandable(root)
+            const nothingToFold = disclosures.length === 0
+            button.hidden = nothingToFold
+            button
+                .closest('.api-expand-standalone')
+                ?.toggleAttribute('hidden', nothingToFold)
+            button.textContent = isAllExpanded(disclosures)
+                ? 'Collapse all'
+                : 'Expand all'
+        })
 }
 
 /**
@@ -577,10 +689,8 @@ function initApiPropertyAnchorCopy(): void {
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
             return
         if (!(e.target instanceof Element)) return
-        const icon = e.target.closest<HTMLElement>('.property-anchor-icon')
-        const href = icon
-            ?.closest<HTMLAnchorElement>('a.property-anchor')
-            ?.getAttribute('href')
+        const icon = e.target.closest<HTMLAnchorElement>('a.property-anchor')
+        const href = icon?.getAttribute('href')
         if (!icon || !href) return
 
         const url = new URL(href, window.location.href).href
@@ -626,10 +736,8 @@ export function initApiPageActions(): void {
 
         event.preventDefault()
         const root = trigger.closest('.api-page-actions')
-        const dropdown = root?.querySelector<HTMLDetailsElement>(
-            '.api-page-actions-dropdown'
-        )
-        if (dropdown) dropdown.open = false
+        const menu = trigger.closest<HTMLElement>('[popover]')
+        if (menu?.matches(':popover-open')) menu.hidePopover()
         void copyPageMarkdown(trigger.dataset.copyPage, root).catch((error) => {
             console.error(error)
         })
@@ -689,14 +797,16 @@ export function initExamplesRailSteadying(): void {
 export function initApiDocs(): void {
     // Initialize global click handlers once (uses event delegation)
     initGlobalClickHandlers()
-    initTooltips()
     initApiEndpointCopy()
     initApiPropertyAnchorCopy()
     initApiResponseStatusTabs()
     initApiExamples()
+    initExamplesBalance()
     initUnionChips()
     initApiPageActions()
+    initApiColumnResize()
     initExamplesRailSteadying()
+    syncExpandAll()
     // After initHighlight — gutters need final textContent line counts
     decorateApiCodeTokens()
 

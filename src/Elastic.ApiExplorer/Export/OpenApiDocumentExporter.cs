@@ -12,8 +12,8 @@ using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation;
 using Elastic.Documentation.AppliesTo;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Inference;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Versions;
@@ -26,17 +26,20 @@ namespace Elastic.ApiExplorer.Export;
 /// <summary>
 /// Converts the OpenAPI specifications the API explorer renders into DocumentationDocument instances.
 /// </summary>
-public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfiguration, IDocumentInferrerService? documentInferrer = null)
+public partial class OpenApiDocumentExporter(
+	VersioningSystemCatalog versionsConfiguration,
+	IDocumentInferrerService? documentInferrer = null
+)
 {
-	[GeneratedRegex(@"\*\*[^*\n]*methods? and paths? for this operation:\*\*", RegexOptions.IgnoreCase)]
+	[GeneratedRegex(@"\*\*[^*\n]*methods? and paths? for this operation:\*\*", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex OperationListIntroRegex();
 
-	[GeneratedRegex("""<span class="operation-path">(?<path>[^<]*)</span>""", RegexOptions.IgnoreCase)]
+	[GeneratedRegex("""<span class="operation-path">(?<path>[^<]*)</span>""", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex OperationPathSpanRegex();
 
 	/// <summary>
-	/// Converts the <c>main</c> spec of every API the generators render. When two generators declare the same
-	/// API key, the first one wins.
+	/// Converts every version tree of every API the generators render, one document per operation and distinct rendering
+	/// (<see cref="ApiTreeCollapse"/>). When two generators declare the same API key, the first one owns all its trees.
 	/// </summary>
 	public async IAsyncEnumerable<DocumentationDocument> ExportDocuments(
 		IEnumerable<OpenApiGenerator> generators,
@@ -46,25 +49,111 @@ public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfi
 		var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var generator in generators)
 		{
-			foreach (var (apiKey, productId, spec) in await generator.ResolveCanonicalDocuments(ctx).ConfigureAwait(false))
+			var trees = await generator.ResolveIndexedTrees(ctx).ConfigureAwait(false);
+			foreach (var api in trees.GroupBy(static t => t.ApiKey, StringComparer.OrdinalIgnoreCase))
 			{
-				if (!seenKeys.Add(apiKey))
+				if (!seenKeys.Add(api.Key))
 					continue;
 
-				foreach (var doc in ConvertToDocuments(spec, apiKey, productId))
+				var defaultTree = api.First().Routes.DefaultMoniker!;
+				var apiTrees = api.ToArray();
+				var pages = await Task.WhenAll(apiTrees.Select(t => generator.PageContentsAsync(t, ctx))).ConfigureAwait(false);
+				var renderings = apiTrees.SelectMany((t, i) => DatedByPage(t, ConvertToIndexedDocuments(t), pages[i]));
+				foreach (var doc in ApiTreeCollapse.Collapse(renderings, defaultTree))
 					yield return doc;
 			}
 		}
 	}
 
+	/// <summary>Everything one version tree adds to the index: the API's landing page, then each operation.</summary>
+	private IEnumerable<DocumentationDocument> ConvertToIndexedDocuments(IndexedTree tree) =>
+		[ConvertToLandingDocument(tree), .. ConvertToDocuments(tree)];
+
 	/// <summary>
-	/// Converts an OpenAPI document to DocumentationDocument instances.
-	/// <paramref name="product"/> is the API key the explorer publishes the spec under. It builds URLs and labels.
-	/// <paramref name="productId"/> is the <c>products.yml</c> id the key binds to. It drives product metadata and defaults to the key.
+	/// Dates the documents of one tree by the pages they stand for. A search document of a page takes the page's content hash. A page
+	/// with search text of its own, such as a group, type or topic page, gets a search document; every other page gets a hidden
+	/// sitemap-only document, so each page in the sitemap has one document with a content date.
 	/// </summary>
-	public IEnumerable<DocumentationDocument> ConvertToDocuments(OpenApiDocument openApiDocument, string product, string? productId = null)
+	internal IEnumerable<DocumentationDocument> DatedByPage(
+		IndexedTree tree,
+		IEnumerable<DocumentationDocument> searchDocuments,
+		IReadOnlyList<ApiPageContent> pages
+	)
 	{
-		var productUrl = ApiUrlBuilder.ProductRoot("/docs", product);
+		var uncovered = pages.ToDictionary(static p => p.Url, StringComparer.Ordinal);
+		foreach (var doc in searchDocuments)
+		{
+			if (uncovered.Remove(doc.Path, out var page))
+				doc.ContentBodyHash = page.ContentHash;
+			yield return doc;
+		}
+
+		foreach (var page in uncovered.Values)
+			yield return page.Search is { } search ? PageDocument(tree, page, search) : SitemapOnlyDocument(tree, page);
+	}
+
+	/// <summary>
+	/// A page of the API that is neither an operation nor the landing page: its sitemap-only document, shown to search with the page's
+	/// text and marked by <see cref="ApiOperationMetadata.Page"/>. The body is Markdown, as an operation's is, for the indexer to read.
+	/// </summary>
+	private DocumentationDocument PageDocument(IndexedTree tree, ApiPageContent page, ApiPageSearch search)
+	{
+		var dated = SitemapOnlyDocument(tree, page);
+		var inference = documentInferrer?.InferForOpenApi(tree.ProductId);
+		return dated with
+		{
+			Title = search.Title,
+			SearchTitle = search.Title,
+			Description = search.Description,
+			Body = search.Markdown,
+			Hidden = false,
+			Parents =
+			[
+				new ParentDocument { Title = "API", Path = "/docs/api" },
+				new ParentDocument { Title = ProductApiLabel(tree.ApiKey), Path = dated.Api!.Trees[0].Root }
+			],
+			Api = dated.Api with { SitemapOnly = false, Page = true, Properties = search.Properties },
+			Product = inference?.Product?.Id,
+			RelatedProducts = IndexedRelatedProducts(inference)
+		};
+	}
+
+	/// <summary>A page search does not find, such as an operation the exporter skips: indexed only for its content date.</summary>
+	private static DocumentationDocument SitemapOnlyDocument(IndexedTree tree, ApiPageContent page)
+	{
+		var productUrl = ApiUrlBuilder.ProductRoot("/docs", tree.Suffix);
+		return new DocumentationDocument
+		{
+			ContentType = "api",
+			Path = page.Url,
+			Title = page.Title,
+			SearchTitle = page.Title,
+			Body = "",
+			Headings = [],
+			Links = [],
+			Hidden = true,
+			ContentBodyHash = page.ContentHash,
+			Api = new ApiOperationMetadata
+			{
+				Key = tree.ApiKey,
+				Trees = [new ApiTreeEntry { Tree = tree.Moniker, Root = productUrl }],
+				Endpoints = [],
+				Method = "",
+				Path = "",
+				OperationId = "",
+				SitemapOnly = true
+			}
+		};
+	}
+
+	/// <summary>
+	/// Converts one version tree of an API to one document per operation, with URLs into that tree. The API key builds
+	/// URLs and labels; the product id drives product metadata.
+	/// </summary>
+	public IEnumerable<DocumentationDocument> ConvertToDocuments(IndexedTree tree)
+	{
+		var (product, productId, moniker, openApiDocument) = (tree.ApiKey, tree.ProductId, tree.Moniker, tree.Document);
+		var productUrl = ApiUrlBuilder.ProductRoot("/docs", tree.Suffix);
 		// All API products currently version against Stack
 		var currentStack = versionsConfiguration.GetVersioningSystem(VersioningSystemId.Stack).Current;
 		var tagMetadata = OpenApiExtensionReader.ParseTagMetadata(openApiDocument);
@@ -141,7 +230,7 @@ public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfi
 				var headings = operation.Value.Tags?.Select(OpenApiExtensionReader.TagName).OfType<string>().ToArray() ?? [];
 
 				// Infer product and repository metadata
-				var inference = documentInferrer?.InferForOpenApi(productId ?? product);
+				var inference = documentInferrer?.InferForOpenApi(productId);
 
 				var groupParent = GroupParent(headings, tagMetadata, productUrl);
 				ParentDocument[] parents =
@@ -150,8 +239,11 @@ public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfi
 					new ParentDocument { Title = productLabel, Path = productUrl }
 				];
 
+				var endpointKeys = ApiEndpointPath.IndexKeys([path.Key, .. AlternatePaths(operation.Value.Description)]);
 				var api = new ApiOperationMetadata
 				{
+					Key = product,
+					Trees = [new ApiTreeEntry { Tree = moniker, Root = productUrl }],
 					Properties = trees.IndexEntries(plainDescriptions),
 					Routes = endpoint
 						.Rows
@@ -163,11 +255,16 @@ public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfi
 							}
 						)
 						.ToArray(),
-					Endpoints = ApiEndpointPath.IndexKeys([path.Key, .. AlternatePaths(operation.Value.Description)]),
+					Endpoints = endpointKeys,
+					EndpointsBare = ApiEndpointPath.BareKeys(endpointKeys),
 					Method = method,
 					Path = path.Key,
 					OperationId = operationId,
-					Deprecated = operation.Value.Deprecated
+					Deprecated = apiOperation.Deprecated,
+					Words = ApiSearchWords.OfOperation(operationId, path.Key, title),
+					Group = groupParent?.Title ?? "",
+					IdWords = ApiSearchWords.OfOperationId(operationId).Length,
+					TitleFingerprint = title
 				};
 
 				yield return new DocumentationDocument
@@ -184,16 +281,58 @@ public partial class OpenApiDocumentExporter(VersionsConfiguration versionsConfi
 					Parents = groupParent is null ? parents : [.. parents, groupParent],
 					Api = api,
 					Product = inference?.Product?.Id,
-					RelatedProducts = inference?.RelatedProducts.Count > 0
-						? inference
-							.RelatedProducts
-							.Select(p => new IndexedProduct { Id = p.Id, Repository = p.Repository ?? inference.Repository })
-							.ToArray()
-						: null
+					RelatedProducts = IndexedRelatedProducts(inference)
 				};
 			}
 		}
 	}
+
+	/// <summary>
+	/// The API's landing page as a search document, so a reader typing the API's name finds its front door. It has no
+	/// operation, so those members stay empty and <see cref="ApiOperationMetadata.Landing"/> marks it.
+	/// </summary>
+	public DocumentationDocument ConvertToLandingDocument(IndexedTree tree)
+	{
+		var productUrl = ApiUrlBuilder.ProductRoot("/docs", tree.Suffix);
+		var inference = documentInferrer?.InferForOpenApi(tree.ProductId);
+		// The title the landing page renders as its heading, so a reader who types the name on the page finds it.
+		var label = tree.Document.Info?.Title is { Length: > 0 } specTitle ? specTitle.Trim() : ProductApiLabel(tree.ApiKey);
+		var description = ApiSeoDescription.Excerpt(tree.Document.Info?.Description) ?? "";
+		return new DocumentationDocument
+		{
+			ContentType = "api",
+			Path = productUrl,
+			Title = label,
+			SearchTitle = label,
+			Description = description,
+			Body = description,
+			Headings = [],
+			Links = [],
+			Parents = [new ParentDocument { Title = "API", Path = "/docs/api" }],
+			Api = new ApiOperationMetadata
+			{
+				Key = tree.ApiKey,
+				Trees = [new ApiTreeEntry { Tree = tree.Moniker, Root = productUrl }],
+				Endpoints = [],
+				Method = "",
+				Path = "",
+				OperationId = "",
+				Landing = true
+			},
+			Product = inference?.Product?.Id,
+			RelatedProducts = IndexedRelatedProducts(inference)
+		};
+	}
+
+	/// <summary>The products a document is filed under, so a product filter keeps an API's landing page with its operations.</summary>
+	private static IndexedProduct[]? IndexedRelatedProducts(DocumentInferenceResult? inference) =>
+		inference?.RelatedProducts.Count > 0
+			? [
+				.. inference.RelatedProducts.Select(
+					p => new IndexedProduct { Id = p.Id, Repository = p.Repository ?? inference.Repository }
+				)
+			]
+			: null;
 
 	/// <summary>
 	/// The breadcrumb entry for the operation's first tag, matching the group page the operation page links to;

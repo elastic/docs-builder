@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Elastic.Documentation</RootNamespace>
@@ -12,15 +11,27 @@
 
   <ItemGroup>
     <PackageReference Include="Elastic.Mapping" />
+    <PackageReference Include="Generator.Equals" />
     <PackageReference Include="Microsoft.Extensions.Logging"/>
     <PackageReference Include="NetEscapades.EnumGenerators"/>
     <PackageReference Include="Nullean.ScopedFileSystem" />
     <PackageReference Include="SharpYaml" />
-    <PackageReference Include="Slugify.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Optional members of an aggregate are internal init: the checked loaders in Configuration are the way to build one, and tests build records by hand. -->
+    <InternalsVisibleTo Include="Elastic.Documentation.Configuration" />
+    <InternalsVisibleTo Include="Elastic.Documentation.Configuration.Tests" />
+    <InternalsVisibleTo Include="Elastic.Documentation.Indexing.Tests" />
+    <InternalsVisibleTo Include="Elastic.Authoring.Tests" />
+    <InternalsVisibleTo Include="Elastic.Markdown.Tests" />
+    <InternalsVisibleTo Include="Elastic.Documentation.Tests" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\services\search\Elastic.Documentation.Search.Contract\Elastic.Documentation.Search.Contract.csproj" />
+    <!-- The core and the file rules: no CsCheck, no Rx, trim and AOT clean. -->
+    <PackageReference Include="Nullean.Entities" />
   </ItemGroup>
 
 </Project>

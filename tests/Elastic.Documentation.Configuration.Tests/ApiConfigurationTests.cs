@@ -7,44 +7,16 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
-using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nullean.Snapshots;
 using SharpYaml;
 
 namespace Elastic.Documentation.Configuration.Tests;
-
-public class ApiCatalogCategoryTests
-{
-	[Test]
-	[Arguments("self", "self")]
-	[Arguments("ECE", "ece")]
-	[Arguments("ess", "ess")]
-	[Arguments("ech", "ess")]
-	[Arguments("ECH", "ess")]
-	[Arguments("serverless", "serverless")]
-	public void TryNormalize_AcceptsCatalogKeysAndAliases(string raw, string canonical) =>
-		ApiCatalogCategory.Normalize(raw).Should().Be(canonical);
-
-	[Test]
-	[Arguments("eck")]
-	[Arguments("stack")]
-	[Arguments("hosted")]
-	public void TryNormalize_RejectsUnknownKeys(string raw) => ApiCatalogCategory.Normalize(raw).Should().BeNull();
-
-	[Test]
-	public void DisplayName_UsesCatalogLabels()
-	{
-		ApiCatalogCategory.DisplayName("self").Should().Be("Self-managed");
-		ApiCatalogCategory.DisplayName("ece").Should().Be("Elastic Cloud Enterprise");
-		ApiCatalogCategory.DisplayName("ess").Should().Be("Elastic Cloud Hosted");
-		ApiCatalogCategory.DisplayName("serverless").Should().Be("Serverless");
-	}
-}
 
 public class ApiProductEntryTests
 {
@@ -222,55 +194,6 @@ public class ApiConfigurationConverterTests
 	}
 
 	[Test]
-	public void AcceptsCatalogCategories()
-	{
-		const string yaml =
-			"""
-			- spec: elasticsearch-openapi.json
-			  product: elasticsearch
-			  catalog:
-			    categories:
-			      - self
-			      - ece
-			      - ess
-			""";
-
-		var sequence = YamlSerializer.Deserialize<ApiProductSequence>(yaml, _options)!;
-
-		sequence.SingleEntry!.Catalog.Should().NotBeNull();
-		sequence.SingleEntry.Catalog!.Categories.Should().Equal("self", "ece", "ess");
-	}
-
-	[Test]
-	public void AcceptsCatalogCategories_AsInlineSequence()
-	{
-		const string yaml =
-			"""
-			- spec: api.json
-			  product: elasticsearch
-			  catalog:
-			    categories: [self, serverless]
-			""";
-
-		var sequence = YamlSerializer.Deserialize<ApiProductSequence>(yaml, _options)!;
-
-		sequence.SingleEntry!.Catalog!.Categories.Should().Equal("self", "serverless");
-	}
-
-	[Test]
-	public void Catalog_IsOptional()
-	{
-		const string yaml = """
-			- spec: api.json
-			  product: elasticsearch
-			""";
-
-		var sequence = YamlSerializer.Deserialize<ApiProductSequence>(yaml, _options)!;
-
-		sequence.SingleEntry!.Catalog.Should().BeNull();
-	}
-
-	[Test]
 	public void AcceptsRepositoryOverride()
 	{
 		const string yaml =
@@ -433,7 +356,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml API 'elasticsearch' is missing required 'spec:'. Its basename is required to resolve the remote version index, even when the file is not present locally."
+			);
 		config.ApiConfigurations.Should().BeNull();
 	}
 
@@ -450,7 +379,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml 'spec: ../../outside.json' for API 'elasticsearch' escapes the documentation source directory."
+			);
 		config.ApiConfigurations.Should().BeNull();
 	}
 
@@ -467,7 +402,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml API 'elasticsearch' is missing required 'product:'. It must match a product id defined in products.yml."
+			);
 		config.ApiConfigurations.Should().BeNull();
 	}
 
@@ -487,7 +428,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml Unknown 'product: not-a-product' for API 'elasticsearch'. It must be a product id defined in products.yml."
+			);
 		config.ApiConfigurations.Should().BeNull();
 	}
 
@@ -540,82 +487,6 @@ public class ConfigurationFileApiTests
 	}
 
 	[Test]
-	public void ResolvesCatalogCategories_NormalizesAliasAndDedupes()
-	{
-		var docSetFile = new DocumentationSetFile
-		{
-			Api = new Dictionary<string, ApiProductSequence>
-			{
-				["elasticsearch"] = new()
-				{
-					Entries =
-					[
-						new ApiProductEntry
-						{
-							Spec = "elasticsearch-openapi.json",
-							Product = "elasticsearch",
-							Catalog = new ApiCatalogSettings { Categories = ["ECH", "self", "ech", "ece"] }
-						}
-					]
-				}
-			}
-		};
-
-		var (config, collector) = CreateConfiguration(docSetFile);
-
-		collector.Errors.Should().Be(0);
-		config.ApiConfigurations!["elasticsearch"].CatalogCategories.Should().Equal("ece", "ess", "self");
-	}
-
-	[Test]
-	public void EmitsError_WhenCatalogCategoryUnknown()
-	{
-		var docSetFile = new DocumentationSetFile
-		{
-			Api = new Dictionary<string, ApiProductSequence>
-			{
-				["elasticsearch"] = new()
-				{
-					Entries =
-					[
-						new ApiProductEntry
-						{
-							Spec = "elasticsearch-openapi.json",
-							Product = "elasticsearch",
-							Catalog = new ApiCatalogSettings { Categories = ["self", "eck"] }
-						}
-					]
-				}
-			}
-		};
-
-		var (config, collector) = CreateConfiguration(docSetFile);
-
-		collector.Errors.Should().Be(1);
-		config.ApiConfigurations!["elasticsearch"].CatalogCategories.Should().Equal("self");
-	}
-
-	[Test]
-	public void CatalogCategories_DefaultEmpty_WhenOmitted()
-	{
-		var docSetFile = new DocumentationSetFile
-		{
-			Api = new Dictionary<string, ApiProductSequence>
-			{
-				["elasticsearch"] = new()
-				{
-					Entries = [new ApiProductEntry { Spec = "elasticsearch-openapi.json", Product = "elasticsearch" }]
-				}
-			}
-		};
-
-		var (config, collector) = CreateConfiguration(docSetFile);
-
-		collector.Errors.Should().Be(0);
-		config.ApiConfigurations!["elasticsearch"].CatalogCategories.Should().BeEmpty();
-	}
-
-	[Test]
 	public void Repository_DefaultsToNull_WhenOmitted()
 	{
 		var docSetFile = new DocumentationSetFile
@@ -657,8 +528,12 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
-		config.ApiConfigurations.Should().BeNull();
+		// the output differs per case, so it is a file snapshot named after the case rather than a shared inline literal
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchSnapshot(name: repository.Trim('/'), options: new SnapshotOptions { NameReplacesArguments = true });
 	}
 
 	[Test]
@@ -677,7 +552,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml API configuration for 'elasticsearch' must have exactly one entry, found 2."
+			);
 		config.ApiConfigurations.Should().BeNull();
 	}
 
@@ -705,7 +586,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml Child page 'missing.md' for API 'elasticsearch' does not exist under 'api/elasticsearch/'."
+			);
 		config.ApiConfigurations!["elasticsearch"].Children.Should().BeEmpty();
 	}
 
@@ -733,7 +620,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml Child page '../../outside.md' for API 'elasticsearch' escapes 'api/elasticsearch/'."
+			);
 		config.ApiConfigurations!["elasticsearch"].Children.Should().BeEmpty();
 	}
 
@@ -761,7 +654,13 @@ public class ConfigurationFileApiTests
 
 		var (config, collector) = CreateConfiguration(docSetFile, extraMarkdownFiles: ["op-search.md"]);
 
-		collector.Errors.Should().Be(1);
+		collector
+			.Captured
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/_docset.yml Child page 'op-search.md' for API 'elasticsearch' uses a supplemental file name (op-*.md / tag-*.md). Those files are auto-discovered and cannot be listed under children:."
+			);
 		config.ApiConfigurations!["elasticsearch"].Children.Should().BeEmpty();
 	}
 
@@ -853,14 +752,14 @@ public class ConfigurationFileApiTests
 
 	private static readonly string[] DefaultProductIds = ["elasticsearch", "kibana"];
 
-	private static (ConfigurationFile Config, DiagnosticsCollector Collector) CreateConfiguration(
+	private static (ConfigurationFile Config, CapturingDiagnosticsCollector Collector) CreateConfiguration(
 		DocumentationSetFile docSet,
 		string[]? extraProducts = null,
 		bool withLocalSpecFile = true,
 		string[]? extraMarkdownFiles = null
 	)
 	{
-		var collector = new DiagnosticsCollector([]);
+		var collector = new CapturingDiagnosticsCollector();
 		var root = Paths.WorkingDirectoryRoot.FullName;
 		var configFilePath = Path.Join(root, "docs", "_docset.yml");
 		var files = new Dictionary<string, MockFileData>
@@ -879,16 +778,11 @@ public class ConfigurationFileApiTests
 		var docsDir = fileSystem.DirectoryInfo.New(Path.Join(root, "docs"));
 
 		var context = new MockDocumentationSetContext(collector, fileSystem, configPath, docsDir);
-		var versionsConfig = new VersionsConfiguration { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
+		var versionsConfig = new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
 
 		var productIds = DefaultProductIds.Concat(extraProducts ?? []);
 		var products = productIds.ToDictionary(id => id, id => new Product { Id = id, DisplayName = id }, StringComparer.OrdinalIgnoreCase);
-		var productsConfig = new ProductsConfiguration
-		{
-			Products = products.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase),
-			PublicReferenceProducts = new Dictionary<string, Product>().ToFrozenDictionary(),
-			ProductDisplayNames = new Dictionary<string, string>().ToFrozenDictionary()
-		};
+		var productsConfig = new ProductCatalog { Products = products.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) };
 
 		var config = new ConfigurationFile(docSet, context, versionsConfig, productsConfig);
 		return (config, collector);

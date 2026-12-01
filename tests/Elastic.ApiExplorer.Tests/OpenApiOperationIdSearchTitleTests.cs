@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Elastic.ApiExplorer.Export;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Versions;
@@ -20,7 +21,7 @@ namespace Elastic.ApiExplorer.Tests;
 /// </summary>
 public class OpenApiOperationIdSearchTitleTests
 {
-	private static readonly VersionsConfiguration VersionsConfiguration = new()
+	private static readonly VersioningSystemCatalog VersionsConfiguration = new()
 	{
 		VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
 		{
@@ -51,7 +52,7 @@ public class OpenApiOperationIdSearchTitleTests
 	{
 		var exporter = new OpenApiDocumentExporter(VersionsConfiguration);
 
-		var docs = exporter.ConvertToDocuments(CreateBulkSpec(), "elasticsearch").ToArray();
+		var docs = exporter.ConvertToDocuments(TestHelpers.EsTree("main", CreateBulkSpec())).ToArray();
 
 		docs.Should().HaveCount(1);
 		var doc = docs[0];
@@ -85,8 +86,7 @@ public class OpenApiOperationIdSearchTitleTests
 		var exporter = new OpenApiDocumentExporter(VersionsConfiguration);
 
 		var docs = exporter.ConvertToDocuments(
-			CreateSpecWithSummaryWhitespace("Bulk index or delete documents\n"),
-			"elasticsearch"
+			TestHelpers.EsTree("main", CreateSpecWithSummaryWhitespace("Bulk index or delete documents\n"))
 		).ToArray();
 
 		docs.Should().HaveCount(1);
@@ -103,7 +103,7 @@ public class OpenApiOperationIdSearchTitleTests
 	{
 		var exporter = new OpenApiDocumentExporter(VersionsConfiguration);
 
-		var docs = exporter.ConvertToDocuments(CreateSpecWithSummaryWhitespace("   "), "elasticsearch").ToArray();
+		var docs = exporter.ConvertToDocuments(TestHelpers.EsTree("main", CreateSpecWithSummaryWhitespace("   "))).ToArray();
 
 		docs.Should().HaveCount(1);
 		var doc = docs[0];
@@ -129,7 +129,7 @@ public class OpenApiOperationIdSearchTitleTests
 			}
 		};
 
-		var docs = new OpenApiDocumentExporter(VersionsConfiguration).ConvertToDocuments(spec, "elasticsearch").ToArray();
+		var docs = new OpenApiDocumentExporter(VersionsConfiguration).ConvertToDocuments(TestHelpers.EsTree("main", spec)).ToArray();
 
 		docs.Should().HaveCount(1);
 		var doc = docs[0];
@@ -155,7 +155,7 @@ public class OpenApiOperationIdSearchTitleTests
 		);
 
 		var docs = new OpenApiDocumentExporter(VersionsConfiguration)
-			.ConvertToDocuments(spec, "elasticsearch")
+			.ConvertToDocuments(TestHelpers.Tree("elasticsearch", "elasticsearch", "main", spec))
 			.ToDictionary(d => d.Api!.OperationId);
 
 		var flush = docs["ml-flush-job"];
@@ -172,26 +172,33 @@ public class OpenApiOperationIdSearchTitleTests
 			.BeEquivalentTo(
 				[
 					new ParentDocument { Title = "API", Path = "/docs/api" },
-					new ParentDocument { Title = "Elasticsearch API", Path = "/docs/api/doc/elasticsearch" },
+					new ParentDocument { Title = "Elasticsearch API", Path = "/docs/api/elasticsearch" },
 					new ParentDocument
 					{
 						Title = "Machine learning anomaly detection",
-						Path = "/docs/api/doc/elasticsearch/group/endpoint-ml-anomaly"
+						Path = "/docs/api/elasticsearch/group/endpoint-ml-anomaly"
 					}
 				],
 				o => o.WithStrictOrdering()
 			);
 		flush.Api!.Deprecated.Should().BeFalse();
+		flush.Api.Words.Should().Equal("ml", "flush", "job", "anomaly", "detectors");
+		flush.Api.Group.Should().Be("Machine learning anomaly detection");
+		flush.Api.IdWords.Should().Be(3);
 		docs["ml-close-job"].Api!.Deprecated.Should().BeTrue();
 		var bulk = docs["_bulk"];
 		bulk.SearchTitle.Should().Be("Bulk index or delete documents - Elasticsearch API - _bulk - PUT /_bulk - bulk");
+		bulk.Api!.Words.Should().Equal("bulk");
+		bulk.Api.Group.Should().Be("");
+		bulk.Api.IdWords.Should().Be(1);
+		bulk.Api.EndpointsBare.Should().Equal("bulk");
 		bulk
 			.Parents
 			.Should()
 			.BeEquivalentTo(
 				[
 					new ParentDocument { Title = "API", Path = "/docs/api" },
-					new ParentDocument { Title = "Elasticsearch API", Path = "/docs/api/doc/elasticsearch" }
+					new ParentDocument { Title = "Elasticsearch API", Path = "/docs/api/elasticsearch" }
 				],
 				o => o.WithStrictOrdering()
 			);

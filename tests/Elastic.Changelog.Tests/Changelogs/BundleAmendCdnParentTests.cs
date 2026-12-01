@@ -8,6 +8,8 @@ using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
+using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
@@ -58,8 +60,25 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		var amendPath = FileSystem.Path.Join(outputDir, "9.3.0.amend-1.yaml");
 		FileSystem.File.Exists(amendPath).Should().BeTrue();
 		var amend = await FileSystem.File.ReadAllTextAsync(amendPath, TestContext.Current!.Execution.CancellationToken);
-		amend.Should().Contain("title: Late addition");
-		amend.Should().Contain("name: late.yaml");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			entries:
+			  - file:
+			      name: late.yaml
+			      checksum: {sha1}
+			    type: enhancement
+			    title: Late addition
+			    products:
+			      - product: elasticsearch
+			        versions:
+			          - 9.3.0
+			"""
+		);
 	}
 
 	[Test]
@@ -115,7 +134,14 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		var localDir = CreateDir();
 		var localFile = FileSystem.Path.Join(localDir, "late.yaml");
 		await FileSystem.File.WriteAllTextAsync(localFile, LateEntry, TestContext.Current!.Execution.CancellationToken);
-		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+		var handler = new StubHandler(
+			request => request.RequestUri!.AbsolutePath == "/bundle/elasticsearch/registry.json"
+				? new HttpResponseMessage(HttpStatusCode.OK)
+				{
+					Content = new StringContent(/*lang=json,strict*/ """{ "schema_version": 1, "bundles": [ { "file": "bundle.yaml" } ] }""")
+				}
+				: new HttpResponseMessage(HttpStatusCode.NotFound)
+		);
 		var service = Service(handler);
 
 		var result = await service.AmendBundle(
@@ -125,10 +151,20 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeTrue($"Errors: {string.Join("; ", Collector.Diagnostics.Select(d => d.Message))}");
-		handler.RequestedPaths.Should().BeEmpty("a local parent with --force-local must not reach the CDN");
+		handler
+			.RequestedPaths
+			.Should()
+			.Equal(
+				["/bundle/elasticsearch/registry.json"],
+				"a local parent reads the bundle registry once, to confirm the release and list its published amends, and never the parent bundle or the entry pool"
+			);
 		FileSystem.File.Exists(FileSystem.Path.Join(FileSystem.Path.GetDirectoryName(bundlePath), "bundle.amend-1.yaml")).Should().BeTrue();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Warning && d.Message.Contains("--output is ignored"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("warning {repo}/Guid_1 --output is ignored when you pass a local file; the amend is created next to it.");
 	}
 
 	[Test]
@@ -150,7 +186,13 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("does not exist"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/missing.yaml '{repo}/Guid_1/missing.yaml' doesn't exist (current folder: {repo}). Pass the path to a release notes file, or a published one like /bundle/kibana/9.3.0.yaml."
+			);
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}
 
@@ -168,7 +210,13 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("not listed"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error /bundle/elasticsearch/missing.yaml 'missing.yaml' isn't published for elasticsearch. Check the file name."
+			);
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}
 
@@ -191,7 +239,13 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("amend sidecar"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error /bundle/elasticsearch/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is an amend. Pass the release notes file it amends instead, for example 9.3.0.yaml."
+			);
 		handler.RequestedPaths.Should().BeEmpty();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}
@@ -252,7 +306,25 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		var amendPath = FileSystem.Path.Join(outputDir, "9.3.0.amend-1.yml");
 		FileSystem.File.Exists(amendPath).Should().BeTrue();
 		var amend = await FileSystem.File.ReadAllTextAsync(amendPath, TestContext.Current!.Execution.CancellationToken);
-		amend.Should().NotContain("unrelated.yaml", "the mismatched-extension sidecar must not be merged in");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			entries:
+			  - file:
+			      name: late.yaml
+			      checksum: {sha1}
+			    type: enhancement
+			    title: Late addition
+			    products:
+			      - product: elasticsearch
+			        versions:
+			          - 9.3.0
+			"""
+		);
 	}
 
 	[Test]
@@ -308,7 +380,11 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("symlink"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error {repo}/Guid_1/bundle.yaml The release notes file can't be a symbolic link. Pass the real file.");
 		handler.RequestedPaths.Should().BeEmpty();
 	}
 
@@ -331,7 +407,13 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("/bundle/{product}/{file}.yaml"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error /changelog/elastic/elasticsearch/main/9.3.0.yaml '/changelog/elastic/elasticsearch/main/9.3.0.yaml' doesn't exist (current folder: {repo}). Pass the path to a release notes file, or a published one like /bundle/kibana/9.3.0.yaml."
+			);
 		handler.RequestedPaths.Should().BeEmpty();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}

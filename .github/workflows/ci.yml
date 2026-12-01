@@ -94,6 +94,36 @@ jobs:
       - name: Test
         run: npm run test
 
+  # The mise tasks are generated from the build targets at `mise install`; nothing else exercises that path.
+  mise-tasks:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+
+      - name: Generated tasks are listed
+        run: |
+          tasks=$(mise tasks)
+          for t in site:check test serve version; do
+            echo "$tasks" | grep -qE "^$t " || { echo "missing task: $t"; exit 1; }
+          done
+
+      - name: Generated task runs the build target
+        run: mise run version | grep -F 'Semantic version:'
+
+      - name: Arguments are forwarded to the build target
+        run: |
+          if out=$(mise run test --suite nonsense 2>&1); then echo "expected failure"; exit 1; fi
+          echo "$out" | grep -F "Unknown test suite 'nonsense'"
+
+      - name: Namespaced task runs
+        run: mise run site:check
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -103,7 +133,7 @@ jobs:
 
       # The nullean/curb action always runs the moving `edge` image, so call the release image by digest instead.
       - name: Lint
-        uses: docker://ghcr.io/nullean/curb@sha256:fd955b3a58d7ba79f5d03f425166d137ef333dea6226a651b23f894dfac8e370 # 0.9.0
+        uses: docker://ghcr.io/nullean/curb@sha256:c390ed126d0b8aa39a1085317e91f59b96a1b1ae1ef05605238192995376ef1e # 0.15.1
         with:
           args: check .
 
@@ -132,6 +162,27 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           path: src/Elastic.Documentation.Site/_static
+
+  # Browser journeys against the isolated site, see journeys.yml
+  journeys:
+    needs: [changes, frontend]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    uses: $/.github/workflows/journeys.yml
+    permissions:
+      contents: read
+    with:
+      run: ${{ needs.changes.outputs.journeys == 'true' && needs.changes.outputs.code == 'true' }}
+
+  # Journeys checked against prod, and the docs-journeys image, see journeys-synth.yml
+  journeys-synth:
+    needs: [changes]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    uses: $/.github/workflows/journeys-synth.yml
+    permissions:
+      contents: read
+    with:
+      prod: ${{ needs.changes.outputs.journey-files == 'true' && needs.changes.outputs.code == 'true' }}
+      image: ${{ needs.changes.outputs.docs-journeys == 'true' && needs.changes.outputs.code == 'true' }}
 
   build:
     needs: [changes, frontend]
@@ -181,8 +232,14 @@ jobs:
       - name: Compile
         if: ${{ needs.changes.outputs.code == 'true' }}
         # The `lint` job already runs `curb check` on the whole repo; skip the per-project copy.
+        # The trim and AOT analyzers (IsAotCompatible) and the IDE code-style analyzers report the same warnings on every OS
+        # and take most of the analyzer time of the larger projects, so only ubuntu runs them. Empty leaves the project defaults alone.
         env:
           Curb_Bypass: true
+          EnforceCodeStyleInBuild: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
+          EnableTrimAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
+          EnableAotAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
+          EnableSingleFileAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
         run: dotnet run --project build -c release -- compile
 
       - name: Check CLI schema is up to date
@@ -197,23 +254,33 @@ jobs:
         # --single-target skips the compile dependency; the Compile step above already built everything
         run: dotnet run --project build -c release -- unit-test --single-target
 
+      - name: Upload received snapshots
+        # A failed snapshot test leaves its received file here. Download it into .artifacts/.snapshots/received/ and run `dotnet snap review`.
+        if: ${{ failure() && needs.changes.outputs.code == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: received-snapshots-${{ matrix.os }}
+          path: .artifacts/.snapshots/received/
+          if-no-files-found: ignore
+
       - name: Publish AOT
         if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os != 'ubuntu-latest') }} # publish containers already validates AOT build
-        run: dotnet run --project build -c release -- publishbinaries
+        run: dotnet run --project build -c release -- publish-binaries
 
       - name: Publish Containers
         if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os == 'ubuntu-latest') }}
         env:
           DOCKER_NO_PUBLISH: true
-        run: dotnet run --project build -c release -- publishcontainers
+        run: dotnet run --project build -c release -- publish-containers
 
       - name: Run Container
         if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os == 'ubuntu-latest') }}
-        run: dotnet run --project build -c release -- runlocalcontainer
+        run: dotnet run --project build -c release -- run-local-container
 
   integration:
     # TODO temporarily disabled: credentials now actually reach the tests (Parameters:-prefixed
-    # secrets) which surfaced failures — re-enabling is tracked in a dedicated PR.
+    # secrets) which surfaced failures — re-enabling is tracked in a dedicated PR. Only the
+    # credential-based and Testcontainers projects remain here; the Aspire-hosted end-to-end tests are gone.
     if: false
     runs-on: docs-builder-latest-16
     environment: integration-tests
@@ -241,9 +308,9 @@ jobs:
           ES_KEY=$(aws ssm get-parameter --name /elastic-docs-v3/prod/docs-elasticsearch-github-actions-readonly-api-key --with-decryption --query Parameter.Value --output text)
           echo "::add-mask::$ES_URL"
           echo "::add-mask::$ES_KEY"
-          dotnet tool restore
-          dotnet aspire secret set ElasticsearchUrl "$ES_URL"
-          dotnet aspire secret set ElasticsearchApiKey "$ES_KEY"
+          # The tests read these from the `docs-builder` user-secrets store, the same one essc uses.
+          dotnet user-secrets set --id docs-builder "Parameters:ElasticsearchUrl" "$ES_URL"
+          dotnet user-secrets set --id docs-builder "Parameters:ElasticsearchApiKey" "$ES_KEY"
 
       - name: Integration Tests
         env:

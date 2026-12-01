@@ -29,7 +29,9 @@ internal static class ApiPropertyMarkdown
 
 		foreach (var variant in variants.Variants)
 		{
-			var name = variant.PageUrl is { Length: > 0 } pageUrl ? ApiCommonMark.Link(variant.DisplayName, pageUrl) : variant.DisplayName;
+			var name = variant.PageUrl is { Length: > 0 } pageUrl
+				? ApiCommonMark.TextLink(variant.DisplayName, pageUrl)
+				: ApiCommonMark.Text(variant.DisplayName);
 			var label = variant.IsArrayVariant ? $"[]{name}" : name;
 			_ = markdown.Append(Indent(depth));
 			_ = markdown.Append("- **");
@@ -41,6 +43,7 @@ internal static class ApiPropertyMarkdown
 			WriteNestedLine(markdown, depth, ApiMarkdown.Prepare(variant.DescriptionMarkdown, apiBaseUrl));
 			if (variant.Properties is not null)
 				WriteList(markdown, variant.Properties, apiBaseUrl, depth + 1);
+			WriteVariants(markdown, variant.Variants, apiBaseUrl, depth + 1);
 		}
 	}
 
@@ -87,7 +90,7 @@ internal static class ApiPropertyMarkdown
 					(repeated.Owner is { Length: > 0 } owner ? $" in {ApiCommonMark.CodeSpan(owner)}" : "")
 			);
 		if (property.TypeLink is { Url: { Length: > 0 } url })
-			WriteNestedLine(markdown, depth, $"See {ApiCommonMark.Link(property.TypeLink.TypeName, url)}");
+			WriteNestedLine(markdown, depth, $"See {ApiCommonMark.TextLink(property.TypeLink.TypeName, url)}");
 
 		WriteAlsoIncludes(markdown, property, depth);
 
@@ -106,7 +109,7 @@ internal static class ApiPropertyMarkdown
 			return;
 
 		var names = property.AlsoIncludes.Select(
-			t => t.Url is { Length: > 0 } url ? ApiCommonMark.Link(t.TypeName, url) : ApiCommonMark.CodeSpan(t.TypeName)
+			t => t.Url is { Length: > 0 } url ? ApiCommonMark.TextLink(t.TypeName, url) : ApiCommonMark.CodeSpan(t.TypeName)
 		);
 		WriteNestedLine(markdown, depth, "Also includes: " + string.Join(", ", names));
 	}
@@ -122,6 +125,8 @@ internal static class ApiPropertyMarkdown
 		WriteValues(markdown, property.EnumValues, depth);
 		if (property.Example is { } example)
 			WriteNestedLine(markdown, depth, $"Example: {ApiCommonMark.CodeSpan(example)}");
+		if (property.DefaultValue is { } defaultValue)
+			WriteNestedLine(markdown, depth, $"Default: {ApiCommonMark.CodeSpan(defaultValue)}");
 
 		if (property.Union is null || property.Repeats is not null)
 			return;
@@ -154,6 +159,7 @@ internal static class ApiPropertyMarkdown
 				WriteNestedLine(markdown, depth, $"Map values ({dictionary.ValueType.Text})");
 				WriteValues(markdown, dictionary.EnumValues, depth + 1);
 				WriteList(markdown, dictionary.Properties, apiBaseUrl, depth + 1);
+				WriteVariants(markdown, dictionary.Variants, apiBaseUrl, depth + 1);
 				break;
 		}
 	}

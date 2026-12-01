@@ -5,13 +5,16 @@ import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 const feedbackId = '00000000-0000-4000-8000-000000000001'
+const feedbackKey = '00000000-0000-4000-8000-000000000002'
 const successfulResponse = { ok: true, status: 204 } as Response
 const failedResponse = { ok: false, status: 503 } as Response
 
 describe('PageFeedback', () => {
     beforeEach(() => {
         sessionStorage.clear()
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(feedbackId)
+        vi.spyOn(crypto, 'randomUUID')
+            .mockReturnValueOnce(feedbackId)
+            .mockReturnValue(feedbackKey)
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(successfulResponse))
     })
 
@@ -38,6 +41,7 @@ describe('PageFeedback', () => {
                         pageUrl: '/docs/test-page',
                         pageTitle: 'Test page',
                         reaction: 'thumbsUp',
+                        feedbackKey,
                     }),
                 })
             )
@@ -176,6 +180,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['inaccurate', 'outOfDate'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -213,6 +218,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['missingInformation'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -249,6 +255,51 @@ describe('PageFeedback', () => {
         expect(
             screen.getAllByRole('textbox', { name: 'Tell us more (optional)' })
         ).toHaveLength(1)
+    })
+
+    it('describes Another reason differently for each reaction', async () => {
+        const user = userEvent.setup()
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(
+            screen.getByRole('button', { name: 'Yes, this page was helpful' })
+        )
+        expect(
+            screen.getByRole('checkbox', { name: /Another reason/ })
+        ).toHaveAccessibleName(
+            /^Another reason\s*Something else helped\. Tell us more below\.$/
+        )
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'No, this page was not helpful',
+            })
+        )
+        expect(
+            screen.getByRole('checkbox', { name: /Another reason/ })
+        ).toHaveAccessibleName(
+            /^Another reason\s*Something else went wrong\. Tell us more below\.$/
+        )
+    })
+
+    it('shows a visible label above the comment field', async () => {
+        const user = userEvent.setup()
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'No, this page was not helpful',
+            })
+        )
+
+        const label = screen.getByText('Tell us more (optional)', {
+            selector: 'label',
+        })
+        expect(label).toHaveClass('page-feedback__comment-label')
+        expect(label).not.toHaveClass('sr-only')
+        expect(
+            screen.getByRole('textbox', { name: 'Tell us more (optional)' })
+        ).not.toHaveAttribute('placeholder')
     })
 
     it('retains the comment when switching between reactions', async () => {
@@ -416,7 +467,7 @@ describe('PageFeedback', () => {
         const user = userEvent.setup()
         render(
             <PageFeedback
-                pageUrl="/api/doc/elasticsearch/search"
+                pageUrl="/api/elasticsearch/search"
                 pageTitle="Search"
                 surface="api"
             />
@@ -449,15 +500,43 @@ describe('PageFeedback', () => {
         )
     })
 
-    describe('AWS WAF token', () => {
-        const sdkUrl = 'https://waf.example/challenge.js'
-        const findSdkScript = () =>
-            document.head.querySelector<HTMLScriptElement>(
-                `script[src="${sdkUrl}"]`
-            )
+    const savedKey = '00000000-0000-4000-8000-000000000009'
 
-        const submitPositiveFeedback = async () => {
-            const user = userEvent.setup()
+    it.each([
+        ['sends no key for a draft saved before keys existed', {}, undefined],
+        [
+            'keeps the key of a restored draft',
+            { feedbackKey: savedKey },
+            savedKey,
+        ],
+    ])('%s', async (_name, saved, expectedKey) => {
+        const user = userEvent.setup()
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/test-page',
+            JSON.stringify({
+                feedbackId: 'saved-id',
+                ...saved,
+                reaction: 'thumbsUp',
+                reasons: ['accurate'],
+                comment: '',
+            })
+        )
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+        const [url, init] = vi.mocked(global.fetch).mock.calls[0]
+        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
+        expect(JSON.parse(init!.body as string).feedbackKey).toBe(expectedKey)
+    })
+
+    describe('AWS WAF token', () => {
+        const sdkUrl = 'https://waf.example/jsapi.js'
+
+        const renderAndReact = async (
+            user = userEvent.setup()
+        ): Promise<ReturnType<typeof userEvent.setup>> => {
             render(
                 <PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />
             )
@@ -470,22 +549,20 @@ describe('PageFeedback', () => {
         }
 
         afterEach(() => {
+            vi.useRealTimers()
             delete config.wafIntegrationUrl
             delete window.AwsWafIntegration
-            document.head.querySelectorAll('script').forEach((s) => s.remove())
         })
 
-        it('sends the PUT through AwsWafIntegration.fetch once the SDK loads', async () => {
+        it('sends the PUT through AwsWafIntegration.fetch once the SDK is ready', async () => {
             config.wafIntegrationUrl = sdkUrl
             const wafFetch = vi.fn().mockResolvedValue(successfulResponse)
 
-            await submitPositiveFeedback()
-            const script = findSdkScript()
-            expect(script).not.toBeNull()
-            window.AwsWafIntegration = { fetch: wafFetch }
-            act(() => {
-                script!.dispatchEvent(new Event('load'))
-            })
+            await renderAndReact()
+            window.AwsWafIntegration = {
+                fetch: wafFetch,
+                getToken: vi.fn().mockResolvedValue('token'),
+            }
 
             await waitFor(() =>
                 expect(wafFetch).toHaveBeenCalledWith(
@@ -497,6 +574,7 @@ describe('PageFeedback', () => {
                             pageUrl: '/docs/test-page',
                             pageTitle: 'Test page',
                             reaction: 'thumbsUp',
+                            feedbackKey,
                         }),
                     })
                 )
@@ -504,22 +582,22 @@ describe('PageFeedback', () => {
             expect(global.fetch).not.toHaveBeenCalled()
         })
 
-        it('uses plain fetch and loads no script when no SDK URL is configured', async () => {
-            await submitPositiveFeedback()
+        it('uses plain fetch when no SDK URL is configured', async () => {
+            await renderAndReact()
 
             await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
-            expect(document.head.querySelector('script')).toBeNull()
         })
 
-        it('shows the error state and sends nothing when the SDK fails to load', async () => {
+        it('shows the error state and sends nothing when the SDK never appears', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true })
             config.wafIntegrationUrl = sdkUrl
 
-            const user = await submitPositiveFeedback()
+            const user = await renderAndReact(
+                userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+            )
             await user.click(screen.getByRole('checkbox', { name: /Accurate/ }))
             await user.click(screen.getByRole('button', { name: 'Submit' }))
-            act(() => {
-                findSdkScript()!.dispatchEvent(new Event('error'))
-            })
+            await act(() => vi.advanceTimersByTimeAsync(5000))
 
             expect(await screen.findByRole('alert')).toBeInTheDocument()
             expect(global.fetch).not.toHaveBeenCalled()

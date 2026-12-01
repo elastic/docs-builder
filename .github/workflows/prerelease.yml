@@ -7,7 +7,55 @@ on:
 
 permissions: {}
 
+# Two pushes to main a few seconds apart start two runs. Without this they ran side by side, and the run for the older commit
+# could finish last and leave :edge, the digest that is attested, and the Pages site on the older commit.
+# The next run now waits for the running one. GitHub keeps only the newest waiting run, so an in-between commit is skipped.
+concurrency:
+  group: prerelease-main
+  cancel-in-progress: false
+
 jobs:
+  # A run can still start late, after a newer commit is already on main (for example when the newer run took the slot first).
+  # Such a run must not publish: it would put the older commit over the newer one.
+  fresh:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      is-head: ${{ steps.head.outputs.is-head }}
+    steps:
+      - name: Check that this commit is still the head of main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5 6; do
+            head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+            if [ "$head" = "$GITHUB_SHA" ]; then
+              echo "is-head=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # main is ahead, so a newer run should publish. GitHub keeps one waiting run per group, and a retried older run can
+            # take that place from the run of the head. The run of the head can also appear a few seconds after the push, and a
+            # waiting run can be replaced by a newer one while we look. So look again a few times, with a fresh read of the head,
+            # before a missing run counts as a problem.
+            publishing=$(gh run list --repo "$REPOSITORY" --workflow prerelease.yml --commit "$head" --json status,conclusion \
+              --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
+            if [ "$publishing" != "0" ]; then
+              echo "is-head=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "is-head=false" >> "$GITHUB_OUTPUT"
+          echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
+          exit 1
+
   deploy:
     runs-on: ubuntu-latest
     permissions:
@@ -20,8 +68,27 @@ jobs:
 
     environment:
       name: github-pages
-      url: ${{steps.deployment.outputs.page_url}}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry-1.outputs.page_url || steps.deployment-retry-2.outputs.page_url || steps.deployment-retry-3.outputs.page_url }}
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - id: repo-basename
         env:
           REPOSITORY: ${{ github.repository }}
@@ -41,11 +108,74 @@ jobs:
         with:
           path: .artifacts/docs/html
           
+      # actions/deploy-pages can miss the artifact right after the upload (actions/deploy-pages#451).
+      # Upload once and retry only the deploy; remove the retries once the upstream fix (#455) is released.
+      # A missing artifact fails within a second. A deploy that ran longer (for example a Pages status timeout)
+      # is not retried, so a slow failure cannot hold the deploy concurrency slot for four attempts.
+      - name: Mark deploy start
+        id: deploy-start
+        run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
       - name: Deploy artifact
         id: deployment
         uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 1
+        id: gate-1
+        if: steps.deployment.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.deploy-start.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 5
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 1)
+        id: deployment-retry-1
+        if: steps.gate-1.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 2
+        id: gate-2
+        if: steps.deployment-retry-1.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.gate-1.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 20
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 2)
+        id: deployment-retry-2
+        if: steps.gate-2.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 3
+        id: gate-3
+        if: steps.deployment-retry-2.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.gate-2.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 60
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 3)
+        id: deployment-retry-3
+        if: steps.gate-3.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
 
   build:
+    needs: [fresh]
+    if: needs.fresh.outputs.is-head == 'true'
     # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
     runs-on: ubuntu-24.04
     permissions:
@@ -60,6 +190,25 @@ jobs:
       major-version: ${{ steps.bootstrap.outputs.major-version }}
 
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -79,14 +228,14 @@ jobs:
           path: src/Elastic.Documentation.Site
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Containers
-        run: ./build.sh publishcontainers
+        run: ./build.sh publish-containers
 
       # Resolve the manifest digest of each pushed image so we can
       # mint a signed attestation against the immutable digest, not
@@ -98,7 +247,7 @@ jobs:
         # language=bash
         run: |
           set -euo pipefail
-          for image in docs-builder docs-builder-mcp docs-builder-api; do
+          for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
             ref="ghcr.io/elastic/${image}:edge"
             digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
               | awk '/^Digest:/ {print $2; exit}')
@@ -131,6 +280,13 @@ jobs:
           subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
           push-to-registry: true
 
+      - name: Attest docs-builder-journeys image
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/elastic/docs-builder-journeys
+          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
+          push-to-registry: true
+
       - name: Fetch ephemeral GitHub token
         id: fetch-ephemeral-token
         uses: elastic/ci-gh-actions/fetch-github-token@v1
@@ -147,7 +303,7 @@ jobs:
             -F client_payload[sha]="$SHA"
 
   notify-failure:
-    needs: [build, deploy]
+    needs: [fresh, build, deploy]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:

@@ -12,7 +12,9 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Configuration.ReleaseSchedule;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 using FakeItEasy;
+using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
@@ -55,12 +57,12 @@ public class UnifiedProductBundlerTests() : ChangelogTestBase()
 
 	private string ConfigsDirectory => FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, "prototypes");
 
-	private async Task WriteConfig(string content)
+	private async Task WriteConfig(string content, string product = "widget")
 	{
 		FileSystem.Directory.CreateDirectory(ConfigsDirectory);
 		FileSystem.Directory.CreateDirectory(OutputDirectory);
 		await FileSystem.File.WriteAllTextAsync(
-			FileSystem.Path.Join(ConfigsDirectory, "widget.changelog.yml"),
+			FileSystem.Path.Join(ConfigsDirectory, $"{product}.changelog.yml"),
 			content,
 			TestContext.Current!.Execution.CancellationToken
 		);
@@ -144,6 +146,59 @@ public class UnifiedProductBundlerTests() : ChangelogTestBase()
 		FileSystem.Directory.Exists(OutputDirectory)
 			&& FileSystem.Directory.GetFiles(OutputDirectory, "*.yaml").Any(f => !f.Contains("changelog-config"));
 
+	private const string TwoProductProfiles =
+		"""
+		bundle:
+		  owner: elastic
+		  repo: widget
+		  profiles:
+		    serverless:
+		      product: cloud-serverless
+		    hosted:
+		      product: cloud-hosted
+		""";
+
+	private string[] WrittenBundles() =>
+		FileSystem.Directory.Exists(OutputDirectory)
+			? [
+				.. FileSystem
+					.Directory
+					.GetFiles(OutputDirectory, "*.yaml", SearchOption.AllDirectories)
+					.Where(f => !f.Contains("changelog-config"))
+			]
+			: [];
+
+	[Test]
+	public async Task Bundle_SeveralProfiles_UsesTheOneThatBundlesTheProduct()
+	{
+		await WriteConfig($"{Pivot}\n{TwoProductProfiles}", product: "cloud-hosted");
+		var hosted = new ProductBundleRange("cloud-hosted", "widget", "2026-08-13", Start, End);
+
+		var outcome = await Bundler(Cdn()).BundleAsync(
+			hosted,
+			OutputDirectory,
+			ConfigsDirectory,
+			failWhenNotOnboarded: false,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		outcome.Should().Be(ProductBundleOutcome.Bundled, string.Join("; ", Collector.Diagnostics.Select(d => d.Message)));
+		WrittenBundles().Should().OnlyContain(f => f.Contains("cloud-hosted", StringComparison.Ordinal));
+		Logged.Should().NotContain(l => l.Contains("profiles", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task Bundle_SeveralProfilesAndNoneBundlesTheProduct_UsesTheFirstAndSaysSo()
+	{
+		await WriteConfig($"{Pivot}\n{TwoProductProfiles}");
+
+		var outcome = await BundleAsync(Bundler(Cdn()));
+
+		outcome.Should().Be(ProductBundleOutcome.Bundled, string.Join("; ", Collector.Diagnostics.Select(d => d.Message)));
+		WrittenBundles().Should().OnlyContain(f => f.Contains("cloud-serverless", StringComparison.Ordinal));
+		Logged.Should().Contain(l => l.Contains("2 profiles and 0 of them bundle that product", StringComparison.Ordinal));
+	}
+
 	[Test]
 	public async Task Bundle_PoolExists_WritesTheBundle()
 	{
@@ -175,7 +230,13 @@ public class UnifiedProductBundlerTests() : ChangelogTestBase()
 		var outcome = await BundleAsync(Bundler(Cdn()), failWhenNotOnboarded: true);
 
 		outcome.Should().Be(ProductBundleOutcome.Failed);
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("has no changelog.yml"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Product 'widget' (repo: elastic/widget@aaaaaaaa) has no changelog.yml — add docs/changelog.yml or changelog.yml to the repository, or provide a prototype in --changelog-configs."
+			);
 	}
 
 	[Test]
@@ -222,7 +283,16 @@ public class UnifiedProductBundlerTests() : ChangelogTestBase()
 		var outcome = await BundleAsync(Bundler(Cdn(poolBranch: "elsewhere")), failWhenNotOnboarded: true);
 
 		outcome.Should().Be(ProductBundleOutcome.Failed);
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("registry"));
+		Collector
+			.Diagnostics
+			.WithoutAmbient()
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			error  Could not fetch changelog entry registry for 'elastic/widget/main' from https://d10xozp44eyz7q.cloudfront.net/changelog/elastic/widget/main/registry.json: Response status code does not indicate success: 404 (Not Found).
+			"""
+			);
 	}
 
 	[Test]
@@ -341,7 +411,17 @@ public class UnifiedProductBundlerTests() : ChangelogTestBase()
 		var outcome = await BundleAsync(Bundler(Cdn(), resolution: OnePullRequest(), summaries: summaries));
 
 		outcome.Should().Be(ProductBundleOutcome.Failed);
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("could be resolved"));
+		Collector
+			.Diagnostics
+			.WithoutAmbient()
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning  No checked-in changelog entry was found for PR https://github.com/elastic/widget/pull/100 and its metadata could not be fetched from GitHub. The bundle will not include an entry for this PR.
+			error  No changelog entries could be resolved for commit range aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1..aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2 of elastic/widget.
+			"""
+			);
 	}
 
 	private string LocalChangelogDirectory()

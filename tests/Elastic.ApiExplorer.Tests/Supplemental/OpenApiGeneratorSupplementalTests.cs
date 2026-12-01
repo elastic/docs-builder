@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Supplemental;
 using Elastic.ApiExplorer.Topics;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -74,13 +75,7 @@ public class OpenApiGeneratorSupplementalTests(ApiExplorerFixture fixture)
 	}
 
 	private static IEnumerable<string> ChildSlugs(LandingNavigationItem navigation) =>
-		navigation
-			.NavigationItems
-			.OfType<TopicsNavigationItem>()
-			.Single()
-			.NavigationItems
-			.OfType<SimpleMarkdownNavigationItem>()
-			.Select(n => n.Slug);
+		ApiExplorerFixture.GuidePages(navigation).OfType<SimpleMarkdownNavigationItem>().Select(n => n.Slug);
 
 	[Test]
 	[Arguments("8", 9, 8)]

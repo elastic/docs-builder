@@ -5,16 +5,13 @@
 using System.IO.Abstractions;
 using System.Reflection;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
-using Elastic.Documentation.Configuration.LegacyUrlMappings;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.RelatedLearning;
-using Elastic.Documentation.Configuration.Search;
 using Elastic.Documentation.Configuration.Toc;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Search;
 using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Configuration;
@@ -50,17 +47,24 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 	public ConfigurationFile Configuration { get; private set; }
 	public DocumentationSetFile ConfigurationYaml { get; set; }
 
-	public VersionsConfiguration VersionsConfiguration { get; }
+	public GlobalCatalog Catalog { get; }
 	public ConfigurationFileProvider ConfigurationFileProvider { get; }
 	public DocumentationEndpoints Endpoints { get; }
-	public ProductsConfiguration ProductsConfiguration { get; }
-	public RelatedLearningConfiguration RelatedLearningConfiguration { get; }
-	public LegacyUrlMappingConfiguration LegacyUrlMappings { get; }
-	public SearchConfiguration SearchConfiguration { get; }
+	public RelatedLearningCatalog RelatedLearning { get; }
+	public SearchTuning SearchTuning { get; }
 	public IEnvironmentVariables Environment { get; }
 	public IDiagnosticsCollector Collector { get; }
 	public bool Force { get; init; }
 	public BuildType BuildType { get; init; } = BuildType.Isolated;
+
+	/// <summary>The assembler environment this build publishes to (e.g. <c>staging</c>). Null for isolated builds and for production.</summary>
+	public string? EnvironmentName { get; init; }
+
+	/// <summary>The origin this build is served from (assembler builds only), unlike <see cref="CanonicalBaseUrl"/>, which always points at production.</summary>
+	public Uri? PublicBaseUrl { get; init; }
+
+	/// <summary>The build does not render the API Explorer, so navigation hides the API sections. Saved in the generation state to invalidate incremental builds.</summary>
+	public bool SkipOpenApi { get; init; }
 
 	/// <summary>Skips copying the embedded <c>_static</c> bundle into the output. Tests that never read it opt in; the bundle is megabytes per build.</summary>
 	public bool SkipStaticAssetExtraction { get; init; }
@@ -98,12 +102,10 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 		FileSystem = fileSystem;
 		AvailableExporters = ExportOptions.Default;
 		Environment = environment ?? SystemEnvironmentVariables.Instance;
-		SearchConfiguration = configurationContext.SearchConfiguration;
-		VersionsConfiguration = configurationContext.VersionsConfiguration;
+		SearchTuning = configurationContext.SearchTuning;
+		Catalog = configurationContext.Catalog;
 		ConfigurationFileProvider = configurationContext.ConfigurationFileProvider;
-		ProductsConfiguration = configurationContext.ProductsConfiguration;
-		RelatedLearningConfiguration = configurationContext.ConfigurationFileProvider.CreateRelatedLearningConfiguration();
-		LegacyUrlMappings = configurationContext.LegacyUrlMappings;
+		RelatedLearning = configurationContext.RelatedLearning;
 		Endpoints = configurationContext.Endpoints;
 
 		GoogleTagManager = new GoogleTagManagerConfiguration { Enabled = false };
@@ -113,7 +115,7 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 			? DocumentationSetFile.LoadAndResolve(collector, ConfigurationPath, fileSystem.Read)
 			: new DocumentationSetFile();
 
-		Configuration = new ConfigurationFile(ConfigurationYaml, this, VersionsConfiguration, ProductsConfiguration);
+		Configuration = new ConfigurationFile(ConfigurationYaml, this, Catalog.VersioningSystems, Catalog.Products);
 	}
 
 	/// <summary>Re-reads docset.yml from disk and rebuilds the configuration. Used by the serve command on file changes.</summary>
@@ -123,7 +125,7 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 		ConfigurationYaml = ConfigurationPath.Exists
 			? DocumentationSetFile.LoadAndResolve(Collector, ConfigurationPath, ReadFileSystem as ScopedFileSystem)
 			: new DocumentationSetFile();
-		Configuration = new ConfigurationFile(ConfigurationYaml, this, VersionsConfiguration, ProductsConfiguration);
+		Configuration = new ConfigurationFile(ConfigurationYaml, this, Catalog.VersioningSystems, Catalog.Products);
 		Configuration.Features.DiagnosticsPanelEnabled = previousFeatures.DiagnosticsPanelEnabled;
 		Configuration.Features.PageFeedbackEnabled = previousFeatures.PageFeedbackEnabled;
 	}

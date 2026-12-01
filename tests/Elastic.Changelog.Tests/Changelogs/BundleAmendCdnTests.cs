@@ -8,6 +8,8 @@ using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
+using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
@@ -60,8 +62,19 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 		handler.RequestedPaths.Should().NotContain(p => p.EndsWith("/registry.json", StringComparison.Ordinal));
 		handler.RequestedPaths.Should().Contain("/changelog/elastic/elasticsearch/main/existing.yaml");
 		var amend = await ReadSingleAmendAsync(bundlePath);
-		amend.Should().Contain("exclude-entries:");
-		amend.Should().Contain("name: existing.yaml");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			exclude-entries:
+			  - file:
+			      name: existing.yaml
+			      checksum: {sha1}
+			"""
+		);
 	}
 
 	[Test]
@@ -83,8 +96,25 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.Should()
 			.NotContain(p => p.EndsWith("/existing.yaml", StringComparison.Ordinal), "only requested names are fetched");
 		var amend = await ReadSingleAmendAsync(bundlePath);
-		amend.Should().Contain("title: Late addition");
-		amend.Should().Contain("name: late.yaml");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			entries:
+			  - file:
+			      name: late.yaml
+			      checksum: {sha1}
+			    type: enhancement
+			    title: Late addition
+			    products:
+			      - product: elasticsearch
+			        versions:
+			          - 9.3.0
+			"""
+		);
 	}
 
 	[Test]
@@ -102,9 +132,98 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 		result.Should().BeFalse();
 		Collector
 			.Diagnostics
+			.ToSnapshotText()
 			.Should()
-			.Contain(
-				d => d.Severity == Severity.Error && d.Message.Contains("never-uploaded.yaml") && d.Message.Contains("could not be fetched")
+			.MatchInlineSnapshot(
+				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolRefusesAccess_DoesNotAskToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service, and trying again won't help. Check the file name and that you have access, or tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolFailsWithAServerError_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolRateLimits_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolTimesOut_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.RequestTimeout)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 	}
 
@@ -129,7 +248,25 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 		result.Should().BeTrue($"Errors: {string.Join("; ", Collector.Diagnostics.Select(d => d.Message))}");
 		handler.RequestedPaths.Should().BeEmpty("--force-local must not reach the CDN");
 		var amend = await ReadSingleAmendAsync(bundlePath);
-		amend.Should().Contain("title: Late addition");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			entries:
+			  - file:
+			      name: late.yaml
+			      checksum: {sha1}
+			    type: enhancement
+			    title: Late addition
+			    products:
+			      - product: elasticsearch
+			        versions:
+			          - 9.3.0
+			"""
+		);
 	}
 
 	[Test]
@@ -145,7 +282,13 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeFalse();
-		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("different checksum"));
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error existing.yaml 'existing.yaml' is in the 9.3.0 release notes, but its content has changed since. Use --force to remove it by file name anyway."
+			);
 	}
 
 	[Test]
@@ -185,14 +328,34 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 		handler.RequestedPaths.Should().Contain("/changelog/elastic/elasticsearch/main/300.yaml");
 		handler.RequestedPaths.Should().NotContain(p => p.EndsWith("/registry.json", StringComparison.Ordinal));
 		var amend = await ReadSingleAmendAsync(bundlePath);
-		amend.Should().Contain("name: 300.yaml");
-		amend.Should().Contain("exclude-entries:");
+		amend.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			    repo: elasticsearch
+			    owner: elastic
+			exclude-entries:
+			  - file:
+			      name: 300.yaml
+			      checksum: inferred-placeholder
+			"""
+		);
 	}
 
 	private ChangelogBundleAmendService ServiceWithCdn(StubHandler handler)
 	{
 		var fetcher = new CdnChangelogEntryFetcher(LoggerFactory, handler, sleep: (_, _) => Task.CompletedTask);
-		return new ChangelogBundleAmendService(LoggerFactory, FileSystem, entryFetcher: fetcher);
+		return new ChangelogBundleAmendService(
+			LoggerFactory,
+			FileSystem,
+			entryFetcher: fetcher,
+			bundleFetcher: new CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 	}
 
 	private async Task<string> WriteParentBundleAsync(string fileName, string changelogYaml)

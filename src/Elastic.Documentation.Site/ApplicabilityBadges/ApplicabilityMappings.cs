@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Versions;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
@@ -100,6 +101,11 @@ public static class ApplicabilityMappings
 		"EDOT Browser",
 		"Elastic&nbsp;Distribution of OpenTelemetry&nbsp;Browser (RUM)",
 		VersioningSystemId.EdotBrowser
+	);
+	public static readonly ApplicabilityDefinition EdotReactNative = new(
+		"EDOT React Native",
+		"Elastic&nbsp;Distribution of OpenTelemetry&nbsp;React Native",
+		VersioningSystemId.EdotReactNative
 	);
 	public static readonly ApplicabilityDefinition EdotPhp = new(
 		"EDOT PHP",
