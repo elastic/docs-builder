@@ -31,6 +31,7 @@ public partial class DefaultSearchService<TDocument>(
 	private const string ApiContentType = "api";
 	private const string PreTag = "<mark>";
 	private const string PostTag = "</mark>";
+	private const string FilteredFacets = "facets";
 
 	internal static readonly string[] AutocompleteSourceIncludes =
 	[
@@ -227,6 +228,8 @@ public partial class DefaultSearchService<TDocument>(
 		var isSemantic = useHybrid || (searchConfig.SemanticEnabled && IsSemanticQuery(request.Query));
 		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 
+		var pinFilter = useHybrid && searchConfig.RulesetName is not null ? new BoolQuery { Filter = BuildFilters(request) } : null;
+
 		var response2 = await client.SearchAsync<TDocument>(
 			s =>
 			{
@@ -237,14 +240,13 @@ public partial class DefaultSearchService<TDocument>(
 					)
 					: s.Query(ApplyFilters(BuildSummedQuery(request.Query, isSemantic), request));
 				// A pinned rule adds its pages after the filtered children ran, and a filter on the rule retriever does not reach
-				// them. Filtering the hits again keeps a pin out of a search whose type, section or product it does not match.
-				if (useHybrid && searchConfig.RulesetName is not null)
-					_ = s.PostFilter(new BoolQuery { Filter = BuildFilters(request) });
+				// them. Filtering the hits and the facets again keeps a pin out of a search whose type, section or product it does not match.
+				if (pinFilter is not null)
+					_ = s.PostFilter(pinFilter);
 				_ = s.Aggregations(
-					agg => agg
-						.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType)))
-						.Add("navigation_section", a => a.Terms(t => t.Field(QueryFieldNames.Section)))
-						.Add("product", a => a.Terms(t => t.Field(QueryFieldNames.RelatedProductsId).Size(100)))
+					agg => _ = pinFilter is null
+						? AddFacets(agg)
+						: agg.Add(FilteredFacets, a => a.Filter(pinFilter).Aggregations(sub => AddFacets(sub)))
 				).Source(sf => sf.Filter(f => f.Includes(SearchSourceIncludes)));
 
 				if (request.IncludeHighlighting)
@@ -293,11 +295,12 @@ public partial class DefaultSearchService<TDocument>(
 			)
 			.ToList();
 
+		var facets = pinFilter is null ? response2.Aggregations : response2.Aggregations?.GetFilter(FilteredFacets)?.Aggregations;
 		var aggregations2 = new SearchAggregations
 		{
-			Type = SearchResultProcessor.ExtractTermsAggregation<TDocument>(response2, "type"),
-			NavigationSection = SearchResultProcessor.ExtractTermsAggregation<TDocument>(response2, "navigation_section"),
-			Product = SearchResultProcessor.ExtractTermsAggregation<TDocument>(response2, "product").ToDictionary(
+			Type = SearchResultProcessor.ExtractTermsAggregation(facets, "type"),
+			NavigationSection = SearchResultProcessor.ExtractTermsAggregation(facets, "navigation_section"),
+			Product = SearchResultProcessor.ExtractTermsAggregation(facets, "product").ToDictionary(
 				kvp => kvp.Key,
 				kvp => new Contract.ProductAggregationBucket
 				{
@@ -327,6 +330,14 @@ public partial class DefaultSearchService<TDocument>(
 		var wordCount = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 		return SemanticKeywordsRegex.IsMatch(trimmed) || trimmed.EndsWith('?') || wordCount > 3;
 	}
+
+	private static Elastic.Clients.Elasticsearch.Fluent.FluentDictionaryOfStringAggregation<TDocument> AddFacets(
+		Elastic.Clients.Elasticsearch.Fluent.FluentDictionaryOfStringAggregation<TDocument> aggregations
+	) =>
+		aggregations
+			.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType)))
+			.Add("navigation_section", a => a.Terms(t => t.Field(QueryFieldNames.Section)))
+			.Add("product", a => a.Terms(t => t.Field(QueryFieldNames.RelatedProductsId).Size(100)));
 
 	private Query BuildSummedQuery(string searchQuery, bool isSemantic)
 	{

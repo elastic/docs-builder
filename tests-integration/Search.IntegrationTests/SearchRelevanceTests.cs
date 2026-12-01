@@ -973,8 +973,8 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	}
 
 	/// <summary>
-	/// The ruleset pins the data streams docs page for "data stream". A search for API pages only must not return it,
-	/// and must still fill its page.
+	/// The ruleset pins the data streams docs page for "data stream". A search for API pages only must not return it
+	/// or count it in a facet, and must still fill its page.
 	/// </summary>
 	[Test]
 	public async Task FullSearch_TypeFilter_KeepsAPinnedPageOfAnotherTypeOut()
@@ -997,6 +997,8 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		apiOnly.Results.Select(r => r.Document.Url).Should().NotContain(pinned);
 		apiOnly.Results.Should().OnlyContain(r => r.Document.Url.StartsWith("/docs/api/"));
 		apiOnly.Results.Should().HaveCount(10);
+		apiOnly.Aggregations.Type.Keys.Should().BeEquivalentTo("api");
+		unfiltered.Aggregations.Type.Keys.Should().Contain(["api", "docs"]);
 	}
 
 	/// <summary>

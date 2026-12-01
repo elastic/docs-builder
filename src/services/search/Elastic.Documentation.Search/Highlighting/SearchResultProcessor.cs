@@ -175,10 +175,15 @@ public static class SearchResultProcessor
 	public static IReadOnlyDictionary<string, long> ExtractTermsAggregation<TDocument>(
 		Clients.Elasticsearch.SearchResponse<TDocument> response,
 		string aggregationName
+	) => ExtractTermsAggregation(response.Aggregations, aggregationName);
+
+	public static IReadOnlyDictionary<string, long> ExtractTermsAggregation(
+		Clients.Elasticsearch.Aggregations.AggregateDictionary? source,
+		string aggregationName
 	)
 	{
 		var aggregations = new Dictionary<string, long>();
-		var terms = response.Aggregations?.GetStringTerms(aggregationName);
+		var terms = source?.GetStringTerms(aggregationName);
 		if (terms is not null)
 		{
 			foreach (var bucket in terms.Buckets)

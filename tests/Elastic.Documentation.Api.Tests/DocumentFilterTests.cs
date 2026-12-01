@@ -76,7 +76,7 @@ public class DocumentFilterTests
 	}
 
 	[Test]
-	public async Task SearchAsync_WithARuleset_FiltersTheHitsAgainSoAPinCannotBypassTheRequestFilters()
+	public async Task SearchAsync_WithARuleset_FiltersTheHitsAndTheFacetsAgainSoAPinCannotBypassTheRequestFilters()
 	{
 		var requests = await CapturedRequests(
 			s => s.SearchAsync(new SearchRequest { Query = "data stream", TypeFilter = ["api"] }),
@@ -92,6 +92,15 @@ public class DocumentFilterTests
 			.GetProperty("filter");
 		linearFilter.GetRawText().Should().Contain("\"content_type\":[\"api\"]");
 		body.GetProperty("post_filter").GetProperty("bool").GetProperty("filter").GetRawText().Should().Be(linearFilter.GetRawText());
+
+		var facets = body.GetProperty("aggregations").GetProperty("facets");
+		facets.GetProperty("filter").GetRawText().Should().Be(body.GetProperty("post_filter").GetRawText());
+		facets
+			.GetProperty("aggregations")
+			.EnumerateObject()
+			.Select(a => a.Name)
+			.Should()
+			.BeEquivalentTo("type", "navigation_section", "product");
 	}
 
 	[Test]
@@ -100,6 +109,12 @@ public class DocumentFilterTests
 		using var request = await CapturedRequest(s => s.SearchAsync(new SearchRequest { Query = "data stream", TypeFilter = ["api"] }));
 
 		request.RootElement.TryGetProperty("post_filter", out _).Should().BeFalse();
+		request
+			.RootElement
+			.GetProperty("aggregations")
+			.TryGetProperty("type", out _)
+			.Should()
+			.BeTrue("the facets need no second filter without a pin");
 	}
 
 	[Test]
