@@ -175,6 +175,20 @@ public class ApplicableToConstraintsTests
 			.Be(ProductLifecycleMachine.Rank(ProductLifecycle.Experimental));
 	}
 
+	/// <summary>Law: a stage may be skipped, so every move to a later stage is allowed (a preview and an experiment are one stage, neither leads to the other).</summary>
+	[Test]
+	public void TheLifecycleMachineAllowsEverySkippedStage()
+	{
+		var stages = Enum.GetValues<ProductLifecycle>().Where(l => ProductLifecycleMachine.Rank(l) is not null).ToList();
+		var missing = (from source in stages
+					   from target in stages
+					   where ProductLifecycleMachine.Rank(source) < ProductLifecycleMachine.Rank(target)
+					   where !ProductLifecycleMachine.Machine.Transitions.Any(t => t.From == source && t.To == target)
+					   select $"{source} -> {target}").ToList();
+
+		missing.Should().BeEmpty();
+	}
+
 	[Test]
 	public void WithoutDiagnostics_DropsOnlyTheDiagnostics()
 	{

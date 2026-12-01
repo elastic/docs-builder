@@ -21,16 +21,45 @@ public static class ProductLifecycleMachine
 		.Permit("Experiment", [ProductLifecycle.Planned, ProductLifecycle.Development], ProductLifecycle.Experimental)
 		.Permit(
 			"Beta",
-			[ProductLifecycle.Development, ProductLifecycle.TechnicalPreview, ProductLifecycle.Experimental],
+			[ProductLifecycle.Planned, ProductLifecycle.Development, ProductLifecycle.TechnicalPreview, ProductLifecycle.Experimental],
 			ProductLifecycle.Beta
 		)
 		.Permit(
 			"Release",
-			[ProductLifecycle.Development, ProductLifecycle.TechnicalPreview, ProductLifecycle.Experimental, ProductLifecycle.Beta],
+			[
+				ProductLifecycle.Planned,
+				ProductLifecycle.Development,
+				ProductLifecycle.TechnicalPreview,
+				ProductLifecycle.Experimental,
+				ProductLifecycle.Beta
+			],
 			ProductLifecycle.GenerallyAvailable
 		)
-		.Permit("Deprecate", ProductLifecycle.GenerallyAvailable, ProductLifecycle.Deprecated)
-		.Permit("Remove", [ProductLifecycle.GenerallyAvailable, ProductLifecycle.Deprecated], ProductLifecycle.Removed)
+		.Permit(
+			"Deprecate",
+			[
+				ProductLifecycle.Planned,
+				ProductLifecycle.Development,
+				ProductLifecycle.TechnicalPreview,
+				ProductLifecycle.Experimental,
+				ProductLifecycle.Beta,
+				ProductLifecycle.GenerallyAvailable
+			],
+			ProductLifecycle.Deprecated
+		)
+		.Permit(
+			"Remove",
+			[
+				ProductLifecycle.Planned,
+				ProductLifecycle.Development,
+				ProductLifecycle.TechnicalPreview,
+				ProductLifecycle.Experimental,
+				ProductLifecycle.Beta,
+				ProductLifecycle.GenerallyAvailable,
+				ProductLifecycle.Deprecated
+			],
+			ProductLifecycle.Removed
+		)
 		.Build();
 
 	/// <summary>How far along a lifecycle is; a preview and an experiment are the same stage. Null for one outside the progression.</summary>

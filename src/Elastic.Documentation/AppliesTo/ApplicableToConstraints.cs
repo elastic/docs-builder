@@ -10,6 +10,8 @@ namespace Elastic.Documentation.AppliesTo;
 /// <summary>
 /// Every rule an <see cref="ApplicableTo"/> (an <c>applies_to</c> block) must satisfy, in the order they are reported. The YAML reader reports the
 /// same two checks while it reads, under the key as written (<c>ech</c> and <c>ess</c> are one key in the model); these rules check a block that was built.
+/// Nothing runs them on the load path: authors see the reader's findings. The model cannot tell a shorthand (<c>deployment: ...</c>, <c>serverless: ...</c>) from the
+/// keys it expands to, nor an open range from the reader's 99999.0.0 upper bound, so on those inputs the rules report differently from the reader.
 /// </summary>
 [Constraints<ApplicableTo>]
 public static partial class ApplicableToConstraints
