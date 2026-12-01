@@ -808,14 +808,12 @@ public class ChangelogBundleAmendService(
 			foreach (var (fileName, (amendPath, localBundle)) in local)
 			{
 				// The upload writes a local amend only to the products it declares; a legacy file that declares none goes to every product.
-				if (!AppliesToTree(localBundle, tree.Product))
-					continue;
-
+				var applies = AppliesToTree(localBundle, tree.Product);
 				if (BundleAmendMerger.IsNotesAmendFile(fileName))
 				{
 					// The scrubber's file, built for each tree: a copy on disk says nothing about a tree that lists none, so it is used only
 					// when there is no registry to ask.
-					if (string.IsNullOrEmpty(tree.Product) && !byFileName.ContainsKey(fileName))
+					if (applies && string.IsNullOrEmpty(tree.Product) && !byFileName.ContainsKey(fileName))
 						byFileName[fileName] = localBundle;
 					continue;
 				}
@@ -829,7 +827,9 @@ public class ChangelogBundleAmendService(
 					return (false, ExistingAmends.None);
 				}
 
-				byFileName[fileName] = localBundle;
+				// The name is compared with every tree's copy above, but joins only the history of a tree it is uploaded to.
+				if (applies)
+					byFileName[fileName] = localBundle;
 			}
 
 			var orderedNames = byFileName.Keys.OrderBy(BundleAmendMerger.GetAmendMergeOrder).ToList();

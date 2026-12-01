@@ -841,6 +841,29 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		amend.Should().Contain("checksum: abc123").And.Contain("checksum: def456");
 	}
 
+	[Test]
+	public async Task Amend_LocalAmendOfOneProductThatDiffersFromAnotherProductsPublishedAmendOfTheSameName_Fails()
+	{
+		// kibana-only amend-1 on disk; elasticsearch published a different amend-1, so publishing this one would make the trees disagree
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		await WriteSiblingAsync(bundlePath, "9.3.0.amend-1.yaml", AmendYaml("local.yaml", "aaa111", "kibana"));
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", AmendYaml("published.yaml", "bbb222", "elasticsearch"))
+			.WithProductRegistry("kibana", "9.3.0.yaml");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/9.3.0.amend-1.yaml Your copy of '9.3.0.amend-1.yaml' doesn't match the published one. Delete it or move it out of the folder, then run the command again. To get the published copy back, check it out from your main branch."
+			);
+	}
+
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
 	{
 		var products = string.Join(
