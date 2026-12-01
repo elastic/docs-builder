@@ -82,10 +82,16 @@ public static class AmendMessages
 
 	public static string NotPublishedYet(string file, bool canForce) =>
 		canForce
-			? $"'{file}' hasn't been published yet. Merge the pull request that adds it, pass --force-local to read a local file, or pass --force to remove it by file name only."
-			: $"'{file}' hasn't been published yet. Merge the pull request that adds it, or pass --force-local to read a local file.";
+			? $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local, or pass --force to remove it by file name only."
+			: $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local.";
 
-	public static string EntryFetchFailed(string file) => $"Couldn't get '{file}' from the release notes service. {TryAgain}";
+	public static string EntryFetchFailed(string file, bool canRetry) =>
+		canRetry
+			? $"Couldn't get '{file}' from the release notes service. {TryAgain}"
+			: $"Couldn't get '{file}' from the release notes service, and trying again won't help. Check the file name and that you have access, or tell the docs team.";
+
+	public static string UnreadableFile(string file) =>
+		$"Couldn't read '{file}'. Check that the file exists and that you can open it, then run the command again.";
 
 	public static string BadCdnSetting() =>
 		$"{ChangelogCdn.BaseUrlEnvironmentVariable} isn't a valid URL. Unset it, or set it to a full https:// address.";
@@ -139,7 +145,7 @@ public static class AmendMessages
 		$"'{file}' isn't in the {version} release notes for {product} (or its content changed), so removing it does nothing there.";
 
 	public static string Created(string file, int added, int removed) =>
-		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog upload --artifact-type bundle.";
+		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.";
 
 	/// <summary>The closing advice: retry only when a retry can help, since the other reasons already say what to change.</summary>
 	private static string Closing(IEnumerable<RegistryUnavailable> unavailable) =>

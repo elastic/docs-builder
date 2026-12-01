@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions;
 using System.Text;
+using System.Text.RegularExpressions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Utilities;
 using Elastic.Documentation;
@@ -410,7 +411,7 @@ public class ChangelogBundleAmendService(
 			if (contents.ContainsKey(name))
 				continue;
 
-			var (result, notFound) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
+			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
 			if (result is not null)
 			{
 				foreach (var entry in result)
@@ -421,7 +422,7 @@ public class ChangelogBundleAmendService(
 			if (notFound)
 				continue;
 
-			collector.EmitError(string.Empty, AmendMessages.EntryFetchFailed(name));
+			collector.EmitError(string.Empty, AmendMessages.EntryFetchFailed(name, canRetry: !permanent));
 			return null;
 		}
 
@@ -440,7 +441,7 @@ public class ChangelogBundleAmendService(
 		var failed = false;
 		foreach (var name in names)
 		{
-			var (result, notFound) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
+			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
 			if (result is not null)
 			{
 				entries.AddRange(result);
@@ -450,7 +451,7 @@ public class ChangelogBundleAmendService(
 			failed = true;
 			collector.EmitError(
 				string.Empty,
-				notFound ? AmendMessages.NotPublishedYet(name, canForce) : AmendMessages.EntryFetchFailed(name)
+				notFound ? AmendMessages.NotPublishedYet(name, canForce) : AmendMessages.EntryFetchFailed(name, canRetry: !permanent)
 			);
 		}
 
@@ -458,7 +459,7 @@ public class ChangelogBundleAmendService(
 	}
 
 	/// <summary>Fetches one entry. The fetcher's own text (URL, HTTP status, its advice about --directory) goes to the log; the caller words the error.</summary>
-	private async Task<(IReadOnlyList<CdnChangelogEntry>? Entries, bool NotFound)> FetchOneNamedAsync(
+	private async Task<(IReadOnlyList<CdnChangelogEntry>? Entries, bool NotFound, bool Permanent)> FetchOneNamedAsync(
 		CdnPoolLocation pool,
 		string name,
 		Cancel ctx
@@ -477,7 +478,9 @@ public class ChangelogBundleAmendService(
 		foreach (var message in captured)
 			_logger.LogDebug("Could not fetch the changelog entry {FileName}: {Message}", name, message);
 
-		return (result, result is null && captured.Count > 0 && captured.TrueForAll(IsNamedFetchNotFound));
+		return (result, result is null && captured.Count > 0 && captured.TrueForAll(
+			IsNamedFetchNotFound
+		), result is null && captured.Exists(IsPermanentFetchFailure));
 	}
 
 	private List<string> DistinctFileNames(IReadOnlyList<string> paths) =>
@@ -486,6 +489,12 @@ public class ChangelogBundleAmendService(
 			.Where(n => !string.IsNullOrWhiteSpace(n))
 			.Distinct(StringComparer.Ordinal)
 			.ToList();
+
+	/// <summary>A failure that a retry cannot fix: a pool or file name that isn't valid, or a client error such as 403.</summary>
+	private static bool IsPermanentFetchFailure(string message) =>
+		message.Contains("Invalid changelog pool", StringComparison.Ordinal)
+			|| message.Contains("is not a valid file name", StringComparison.Ordinal)
+			|| Regex.IsMatch(message, @"status code does not indicate success: 4\d\d", RegexOptions.None, RegexTimeouts.MatchTimeout);
 
 	private static bool IsNamedFetchNotFound(string message) => message.Contains("404 Not Found", StringComparison.Ordinal);
 
@@ -754,7 +763,10 @@ public class ChangelogBundleAmendService(
 		{
 			try
 			{
-				var content = await _fileSystem.File.ReadAllTextAsync(amendPath, ctx);
+				var content = await TryReadAllTextAsync(amendPath, collector, ctx);
+				if (content is null)
+					return (false, ExistingAmends.None);
+
 				var fileName = _fileSystem.Path.GetFileName(amendPath);
 				var local = ReleaseNotesSerialization.DeserializeBundle(content);
 				if (
@@ -783,6 +795,21 @@ public class ChangelogBundleAmendService(
 			[.. orderedNames.Where(name => !BundleAmendMerger.IsNotesAmendFile(name)).Select(name => byFileName[name])],
 			nextNumber
 		));
+	}
+
+	/// <summary>Reads a file; a file that can't be opened is reported as that, not as invalid YAML.</summary>
+	private async Task<string?> TryReadAllTextAsync(string path, IDiagnosticsCollector collector, Cancel ctx)
+	{
+		try
+		{
+			return await _fileSystem.File.ReadAllTextAsync(path, ctx);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			_logger.LogDebug(ex, "Could not read {Path}", path);
+			collector.EmitError(path, AmendMessages.UnreadableFile(Path.GetFileName(path)));
+			return null;
+		}
 	}
 
 	private bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
@@ -926,9 +953,12 @@ public class ChangelogBundleAmendService(
 		Cancel ctx
 	)
 	{
+		var text = await TryReadAllTextAsync(bundlePath, collector, ctx);
+		if (text is null)
+			return (false, null);
+
 		try
 		{
-			var text = await _fileSystem.File.ReadAllTextAsync(bundlePath, ctx);
 			var bundle = ReleaseNotesSerialization.DeserializeBundle(text);
 			return (true, bundle);
 		}

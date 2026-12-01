@@ -105,7 +105,7 @@ docs-builder changelog bundle-amend \
 This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases` and says so:
 
 ```text
-Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog upload --artifact-type bundle.
+Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.
 ```
 
 Commit the file in a pull request. With the release notes workflow, the amend is validated on the PR and published when the PR merges. Without it, upload the file like any other bundle YAML:

@@ -196,7 +196,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 				string.Empty,
 				known
 					? $"'{input.Type}' isn't enabled in this repository. Add {input.Type}: under pivot.types in docs/changelog.yml."
-					: $"'{input.Type}' isn't a valid type. Use one of: {string.Join(", ", ChangelogConfiguration.DefaultTypes.Where(t => t != "invalid"))}."
+					: $"'{input.Type}' isn't a valid type. Use one of: {string.Join(", ", config.Types.Where(t => t != "invalid"))}."
 			);
 			return false;
 		}

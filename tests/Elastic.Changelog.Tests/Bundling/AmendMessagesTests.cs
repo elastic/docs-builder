@@ -84,6 +84,24 @@ public class AmendMessagesTests
 			.Created("9.3.0.amend-1.yaml", 1, 0)
 			.Should()
 			.Be(
-				"Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog upload --artifact-type bundle."
+				"Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command."
+			);
+
+	[Test]
+	public void NotPublishedYet_KeepsTheManualUploadAmongTheWays() =>
+		AmendMessages
+			.NotPublishedYet("late.yaml", canForce: false)
+			.Should()
+			.Be(
+				"'late.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+			);
+
+	[Test]
+	public void EntryFetchFailed_ThatRetryingCannotFix_DoesNotAskToRetry() =>
+		AmendMessages
+			.EntryFetchFailed("late.yaml", canRetry: false)
+			.Should()
+			.Be(
+				"Couldn't get 'late.yaml' from the release notes service, and trying again won't help. Check the file name and that you have access, or tell the docs team."
 			);
 }

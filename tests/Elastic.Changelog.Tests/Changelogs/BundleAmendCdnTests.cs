@@ -135,7 +135,51 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or pass --force-local to read a local file."
+				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolRefusesAccess_DoesNotAskToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service, and trying again won't help. Check the file name and that you have access, or tell the docs team."
+			);
+	}
+
+	[Test]
+	public async Task Amend_Add_CdnPoolFailsWithAServerError_AsksToRetry()
+	{
+		var bundlePath = await WriteParentBundleAsync("existing.yaml", ExistingEntry);
+		var service = ServiceWithCdn(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+
+		var result = await service.AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, AddFiles = ["late.yaml"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  Couldn't get 'late.yaml' from the release notes service. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 	}
 

@@ -116,6 +116,42 @@ public class ValidationTests() : CreateChangelogTestBase()
 	}
 
 	[Test]
+	public async Task CreateChangelog_WithUnknownTypeInARepositoryThatRestrictsTypes_SuggestsOnlyTheEnabledOnes()
+	{
+		// language=yaml
+		var configContent =
+			"""
+			pivot:
+			  types:
+			    feature:
+			    bug-fix:
+			    breaking-change:
+			lifecycles:
+			  - preview
+			  - beta
+			  - ga
+			""";
+		var configPath = await CreateConfigDirectory(configContent);
+		var input = new CreateChangelogArguments
+		{
+			Title = "Test",
+			Type = "featur",
+			Products = [new ProductArgument { Product = "elasticsearch" }],
+			Config = configPath,
+			Output = CreateOutputDirectory()
+		};
+
+		var result = await CreateService().CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error  'featur' isn't a valid type. Use one of: feature, bug-fix, breaking-change.");
+	}
+
+	[Test]
 	public async Task CreateChangelog_WithInvalidProductInAddBlockers_ReturnsError()
 	{
 		// Arrange
