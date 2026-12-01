@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions;
 using System.Text;
+using System.Text.RegularExpressions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Utilities;
 using Elastic.Documentation;
@@ -192,7 +193,8 @@ public class ChangelogBundleAmendService(
 				effectiveEntries,
 				appliedExclusionKeys,
 				NotesOnlyFileNames(effectiveEntries, BundleAmendMerger.MergeEntries(parentBundle.Entries, existingAmends.Numbered)),
-				input.Force
+				input.Force,
+				AmendMessages.VersionOf(parentBundle.Products, parent.FileName)
 			);
 
 			var excludeEntries = new List<BundledEntry>();
@@ -226,7 +228,14 @@ public class ChangelogBundleAmendService(
 							collector,
 							addSource,
 							entry,
-							new AddedEntryContext(parentBundle, duplicateScope, entries, changelogConfig, KnownProductIds())
+							new AddedEntryContext(
+								parentBundle,
+								duplicateScope,
+								entries,
+								changelogConfig,
+								KnownProductIds(),
+								exclusionContext.Version
+							)
 						)
 					)
 						return false;
@@ -261,7 +270,7 @@ public class ChangelogBundleAmendService(
 					}
 					catch (InvalidOperationException ex)
 					{
-						collector.EmitError(string.Empty, $"Description placeholder substitution failed: {ex.Message}");
+						collector.EmitError(string.Empty, $"The description has a placeholder that can't be filled in: {ex.Message}");
 						return false;
 					}
 				}
@@ -275,7 +284,7 @@ public class ChangelogBundleAmendService(
 			{
 				collector.EmitError(
 					input.Output ?? string.Empty,
-					$"--output file name '{requestedAmendFileName}' must be '{amendFileName}' (next amend number is {nextAmendNumber})."
+					$"'{requestedAmendFileName}' isn't the next free amend name for this release. Use '{amendFileName}', or give --output a folder instead."
 				);
 				return false;
 			}
@@ -316,22 +325,21 @@ public class ChangelogBundleAmendService(
 			var normalizedYaml = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(yaml);
 			await _fileSystem.File.WriteAllTextAsync(amendFilePath, normalizedYaml, Utf8NoBom, ctx);
 			_logger.LogInformation(
-				"Created amend file: {AmendFilePath} with {ExcludeCount} exclusions and {AddCount} additions. Upload with: changelog upload --artifact-type bundle",
-				amendFilePath,
-				excludeEntries.Count,
-				entries.Count
+				"{Message} ({AmendFilePath})",
+				AmendMessages.Created(amendFileName, entries.Count, excludeEntries.Count),
+				amendFilePath
 			);
 
 			return true;
 		}
 		catch (IOException ioEx)
 		{
-			collector.EmitError(string.Empty, $"IO error creating amend file: {ioEx.Message}", ioEx);
+			collector.EmitError(string.Empty, $"Couldn't write the amend file: {ioEx.Message}", ioEx);
 			return false;
 		}
 		catch (UnauthorizedAccessException uaEx)
 		{
-			collector.EmitError(string.Empty, $"Access denied creating amend file: {uaEx.Message}", uaEx);
+			collector.EmitError(string.Empty, $"Couldn't write the amend file because access was denied: {uaEx.Message}", uaEx);
 			return false;
 		}
 	}
@@ -368,10 +376,7 @@ public class ChangelogBundleAmendService(
 		var baseUri = ChangelogCdn.ResolveBaseUri();
 		if (baseUri is null)
 		{
-			collector.EmitError(
-				string.Empty,
-				$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
-			);
+			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());
 			return null;
 		}
 
@@ -380,7 +385,7 @@ public class ChangelogBundleAmendService(
 		var addNames = DistinctFileNames(request.AddPaths);
 		if (addNames.Count > 0)
 		{
-			var adds = await FetchNamedRequiredAsync(collector, pool, addNames, ctx).ConfigureAwait(false);
+			var adds = await FetchNamedRequiredAsync(collector, pool, addNames, canForce: false, ctx).ConfigureAwait(false);
 			if (adds is null)
 				return null;
 			foreach (var entry in adds)
@@ -393,7 +398,7 @@ public class ChangelogBundleAmendService(
 
 		if (!request.ForceRemove)
 		{
-			var removes = await FetchNamedRequiredAsync(collector, pool, removeNames, ctx).ConfigureAwait(false);
+			var removes = await FetchNamedRequiredAsync(collector, pool, removeNames, canForce: true, ctx).ConfigureAwait(false);
 			if (removes is null)
 				return null;
 			foreach (var entry in removes)
@@ -406,16 +411,7 @@ public class ChangelogBundleAmendService(
 			if (contents.ContainsKey(name))
 				continue;
 
-			var captured = new List<string>();
-			var result = await _entryFetcher.FetchNamedAsync(
-				pool.BaseUri,
-				pool.Owner,
-				pool.Repo,
-				pool.Branch,
-				[name],
-				captured.Add,
-				ctx
-			).ConfigureAwait(false);
+			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
 			if (result is not null)
 			{
 				foreach (var entry in result)
@@ -423,11 +419,10 @@ public class ChangelogBundleAmendService(
 				continue;
 			}
 
-			if (captured.TrueForAll(IsNamedFetchNotFound))
+			if (notFound)
 				continue;
 
-			foreach (var msg in captured)
-				collector.EmitError(string.Empty, msg);
+			collector.EmitError(string.Empty, AmendMessages.EntryFetchFailed(name, canRetry: !permanent));
 			return null;
 		}
 
@@ -438,24 +433,54 @@ public class ChangelogBundleAmendService(
 		IDiagnosticsCollector collector,
 		CdnPoolLocation pool,
 		IReadOnlyList<string> names,
+		bool canForce,
 		Cancel ctx
 	)
 	{
-		var fatal = false;
+		var entries = new List<CdnChangelogEntry>(names.Count);
+		var failed = false;
+		foreach (var name in names)
+		{
+			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
+			if (result is not null)
+			{
+				entries.AddRange(result);
+				continue;
+			}
+
+			failed = true;
+			collector.EmitError(
+				string.Empty,
+				notFound ? AmendMessages.NotPublishedYet(name, canForce) : AmendMessages.EntryFetchFailed(name, canRetry: !permanent)
+			);
+		}
+
+		return failed ? null : entries;
+	}
+
+	/// <summary>Fetches one entry. The fetcher's own text (URL, HTTP status, its advice about --directory) goes to the log; the caller words the error.</summary>
+	private async Task<(IReadOnlyList<CdnChangelogEntry>? Entries, bool NotFound, bool Permanent)> FetchOneNamedAsync(
+		CdnPoolLocation pool,
+		string name,
+		Cancel ctx
+	)
+	{
+		var captured = new List<string>();
 		var result = await _entryFetcher.FetchNamedAsync(
 			pool.BaseUri,
 			pool.Owner,
 			pool.Repo,
 			pool.Branch,
-			names,
-			msg =>
-			{
-				fatal = true;
-				collector.EmitError(string.Empty, msg);
-			},
+			[name],
+			captured.Add,
 			ctx
 		).ConfigureAwait(false);
-		return fatal || result is null ? null : result;
+		foreach (var message in captured)
+			_logger.LogDebug("Could not fetch the changelog entry {FileName}: {Message}", name, message);
+
+		return (result, result is null && captured.Count > 0 && captured.TrueForAll(
+			IsNamedFetchNotFound
+		), result is null && captured.Exists(IsPermanentFetchFailure));
 	}
 
 	private List<string> DistinctFileNames(IReadOnlyList<string> paths) =>
@@ -465,7 +490,18 @@ public class ChangelogBundleAmendService(
 			.Distinct(StringComparer.Ordinal)
 			.ToList();
 
-	private static bool IsNamedFetchNotFound(string message) => message.Contains("404", StringComparison.Ordinal);
+	/// <summary>A failure that a retry cannot fix: a pool or file name that isn't valid, or a client error such as 403 (not a timeout or a rate limit, which pass).</summary>
+	private static bool IsPermanentFetchFailure(string message) =>
+		message.Contains("Invalid changelog pool", StringComparison.Ordinal)
+			|| message.Contains("is not a valid file name", StringComparison.Ordinal)
+			|| Regex.IsMatch(
+				message,
+				@"status code does not indicate success: (?!408|429)4\d\d",
+				RegexOptions.None,
+				RegexTimeouts.MatchTimeout
+			);
+
+	private static bool IsNamedFetchNotFound(string message) => message.Contains("404 Not Found", StringComparison.Ordinal);
 
 	private async Task<IReadOnlyList<SourcedChangelog>?> SourceInputFilesAsync(
 		IDiagnosticsCollector collector,
@@ -499,12 +535,7 @@ public class ChangelogBundleAmendService(
 					continue;
 				}
 
-				collector.EmitError(
-					file,
-					requireContent
-						? $"Changelog '{fileName}' was not found in the CDN pool. Ensure the entry was uploaded (changelog upload), or pass --force-local to read a local file."
-						: $"Changelog '{fileName}' was not found in the CDN pool. Ensure the entry was uploaded (changelog upload), pass --force-local to read a local file, or pass --force to exclude by file name."
-				);
+				collector.EmitError(file, AmendMessages.NotPublishedYet(fileName, canForce: !requireContent));
 				return null;
 			}
 
@@ -550,8 +581,8 @@ public class ChangelogBundleAmendService(
 		var currentDir = _fileSystem.Directory.GetCurrentDirectory();
 		collector.EmitError(
 			bundlePath,
-			$"Bundle file does not exist. Current directory: {currentDir}. " +
-				"A CDN parent must look like /bundle/{product}/{file}.yaml (or an http(s) URL with that path)."
+			$"'{bundlePath}' doesn't exist (current folder: {currentDir}). " +
+				"Pass the path to a release notes file, or a published one like /bundle/kibana/9.3.0.yaml."
 		);
 		return null;
 	}
@@ -560,13 +591,16 @@ public class ChangelogBundleAmendService(
 	{
 		if (BundleAmendMerger.IsAmendFile(bundlePath))
 		{
-			collector.EmitError(bundlePath, "The bundle path is an amend sidecar; pass the parent bundle instead.");
+			collector.EmitError(
+				bundlePath,
+				$"'{Path.GetFileName(bundlePath)}' is an amend. Pass the release notes file it amends instead, for example 9.3.0.yaml."
+			);
 			return null;
 		}
 
 		if (!HasYamlExtension(bundlePath))
 		{
-			collector.EmitError(bundlePath, "The parent bundle must be a .yaml or .yml file.");
+			collector.EmitError(bundlePath, "The release notes file must be a .yaml or .yml file.");
 			return null;
 		}
 
@@ -575,7 +609,7 @@ public class ChangelogBundleAmendService(
 		// locator, so symlink rejection for the local-parent branch is enforced explicitly.
 		if (_fileSystem.FileInfo.New(bundlePath).LinkTarget != null)
 		{
-			collector.EmitError(bundlePath, "The parent bundle must not be a symlink.");
+			collector.EmitError(bundlePath, "The release notes file can't be a symbolic link. Pass the real file.");
 			return null;
 		}
 
@@ -605,23 +639,26 @@ public class ChangelogBundleAmendService(
 	{
 		if (BundleAmendMerger.IsAmendFile(fileName))
 		{
-			collector.EmitError(bundlePath, "The bundle path is an amend sidecar; pass the parent bundle instead.");
+			collector.EmitError(
+				bundlePath,
+				$"'{Path.GetFileName(bundlePath)}' is an amend. Pass the release notes file it amends instead, for example 9.3.0.yaml."
+			);
 			return null;
 		}
 
 		if (!HasYamlExtension(fileName))
 		{
-			collector.EmitError(bundlePath, "A CDN parent must be a .yaml or .yml bundle file under /bundle/{product}/.");
+			collector.EmitError(
+				bundlePath,
+				"A published release notes file must end in .yaml or .yml, for example /bundle/kibana/9.3.0.yaml."
+			);
 			return null;
 		}
 
 		var baseUri = ChangelogCdn.ResolveBaseUri();
 		if (baseUri is null)
 		{
-			collector.EmitError(
-				string.Empty,
-				$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
-			);
+			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());
 			return null;
 		}
 
@@ -657,7 +694,8 @@ public class ChangelogBundleAmendService(
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			collector.EmitError(bundlePath, $"Failed to parse parent bundle YAML: {ex.Message}", ex);
+			_logger.LogDebug(ex, "Could not parse a changelog bundle");
+			collector.EmitError(bundlePath, $"Couldn't read '{Path.GetFileName(bundlePath)}': it isn't valid YAML.");
 			return null;
 		}
 	}
@@ -675,10 +713,7 @@ public class ChangelogBundleAmendService(
 		{
 			if (!string.IsNullOrWhiteSpace(input.Output))
 			{
-				collector.EmitWarning(
-					input.Output,
-					"--output is ignored for a local parent bundle; the amend file is written next to the parent."
-				);
+				collector.EmitWarning(input.Output, "--output is ignored when you pass a local file; the amend is created next to it.");
 			}
 
 			return _fileSystem.Path.GetDirectoryName(parent.LocalPath) ?? string.Empty;
@@ -733,7 +768,10 @@ public class ChangelogBundleAmendService(
 		{
 			try
 			{
-				var content = await _fileSystem.File.ReadAllTextAsync(amendPath, ctx);
+				var content = await TryReadAllTextAsync(amendPath, collector, ctx);
+				if (content is null)
+					return (false, ExistingAmends.None);
+
 				var fileName = _fileSystem.Path.GetFileName(amendPath);
 				var local = ReleaseNotesSerialization.DeserializeBundle(content);
 				if (
@@ -741,10 +779,7 @@ public class ChangelogBundleAmendService(
 					&& AmendFingerprint.Compute(published) != AmendFingerprint.Compute(local)
 				)
 				{
-					collector.EmitError(
-						amendPath,
-						$"The local amend '{fileName}' differs from the published amend of the same name. Restore the published copy or move the local file away, then run the command again."
-					);
+					collector.EmitError(amendPath, AmendMessages.LocalAmendOutOfDate(fileName));
 					return (false, ExistingAmends.None);
 				}
 
@@ -752,7 +787,8 @@ public class ChangelogBundleAmendService(
 			}
 			catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 			{
-				collector.EmitError(amendPath, $"Failed to deserialize amend file: {ex.Message}", ex);
+				_logger.LogDebug(ex, "Could not parse a changelog bundle");
+				collector.EmitError(amendPath, $"Couldn't read '{Path.GetFileName(amendPath)}': it isn't valid YAML.");
 				return (false, ExistingAmends.None);
 			}
 		}
@@ -766,7 +802,22 @@ public class ChangelogBundleAmendService(
 		));
 	}
 
-	private static bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
+	/// <summary>Reads a file; a file that can't be opened is reported as that, not as invalid YAML.</summary>
+	private async Task<string?> TryReadAllTextAsync(string path, IDiagnosticsCollector collector, Cancel ctx)
+	{
+		try
+		{
+			return await _fileSystem.File.ReadAllTextAsync(path, ctx);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			_logger.LogDebug(ex, "Could not read {Path}", path);
+			collector.EmitError(path, AmendMessages.UnreadableFile(Path.GetFileName(path)));
+			return null;
+		}
+	}
+
+	private bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
 	{
 		try
 		{
@@ -775,7 +826,8 @@ public class ChangelogBundleAmendService(
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 		{
-			collector.EmitError(fileName, $"Failed to deserialize amend file: {ex.Message}", ex);
+			_logger.LogDebug(ex, "Could not parse a changelog bundle");
+			collector.EmitError(fileName, $"Couldn't read '{fileName}': it isn't valid YAML.");
 			bundle = null;
 			return false;
 		}
@@ -804,7 +856,8 @@ public class ChangelogBundleAmendService(
 		IReadOnlyList<BundledEntry> EffectiveEntries,
 		HashSet<string> AppliedExclusionKeys,
 		HashSet<string> NotesOnlyFileNames,
-		bool Force
+		bool Force,
+		string Version
 	);
 
 	/// <summary>File names of entries that only the scrubber-owned <c>.amend-notes</c> sidecar brings into the bundle.</summary>
@@ -828,11 +881,7 @@ public class ChangelogBundleAmendService(
 		// The renderer applies .amend-notes after the numbered amends, so an exclusion cannot take such an entry out of the release.
 		if (context.NotesOnlyFileNames.Contains(fileName))
 		{
-			collector.EmitError(
-				source.DisplayPath,
-				$"Changelog '{fileName}' exists only in the .amend-notes sidecar, which the changelog scrubber owns. " +
-					"A numbered amend cannot remove it: the renderer applies the sidecar after the numbered amends, so the entry would stay. No changelog command removes it."
-			);
+			collector.EmitError(source.DisplayPath, AmendMessages.NotesOnlyRemoval(fileName, context.Version));
 			return null;
 		}
 
@@ -843,7 +892,7 @@ public class ChangelogBundleAmendService(
 		var exclusionKey = BundleAmendMerger.BuildExclusionKey(strictExclusion);
 		if (!string.IsNullOrEmpty(fileChecksum) && appliedExclusionKeys.Contains(exclusionKey))
 		{
-			collector.EmitWarning(source.DisplayPath, $"Changelog '{fileName}' is already excluded by a prior amend file; skipping.");
+			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
 			return RemoveExclusionResult.Skip.Instance;
 		}
 
@@ -861,7 +910,7 @@ public class ChangelogBundleAmendService(
 			{
 				collector.EmitError(
 					source.DisplayPath,
-					$"Changelog '{fileName}' was not found in the effective bundle (parent plus existing amend files)."
+					$"'{fileName}' isn't in the {context.Version} release notes, so there is nothing to remove. Check the file name."
 				);
 				return null;
 			}
@@ -870,8 +919,7 @@ public class ChangelogBundleAmendService(
 			{
 				collector.EmitError(
 					source.DisplayPath,
-					$"Bundle contains '{fileName}' but with a different checksum than the sourced changelog. " +
-						"Re-create the bundle or use --force to remove by file name only."
+					$"'{fileName}' is in the {context.Version} release notes, but its content has changed since. Use --force to remove it by file name anyway."
 				);
 				return null;
 			}
@@ -886,7 +934,7 @@ public class ChangelogBundleAmendService(
 		});
 		if (appliedExclusionKeys.Contains(appliedKey))
 		{
-			collector.EmitWarning(source.DisplayPath, $"Changelog '{fileName}' is already excluded by a prior amend file; skipping.");
+			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
 			return RemoveExclusionResult.Skip.Instance;
 		}
 
@@ -910,15 +958,19 @@ public class ChangelogBundleAmendService(
 		Cancel ctx
 	)
 	{
+		var text = await TryReadAllTextAsync(bundlePath, collector, ctx);
+		if (text is null)
+			return (false, null);
+
 		try
 		{
-			var text = await _fileSystem.File.ReadAllTextAsync(bundlePath, ctx);
 			var bundle = ReleaseNotesSerialization.DeserializeBundle(text);
 			return (true, bundle);
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			collector.EmitError(bundlePath, $"Failed to parse parent bundle YAML: {ex.Message}", ex);
+			_logger.LogDebug(ex, "Could not parse a changelog bundle");
+			collector.EmitError(bundlePath, $"Couldn't read '{Path.GetFileName(bundlePath)}': it isn't valid YAML.");
 			return (false, null);
 		}
 	}
@@ -952,17 +1004,17 @@ public class ChangelogBundleAmendService(
 
 		if (products.Count == 0)
 		{
-			collector.EmitError(bundlePath, "The parent bundle declares no products, so its release status cannot be checked.");
+			collector.EmitError(
+				bundlePath,
+				"This release notes file doesn't say which products it covers, so we can't check whether it is released."
+			);
 			return null;
 		}
 
 		var baseUri = ChangelogCdn.ResolveBaseUri();
 		if (baseUri is null)
 		{
-			collector.EmitError(
-				string.Empty,
-				$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
-			);
+			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());
 			return null;
 		}
 
@@ -999,23 +1051,18 @@ public class ChangelogBundleAmendService(
 
 	private static bool ReportReleaseLookup(ResolvedParent parent, string bundlePath, ProductLookup lookup, IDiagnosticsCollector collector)
 	{
+		var version = AmendMessages.VersionOf(parent.Bundle.Products, parent.FileName);
+
 		// A local parent must be released in at least one product tree.
 		if (!parent.IsCdn && lookup.Published.Count == 0)
 		{
 			if (lookup.Unavailable.Count > 0)
 			{
-				collector.EmitError(
-					bundlePath,
-					$"Cannot confirm that '{parent.FileName}' was released: {string.Join(" ", lookup.Unavailable.Select(u => u.Reason))}"
-				);
+				collector.EmitError(bundlePath, AmendMessages.ReleaseUnknown(version, lookup.Unavailable));
 			}
 			else
 			{
-				collector.EmitError(
-					bundlePath,
-					$"'{parent.FileName}' has not been released: it is not listed in the published bundle registry for {string.Join(", ", lookup.NotPublished)}. " +
-						"A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
-				);
+				collector.EmitError(bundlePath, AmendMessages.NotReleased(version, parent.FileName));
 			}
 
 			return false;
@@ -1024,10 +1071,7 @@ public class ChangelogBundleAmendService(
 		// The amend is uploaded to every product tree: one that cannot be read may hold an amend whose number would be reused.
 		if (lookup.Unavailable.Count > 0)
 		{
-			collector.EmitError(
-				bundlePath,
-				$"Cannot read the published amends of '{parent.FileName}' in every product tree it is uploaded to: {string.Join(" ", lookup.Unavailable.Select(u => $"{u.Product}: {u.Reason}"))}"
-			);
+			collector.EmitError(bundlePath, AmendMessages.ExistingAmendsUnknown(version, lookup.Unavailable));
 			return false;
 		}
 
@@ -1035,7 +1079,7 @@ public class ChangelogBundleAmendService(
 		{
 			collector.EmitWarning(
 				bundlePath,
-				$"'{parent.FileName}' is not listed in the published bundle registry for {string.Join(", ", lookup.NotPublished)}. The amend is uploaded to those products without a published parent."
+				AmendMessages.NotReleasedForProducts(parent.Bundle.Products, parent.FileName, lookup.NotPublished)
 			);
 		}
 
@@ -1088,9 +1132,18 @@ public class ChangelogBundleAmendService(
 				).ConfigureAwait(false);
 				if (fetched is null)
 				{
+					_logger.LogWarning(
+						"Could not download the published amend {File} for product {Product}: {Errors}",
+						file.File,
+						published.Product,
+						string.Join(" ", errors)
+					);
 					collector.EmitError(
 						request.BundlePath,
-						$"Cannot read the published amend '{file.File}' of '{parent.FileName}' in the {published.Product} tree: {string.Join(" ", errors)}"
+						AmendMessages.ExistingAmendsUnknown(
+							AmendMessages.VersionOf(parent.Bundle.Products, parent.FileName),
+							[new RegistryUnavailable(published.Product, "the release notes service didn't respond")]
+						)
 					);
 					return null;
 				}
@@ -1118,7 +1171,7 @@ public class ChangelogBundleAmendService(
 
 	private readonly record struct PublishedAmend(string FileName, string Content, string Product);
 
-	private static bool TryAddPublishedAmend(
+	private bool TryAddPublishedAmend(
 		Dictionary<string, PublishedAmend> collected,
 		PublishedAmend amend,
 		string bundlePath,
@@ -1132,11 +1185,8 @@ public class ChangelogBundleAmendService(
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 		{
-			collector.EmitError(
-				bundlePath,
-				$"Failed to deserialize the published amend '{amend.FileName}' ({amend.Product}): {ex.Message}",
-				ex
-			);
+			_logger.LogDebug(ex, "Could not parse a changelog bundle");
+			collector.EmitError(bundlePath, $"Couldn't read the published amend '{amend.FileName}': it isn't valid YAML.");
 			return false;
 		}
 
@@ -1149,10 +1199,7 @@ public class ChangelogBundleAmendService(
 		if (AmendFingerprint.Compute(ReleaseNotesSerialization.DeserializeBundle(existing.Content)) == fingerprint)
 			return true;
 
-		collector.EmitError(
-			bundlePath,
-			$"The published amend '{amend.FileName}' differs between the {existing.Product} and {amend.Product} trees. Upload would overwrite one of them; resolve the difference before amending this bundle."
-		);
+		collector.EmitError(bundlePath, AmendMessages.PublishedAmendsDiffer(amend.FileName, existing.Product, amend.Product));
 		return false;
 	}
 
@@ -1161,7 +1208,8 @@ public class ChangelogBundleAmendService(
 		IReadOnlyList<BundledEntry> EffectiveEntries,
 		IReadOnlyList<BundledEntry> AlreadyAdded,
 		ChangelogConfiguration? Config,
-		IReadOnlySet<string>? KnownProducts
+		IReadOnlySet<string>? KnownProducts,
+		string Version
 	);
 
 	private static bool ValidateAddedEntry(
@@ -1179,7 +1227,11 @@ public class ChangelogBundleAmendService(
 		{
 			collector.EmitError(
 				source.DisplayPath,
-				$"The changelog lists products [{string.Join(", ", entryProducts)}] but the bundle is for [{string.Join(", ", parentProducts)}]."
+				AmendMessages.EntryForAnotherProduct(
+					$"'{source.FileName}'",
+					entryProducts,
+					parentProducts.OrderBy(p => p, StringComparer.Ordinal)
+				)
 			);
 			valid = false;
 		}
@@ -1195,9 +1247,7 @@ public class ChangelogBundleAmendService(
 		{
 			collector.EmitError(
 				source.DisplayPath,
-				string.Equals(duplicateOf.File?.Name, source.FileName, StringComparison.OrdinalIgnoreCase)
-					? $"'{source.FileName}' is already in the bundle with identical content."
-					: $"'{source.FileName}' has identical content to '{duplicateOf.File?.Name}', which is already in the bundle."
+				AmendMessages.AlreadyInRelease(source.FileName, context.Version, duplicateOf.File?.Name)
 			);
 			valid = false;
 		}
@@ -1252,7 +1302,7 @@ public class ChangelogBundleAmendService(
 		{
 			if (source.Content is null)
 			{
-				collector.EmitError(source.DisplayPath, "Cannot add a changelog without sourced YAML content.");
+				collector.EmitError(source.DisplayPath, $"Couldn't read the content of '{source.FileName}', so it can't be added.");
 				return null;
 			}
 
@@ -1279,7 +1329,8 @@ public class ChangelogBundleAmendService(
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			collector.EmitError(source.DisplayPath, $"Failed to load changelog file: {ex.Message}", ex);
+			_logger.LogDebug(ex, "Could not parse a changelog bundle");
+			collector.EmitError(source.DisplayPath, $"Couldn't read '{source.FileName}': it isn't valid YAML.");
 			return null;
 		}
 	}

@@ -38,7 +38,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' has not been released: it is not listed in the published bundle registry for elasticsearch. A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
+				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -57,7 +57,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' has not been released: it is not listed in the published bundle registry for elasticsearch. A bundle can only be amended after its release is published. To change an unreleased version, add or edit its changelog files; the release bundle picks them up."
+				"error {repo}/Guid_1/9.3.0.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -76,7 +76,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml Cannot confirm that '9.3.0.yaml' was released: Could not fetch the changelog registry from https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json: Response status code does not indicate success: 500 (Internal Server Error)."
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't check whether 9.3.0 is released because the release notes service didn't respond. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -120,7 +120,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/late.yaml The changelog lists products [kibana] but the bundle is for [elasticsearch]."
+				"error {repo}/Guid_1/late.yaml 'late.yaml' is for kibana, but this amend changes elasticsearch. Change the entry's product, or move it to an amend of a kibana release."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -152,7 +152,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error {repo}/Guid_1/existing.yaml 'existing.yaml' is already in the bundle with identical content.");
+			.MatchInlineSnapshot("error {repo}/Guid_1/existing.yaml 'existing.yaml' is already part of 9.3.0, so there is nothing to add.");
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
@@ -185,7 +185,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/9.3.0.yaml Cannot confirm that '9.3.0.yaml' was released: The changelog registry at https://d10xozp44eyz7q.cloudfront.net/bundle/elasticsearch/registry.json has a missing or invalid bundle list."
+				"error {repo}/Guid_1/9.3.0.yaml Couldn't check whether 9.3.0 is released because the release notes service returned unexpected data. Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
@@ -204,7 +204,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error {repo}/Guid_1/late.yaml 'late.yaml' is already in the bundle with identical content.");
+			.MatchInlineSnapshot("error {repo}/Guid_1/late.yaml 'late.yaml' is already part of 9.3.0, so there is nothing to add.");
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
@@ -260,7 +260,7 @@ public class BundleAmendValidationTests : ChangelogTestBase
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/copy.yaml 'copy.yaml' has identical content to 'existing.yaml', which is already in the bundle."
+				"error {repo}/Guid_1/copy.yaml 'copy.yaml' is already part of 9.3.0 (as 'existing.yaml'), so there is nothing to add."
 			);
 	}
 
