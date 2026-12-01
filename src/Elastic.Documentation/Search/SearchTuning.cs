@@ -69,9 +69,19 @@ public sealed partial record SearchTuning : IHaveConstraints<SearchTuning>
 			.ToDictionary(a => a[0], a => a.Skip(1).ToArray(), StringComparer.OrdinalIgnoreCase);
 
 	[OrderedEquality]
-	public required IReadOnlyCollection<QueryRule> Rules { get; init; }
+	public required IReadOnlyCollection<QueryRule> Rules
+	{
+		get;
+		// a copy, so a caller changing its collection afterwards cannot change the record
+		init => field = value is null ? null! : [.. value];
+	}
 	[OrderedEquality]
-	public required IReadOnlyCollection<string> DiminishTerms { get; init; }
+	public required IReadOnlyCollection<string> DiminishTerms
+	{
+		get;
+		// a copy, so a caller changing its collection afterwards cannot change the record
+		init => field = value is null ? null! : [.. value];
+	}
 
 	/// <summary>
 	/// The name of the file the tuning was read from, or null when it was not read from one. The loader reads <c>synonyms.yml</c> when there is no
@@ -100,7 +110,12 @@ public sealed partial record QueryRule
 	public string? TypeRaw { get; internal init; }
 
 	[OrderedEquality]
-	public required IReadOnlyCollection<QueryRuleCriteria> Criteria { get; init; }
+	public required IReadOnlyCollection<QueryRuleCriteria> Criteria
+	{
+		get;
+		// a copy, so a caller changing its collection afterwards cannot change the record
+		init => field = value is null ? null! : [.. value];
+	}
 	public required QueryRuleActions Actions { get; init; }
 }
 
@@ -126,7 +141,12 @@ public sealed partial record QueryRuleCriteria
 
 	public required string Metadata { get; init; }
 	[OrderedEquality]
-	public required IReadOnlyCollection<string> Values { get; init; }
+	public required IReadOnlyCollection<string> Values
+	{
+		get;
+		// a copy, so a caller changing its collection afterwards cannot change the record
+		init => field = value is null ? null! : [.. value];
+	}
 }
 
 public enum QueryRuleCriteriaType
@@ -144,7 +164,12 @@ public enum QueryRuleCriteriaType
 public sealed partial record QueryRuleActions
 {
 	[OrderedEquality]
-	public required IReadOnlyCollection<string> Ids { get; init; }
+	public required IReadOnlyCollection<string> Ids
+	{
+		get;
+		// a copy, so a caller changing its collection afterwards cannot change the record
+		init => field = value is null ? null! : [.. value];
+	}
 }
 
 /// <summary>

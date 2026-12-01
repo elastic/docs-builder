@@ -94,6 +94,38 @@ public class SearchTuningLoaderTests
 	}
 
 	[Test]
+	[Arguments(" exclude ", "exclude")]
+	[Arguments("1", "exclude")]
+	public void Load_RuleTypeTheLoaderAccepts_IsNotReportedAsUnknown(string type, string expected)
+	{
+		var tuning = Load(
+			$"rules:\n  - rule_id: r1\n    type: '{type}'\n    criteria:\n      - type: exact\n        metadata: m\n        values: [a]\n    actions:\n      ids: [x]\n"
+		);
+
+		tuning.Rules.Single().Type.ToString().ToLowerInvariant().Should().Be(expected);
+		tuning.Check("search.yml").Findings.Should().BeEmpty();
+	}
+
+	[Test]
+	public void Check_SynonymTermWithASpace_SaysItIsSkippedAsALookupKey()
+	{
+		var tuning = Load("synonyms:\n  - [gelato, 'ice cream']\n");
+
+		tuning.SynonymBiDirectional.Keys.Should().Equal("gelato");
+		tuning
+			.Check("search.yml")
+			.Findings
+			.Should()
+			.ContainSingle()
+			.Which
+			.Message
+			.Should()
+			.Be(
+				"Synonym term 'ice cream' of the group starting with 'gelato' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; the other terms of its group still map to it."
+			);
+	}
+
+	[Test]
 	public void Check_CleanFile_HasNoFindings() =>
 		Load(
 			"synonyms:\n  - [a, b]\nrules:\n  - rule_id: r1\n    type: exclude\n    criteria:\n      - type: exact\n        metadata: m\n        values: [a]\n    actions:\n      ids: [x]\n"

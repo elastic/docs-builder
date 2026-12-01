@@ -76,6 +76,34 @@ public class SearchTuningConstraintsTests
 		tuning.SynonymBiDirectional["cat"].Should().Equal("feline");
 	}
 
+	[Test]
+	public void Collections_MutatingTheSourcesAfterConstruction_ChangesNothingThatTakesPartInEquality()
+	{
+		var ids = new List<string> { "doc-1" };
+		var values = new List<string> { "search" };
+		var criteria = new List<QueryRuleCriteria> { new() { Type = QueryRuleCriteriaType.Exact, Metadata = "query", Values = values } };
+		var rules = new List<QueryRule>
+		{
+			new() { RuleId = "r1", Type = QueryRuleType.Pinned, Criteria = criteria, Actions = new QueryRuleActions { Ids = ids } }
+		};
+		var diminish = new List<string> { "the" };
+
+		var tuning = SearchTuning.None with { Rules = rules, DiminishTerms = diminish };
+		var before = SearchTuning.None with { Rules = [Rule("r1")], DiminishTerms = ["the"] };
+		ids.Add("doc-2");
+		values.Add("other");
+		criteria.Clear();
+		rules.Add(Rule("r2"));
+		diminish.Add("a");
+
+		tuning.Rules.Should().HaveCount(1);
+		tuning.Rules.Single().Criteria.Should().HaveCount(1);
+		tuning.Rules.Single().Criteria.Single().Values.Should().Equal("search");
+		tuning.Rules.Single().Actions.Ids.Should().Equal("doc-1");
+		tuning.DiminishTerms.Should().Equal("the");
+		tuning.Should().Be(before);
+	}
+
 	private static QueryRule Rule(string id = "rule-1") =>
 		new()
 		{

@@ -15,10 +15,10 @@ public static partial class SearchTuningConstraints
 			s => s.Synonyms.SelectMany(g => g.Terms.Select(t => (Group: g, Term: t))),
 			d => !d.Term.Contains(' '),
 			d =>
-				$"Synonym term '{d.Term}' of the group starting with '{d.Group.Terms[0]}' contains a space, so it is left out of the bidirectional synonym map."
+				$"Synonym term '{d.Term}' of the group starting with '{d.Group.Terms[0]}' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; the other terms of its group still map to it."
 		)
 		.WithSeverity(Severity.Warning)
-		.Describe("G97: Every synonym term is a single word; a term with spaces is left out of the bidirectional map.");
+		.Describe("G97: Every synonym term is a single word; a term with spaces is skipped as a lookup key of the bidirectional map.");
 
 	public static readonly Constraint<SearchTuning> QueryRuleIdUnique = Relation
 		.Unique((SearchTuning s) => s.Rules, r => r.RuleId, StringComparer.Ordinal)
@@ -43,8 +43,9 @@ public static partial class SearchTuningConstraints
 	public static readonly Constraint<SearchTuning> QueryRuleTypeKnown = Constraints<SearchTuning>
 		.Each(
 			s => s.Rules,
-			r => r.TypeRaw is not { } raw || Enum.GetNames<QueryRuleType>().Contains(raw, StringComparer.OrdinalIgnoreCase),
-			r => $"Query rule '{r.RuleId}' has type '{r.TypeRaw}', which is not pinned or exclude, so it is read as pinned."
+			r => r.TypeRaw is not { } raw || IsKnown<QueryRuleType>(raw),
+			r =>
+				$"Query rule '{r.RuleId}' has type '{r.TypeRaw}', which is not pinned or exclude, so it is read as {r.Type.ToString().ToLowerInvariant()}."
 		)
 		.WithSeverity(Severity.Warning)
 		.Describe("G98: A query rule's type is pinned or exclude; an empty or unknown type is read as pinned without notice.");
@@ -52,15 +53,16 @@ public static partial class SearchTuningConstraints
 	public static readonly Constraint<SearchTuning> QueryCriteriaTypeKnown = Constraints<SearchTuning>
 		.Each(
 			s => s.Rules.SelectMany(r => r.Criteria.Select(c => (Rule: r, Criteria: c))),
-			d => d.Criteria.TypeRaw is not { } raw || Enum.GetNames<QueryRuleCriteriaType>().Contains(
-				raw,
-				StringComparer.OrdinalIgnoreCase
-			),
+			d => d.Criteria.TypeRaw is not { } raw || IsKnown<QueryRuleCriteriaType>(raw),
 			d =>
-				$"A criteria of query rule '{d.Rule.RuleId}' has type '{d.Criteria.TypeRaw}', which is not exact, fuzzy or prefix, so it is read as exact."
+				$"A criteria of query rule '{d.Rule.RuleId}' has type '{d.Criteria.TypeRaw}', which is not exact, fuzzy or prefix, so it is read as {d.Criteria.Type.ToString().ToLowerInvariant()}."
 		)
 		.WithSeverity(Severity.Warning)
 		.Describe("G98: A query rule criteria's type is exact, fuzzy or prefix; an empty or unknown type is read as exact without notice.");
+
+	// the loader maps the text with Enum.TryParse(ignoreCase), which also accepts surrounding whitespace and the number of a member: the same test, so a rule only says what the loader coerced
+	private static bool IsKnown<TEnum>(string raw) where TEnum : struct, Enum =>
+		Enum.TryParse<TEnum>(raw, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed);
 
 	private static IEnumerable<Violation> IncompleteParts(QueryRule rule)
 	{

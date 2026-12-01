@@ -337,11 +337,14 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		var setName = $"docs-{_buildType}-{_environment}";
 		_logger.LogInformation("Publishing synonym set '{SetName}' to Elasticsearch", setName);
 
-		var synonymRules = _synonyms.Select(s => new SynonymRule { Id = s.Terms[0], Synonyms = string.Join(", ", s.Terms) }).ToList();
+		var synonymRules = ToSynonymRules(_synonyms);
 
 		var synonymsSet = new SynonymsSet { Synonyms = synonymRules };
 		await PutSynonyms(synonymsSet, setName, ctx);
 	}
+
+	internal static List<SynonymRule> ToSynonymRules(IReadOnlyList<SynonymGroup> groups) =>
+		groups.Select(s => new SynonymRule { Id = s.Terms[0], Synonyms = string.Join(", ", s.Terms) }).ToList();
 
 	private async Task PutSynonyms(SynonymsSet synonymsSet, string setName, Cancel ctx)
 	{
