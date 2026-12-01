@@ -60,7 +60,7 @@ products:
 
 When the command writes the note, it checks whether each version you listed is released and prints one hint per version:
 
-- `9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes.`
+- `9.3.0 is already released. Once this note is uploaded it's added to the published 9.3.0 release notes, unless those were written by hand.`
 - `9.4.0 isn't released yet. The note will be included in its release notes.`
 - `Couldn't check whether 9.3.0 is released because the release notes service didn't respond. This doesn't stop the note from being created.` The hint also covers unexpected data from the service. When `DOCS_BUILDER_CHANGELOG_CDN` is not a valid URL, the hint says to unset it or set it to a full `https://` address.
 
