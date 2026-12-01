@@ -57,7 +57,7 @@ A PR whose changed files are only notes or numbered amends (at least one, and no
 This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`.
 ```
 
-The message lists every configured skip label. A type label such as `feature` does not satisfy the rule. The error shows in the PR comment like any other validation error. The rule applies to the full list of changed files, whether it comes from the GitHub API or from `--files`. From the API, a removed file, or the old path of a renamed file, also counts as another file. Without `--pr-labels`, the command reads the labels of the PR from GitHub for this rule. It does not apply to a PR that adds an entry file or changes any other file, and it reports nothing when `changelog.yml` configures no skip label, because the PR could not meet it.
+The message lists every configured skip label. A type label such as `feature` does not satisfy the rule. The error shows in the PR comment like any other validation error. The rule applies to the full list of changed files, whether it comes from the GitHub API or from `--files`. From the API, a removed file and the old path of a renamed file are classified too: a PR that removes or renames something other than a note or a numbered amend is not a notes-only PR, and renaming a note still needs the label. Without `--pr-labels`, the command reads the labels of the PR from GitHub for this rule. It does not apply to a PR that adds an entry file or changes any other file, and it reports nothing when `changelog.yml` configures no skip label, because the PR could not meet it.
 
 ## Examples
 

@@ -1466,6 +1466,30 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task NotesOnlyPr_ThatRemovesAnAmendWhoseFolderIsGone_StillNeedsTheSkipLabel()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: ["docs/releases/kibana/9.3.0.amend-1.yaml"]), prLabels: []);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task NotesOnlyPr_ThatRemovesAnotherFile_PassesEvenWhenTheLabelsCannotBeRead()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile(NotePath, NoteYaml);
+
+		var result = await ValidateViaApi(PrServiceFor([NotePath], removed: ["README.md"], labelsUnavailable: true), prLabels: null);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
 	public async Task NotesOnlyPr_ThatRenamesANote_StillNeedsTheSkipLabel()
 	{
 		await WriteFile("changelog.yml", ConfigWithSkipLabels);

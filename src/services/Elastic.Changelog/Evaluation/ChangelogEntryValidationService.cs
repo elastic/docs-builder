@@ -329,7 +329,7 @@ public class ChangelogEntryValidationService(
 		// ── Notes and amends are not a change to the release notes ───────────────────────────
 		if (SkipLabelsForNotesOnly(changedFiles, discovered, config) is { } skipLabels)
 		{
-			var problem = await SkipLabelProblemAsync(input, skipLabels, (changelogDir, BundleScanDirectories(config)), ctx);
+			var problem = await SkipLabelProblemAsync(input, skipLabels, changelogDir, ctx);
 			if (problem is not null)
 				allFindings.Add(new EntryFileFinding(string.Empty, FindingSeverity.Error, problem));
 		}
@@ -426,18 +426,37 @@ public class ChangelogEntryValidationService(
 	}
 
 	/// <summary>
-	/// What is wrong with a notes-only PR, or null when nothing is: it carries a skip label, it also touches another file, or the rule does
-	/// not apply. Two things that the file list does not show are read from GitHub, and only here: the labels, when they were not
-	/// supplied, and the removed files, which the list of changed files leaves out. A removed note or amend is still only a note or an
-	/// amend. When GitHub cannot answer, the check is reported as not done, never as passed.
+	/// What is wrong with a notes-only PR, or null when nothing is: the PR also touches another file, it carries a skip label, or the rule
+	/// does not apply. Two things that the file list does not show are read from GitHub, and only here: the removed files, which the list of
+	/// changed files leaves out, and the labels, when they were not supplied. The removed files come first, because a PR that removes
+	/// another file is outside the rule whatever its labels are. A removed note or numbered amend is still a note or an amend; it is
+	/// recognised by its name, since the folder of a removed amend may be gone from the checkout. When GitHub cannot answer, the check is
+	/// reported as not done, never as passed.
 	/// </summary>
 	private async Task<string?> SkipLabelProblemAsync(
 		ValidateEntriesArguments input,
 		string[] skipLabels,
-		(string ChangelogDirectory, IReadOnlyList<string> BundleDirectories) directories,
+		string changelogDirectory,
 		Cancel ctx
 	)
 	{
+		// An explicit file list is the whole PR as the caller sees it; from GitHub, the removed files are part of the PR too.
+		if (input.Files is not { Length: > 0 })
+		{
+			var removed = await gitHubPrService.FetchRemovedFilesAsync(input.Owner, input.Repo, input.PrNumber, ctx);
+			if (removed is null)
+			{
+				_logger.LogWarning("Could not read the removed files of PR #{PrNumber}", input.PrNumber);
+				return "Couldn't read the removed files of this PR from GitHub, so the skip label wasn't checked. Try again in a few minutes.";
+			}
+
+			var removedNotesAndAmends = removed.Count(
+				path => IsNumberedAmend(path) || (IsNoteFile(path) && FilterChangelogFiles([path], changelogDirectory).Count == 1)
+			);
+			if (removed.Count != removedNotesAndAmends)
+				return null;
+		}
+
 		var labels = input.PrLabels;
 		if (labels is null)
 		{
@@ -456,26 +475,9 @@ public class ChangelogEntryValidationService(
 			labels = [.. info.Labels];
 		}
 
-		if (labels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase)))
-			return null;
-
-		// An explicit file list is the whole PR as the caller sees it; from GitHub, the removed files are part of the PR too.
-		if (input.Files is not { Length: > 0 })
-		{
-			var removed = await gitHubPrService.FetchRemovedFilesAsync(input.Owner, input.Repo, input.PrNumber, ctx);
-			if (removed is null)
-			{
-				_logger.LogWarning("Could not read the removed files of PR #{PrNumber}", input.PrNumber);
-				return "Couldn't read the removed files of this PR from GitHub, so the skip label wasn't checked. Try again in a few minutes.";
-			}
-
-			var removedKinds = ClassifyFiles(removed, directories.ChangelogDirectory, directories.BundleDirectories);
-			var removedNotesAndAmends = removedKinds.EntriesAndNotes.Count(IsNoteFile) + removedKinds.Amends.Count(IsNumberedAmend);
-			if (removed.Count != removedNotesAndAmends)
-				return null;
-		}
-
-		return $"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}.";
+		return labels.Any(label => skipLabels.Contains(label, StringComparer.OrdinalIgnoreCase))
+			? null
+			: $"This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: {string.Join(", ", skipLabels.Select(label => $"`{label}`"))}.";
 	}
 
 	private static bool IsNumberedAmend(string path) => BundleAmendMerger.GetAmendFileNumber(path) > 0;
