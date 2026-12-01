@@ -57,9 +57,8 @@ public sealed class NoteAmendReconciler(
 	/// <param name="notesByVersion">Output of <see cref="NotesIndexReconciler.ReconcileRepoAsync"/>.</param>
 	/// <param name="ctx">Cancellation token.</param>
 	/// <returns>
-	/// The products with an amend-notes file written, present or deleted. The caller rebuilds each one's
-	/// <c>registry.json</c>, because writing the file raises no event that would do it, and a rebuild
-	/// whose registry already lists the file is a no-op.
+	/// The products whose registry needs a rebuild: the amend-notes file was written or deleted, or it
+	/// exists but the registry does not list it yet. Writing the file raises no event that would do it.
 	/// </returns>
 	public async Task<IReadOnlyCollection<string>> ReconcileAsync(
 		ChangelogScope notesScope,
@@ -179,17 +178,8 @@ public sealed class NoteAmendReconciler(
 		{
 			ctx.ThrowIfCancellationRequested();
 
-			// Parent bundle: not an amend file, target matches the version.
-			var parentBundle = registry.Bundles.FirstOrDefault(
-				b => !string.IsNullOrEmpty(b.File) && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
-					version,
-					b.Target,
-					b.File
-				)
-			);
-
-			if (parentBundle is null)
-				continue; // No bundle yet → every note stays at bundle_seq 0.
+			if (await FindParentAsync(product, version, repo, registry, ctx) is not { } parent)
+				continue; // No bundle for this repository yet → every note stays at bundle_seq 0.
 
 			// A version shared by several products carries notes for only some of them; the
 			// product-scoped index lists the ones that target this product.
@@ -199,7 +189,7 @@ public sealed class NoteAmendReconciler(
 				org,
 				repo,
 				product,
-				parentBundle,
+				parent,
 				registry,
 				version,
 				productNotes,
@@ -224,7 +214,7 @@ public sealed class NoteAmendReconciler(
 		string org,
 		string repo,
 		string product,
-		ChangelogRegistryBundle parentRegistryBundle,
+		ParentBundle found,
 		ChangelogRegistry registry,
 		string version,
 		IReadOnlyList<NoteIndexEntry> notes,
@@ -232,20 +222,8 @@ public sealed class NoteAmendReconciler(
 		Cancel ctx
 	)
 	{
-		var parentFile = parentRegistryBundle.File!;
+		var (parentFile, parent) = (found.File, found.Bundle);
 		var parentKey = $"{ChangelogKeys.BundlePrefix}{product}/{parentFile}";
-
-		var parent = await TryReadBundleAsync(parentKey, ctx);
-		if (parent is null)
-			return false;
-
-		// Two repos can ship the same product and version (cloud-serverless on one release date);
-		// notes from one repo must not land in the other repo's bundle.
-		if (!ParentBelongsToRepo(parent, repo))
-		{
-			_logger.LogDebug("Parent bundle {Key} was bundled from a different repository than {Repo}; skipping", parentKey, repo);
-			return false;
-		}
 
 		// A bundle with no file-annotated entries (hand-authored / legacy) has no reliable
 		// shipped set — skip to avoid false positives.
@@ -315,8 +293,10 @@ public sealed class NoteAmendReconciler(
 			{
 				var amendBundle = AmendDocumentBuilder.Build(parent.Products, lateEntries, []);
 				var newJson = ReleaseNotesSerialization.SerializeBundle(amendBundle);
-				_ = await WriteAmendNotesAsync(amendNotesKey, newJson, ctx);
-				changed = true; // the file exists, so the registry must list it even when this write was a no-op
+				// Refresh the registry when the file changed, or exists but is not listed yet (a refresh
+				// that failed after an earlier write); an already-listed file needs no rebuild.
+				changed = await WriteAmendNotesAsync(amendNotesKey, newJson, ctx)
+					|| !registry.Bundles.Any(b => string.Equals(b.File, amendNotesFile, StringComparison.OrdinalIgnoreCase));
 
 				var written = lateEntries.Select(e => e.File!.Name).ToHashSet(StringComparer.Ordinal);
 				foreach (var note in lateNotes.Where(n => written.Contains(n.Path)))
@@ -330,6 +310,29 @@ public sealed class NoteAmendReconciler(
 		}
 
 		return changed;
+	}
+
+	private readonly record struct ParentBundle(string File, Bundle Bundle);
+
+	// Two repos can ship the same product and version (cloud-serverless on one release date), so
+	// the parent is the first matching bundle that was bundled from this repository.
+	private async Task<ParentBundle?> FindParentAsync(string product, string version, string repo, ChangelogRegistry registry, Cancel ctx)
+	{
+		var candidates = registry.Bundles.Where(
+			b => !string.IsNullOrEmpty(b.File) && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
+				version,
+				b.Target,
+				b.File
+			)
+		);
+		foreach (var candidate in candidates)
+		{
+			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}", ctx);
+			if (bundle is not null && ParentBelongsToRepo(bundle, repo))
+				return new ParentBundle(candidate.File!, bundle);
+		}
+
+		return null;
 	}
 
 	private static bool ParentBelongsToRepo(Bundle parent, string repo)

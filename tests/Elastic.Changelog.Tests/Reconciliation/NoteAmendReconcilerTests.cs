@@ -222,6 +222,92 @@ public class NoteAmendReconcilerTests
 	}
 
 	[Test]
+	public async Task SecondBundleForTheVersionBelongsToTheRepo_ItIsChosenOverTheFirstMatch()
+	{
+		const string other = "elasticsearch-9.3.0-other.yaml";
+		const string mine = "elasticsearch-9.3.0.yaml";
+
+		string BundleOf(string repo) =>
+			ReleaseNotesSerialization.SerializeBundle(new Bundle
+			{
+				Products = [new BundledProduct(Product, target: Version, lifecycle: Lifecycle.Ga, repo: repo)],
+				Entries =
+				[
+					new BundledEntry
+					{
+						File = new BundledFile { Name = "main/pr-100.yaml", Checksum = "abc" },
+						Title = "x",
+						Type = ChangelogEntryType.BugFix
+					}
+				]
+			});
+
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(other, mine));
+		_s3.Seed(PublicBucket, BundleKey(other), BundleOf("other-repo"));
+		_s3.Seed(PublicBucket, BundleKey(mine), BundleOf(Repo));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		_ = await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		_s3.Exists(PublicBucket, AmendNotesKey(mine)).Should().BeTrue();
+		_s3.Exists(PublicBucket, AmendNotesKey(other)).Should().BeFalse();
+	}
+
+	[Test]
+	public async Task LateNote_ListedAmendNotesUnchanged_NeedsNoRegistryRebuild()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent, "elasticsearch-9.3.0.amend-notes.yaml"));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+		var notesByVersion = NotesByVersion(Version, "main/note-cve.yml");
+
+		_ = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+		var again = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+
+		again.Should().BeEmpty("the registry already lists the file and it did not change");
+	}
+
+	[Test]
+	public async Task Stamp_NoteAddedBetweenReadAndWrite_IsKept()
+	{
+		var key = ChangelogKeys.NotesIndexKey(Org, Repo, Product, Version);
+
+		string IndexJson(params string[] paths) =>
+			JsonSerializer.Serialize(
+				new NotesIndex
+				{
+					Product = Product,
+					Version = Version,
+					Notes = [.. paths.Select(p => new NoteIndexEntry { Path = p, BundleSeq = 0 })]
+				},
+				NotesIndexJsonContext.Default.NotesIndex
+			);
+
+		_s3.Seed(PublicBucket, key, IndexJson("main/note-a.yml"));
+		// Another reconcile adds note-b right after the stamp has read the index.
+		_s3.AfterGet = (k, call) =>
+		{
+			if (k == key && call == 1)
+				_s3.Seed(PublicBucket, key, IndexJson("main/note-a.yml", "main/note-b.yml"));
+		};
+
+		await _notesReconciler.StampBundleSeqAsync(
+			key,
+			new NotesIndexMetadata(Product, Version),
+			new Dictionary<string, int> { ["main/note-a.yml"] = 2 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var notes = ReadNotesIndex(_s3.ContentOf(PublicBucket, key)).Notes;
+		notes.Select(n => (n.Path, n.BundleSeq)).Should().Equal(("main/note-a.yml", 2), ("main/note-b.yml", 0));
+	}
+
+	[Test]
 	public async Task NoteShippedInParent_NoAmendWritten_SeqIsOne()
 	{
 		const string parent = "elasticsearch-9.3.0.yaml";

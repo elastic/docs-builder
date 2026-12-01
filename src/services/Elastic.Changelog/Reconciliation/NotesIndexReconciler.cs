@@ -371,9 +371,9 @@ public sealed class NotesIndexReconciler(
 					stamped with { Product = metadata.Product, Version = metadata.Version },
 					NotesIndexJsonContext.Default.NotesIndex
 				),
-				ContentType = "application/json"
+				ContentType = "application/json",
+				IfMatch = etag.Trim('"')
 			};
-			put.Headers["If-Match"] = etag;
 			try
 			{
 				_ = await s3Client.PutObjectAsync(put, ctx);
