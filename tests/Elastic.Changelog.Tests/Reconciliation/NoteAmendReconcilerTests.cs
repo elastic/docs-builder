@@ -152,7 +152,7 @@ public class NoteAmendReconcilerTests
 	}
 
 	[Test]
-	public async Task LateNote_ReportsProductWhoseAmendNotesChanged_OnlyOnce()
+	public async Task LateNote_ReportsProductWithAmendNotes_EvenWhenRedelivered()
 	{
 		const string parent = "elasticsearch-9.3.0.yaml";
 		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
@@ -164,7 +164,61 @@ public class NoteAmendReconcilerTests
 		var second = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
 
 		first.Should().Equal(Product);
-		second.Should().BeEmpty("nothing was written, so the registry needs no rebuild");
+		// A redelivery writes nothing, but must still report the product: the first delivery's
+		// registry refresh may have failed after the file was written.
+		second.Should().Equal(Product);
+	}
+
+	[Test]
+	public async Task NoteForAnotherProductOfTheSameVersion_IsNotWrittenToThisProductsAmendNotes()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		// Targets kibana only, though it shares the version with the elasticsearch bundle.
+		_s3.Seed(
+			PublicBucket,
+			NoteKey("main", "note-kibana.yml"),
+			NoteYaml.Replace("product: elasticsearch", "product: kibana", StringComparison.Ordinal)
+		);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		var notesByVersion = await _notesReconciler.ReconcileRepoAsync(NotesScope(), TestContext.Current!.Execution.CancellationToken);
+		_ = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+
+		var sidecar = _s3.ContentOf(PublicBucket, AmendNotesKey(parent));
+		sidecar.Should().Contain("note-cve.yml").And.NotContain("note-kibana.yml");
+	}
+
+	[Test]
+	public async Task ParentBundledFromAnotherRepo_IsSkipped()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		var bundle = ReleaseNotesSerialization.SerializeBundle(new Bundle
+		{
+			Products = [new BundledProduct(Product, target: Version, lifecycle: Lifecycle.Ga, repo: "other-repo")],
+			Entries =
+			[
+				new BundledEntry
+				{
+					File = new BundledFile { Name = "main/pr-100.yaml", Checksum = "abc" },
+					Title = "x",
+					Type = ChangelogEntryType.BugFix
+				}
+			]
+		});
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), bundle);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		var changed = await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		changed.Should().BeEmpty();
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse("the bundle belongs to a different repository");
 	}
 
 	[Test]

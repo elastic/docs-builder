@@ -57,8 +57,9 @@ public sealed class NoteAmendReconciler(
 	/// <param name="notesByVersion">Output of <see cref="NotesIndexReconciler.ReconcileRepoAsync"/>.</param>
 	/// <param name="ctx">Cancellation token.</param>
 	/// <returns>
-	/// The products whose amend-notes file was written or deleted. The caller rebuilds each one's
-	/// <c>registry.json</c>, because writing the file raises no event that would do it.
+	/// The products with an amend-notes file written, present or deleted. The caller rebuilds each one's
+	/// <c>registry.json</c>, because writing the file raises no event that would do it, and a rebuild
+	/// whose registry already lists the file is a no-op.
 	/// </returns>
 	public async Task<IReadOnlyCollection<string>> ReconcileAsync(
 		ChangelogScope notesScope,
@@ -190,6 +191,9 @@ public sealed class NoteAmendReconciler(
 			if (parentBundle is null)
 				continue; // No bundle yet → every note stays at bundle_seq 0.
 
+			// A version shared by several products carries notes for only some of them; the
+			// product-scoped index lists the ones that target this product.
+			var productNotes = await NotesForProductAsync(org, repo, product, version, notes, ctx);
 			var productSeqs = new Dictionary<string, int>(StringComparer.Ordinal);
 			amendNotesChanged |= await ProcessVersionBundleAsync(
 				org,
@@ -198,14 +202,19 @@ public sealed class NoteAmendReconciler(
 				parentBundle,
 				registry,
 				version,
-				notes,
+				productNotes,
 				productSeqs,
 				ctx
 			);
 
 			foreach (var (path, seq) in productSeqs)
 				seqMap[version][path] = seq;
-			await UpdateProductIndexAsync(org, repo, product, version, productSeqs, ctx);
+			await notesIndexReconciler.StampBundleSeqAsync(
+				ChangelogKeys.NotesIndexKey(org, repo, product, version),
+				new NotesIndexMetadata(product, version),
+				productSeqs,
+				ctx
+			);
 		}
 
 		return amendNotesChanged;
@@ -229,6 +238,14 @@ public sealed class NoteAmendReconciler(
 		var parent = await TryReadBundleAsync(parentKey, ctx);
 		if (parent is null)
 			return false;
+
+		// Two repos can ship the same product and version (cloud-serverless on one release date);
+		// notes from one repo must not land in the other repo's bundle.
+		if (!ParentBelongsToRepo(parent, repo))
+		{
+			_logger.LogDebug("Parent bundle {Key} was bundled from a different repository than {Repo}; skipping", parentKey, repo);
+			return false;
+		}
 
 		// A bundle with no file-annotated entries (hand-authored / legacy) has no reliable
 		// shipped set — skip to avoid false positives.
@@ -298,9 +315,11 @@ public sealed class NoteAmendReconciler(
 			{
 				var amendBundle = AmendDocumentBuilder.Build(parent.Products, lateEntries, []);
 				var newJson = ReleaseNotesSerialization.SerializeBundle(amendBundle);
-				changed = await WriteAmendNotesAsync(amendNotesKey, newJson, ctx);
+				_ = await WriteAmendNotesAsync(amendNotesKey, newJson, ctx);
+				changed = true; // the file exists, so the registry must list it even when this write was a no-op
 
-				foreach (var note in lateNotes)
+				var written = lateEntries.Select(e => e.File!.Name).ToHashSet(StringComparer.Ordinal);
+				foreach (var note in lateNotes.Where(n => written.Contains(n.Path)))
 					seqByPath[note.Path] = 2; // carried by the reconciler amend
 			}
 		}
@@ -313,46 +332,25 @@ public sealed class NoteAmendReconciler(
 		return changed;
 	}
 
-	/// <summary>
-	/// Stamps the shipped/late <c>bundle_seq</c> values onto the product-scoped notes index
-	/// (<c>notes-{product}-{version}.json</c>), the one the CDN fetcher reads first.
-	/// </summary>
-	private async Task UpdateProductIndexAsync(
+	private static bool ParentBelongsToRepo(Bundle parent, string repo)
+	{
+		// Legacy bundles record no repository; only an explicit, different one rules the parent out.
+		var repos = parent.Products.Where(p => !string.IsNullOrEmpty(p.Repo)).ToList();
+		return repos.Count == 0 || repos.Any(p => string.Equals(p.Repo, repo, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private async Task<IReadOnlyList<NoteIndexEntry>> NotesForProductAsync(
 		string org,
 		string repo,
 		string product,
 		string version,
-		IReadOnlyDictionary<string, int> seqByPath,
+		IReadOnlyList<NoteIndexEntry> versionNotes,
 		Cancel ctx
 	)
 	{
-		var key = ChangelogKeys.NotesIndexKey(org, repo, product, version);
-		NotesIndex? index;
-		try
-		{
-			using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = publicBucketName, Key = key }, ctx);
-			await using var stream = response.ResponseStream;
-			index = await JsonSerializer.DeserializeAsync(stream, NotesIndexJsonContext.Default.NotesIndex, ctx);
-		}
-		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-		{
-			return;
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			_logger.LogWarning(ex, "Could not read product notes index {Key}; leaving bundle_seq unchanged", key);
-			return;
-		}
-
-		if (index is null)
-			return;
-
-		var entries = index
-			.Notes
-			.Select(n => n with { BundleSeq = seqByPath.TryGetValue(n.Path, out var seq) ? seq : n.BundleSeq })
-			.OrderBy(n => n.Path, StringComparer.Ordinal)
-			.ToList<NoteIndexEntry>();
-		await notesIndexReconciler.WriteIndexAsync(key, entries, ctx, new NotesIndexMetadata(product, version));
+		var paths = await notesIndexReconciler.ReadIndexPathsAsync(ChangelogKeys.NotesIndexKey(org, repo, product, version), ctx);
+		// No product index means a legacy repo that only has the version-union index.
+		return paths is null ? versionNotes : [.. versionNotes.Where(n => paths.Contains(n.Path))];
 	}
 
 	// -----------------------------------------------------------------------------------------

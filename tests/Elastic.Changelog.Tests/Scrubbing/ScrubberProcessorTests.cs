@@ -559,9 +559,13 @@ public class ScrubberProcessorTests
 		failed.Should().BeEmpty();
 		PublicManifest("bundle/elasticsearch/registry.json").Bundles.Select(b => b.File).Should().Equal("elasticsearch-9.3.0.yaml");
 
+		var tokenBefore = ShallowMap("bundle/registry.json")["elasticsearch"];
+
 		failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", noteKey)], Ctx);
 
 		failed.Should().BeEmpty();
+		// Consumers that cache the registry by its shallow-map token must see it change.
+		ShallowMap("bundle/registry.json")["elasticsearch"].Should().NotBe(tokenBefore);
 		_s3.Exists(PublicBucket, "bundle/elasticsearch/elasticsearch-9.3.0.amend-notes.yaml").Should().BeTrue();
 		PublicManifest("bundle/elasticsearch/registry.json")
 			.Bundles
