@@ -134,6 +134,40 @@ public class NoteAmendReconcilerTests
 	}
 
 	[Test]
+	public async Task LateNote_ProductScopedIndexAlsoGetsBundleSeq()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		// Same order as the scrubber: the notes reconcile writes both indexes at bundle_seq 0.
+		var notesByVersion = await _notesReconciler.ReconcileRepoAsync(NotesScope(), TestContext.Current!.Execution.CancellationToken);
+		_ = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+
+		// The CDN fetcher reads the product-scoped index first, so it must carry the sequence too.
+		var productIndex = ReadNotesIndex(_s3.ContentOf(PublicBucket, ChangelogKeys.NotesIndexKey(Org, Repo, Product, Version)));
+		productIndex.Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(2);
+		productIndex.Product.Should().Be(Product);
+	}
+
+	[Test]
+	public async Task LateNote_ReportsProductWhoseAmendNotesChanged_OnlyOnce()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+		var notesByVersion = NotesByVersion(Version, "main/note-cve.yml");
+
+		var first = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+		var second = await _reconciler.ReconcileAsync(NotesScope(), notesByVersion, TestContext.Current!.Execution.CancellationToken);
+
+		first.Should().Equal(Product);
+		second.Should().BeEmpty("nothing was written, so the registry needs no rebuild");
+	}
+
+	[Test]
 	public async Task NoteShippedInParent_NoAmendWritten_SeqIsOne()
 	{
 		const string parent = "elasticsearch-9.3.0.yaml";
