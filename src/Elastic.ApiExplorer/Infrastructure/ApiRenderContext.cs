@@ -54,6 +54,12 @@ public record ApiRenderContext(
 
 	public string? CurrentApiKey { get; init; }
 
+	/// <summary>The spec file descriptions come from, where hints about their links point. Null on the catalog and other previews.</summary>
+	public string? SpecFile { get; init; }
+
+	/// <summary>The branch the spec of this tree is published from, such as <c>main</c> or <c>8.19</c>.</summary>
+	public string? SpecBranch { get; init; }
+
 	/// <summary>What the tree being rendered is for search engines. The catalog and other previews count as versionless.</summary>
 	public ApiPageType PageType { get; init; } = ApiPageType.Versionless;
 

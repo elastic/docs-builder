@@ -73,16 +73,16 @@ public class HtmlWriter(
 	}
 
 	/// <inheritdoc />
-	public string RenderApiDescription(string markdown, IFileInfo? source)
+	public string RenderApiDescription(string markdown, IFileInfo? source, ApiDescriptionOrigin? origin)
 	{
 		source ??= DocumentationSet.Context.ConfigurationPath;
 		var parsed = DocumentationSet.MarkdownParser.ParseApiDescriptionString(markdown, source);
-		CheckApiLinks(parsed, source);
+		CheckApiLinks(parsed, source, origin);
 		return MarkdownFile.CreateHtml(parsed, stripFirstHeadingLevel1: true, MarkdownParser.ApiDescriptionPipeline);
 	}
 
 	// Descriptions parse without link validation, so the links they hold between API pages are checked here.
-	private void CheckApiLinks(MarkdownDocument parsed, IFileInfo source)
+	private void CheckApiLinks(MarkdownDocument parsed, IFileInfo source, ApiDescriptionOrigin? origin)
 	{
 		var context = DocumentationSet.Context;
 		foreach (var url in OutboundLinkExtractor.Extract(parsed) ?? [])
@@ -97,7 +97,15 @@ public class HtmlWriter(
 				) is { } hint
 				&& _warnedApiLinks.TryAdd(hint, 0)
 			)
-				context.Collector.EmitHint(source.FullName, hint);
+			{
+				if (origin is null)
+					context.Collector.EmitHint(source.FullName, hint);
+				else
+					context.Collector.EmitHint(
+						origin.SpecFile,
+						$"{hint} Found in a description of the {origin.Branch} spec, on {origin.PageUrl}."
+					);
+			}
 		}
 	}
 
