@@ -147,20 +147,58 @@ public partial class TopicPageTests
 	}
 
 	[Test]
-	[Arguments("# Kibana spaces\n\nSpaces.\n", 0)]
-	[Arguments("# Guide\n\nHow it works.\n", 1)]
-	public async Task CreateNavigation_XTopicNoChildCovers_HintsThatXTopicsIsDeprecated(string markdown, int hints)
+	public async Task CreateNavigation_XTopicsNoChildCovers_HintsOnceOnTheDocsetListingEachBuiltPage()
 	{
-		var collector = new DiagnosticsCollector([]);
+		var collector = new RecordingDiagnosticsCollector();
+		var context = TestHelpers.CreateBuildContext(collector);
+
+		_ = await NavigationWithChild(
+			Spec([
+				"""{ "title": "Kibana spaces", "content": "Spaces." }""",
+				"""{ "title": "Principles", "content": "REST." }""",
+				"""{ "title": "Rate limiting", "content": "Limits." }""",
+				"""{ "title": "Rate Limiting", "content": "Same page." }"""
+			]),
+			"spaces.md",
+			"# Kibana spaces\n\nSpaces.\n",
+			context
+		);
+
+		var hint = XTopicsHints(collector).Should().ContainSingle().Which;
+		hint.Severity.Should().Be(Severity.Hint);
+		hint.File.Should().Be(context.ConfigurationPath.FullName);
+		hint
+			.Message
+			.Should()
+			.Be(
+				"API 'cloud' builds pages from the deprecated x-topics extension: 'Principles', 'Rate limiting'. Write each one as a children: page under api/<key>/ whose first heading matches the topic title, and redirect its topic URL in elastic/docs-infra."
+			);
+	}
+
+	[Test]
+	public async Task CreateNavigation_EveryXTopicCovered_DoesNotHint()
+	{
+		var collector = new RecordingDiagnosticsCollector();
 
 		_ = await NavigationWithChild(
 			Spec(["""{ "title": "Kibana spaces", "content": "Spaces." }"""]),
 			"spaces.md",
-			markdown,
+			"# Kibana spaces\n\nSpaces.\n",
 			TestHelpers.CreateBuildContext(collector)
 		);
 
-		collector.Hints.Should().Be(hints);
+		XTopicsHints(collector).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task CreateNavigation_MirrorOfTheDefaultMajor_DoesNotHintAgain()
+	{
+		var collector = new RecordingDiagnosticsCollector();
+		var document = await TestSpecs.LoadValidSpecAsync(Spec(["""{ "title": "Principles", "content": "REST." }"""]));
+
+		_ = CreateGenerator(TestHelpers.CreateBuildContext(collector)).CreateNavigation("cloud/v9", document, isMirror: true);
+
+		XTopicsHints(collector).Should().BeEmpty();
 	}
 
 	[Test]
@@ -511,6 +549,9 @@ public partial class TopicPageTests
 
 		markdown.Should().Be("# Authentication\n\nUse an API key.\n\n".ReplaceLineEndings());
 	}
+
+	private static IEnumerable<Diagnostic> XTopicsHints(RecordingDiagnosticsCollector collector) =>
+		collector.Diagnostics.Where(static d => d.Message.Contains("x-topics", StringComparison.Ordinal));
 
 	private static string Spec(string[]? topics, bool withSchemes = false)
 	{
