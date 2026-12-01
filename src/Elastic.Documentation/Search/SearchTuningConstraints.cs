@@ -15,7 +15,7 @@ public static partial class SearchTuningConstraints
 			s => s.Synonyms.SelectMany(g => g.Terms.Select(t => (Group: g, Term: t))),
 			d => !d.Term.Contains(' '),
 			d =>
-				$"Synonym term '{d.Term}' of the group starting with '{d.Group.Terms[0]}' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; the other terms of its group still map to it."
+				$"Synonym term '{d.Term}' of the group starting with '{d.Group.Terms[0]}' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; it is still an expansion of the single-word terms of its group."
 		)
 		.WithSeverity(Severity.Warning)
 		.Describe("G97: Every synonym term is a single word; a term with spaces is skipped as a lookup key of the bidirectional map.");

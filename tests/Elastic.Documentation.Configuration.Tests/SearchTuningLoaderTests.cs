@@ -121,7 +121,7 @@ public class SearchTuningLoaderTests
 			.Message
 			.Should()
 			.Be(
-				"Synonym term 'ice cream' of the group starting with 'gelato' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; the other terms of its group still map to it."
+				"Synonym term 'ice cream' of the group starting with 'gelato' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; it is still an expansion of the single-word terms of its group."
 			);
 	}
 
