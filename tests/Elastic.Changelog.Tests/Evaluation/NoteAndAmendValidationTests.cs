@@ -1247,7 +1247,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+				"error  This PR only adds notes or amends. To keep it out of the release notes as a change of its own, add one of these labels: `changelog:skip`, `skip:releaseNotes`."
 			);
 	}
 
@@ -1262,7 +1262,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		result.Should().BeFalse();
 		var metadata = await ReadMetadata();
 		metadata.Status.Should().Be("entries-invalid");
-		metadata.EntryFindings.Should().ContainSingle(f => f.File == string.Empty && f.Message.Contains("Add one of these labels"));
+		metadata.EntryFindings.Should().ContainSingle(f => f.File == string.Empty && f.Message.Contains("add one of these labels"));
 	}
 
 	[Test]
@@ -1324,7 +1324,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+				"error  This PR only adds notes or amends. To keep it out of the release notes as a change of its own, add one of these labels: `changelog:skip`, `skip:releaseNotes`."
 			);
 	}
 
@@ -1529,7 +1529,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  This PR only adds notes or amends, so it isn't a change to the release notes. Add one of these labels: `changelog:skip`, `skip:releaseNotes`."
+				"error  This PR only adds notes or amends. To keep it out of the release notes as a change of its own, add one of these labels: `changelog:skip`, `skip:releaseNotes`."
 			);
 	}
 
