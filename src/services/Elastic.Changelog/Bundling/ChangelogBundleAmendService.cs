@@ -214,10 +214,11 @@ public class ChangelogBundleAmendService(
 				if (exclusion is RemoveExclusionResult.Skip)
 					continue;
 
-				var entry = ((RemoveExclusionResult.Add)exclusion).Entry;
-				excludeEntries.Add(entry);
-				foreach (var view in treeViews)
-					_ = view.AppliedKeys.Add(BundleAmendMerger.BuildExclusionKey(entry));
+				foreach (var entry in ((RemoveExclusionResult.Add)exclusion).Entries)
+				{
+					excludeEntries.Add(entry);
+					_ = exclusionContext.Queued.Add(BundleAmendMerger.BuildExclusionKey(entry));
+				}
 			}
 
 			// An entry removed in this run is no longer in the bundle once the amend applies, so a renamed copy is not a duplicate of it.
@@ -792,7 +793,8 @@ public class ChangelogBundleAmendService(
 		// Without a published amend there is one history: the local amends next to the parent.
 		var published = parent.PublishedAmends.Count > 0 ? parent.PublishedAmends : [new TreeAmends(string.Empty, [])];
 		var trees = new List<TreeHistory>();
-		var allNames = new HashSet<string>(parent.ReservedAmendNames, StringComparer.OrdinalIgnoreCase);
+		// A local amend takes its number whichever products it declares: the file is there, whether or not a published tree lists it.
+		var allNames = new HashSet<string>(parent.ReservedAmendNames.Concat(local.Keys), StringComparer.OrdinalIgnoreCase);
 		foreach (var tree in published)
 		{
 			var byFileName = new Dictionary<string, Bundle>(StringComparer.OrdinalIgnoreCase);
@@ -811,8 +813,9 @@ public class ChangelogBundleAmendService(
 
 				if (BundleAmendMerger.IsNotesAmendFile(fileName))
 				{
-					// The scrubber's file: the published copy of this tree wins.
-					if (!byFileName.ContainsKey(fileName))
+					// The scrubber's file, built for each tree: a copy on disk says nothing about a tree that lists none, so it is used only
+					// when there is no registry to ask.
+					if (string.IsNullOrEmpty(tree.Product) && !byFileName.ContainsKey(fileName))
 						byFileName[fileName] = localBundle;
 					continue;
 				}
@@ -869,7 +872,7 @@ public class ChangelogBundleAmendService(
 	private static bool AppliesToTree(Bundle amend, string product) =>
 		string.IsNullOrEmpty(product)
 			|| amend.Products.Count == 0
-			|| amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.OrdinalIgnoreCase));
+			|| amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
 	private bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
 	{
@@ -920,7 +923,11 @@ public class ChangelogBundleAmendService(
 		HashSet<string> NotesOnlyFileNames,
 		bool Force,
 		string Version
-	);
+	)
+	{
+		/// <summary>The exclusions this run has queued, which apply to every tree.</summary>
+		public HashSet<string> Queued { get; } = [with(StringComparer.OrdinalIgnoreCase)];
+	}
 
 	/// <summary>
 	/// File names of entries that only the scrubber-owned <c>.amend-notes</c> sidecar brings into the bundle, in a tree where no numbered
@@ -928,7 +935,8 @@ public class ChangelogBundleAmendService(
 	/// </summary>
 	private static HashSet<string> NotesOnlyFileNames(Bundle parent, IReadOnlyList<TreeHistory> trees)
 	{
-		static IEnumerable<string> Names(IEnumerable<BundledEntry> entries) => entries.Select(e => e.File?.Name).OfType<string>();
+		static IEnumerable<string> Names(IEnumerable<BundledEntry> entries) =>
+			entries.Select(e => BundleAmendMerger.NormalizeFileName(e.File?.Name)).OfType<string>();
 
 		// Per tree: an entry that a numbered amend of another tree has is still in this tree through the sidecar alone.
 		var notesOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -942,14 +950,17 @@ public class ChangelogBundleAmendService(
 	}
 
 	/// <summary>
-	/// Whether an exclusion is already in force wherever the entry still is: in every tree that has the entry, a prior amend (or this run)
-	/// excluded it, or, when no tree has it any more, some tree's amend excluded it.
+	/// Whether an exclusion is already in force: this run has queued it, or no tree has the entry any more and some tree's amend excluded
+	/// it. An earlier exclusion does not count while a tree has the entry, because a later amend can have added it back.
 	/// </summary>
 	private static bool IsAlreadyRemoved(ExclusionContext context, BundledEntry exclusion)
 	{
 		var key = BundleAmendMerger.BuildExclusionKey(exclusion);
-		var holding = context.Trees.Where(t => t.Effective.Any(e => BundleAmendMerger.EntryMatchesExclusion(e, exclusion))).ToList();
-		return holding.Count > 0 ? holding.All(t => t.AppliedKeys.Contains(key)) : context.Trees.Any(t => t.AppliedKeys.Contains(key));
+		if (context.Queued.Contains(key))
+			return true;
+
+		var anyTreeHasIt = context.Trees.Any(t => t.Effective.Any(e => BundleAmendMerger.EntryMatchesExclusion(e, exclusion)));
+		return !anyTreeHasIt && context.Trees.Any(t => t.AppliedKeys.Contains(key));
 	}
 
 	private RemoveExclusionResult? BuildExclusionEntry(IDiagnosticsCollector collector, SourcedChangelog source, ExclusionContext context)
@@ -975,6 +986,7 @@ public class ChangelogBundleAmendService(
 			return RemoveExclusionResult.Skip.Instance;
 		}
 
+		List<string>? checksums = null;
 		var matchedEntry = source.Content is null
 			? null
 			: effectiveEntries.FirstOrDefault(entry => BundleAmendMerger.EntryMatchesExclusion(entry, strictExclusion));
@@ -1004,22 +1016,27 @@ public class ChangelogBundleAmendService(
 			}
 
 			matchedEntry = nameMatches[0];
+			// Trees can hold different versions of the file: one exclusion for each, so none stays behind.
+			checksums = [.. nameMatches.Select(e => e.File?.Checksum ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase)];
 		}
 
-		var exclusionChecksum = matchedEntry.File?.Checksum ?? fileChecksum;
-		var exclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = exclusionChecksum } };
-		if (IsAlreadyRemoved(context, exclusion))
+		checksums ??= [matchedEntry.File?.Checksum ?? fileChecksum];
+		var exclusions = checksums
+			.Select(checksum => new BundledEntry { File = new BundledFile { Name = fileName, Checksum = checksum } })
+			.Where(candidate => !IsAlreadyRemoved(context, candidate))
+			.ToList();
+		if (exclusions.Count == 0)
 		{
 			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
 			return RemoveExclusionResult.Skip.Instance;
 		}
 
-		return new RemoveExclusionResult.Add(exclusion);
+		return new RemoveExclusionResult.Add(exclusions);
 	}
 
 	private abstract record RemoveExclusionResult
 	{
-		public sealed record Add(BundledEntry Entry) : RemoveExclusionResult;
+		public sealed record Add(IReadOnlyList<BundledEntry> Entries) : RemoveExclusionResult;
 
 		public sealed record Skip : RemoveExclusionResult
 		{

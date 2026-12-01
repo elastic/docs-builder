@@ -441,7 +441,8 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 	}
 
 	private static bool TargetsProduct(Bundle amend, string product) =>
-		amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.OrdinalIgnoreCase));
+		// Upload builds the destination from the product id as written, so 'Kibana' is not uploaded to the kibana tree.
+		amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
 	private static EntryFileFinding Error(string filePath, string message) => new(filePath, FindingSeverity.Error, message);
 }

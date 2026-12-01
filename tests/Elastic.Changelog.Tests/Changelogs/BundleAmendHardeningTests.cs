@@ -713,6 +713,131 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		AmendFiles(bundlePath).Should().BeEmpty();
 	}
 
+	[Test]
+	public async Task Amend_LocalAmendOfAProductWithoutThePublishedParent_StillTakesItsNumber()
+	{
+		// Only elasticsearch lists the parent; amend-1 on disk declares kibana alone, and the upload would overwrite it
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		await WriteSiblingAsync(bundlePath, "9.3.0.amend-1.yaml", AmendYaml("other.yaml", "def456", "kibana"));
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml").WithProductRegistry("kibana");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeTrue();
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-1.yaml", "9.3.0.amend-2.yaml");
+	}
+
+	[Test]
+	public async Task Amend_RemoveEntryThatTheNotesSidecarRecordsWithADirectory_Fails()
+	{
+		// The scrubber can record the file as main/note-known-issue.yml; the removal names note-known-issue.yml
+		var bundlePath = await WriteParentAsync("elasticsearch");
+		// language=yaml
+		const string note =
+			"""
+			title: Known issue
+			type: known-issue
+			products:
+			  - product: elasticsearch
+			    versions:
+			      - 9.3.0
+			""";
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml", "9.3.0.amend-notes.yaml").WithFile(
+			"elasticsearch",
+			"9.3.0.amend-notes.yaml",
+			AmendYaml("main/note-known-issue.yml", ChangelogBundlingService.ComputeSha1(note), "elasticsearch")
+		);
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(note, "note-known-issue.yml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/note-known-issue.yml 'note-known-issue.yml' was added to 9.3.0 automatically and can't be removed with an amend. Ask the docs team to remove it."
+			);
+	}
+
+	[Test]
+	public async Task Amend_RemoveEntryThatALaterAmendAddedBack_RemovesIt()
+	{
+		// amend-1 removes existing.yaml and amend-2 adds the same file and checksum back, so the bundle has it again
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", checksum: checksum);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml", "9.3.0.amend-2.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", ExclusionAmend("existing.yaml", checksum, "elasticsearch"))
+			.WithFile("elasticsearch", "9.3.0.amend-2.yaml", AmendYaml("existing.yaml", checksum, "elasticsearch"));
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+		AmendFiles(bundlePath).Select(FileSystem.Path.GetFileName).Should().Equal("9.3.0.amend-3.yaml");
+	}
+
+	[Test]
+	public async Task Amend_LocalNotesCopyForATreeThatListsNoSidecar_IsNotUsedForThatTree()
+	{
+		// The sidecar is built for each tree: a copy next to the parent says nothing about kibana, which lists none
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		await WriteSiblingAsync(
+			bundlePath,
+			"9.3.0.amend-notes.yaml",
+			AmendYaml("late.yaml", ChangelogBundlingService.ComputeSha1(LateEntry), "elasticsearch", "kibana")
+		);
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml").WithProductRegistry("kibana", "9.3.0.yaml");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Amend_ForceRemoveByNameOfAFileThatTreesHoldInDifferentVersions_ExcludesEachVersion()
+	{
+		// elasticsearch still has existing.yaml (checksum abc123); kibana replaced it with another version (def456)
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana");
+		const string replaced = "products:\n  - product: elasticsearch\n    target: 9.3.0\n  - product: kibana\n    target: 9.3.0\n"
+			+ "exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: abc123\n"
+			+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: def456\n    type: feature\n    title: Existing\n    products:\n      - product: kibana\n        target: 9.3.0\n";
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("kibana", "9.3.0.amend-1.yaml", replaced);
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments { BundlePath = bundlePath, RemoveFiles = ["existing.yaml"], Force = true, ForceLocal = true },
+			Ct
+		);
+
+		result.Should().BeTrue();
+		var amend = await FileSystem.File.ReadAllTextAsync(AmendFiles(bundlePath).Single(), Ct);
+		amend.Should().Contain("checksum: abc123").And.Contain("checksum: def456");
+	}
+
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
 	{
 		var products = string.Join(

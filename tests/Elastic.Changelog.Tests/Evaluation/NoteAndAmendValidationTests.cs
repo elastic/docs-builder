@@ -799,6 +799,44 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Amend_LowerAmendOfTheSamePrDeclaringTheProductWithAnotherCase_DoesNotApplyToThatTree()
+	{
+		// Upload keeps the case of the product id, so an amend for 'Kibana' is not uploaded to the kibana tree
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", TwoProductAmendYaml.Replace("product: kibana", "product: Kibana"));
+		await WriteFile(
+			"docs/releases/9.3.0.amend-2.yaml",
+			ExclusionAmendFor("elasticsearch", "kibana").Replace("existing.yaml", "late.yaml")
+		);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml"),
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml")
+		};
+
+		var result = await Validate(
+			Fetcher(files),
+			CiEnvironment(),
+			"docs/releases/9.3.0.amend-1.yaml",
+			"docs/releases/9.3.0.amend-2.yaml"
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for Kibana. The amend only takes effect there once it is.
+			warning docs/releases/9.3.0.amend-2.yaml 'late.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there.
+			"""
+			);
+	}
+
+	[Test]
 	public async Task Amend_ExclusionCheck_DownloadsOnlyTheParentAndTheEarlierAmends()
 	{
 		// amend-3 and the notes sidecar are listed but not served: a check that downloaded them would fail
