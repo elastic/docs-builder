@@ -8,34 +8,31 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Testing;
+using Nullean.Snapshots;
 
 namespace Elastic.Markdown.Tests.CrossLinks;
 
-public class CrossLinkFetchFailureTests(ITestOutputHelper output)
+public class CrossLinkFetchFailureTests
 {
-	[Fact]
-	public void TryResolve_WhenFetchFailed_DoesNotEmitPerLinkError()
+	[Test]
+	public void Resolve_WhenFetchFailed_SynthesizesTheLinkWithoutAFailure()
 	{
 		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", "Git clone failed: auth error");
 
-		string? emittedError = null;
-		var resolver = new IsolatedBuildEnvironmentUriResolver();
-		var success = CrossLinkResolver.TryResolve(
-			s => emittedError = s,
+		var resolution = CrossLinkResolver.Resolve(
 			crossLinks,
-			resolver,
-			new Uri("synthetics-service://index.md", UriKind.Absolute),
-			out _
+			new IsolatedBuildEnvironmentUriResolver(),
+			new Uri("synthetics-service://index.md", UriKind.Absolute)
 		);
 
-		success.Should().BeFalse();
-		emittedError.Should().BeNull();
+		resolution.ResolvedUri().Should().NotBeNull();
 	}
 
-	[Fact]
+	[Test]
 	public void EmitFetchFailures_EmitsOneSummaryForTheConfigurationFile()
 	{
-		var collector = new TestDiagnosticsCollector(output);
+		var collector = new TestDiagnosticsCollector();
 		var crossLinks = BuildCrossLinksWithFetchFailure(
 			"synthetics-service",
 			"Git clone failed: fatal: could not read Username for 'https://github.com'"
@@ -43,15 +40,19 @@ public class CrossLinkFetchFailureTests(ITestOutputHelper output)
 
 		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", crossLinks);
 
-		var diagnostic = collector.Diagnostics.Should().ContainSingle().Which;
-		diagnostic.File.Should().Be("/docs/docset.yml");
-		diagnostic
-			.Message
+		collector
+			.Diagnostics
+			.ToSnapshotText()
 			.Should()
-			.Contain("Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index");
-		diagnostic.Message.Should().Contain("Git clone failed:");
-		diagnostic.Message.Should().Contain("Cross-links to synthetics-service were not validated.");
-		diagnostic.Message.Should().NotContain("is not a valid link");
+			.MatchInlineSnapshot(
+				"""
+			error /docs/docset.yml Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index.
+
+			Git clone failed: fatal: could not read Username for 'https://github.com'
+
+			Cross-links to synthetics-service were not validated.
+			"""
+			);
 	}
 
 	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(string repository, string failureReason)
