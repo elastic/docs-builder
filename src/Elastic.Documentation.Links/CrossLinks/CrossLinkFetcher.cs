@@ -63,6 +63,9 @@ public record FetchedCrossLinks
 	/// </summary>
 	public FrozenDictionary<string, CrossLinkFetchFailure> FetchFailures { get; init; } = [];
 
+	/// <summary>True when the link index of <paramref name="repository"/> could not be fetched, so its links are not validated.</summary>
+	public bool IsFetchFailed(string repository) => FetchFailures.ContainsKey(repository);
+
 	public static FetchedCrossLinks Empty { get; } = new()
 	{
 		DeclaredRepositories = [],

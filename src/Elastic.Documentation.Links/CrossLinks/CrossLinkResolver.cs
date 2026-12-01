@@ -79,7 +79,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 		// The read is lock-free, so once a repository is recorded the page-render threads stop writing.
 		if (
 			resolution is LinkSynthesized(_, var repository)
-			&& CrossLinks.FetchFailures.ContainsKey(repository)
+			&& CrossLinks.IsFetchFailed(repository)
 			&& !_unvalidatedRepositories.ContainsKey(repository)
 		)
 			_ = _unvalidatedRepositories.TryAdd(repository, true);
@@ -118,7 +118,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 
 	public static LinkResolution Resolve(FetchedCrossLinks fetchedCrossLinks, IUriEnvironmentResolver uriResolver, Uri crossLinkUri)
 	{
-		if (fetchedCrossLinks.FetchFailures.ContainsKey(crossLinkUri.Scheme))
+		if (fetchedCrossLinks.IsFetchFailed(crossLinkUri.Scheme))
 			return Synthesize(uriResolver, crossLinkUri);
 
 		// First, check if the repository is in the declared repositories list, even if it's not in the link references
@@ -322,7 +322,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			if (!string.IsNullOrEmpty(targetFragment) && targetFragment != "!")
 				finalPathForResolver += $"#{targetFragment}";
 
-			if (fetchedCrossLinks.FetchFailures.ContainsKey(targetCrossUri.Scheme))
+			if (fetchedCrossLinks.IsFetchFailed(targetCrossUri.Scheme))
 				return new LinkSynthesized(uriResolver.Resolve(targetCrossUri, finalPathForResolver), targetCrossUri.Scheme);
 
 			if (!fetchedCrossLinks.LinkReferences.TryGetValue(targetCrossUri.Scheme, out var targetLinkReference))
