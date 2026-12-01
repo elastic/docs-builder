@@ -45,12 +45,10 @@ public static class CrossLinkFetchDiagnostics
 	{
 		var fetchFailures = crossLinks.FetchFailures;
 		var repositories = fetchFailures.Keys.Order(StringComparer.Ordinal).ToArray();
-		var isCodexFailure = fetchFailures.Values.All(failure => failure is RegistryUnavailable)
-			&& repositories.All(
-				repository => crossLinks.RegistryByRepository?.GetValueOrDefault(
-					repository
-				) is { } registry && registry != DocSetRegistry.Public
-			);
+		// A repository the codex reader did not serve was fetched from the public index, so a failure there is not the private index.
+		var isCodexFailure = fetchFailures.All(
+			failure => failure.Value is RegistryUnavailable && crossLinks.CodexRepositories?.Contains(failure.Key) == true
+		);
 		var distinctReasons = fetchFailures.Values.Select(failure => failure.Reason).Distinct(StringComparer.Ordinal).ToArray();
 		var heading = isCodexFailure && distinctReasons.Length == 1
 			? $"Could not fetch the Elastic Internal Docs link index from {CodexLinkIndexUrl}."

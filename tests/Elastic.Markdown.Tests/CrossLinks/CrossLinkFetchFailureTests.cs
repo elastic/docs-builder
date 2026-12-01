@@ -108,6 +108,32 @@ public class CrossLinkFetchFailureTests
 	}
 
 	[Test]
+	public void EmitFetchFailures_WhenAnInternalRepositoryWasFetchedFromThePublicIndex_DoesNotBlameTheLinkIndexFetch()
+	{
+		var collector = new TestDiagnosticsCollector();
+		var resolver = new CrossLinkResolver(
+			BuildCrossLinksWithFetchFailure("synthetics-service", new RegistryUnavailable(FailureReason), servedByCodexReader: false)
+		);
+		_ = resolver.Resolve(new Uri("synthetics-service://index.md", UriKind.Absolute));
+
+		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			error /docs/docset.yml Could not fetch cross-link index data for: synthetics-service.
+
+			Git clone failed: fatal: could not read Username for 'https://github.com'
+
+			Cross-links to synthetics-service were not validated.
+			"""
+			);
+	}
+
+	[Test]
 	public void EmitFetchFailureWarning_WhenLinkUseIsUnknown_EmitsAWarning()
 	{
 		var collector = new TestDiagnosticsCollector();
@@ -130,7 +156,11 @@ public class CrossLinkFetchFailureTests
 			);
 	}
 
-	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(string repository, CrossLinkFetchFailure failure)
+	private static FetchedCrossLinks BuildCrossLinksWithFetchFailure(
+		string repository,
+		CrossLinkFetchFailure failure,
+		bool servedByCodexReader = true
+	)
 	{
 		var emptyRepositoryLinks = new RepositoryLinks
 		{
@@ -156,6 +186,7 @@ public class CrossLinkFetchFailureTests
 				[repository] = "https://github.com/elastic/codex-link-index"
 			}.ToFrozenDictionary(),
 			RegistryByRepository = new Dictionary<string, DocSetRegistry> { [repository] = DocSetRegistry.Internal }.ToFrozenDictionary(),
+			CodexRepositories = servedByCodexReader ? new HashSet<string> { repository }.ToFrozenSet() : null,
 			FetchFailures = new Dictionary<string, CrossLinkFetchFailure> { [repository] = failure }.ToFrozenDictionary()
 		};
 	}
