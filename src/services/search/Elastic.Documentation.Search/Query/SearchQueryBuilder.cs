@@ -523,15 +523,15 @@ public static class SearchQueryBuilder
 			}
 		};
 
+	/// <summary>A word shorter than <see cref="FuzzyMinimumLength"/> allows no edit, so a query of only such words gains nothing from a typo match.</summary>
+	public static bool HasWordLongEnoughForATypo(string searchQuery) =>
+		searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= FuzzyMinimumLength);
+
 	/// <summary>
 	/// Every typed word within one edit of a word of the search title, so a typo still finds its page. Only add it once the plain
 	/// query found nothing: a word still being typed would otherwise count as a whole word and lift the pages that contain it
 	/// above the ones it is the start of.
 	/// </summary>
-	/// <summary>A word shorter than <see cref="FuzzyMinimumLength"/> allows no edit, so a query of only such words gains nothing from a typo match.</summary>
-	public static bool HasWordLongEnoughForATypo(string searchQuery) =>
-		searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= FuzzyMinimumLength);
-
 	public static Query BuildTitleTypoQuery(string searchQuery)
 	{
 		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery);
