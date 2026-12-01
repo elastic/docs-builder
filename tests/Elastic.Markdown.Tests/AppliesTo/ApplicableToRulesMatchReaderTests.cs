@@ -40,14 +40,26 @@ public class ApplicableToRulesMatchReaderTests
 	/// key where the reader reports the shorthand once. Nothing runs the rules on the load path, so authors see the reader's single finding.
 	/// </summary>
 	[Test]
-	[Arguments("serverless: ga 9.0", 4)]
-	[Arguments("deployment: beta =9.0, beta =9.1", 3)]
-	public void Read_AShorthandKey_IsReportedOnceByTheReaderAndPerExpandedKeyByTheRules(string yaml, int expandedKeys)
+	[Arguments("serverless: ga 9.0", "elasticsearch,observability,security,vectordb")]
+	[Arguments("deployment: beta =9.0, beta =9.1", "self,ece,eck")]
+	public void Read_AShorthandKey_IsReportedOnceByTheReaderAndPerExpandedKeyByTheRules(string yaml, string expandedKeys)
 	{
 		var read = YamlSerialization.Deserialize<ApplicableTo>(yaml, Products);
 
 		read.Diagnostics!.Should().ContainSingle();
-		ApplicableTo.Constraints.Validate(read).Should().HaveCountGreaterThanOrEqualTo(expandedKeys);
+		var keys = ApplicableTo
+			.Constraints
+			.Validate(read)
+			.Select(
+				v => System
+					.Text
+					.RegularExpressions
+					.Regex
+					.Match(v.Message, "'([a-z_]+)'", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1))
+					.Groups[1]
+					.Value
+			);
+		keys.Where(k => expandedKeys.Split(',').Contains(k)).Should().BeEquivalentTo(expandedKeys.Split(','));
 	}
 
 	public static IEnumerable<string> ProductKeys() =>
