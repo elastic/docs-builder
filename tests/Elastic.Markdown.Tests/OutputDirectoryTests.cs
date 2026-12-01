@@ -143,6 +143,50 @@ toc:
 	}
 
 	[Test]
+	public async Task GenerateAll_WhenTheCurrentCrossLinkFetchIsIncomplete_RebuildsUnchangedPages()
+	{
+		var fileSystem = new MockFileSystem(
+			new Dictionary<string, MockFileData>
+			{
+				{ "docs/docset.yml", new MockFileData("project: test\ntoc:\n- file: index.md\n") },
+				{ "docs/index.md", new MockFileData("# Test") }
+			},
+			new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName }
+		);
+
+		async Task<DocumentationGenerator> BuildAsync(ICrossLinkResolver linkResolver)
+		{
+			var logger = new TestLoggerFactory();
+			await using var collector = new DiagnosticsCollector([]).StartAsync(TestContext.Current!.Execution.CancellationToken);
+			var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
+			var context = new BuildContext(collector, TestHelpers.CreateDocumentationFileSystem(fileSystem), configurationContext)
+			{
+				SkipStaticAssetExtraction = true
+			};
+			var generator = new DocumentationGenerator(new DocumentationSet(context, logger, linkResolver), logger);
+			await generator.GenerateAll(TestContext.Current!.Execution.CancellationToken);
+			await collector.StopAsync(TestContext.Current!.Execution.CancellationToken);
+			return generator;
+		}
+
+		var first = await BuildAsync(new TestCrossLinkResolver());
+		var index = fileSystem.Path.Join(first.DocumentationSet.OutputDirectory.FullName, "index.html");
+
+		// A skipped page never reaches the resolver, so an unchanged page that links to the failed repository would go uncounted.
+		fileSystem.File.WriteAllText(index, "stale");
+		var incomplete = FetchedCrossLinks.Empty with
+		{
+			FetchFailures = new Dictionary<string, CrossLinkFetchFailure>
+			{
+				["elasticsearch"] = new RegistryUnavailable("offline")
+			}.ToFrozenDictionary()
+		};
+		_ = await BuildAsync(new CrossLinkResolver(incomplete));
+
+		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "an incomplete fetch must not skip unchanged pages");
+	}
+
+	[Test]
 	public void FilesWithSnippetsInNameNotTreatedAsSnippets()
 	{
 		var logger = new TestLoggerFactory();

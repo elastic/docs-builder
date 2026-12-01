@@ -510,10 +510,11 @@ public partial class DocumentationGenerator
 			return CompilationMode.Full;
 		}
 
-		if (generationState.CrossLinksIncomplete)
+		// A skipped page never reaches the resolver, so neither build may skip pages while links are unvalidated.
+		if (generationState.CrossLinksIncomplete || !DocumentationSet.CrossLinkResolver.IsComplete)
 		{
 			_logger.LogInformation(
-				"Full compilation: the previous build could not fetch every cross-link index, so its links were not validated"
+				"Full compilation: this or the previous build could not fetch every cross-link index, so its links were not validated"
 			);
 			return CompilationMode.Full;
 		}
