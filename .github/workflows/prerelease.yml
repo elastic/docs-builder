@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read
     outputs:
       is-head: ${{ steps.head.outputs.is-head }}
     steps:
@@ -38,6 +39,14 @@ jobs:
           else
             echo "is-head=false" >> "$GITHUB_OUTPUT"
             echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+            # GitHub keeps one waiting run per group, and a retried older run can take that place from the run of the head.
+            # Skipping would then leave nothing to publish, so say so loudly instead of leaving :edge behind without an alert.
+            publishing=$(gh run list --repo "$REPOSITORY" --workflow prerelease.yml --commit "$head" --json status,conclusion \
+              --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
+            if [ "$publishing" = "0" ]; then
+              echo "::error::No pre-release run is waiting, running or successful for ${head}, the head of main. Re-run the workflow for that commit."
+              exit 1
+            fi
           fi
 
   deploy:
@@ -54,6 +63,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry-1.outputs.page_url || steps.deployment-retry-2.outputs.page_url || steps.deployment-retry-3.outputs.page_url }}
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # language=bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - id: repo-basename
         env:
           REPOSITORY: ${{ github.repository }}
@@ -155,6 +178,20 @@ jobs:
       major-version: ${{ steps.bootstrap.outputs.major-version }}
 
     steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
+        # language=bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
