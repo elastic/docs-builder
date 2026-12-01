@@ -864,6 +864,117 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			);
 	}
 
+	[Test]
+	public async Task Amend_StaleLocalNotesCopyThatIsNotValidYaml_DoesNotStopTheCommand()
+	{
+		// The registry lists the sidecar of each tree, so the copy on disk is not read
+		var bundlePath = await WriteParentAsync("elasticsearch");
+		await WriteSiblingAsync(bundlePath, "9.3.0.amend-notes.yaml", "entries: [unclosed");
+		var handler = StubBundleRegistryHandler.Listing("9.3.0.yaml");
+
+		var result = await Service(handler).AmendBundle(Collector, ArgumentsFor(bundlePath, await WriteChangelogAsync(LateEntry)), Ct);
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	private const string ReplacedInKibana = "products:\n  - product: elasticsearch\n    target: 9.3.0\n  - product: kibana\n    target: 9.3.0\n"
+		+ "exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: {0}\n"
+		+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: def456\n    type: feature\n    title: Existing\n    products:\n      - product: kibana\n        target: 9.3.0\n";
+
+	[Test]
+	public async Task Amend_RemoveEntryWhoseGivenVersionIsInOneTreeOnly_AsksToUseForce()
+	{
+		// elasticsearch has the given version of existing.yaml; kibana replaced it with another version
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(ReplacedInKibana, checksum));
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/existing.yaml 'existing.yaml' is in the 9.3.0 release notes in more than one version, and the file you gave is only one of them. Use --force to remove every version."
+			);
+		AmendFiles(bundlePath).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Amend_ForceRemoveEntryWhoseGivenVersionIsInOneTreeOnly_ExcludesEveryVersion()
+	{
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml")
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(ReplacedInKibana, checksum));
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				Force = true,
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeTrue();
+		var amend = await FileSystem.File.ReadAllTextAsync(AmendFiles(bundlePath).Single(), Ct);
+		amend.Should().Contain($"checksum: {checksum}").And.Contain("checksum: def456");
+	}
+
+	[Test]
+	public async Task Amend_RemoveEntryWhoseGivenVersionOneTreeRemovedAndAnotherTreeReplaced_IsNotSkippedAsRemoved()
+	{
+		// elasticsearch removed the given version; kibana replaced it with another version, which is still in its release notes
+		var checksum = ChangelogBundlingService.ComputeSha1(ExistingEntry);
+		var bundlePath = await WriteParentAsync("elasticsearch", "kibana", checksum: checksum);
+		var handler = StubBundleRegistryHandler
+			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
+			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", ExclusionAmend("existing.yaml", checksum, "elasticsearch"))
+			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-2.yaml")
+			.WithFile("kibana", "9.3.0.amend-2.yaml", string.Format(ReplacedInKibana, checksum));
+
+		var result = await Service(handler).AmendBundle(
+			Collector,
+			new AmendBundleArguments
+			{
+				BundlePath = bundlePath,
+				RemoveFiles = [await WriteChangelogAsync(ExistingEntry, "existing.yaml")],
+				ForceLocal = true
+			},
+			Ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/existing.yaml 'existing.yaml' is in the 9.3.0 release notes, but its content has changed since. Use --force to remove it by file name anyway."
+			);
+	}
+
 	private static string AmendYaml(string entryFile, string checksum, string product, string? secondProduct = null, string? prs = null)
 	{
 		var products = string.Join(

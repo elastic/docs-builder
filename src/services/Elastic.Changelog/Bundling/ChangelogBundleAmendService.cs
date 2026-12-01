@@ -774,6 +774,11 @@ public class ChangelogBundleAmendService(
 		var siblingParentPath = parent.IsCdn ? _fileSystem.Path.Join(writeDirectory, parent.FileName) : parent.LocalPath!;
 		foreach (var amendPath in DiscoverAmendFiles(_fileSystem, siblingParentPath))
 		{
+			// The scrubber builds the notes sidecar for each tree and the registry lists it, so a copy on disk is not read at all
+			// there: a stale one that is unreadable or not valid YAML must not stop the command.
+			if (parent.PublishedAmends.Count > 0 && BundleAmendMerger.IsNotesAmendFile(_fileSystem.Path.GetFileName(amendPath)))
+				continue;
+
 			try
 			{
 				var content = await TryReadAllTextAsync(amendPath, collector, ctx);
@@ -977,50 +982,41 @@ public class ChangelogBundleAmendService(
 		}
 
 		var fileChecksum = source.Content is null ? string.Empty : ChangelogBundlingService.ComputeSha1(source.Content);
-
 		var strictExclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = fileChecksum } };
+		var nameOnlyExclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = string.Empty } };
+		var nameMatches = effectiveEntries.Where(entry => BundleAmendMerger.EntryMatchesExclusion(entry, nameOnlyExclusion)).ToList();
 
-		if (!string.IsNullOrEmpty(fileChecksum) && IsAlreadyRemoved(context, strictExclusion))
+		if (nameMatches.Count == 0)
 		{
-			collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
-			return RemoveExclusionResult.Skip.Instance;
-		}
-
-		List<string>? checksums = null;
-		var matchedEntry = source.Content is null
-			? null
-			: effectiveEntries.FirstOrDefault(entry => BundleAmendMerger.EntryMatchesExclusion(entry, strictExclusion));
-
-		if (matchedEntry == null)
-		{
-			var nameOnlyExclusion = new BundledEntry { File = new BundledFile { Name = fileName, Checksum = string.Empty } };
-
-			var nameMatches = effectiveEntries.Where(entry => BundleAmendMerger.EntryMatchesExclusion(entry, nameOnlyExclusion)).ToList();
-
-			if (nameMatches.Count == 0)
+			// No tree has the file any more: an earlier amend removed it, or it was never in the release.
+			if (!string.IsNullOrEmpty(fileChecksum) && IsAlreadyRemoved(context, strictExclusion))
 			{
-				collector.EmitError(
-					source.DisplayPath,
-					$"'{fileName}' isn't in the {context.Version} release notes, so there is nothing to remove. Check the file name."
-				);
-				return null;
+				collector.EmitWarning(source.DisplayPath, $"'{fileName}' is already removed by an earlier amend, so it is skipped.");
+				return RemoveExclusionResult.Skip.Instance;
 			}
 
-			if (!force)
-			{
-				collector.EmitError(
-					source.DisplayPath,
-					$"'{fileName}' is in the {context.Version} release notes, but its content has changed since. Use --force to remove it by file name anyway."
-				);
-				return null;
-			}
-
-			matchedEntry = nameMatches[0];
-			// Trees can hold different versions of the file: one exclusion for each, so none stays behind.
-			checksums = [.. nameMatches.Select(e => e.File?.Checksum ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase)];
+			collector.EmitError(
+				source.DisplayPath,
+				$"'{fileName}' isn't in the {context.Version} release notes, so there is nothing to remove. Check the file name."
+			);
+			return null;
 		}
 
-		checksums ??= [matchedEntry.File?.Checksum ?? fileChecksum];
+		// Trees can hold different versions of the file. A removal has to cover each of them, so none stays behind.
+		var versions = nameMatches.Select(e => e.File?.Checksum ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		var holdsGivenVersion = !string.IsNullOrEmpty(fileChecksum) && versions.Contains(fileChecksum, StringComparer.OrdinalIgnoreCase);
+		if (!force && (!holdsGivenVersion || versions.Count > 1))
+		{
+			collector.EmitError(
+				source.DisplayPath,
+				holdsGivenVersion
+					? AmendMessages.SeveralVersionsInRelease(fileName, context.Version)
+					: $"'{fileName}' is in the {context.Version} release notes, but its content has changed since. Use --force to remove it by file name anyway."
+			);
+			return null;
+		}
+
+		var checksums = holdsGivenVersion && versions.Count == 1 ? [fileChecksum] : versions;
 		var exclusions = checksums
 			.Select(checksum => new BundledEntry { File = new BundledFile { Name = fileName, Checksum = checksum } })
 			.Where(candidate => !IsAlreadyRemoved(context, candidate))
