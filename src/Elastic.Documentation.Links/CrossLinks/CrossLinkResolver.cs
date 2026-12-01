@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using Elastic.Documentation.Configuration;
@@ -55,13 +56,29 @@ public class NoopCrossLinkResolver : ICrossLinkResolver
 
 public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentResolver? uriResolver = null) : ICrossLinkResolver
 {
-	private FetchedCrossLinks _crossLinks = crossLinks;
+	private readonly ConcurrentDictionary<string, bool> _unvalidatedRepositories = [];
 	public IUriEnvironmentResolver UriResolver { get; } = uriResolver ?? new IsolatedBuildEnvironmentUriResolver();
 
-	public LinkResolution Resolve(Uri crossLinkUri) => Resolve(_crossLinks, UriResolver, crossLinkUri);
+	public FetchedCrossLinks CrossLinks { get; private set; } = crossLinks;
+
+	/// <summary>Repositories with a failed fetch that at least one resolved link pointed to, so that link was not validated.</summary>
+	public IReadOnlyCollection<string> UnvalidatedRepositories => _unvalidatedRepositories.Keys.Order(StringComparer.Ordinal).ToArray();
+
+	public LinkResolution Resolve(Uri crossLinkUri)
+	{
+		var resolution = Resolve(CrossLinks, UriResolver, crossLinkUri);
+		// The read is lock-free, so once a repository is recorded the page-render threads stop writing.
+		if (
+			resolution is LinkSynthesized(_, var repository)
+			&& CrossLinks.FetchFailures.ContainsKey(repository)
+			&& !_unvalidatedRepositories.ContainsKey(repository)
+		)
+			_ = _unvalidatedRepositories.TryAdd(repository, true);
+		return resolution;
+	}
 
 	/// <inheritdoc />
-	public bool IsDeclaredCrossLinkScheme(string scheme) => _crossLinks.DeclaredRepositories.Contains(scheme);
+	public bool IsDeclaredCrossLinkScheme(string scheme) => CrossLinks.DeclaredRepositories.Contains(scheme);
 
 	/// <inheritdoc />
 	public ApiPageStatus CheckApiPage(string sitePath)
@@ -73,7 +90,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			return ApiPageStatus.Unknown;
 
 		var key = rest["api/".Length..].Split('/', 2)[0];
-		foreach (var links in _crossLinks.LinkReferences.Values)
+		foreach (var links in CrossLinks.LinkReferences.Values)
 		{
 			if (links.Floating is { Count: > 0 } floating && floating.TryGetValue($"api/{key}", out var section))
 				return section.ContainsSitePath(rest) ? ApiPageStatus.Exists : ApiPageStatus.Missing;
@@ -84,10 +101,10 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 
 	public FetchedCrossLinks UpdateLinkReference(string repository, RepositoryLinks repositoryLinks)
 	{
-		var dictionary = _crossLinks.LinkReferences.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+		var dictionary = CrossLinks.LinkReferences.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 		dictionary[repository] = repositoryLinks;
-		_crossLinks = _crossLinks with { LinkReferences = dictionary.ToFrozenDictionary() };
-		return _crossLinks;
+		CrossLinks = CrossLinks with { LinkReferences = dictionary.ToFrozenDictionary() };
+		return CrossLinks;
 	}
 
 	public static LinkResolution Resolve(FetchedCrossLinks fetchedCrossLinks, IUriEnvironmentResolver uriResolver, Uri crossLinkUri)

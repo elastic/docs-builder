@@ -175,6 +175,7 @@ public class IsolatedBuildService(
 			await githubActionsService.SetOutputAsync("skip", "false");
 
 		ICrossLinkResolver crossLinkResolver;
+		CrossLinkResolver? fetchedCrossLinkResolver = null;
 		if (settings.SkipCrossLinks)
 		{
 			_logger.LogInformation("Skipping cross-link fetching for fast validation build");
@@ -192,11 +193,11 @@ public class IsolatedBuildService(
 				codexLinkIndexReader: codexReader
 			);
 			var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
-			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, crossLinks);
 			IUriEnvironmentResolver? uriResolver = crossLinks.CodexRepositories is not null
 				? new CodexAwareUriResolver(crossLinks.CodexRepositories)
 				: null;
-			crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
+			fetchedCrossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
+			crossLinkResolver = fetchedCrossLinkResolver;
 		}
 
 		// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
@@ -241,6 +242,8 @@ public class IsolatedBuildService(
 			apiSections.Attach(openApiGenerator);
 
 		var result = await generator.GenerateAll(ctx);
+		if (fetchedCrossLinkResolver is not null)
+			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, fetchedCrossLinkResolver);
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);

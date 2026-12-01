@@ -15,6 +15,8 @@ namespace Elastic.Markdown.Tests.CrossLinks;
 
 public class CrossLinkFetchFailureTests
 {
+	private const string FailureReason = "Git clone failed: fatal: could not read Username for 'https://github.com'";
+
 	[Test]
 	public void Resolve_WhenFetchFailed_SynthesizesTheLinkWithoutAFailure()
 	{
@@ -30,15 +32,13 @@ public class CrossLinkFetchFailureTests
 	}
 
 	[Test]
-	public void EmitFetchFailures_EmitsOneSummaryForTheConfigurationFile()
+	public void EmitFetchFailures_WhenAPageLinksToTheFailedRepository_EmitsAnError()
 	{
 		var collector = new TestDiagnosticsCollector();
-		var crossLinks = BuildCrossLinksWithFetchFailure(
-			"synthetics-service",
-			"Git clone failed: fatal: could not read Username for 'https://github.com'"
-		);
+		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason));
+		_ = resolver.Resolve(new Uri("synthetics-service://index.md", UriKind.Absolute));
 
-		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", crossLinks);
+		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
 
 		collector
 			.Diagnostics
@@ -51,6 +51,52 @@ public class CrossLinkFetchFailureTests
 			Git clone failed: fatal: could not read Username for 'https://github.com'
 
 			Cross-links to synthetics-service were not validated.
+			"""
+			);
+	}
+
+	[Test]
+	public void EmitFetchFailures_WhenNoPageLinksToTheFailedRepository_EmitsAWarning()
+	{
+		var collector = new TestDiagnosticsCollector();
+		var resolver = new CrossLinkResolver(BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason));
+
+		CrossLinkFetchDiagnostics.EmitFetchFailures(collector, "/docs/docset.yml", resolver);
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning /docs/docset.yml Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index.
+
+			Git clone failed: fatal: could not read Username for 'https://github.com'
+
+			No page links to synthetics-service, so no cross-link went unvalidated.
+			"""
+			);
+	}
+
+	[Test]
+	public void EmitFetchFailureWarning_WhenLinkUseIsUnknown_EmitsAWarning()
+	{
+		var collector = new TestDiagnosticsCollector();
+		var crossLinks = BuildCrossLinksWithFetchFailure("synthetics-service", FailureReason);
+
+		CrossLinkFetchDiagnostics.EmitFetchFailureWarning(collector, "/docs/docset.yml", crossLinks);
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning /docs/docset.yml Could not fetch the Elastic Internal Docs link index from https://github.com/elastic/codex-link-index.
+
+			Git clone failed: fatal: could not read Username for 'https://github.com'
+
+			Cross-links to synthetics-service are not validated.
 			"""
 			);
 	}

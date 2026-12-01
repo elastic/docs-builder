@@ -11,15 +11,37 @@ public static class CrossLinkFetchDiagnostics
 {
 	private const string CodexLinkIndexUrl = "https://github.com/elastic/codex-link-index";
 
-	public static void EmitFetchFailures(IDiagnosticsCollector collector, string configurationPath, FetchedCrossLinks crossLinks)
+	/// <summary>
+	/// Emits one summary for the repositories whose link index could not be fetched. Call it after the build:
+	/// it is an error when a page linked to one of them, and a warning when none did.
+	/// </summary>
+	public static void EmitFetchFailures(IDiagnosticsCollector collector, string configurationPath, CrossLinkResolver resolver) =>
+		Emit(collector, configurationPath, resolver.CrossLinks, resolver.UnvalidatedRepositories);
+
+	/// <summary>
+	/// Emits the summary as a warning when the links are rendered on demand and no build says which ones a page uses.
+	/// </summary>
+	public static void EmitFetchFailureWarning(IDiagnosticsCollector collector, string configurationPath, FetchedCrossLinks crossLinks) =>
+		Emit(collector, configurationPath, crossLinks, linkedRepositories: null);
+
+	private static void Emit(
+		IDiagnosticsCollector collector,
+		string configurationPath,
+		FetchedCrossLinks crossLinks,
+		IReadOnlyCollection<string>? linkedRepositories
+	)
 	{
 		if (crossLinks.FetchFailures.Count == 0)
 			return;
 
-		collector.EmitError(configurationPath, FormatSummary(crossLinks));
+		var summary = FormatSummary(crossLinks, linkedRepositories);
+		if (linkedRepositories is { Count: > 0 })
+			collector.EmitError(configurationPath, summary);
+		else
+			collector.EmitWarning(configurationPath, summary);
 	}
 
-	private static string FormatSummary(FetchedCrossLinks crossLinks)
+	private static string FormatSummary(FetchedCrossLinks crossLinks, IReadOnlyCollection<string>? linkedRepositories)
 	{
 		var fetchFailures = crossLinks.FetchFailures;
 		var repositories = fetchFailures.Keys.Order(StringComparer.Ordinal).ToArray();
@@ -35,10 +57,15 @@ public static class CrossLinkFetchDiagnostics
 		var details = distinctReasons.Length == 1
 			? distinctReasons[0]
 			: string.Join(Environment.NewLine, repositories.Select(repository => $"{repository}: {fetchFailures[repository]}"));
-		var validation = repositories.Length == 1
-			? $"Cross-links to {repositories[0]} were not validated."
-			: $"Cross-links to these repositories were not validated: {string.Join(", ", repositories)}.";
+		var validation = linkedRepositories switch
+		{
+			null => $"Cross-links to {JoinRepositories(repositories)} are not validated.",
+			{ Count: 0 } => $"No page links to {JoinRepositories(repositories)}, so no cross-link went unvalidated.",
+			_ => $"Cross-links to {JoinRepositories(linkedRepositories)} were not validated."
+		};
 
 		return $"{heading}{Environment.NewLine}{Environment.NewLine}{details}{Environment.NewLine}{Environment.NewLine}{validation}";
 	}
+
+	private static string JoinRepositories(IEnumerable<string> repositories) => string.Join(", ", repositories);
 }

@@ -117,6 +117,16 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 				);
 		}
 
+		foreach (var buildContext in buildContexts)
+		{
+			if (buildContext.DocumentationSet.CrossLinkResolver is CrossLinkResolver fetched)
+				CrossLinkFetchDiagnostics.EmitFetchFailures(
+					context.Collector,
+					buildContext.BuildContext.ConfigurationPath.FullName,
+					fetched
+				);
+		}
+
 		if (effectiveExporters.Contains(Exporter.Redirects) && redirects.Count > 0)
 			await OutputRedirectsAsync(context, redirects, ctx);
 
@@ -214,7 +224,6 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 					codexLinkIndexReader: buildContext.Configuration.Registry != DocSetRegistry.Public ? codexLinkIndexReader : null
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
-				CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, buildContext.ConfigurationPath.FullName, crossLinks);
 				if (crossLinks.CodexRepositories is not null)
 					codexRepos.UnionWith(crossLinks.CodexRepositories);
 				var uriResolver = new CodexAwareUriResolver(codexRepos.ToFrozenSet(), useRelativePaths: true);
