@@ -23,6 +23,7 @@ public class DomainPurityTests
 	private static readonly string[] DomainNamespaces =
 	[
 		"Elastic.Documentation.Equality",
+		"Elastic.Documentation.Catalog",
 		"Elastic.Documentation.OpenApi",
 		"Elastic.Documentation.PageFeedback",
 		"Elastic.Documentation.Search",

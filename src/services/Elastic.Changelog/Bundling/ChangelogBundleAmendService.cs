@@ -1182,7 +1182,7 @@ public class ChangelogBundleAmendService(
 	}
 
 	private IReadOnlySet<string>? KnownProductIds() =>
-		configurationContext?.ProductsConfiguration.Products is { Count: > 0 } products
+		configurationContext?.Catalog.Products.Products is { Count: > 0 } products
 			? products.Keys.Select(k => k.Replace('_', '-')).ToHashSet(StringComparer.OrdinalIgnoreCase)
 			: null;
 
