@@ -17,6 +17,7 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 - **Registry unavailable.** The command fails when the registry cannot be read (a network error, an unsupported schema version, or a registry with a missing or invalid bundle list). It never assumes the bundle is released. A product that has no registry at all has no published bundles, so the bundle counts as unreleased. A sidecar download that times out is a failed download, and the command stops with a message that names the file.
 - **Published amends.** For a local parent, the command also downloads the amends that are already published for the bundle, from the same registry response that proves the release, in every product tree the amend is uploaded to. They count as part of the effective bundle for the duplicate check and for the next amend number, so a checkout that holds only the parent cannot repeat an entry or reuse a number that another product's tree already has. The command fails when a product's registry cannot be read, and when two trees hold a different amend under the same name.
 - **Local amends.** A local amend next to the parent must match the published amend of the same name. The comparison covers the products, the entries and exclusions (by file name and checksum) and whether the intro is set. It leaves out what the changelog scrubber rewrites in a published bundle, such as private PR and issue references and scrubbed text.
+- **A history for each product.** Each product the release covers has its own published amends, so the command keeps them apart. An entry that one product's amend removed is still in another's, so the duplicate check and `--remove` look at every product: an identical addition is a duplicate if any product still has the entry, and `--remove` still removes an entry from the products that have it. The next amend number is higher than any number in any product, also in a product that lists amends for the release without the release notes file itself, because the amend is published there too. The `.amend-notes` sidecar is built for each product on its own, so the command does not compare it between products.
 - **Dry run.** `--dry-run` runs the same checks.
 - **Added entries.** Each `--add` file must list the parent bundle's product and must not repeat the content of an entry that is already in the effective bundle, even under another file name. An entry that the same command removes does not count, so `--remove old.yaml --add new.yaml` renames an entry. It also passes the field checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found. That includes the `pr:` field matching the PR number at the start of the file name, and every product being a known product. A `note-*` file is checked as a note: it lists at least one concrete release version in `versions` (a wildcard does not count) and has no PR number in its name.
 - **Removing entries.** `--remove` cannot take out an entry that exists only in the `.amend-notes` sidecar. The renderer applies that sidecar after the numbered amends, so the entry would stay; the command fails and says so.
@@ -102,7 +103,13 @@ docs-builder changelog bundle-amend \
   --output ./docs/releases
 ```
 
-This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases`. Upload is a separate step; the sidecar is uploaded like any other bundle YAML:
+This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases` and says so:
+
+```text
+Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.
+```
+
+Commit the file in a pull request. With the release notes workflow, the amend is validated on the PR and published when the PR merges. Without it, upload the file like any other bundle YAML:
 
 ```sh
 docs-builder changelog upload \

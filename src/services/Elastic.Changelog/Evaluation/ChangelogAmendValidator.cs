@@ -2,8 +2,10 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.ReleaseNotes;
+using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -19,7 +21,7 @@ public sealed record PrAmend(string Path, string Content);
 /// uploaded to, that a published amend of the same name is not rewritten, and that its exclusions name entries the bundle has.
 /// Without a fetcher the registry checks are skipped.
 /// </summary>
-public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
+public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logger = null)
 {
 	/// <param name="filePath">Repo-relative path of the amend.</param>
 	/// <param name="content">The content of the amend.</param>
@@ -37,12 +39,12 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 	{
 		var fileName = Path.GetFileName(filePath);
 		if (BundleAmendMerger.IsNotesAmendFile(fileName))
-			return Failed(filePath, "the .amend-notes sidecar is written by the changelog scrubber; do not create or edit it");
+			return Failed(filePath, AmendMessages.NotesSidecarInPr(fileName));
 
 		var number = BundleAmendMerger.GetAmendFileNumber(fileName);
 		var parentFile = BundleAmendMerger.GetParentBundlePath(fileName);
 		if (number <= 0 || parentFile is null)
-			return Failed(filePath, $"amend file name '{fileName}' must be {{parent}}.amend-{{N}}.yaml with N of 1 or more");
+			return Failed(filePath, AmendMessages.BadAmendName(fileName));
 
 		Bundle amend;
 		try
@@ -51,7 +53,8 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			return Failed(filePath, $"YAML parse error: {ex.Message}");
+			logger?.LogInformation(ex, "Could not parse the amend {FilePath}", filePath);
+			return Failed(filePath, AmendMessages.UnreadableYaml(fileName));
 		}
 
 		var findings = ValidateShape(filePath, amend);
@@ -59,6 +62,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		{
 			File = filePath,
 			Parent = parentFile,
+			Version = AmendMessages.VersionOf(amend.Products, parentFile),
 			Added = amend.Entries.Count,
 			Removed = amend.ExcludeEntries.Count,
 			RemovalsUnchecked = amend.ExcludeEntries.Count > 0,
@@ -96,23 +100,12 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		var findings = new List<EntryFileFinding>();
 		if (amend.Products.Count == 0)
 		{
-			findings.Add(
-				Error(
-					filePath,
-					"the amend lists no products; create it again with changelog bundle-amend so it carries the parent's products"
-				)
-			);
+			findings.Add(Error(filePath, AmendMessages.AmendWithoutProducts()));
 			return findings;
 		}
 
 		if (amend.Entries.Count == 0 && amend.ExcludeEntries.Count == 0 && amend.Description is null)
-			findings.Add(
-				new EntryFileFinding(
-					filePath,
-					FindingSeverity.Warning,
-					"the amend adds no entries, removes none and sets no description, so it changes nothing"
-				)
-			);
+			findings.Add(new EntryFileFinding(filePath, FindingSeverity.Warning, AmendMessages.AmendDoesNothing()));
 
 		var products = amend.Products.Select(p => p.ProductId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		for (var i = 0; i < amend.Entries.Count; i++)
@@ -121,7 +114,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		for (var i = 0; i < amend.ExcludeEntries.Count; i++)
 		{
 			if (string.IsNullOrWhiteSpace(amend.ExcludeEntries[i].File?.Name))
-				findings.Add(Error(filePath, $"exclude-entries[{i}].file.name is required"));
+				findings.Add(Error(filePath, AmendMessages.MissingExclusionName(i)));
 		}
 
 		return findings;
@@ -135,17 +128,30 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 	)
 	{
 		if (string.IsNullOrWhiteSpace(entry.Title))
-			yield return Error(filePath, $"entries[{index}].title is required");
+			yield return Error(
+				filePath,
+				AmendMessages.MissingEntryField(AmendMessages.EntrySubject(index, null), "title", "a title: line")
+			);
 		if (entry.Type is null)
-			yield return Error(filePath, $"entries[{index}].type is required");
+			yield return Error(
+				filePath,
+				AmendMessages.MissingEntryField(AmendMessages.EntrySubject(index, entry.Title), "type", "a type: line")
+			);
 
 		var entryProducts = entry.Products ?? [];
 		if (entryProducts.Count == 0)
-			yield return Error(filePath, $"entries[{index}].products is required");
+			yield return Error(
+				filePath,
+				AmendMessages.MissingEntryField(AmendMessages.EntrySubject(index, entry.Title), "products", "a products: list")
+			);
 		else if (!entryProducts.Any(p => amendProducts.Contains(p.ProductId)))
 			yield return Error(
 				filePath,
-				$"entries[{index}] lists products [{string.Join(", ", entryProducts.Select(p => p.ProductId))}] but the amend is for [{string.Join(", ", amendProducts)}]"
+				AmendMessages.EntryForAnotherProduct(
+					AmendMessages.EntrySubject(index, entry.Title),
+					entryProducts.Select(p => p.ProductId),
+					amendProducts.OrderBy(p => p, StringComparer.Ordinal)
+				)
 			);
 	}
 
@@ -170,16 +176,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 	{
 		var baseUri = ChangelogCdn.ResolveBaseUri();
 		if (baseUri is null)
-			return new RegistryCheck(
-				[
-					Error(
-						amend.FilePath,
-						$"No valid changelog CDN base URL is configured. Set the {ChangelogCdn.BaseUrlEnvironmentVariable} environment variable to an absolute http(s) URL."
-					)
-				],
-				[],
-				null
-			);
+			return new RegistryCheck([Error(amend.FilePath, AmendMessages.BadCdnSetting())], [], null);
 
 		var products = amend
 			.Amend
@@ -208,16 +205,11 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 
 		var withParent = trees.Where(t => t.ParentListed).ToList();
 		if (withParent.Count == 0)
-			return new RegistryCheck([NotReleased(amend, products, unavailable)], trees, baseUri);
+			return new RegistryCheck([NotReleased(amend, unavailable)], trees, baseUri);
 
 		if (unavailable.Count > 0)
 			return new RegistryCheck(
-				[
-					Error(
-						amend.FilePath,
-						$"cannot read the published amends of '{amend.ParentFile}' in every product tree the amend is uploaded to: {string.Join(" ", unavailable.Select(u => $"{u.Product}: {u.Reason}"))}"
-					)
-				],
+				[Error(amend.FilePath, AmendMessages.ExistingAmendsUnknown(VersionOf(amend), unavailable))],
 				trees,
 				baseUri
 			);
@@ -229,7 +221,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 				new EntryFileFinding(
 					amend.FilePath,
 					FindingSeverity.Warning,
-					$"'{amend.ParentFile}' is not in the published bundle registry for {string.Join(", ", withoutParent)}. The amend is uploaded there without a published parent."
+					AmendMessages.NotReleasedForProducts(amend.Amend.Products, amend.ParentFile, withoutParent)
 				)
 			);
 
@@ -239,21 +231,12 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		return new RegistryCheck(findings, trees, baseUri);
 	}
 
-	private static EntryFileFinding NotReleased(
-		AmendUnderCheck amend,
-		IReadOnlyList<string> products,
-		IReadOnlyList<RegistryUnavailable> unavailable
-	) =>
+	private static EntryFileFinding NotReleased(AmendUnderCheck amend, IReadOnlyList<RegistryUnavailable> unavailable) =>
 		unavailable.Count > 0
-			? Error(
-				amend.FilePath,
-				$"cannot confirm that '{amend.ParentFile}' was released: {string.Join(" ", unavailable.Select(u => u.Reason))}"
-			)
-			: Error(
-				amend.FilePath,
-				$"'{amend.ParentFile}' has not been released: it is not in the published bundle registry for {string.Join(", ", products)}. " +
-					"Only a released bundle can be amended. To change an unreleased version, add or edit its changelog files."
-			);
+			? Error(amend.FilePath, AmendMessages.ReleaseUnknown(VersionOf(amend), unavailable))
+			: Error(amend.FilePath, AmendMessages.NotReleased(VersionOf(amend), amend.ParentFile));
+
+	private static string VersionOf(AmendUnderCheck amend) => AmendMessages.VersionOf(amend.Amend.Products, amend.ParentFile);
 
 	/// <summary>
 	/// A published amend is immutable: the same amend is a re-upload, a different one needs the next number. The two are compared by
@@ -275,23 +258,41 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 
 		var published = await DownloadBundleAsync(baseUri, tree.Product, listed, ctx).ConfigureAwait(false);
 		if (published.Bundle is null)
-			return [Error(amend.FilePath, $"cannot read the published amend '{fileName}' in the {tree.Product} tree: {published.Problem}")];
+		{
+			logger?.LogWarning(
+				"Could not read the published amend {File} for product {Product}: {Problem}",
+				fileName,
+				tree.Product,
+				published.Problem
+			);
+			return [
+				Error(
+					amend.FilePath,
+					AmendMessages.ExistingAmendsUnknown(VersionOf(amend), [Unreadable(tree.Product, fileName, published.Unreadable)])
+				)
+			];
+		}
 
 		if (AmendFingerprint.Compute(published.Bundle) == AmendFingerprint.Compute(amend.Amend))
 			return [];
 
 		var next = allTrees.SelectMany(t => t.Amends).Select(a => BundleAmendMerger.GetAmendFileNumber(a.File)).DefaultIfEmpty(0).Max() + 1;
 		var nextName = $"{Path.GetFileNameWithoutExtension(amend.ParentFile)}.amend-{next}{Path.GetExtension(amend.ParentFile)}";
-		return [
-			Error(
-				amend.FilePath,
-				$"'{fileName}' is already published in the {tree.Product} tree, and this file differs from it in its products, in the entries and exclusions it names or the fields of those entries, or in whether it sets the intro. " +
-					$"A published amend cannot change; add your changes as '{nextName}'. (Private references and the text of descriptions are not compared, because the changelog scrubber rewrites them.)"
-			)
-		];
+		logger?.LogInformation(
+			"{File} differs from the published copy in the {Product} tree (products, entries, exclusions, entry fields or intro)",
+			fileName,
+			tree.Product
+		);
+		return [Error(amend.FilePath, AmendMessages.PublishedAmendEdited(fileName, nextName))];
 	}
 
-	private readonly record struct DownloadedBundle(Bundle? Bundle, string Problem);
+	private readonly record struct DownloadedBundle(Bundle? Bundle, string Problem, bool Unreadable = false);
+
+	/// <summary>A published amend that could not be used: the service did not answer (a retry can help), or it answered with a file that does not parse (it cannot).</summary>
+	private static RegistryUnavailable Unreadable(string product, string file, bool parseFailure) =>
+		parseFailure
+			? new RegistryUnavailable(product, $"the published '{file}' isn't valid YAML; tell the docs team") { CanRetry = false }
+			: new RegistryUnavailable(product, "the release notes service didn't respond");
 
 	private async Task<DownloadedBundle> DownloadBundleAsync(Uri baseUri, string product, PublishedFile file, Cancel ctx)
 	{
@@ -306,7 +307,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
-			return new DownloadedBundle(null, $"it does not parse: {ex.Message}");
+			return new DownloadedBundle(null, $"it does not parse: {ex.Message}", Unreadable: true);
 		}
 	}
 
@@ -383,7 +384,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 					new EntryFileFinding(
 						amend.FilePath,
 						FindingSeverity.Warning,
-						$"exclude-entries[{i}] ('{name}') matches no entry in {(perTree.Count > 1 ? "any product tree's bundle" : "the bundle")} at that point, by file name or checksum, so it removes nothing"
+						AmendMessages.ExclusionMatchesNothing(name ?? string.Empty, VersionOf(amend))
 					)
 				);
 				continue;
@@ -397,7 +398,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 					t => new EntryFileFinding(
 						amend.FilePath,
 						FindingSeverity.Warning,
-						$"exclude-entries[{i}] ('{name}') matches no entry in the {t.Product} tree's bundle at that point, so it removes nothing there"
+						AmendMessages.ExclusionMatchesNothingFor(name ?? string.Empty, VersionOf(amend), t.Product)
 					)
 				)
 			);
@@ -428,8 +429,9 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 			amends[published.File] = downloaded.Bundle;
 		}
 
-		// The same PR may add or change an amend that the registry lists: the PR's version is the one that will be published.
-		foreach (var (name, bundle) in scope.Siblings)
+		// The same PR may add or change an amend that the registry lists: the PR's version is the one that will be published. An amend is
+		// uploaded only to the products it declares, so it applies to this tree only when it names this tree's product.
+		foreach (var (name, bundle) in scope.Siblings.Where(sibling => TargetsProduct(sibling.Bundle, tree.Product)))
 			amends[name] = bundle;
 
 		return BundleAmendMerger.MergeEntries(
@@ -437,6 +439,10 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher)
 			[.. amends.OrderBy(a => BundleAmendMerger.GetAmendFileNumber(a.Key)).Select(a => a.Value)]
 		);
 	}
+
+	private static bool TargetsProduct(Bundle amend, string product) =>
+		// Upload builds the destination from the product id as written, so 'Kibana' is not uploaded to the kibana tree.
+		amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
 	private static EntryFileFinding Error(string filePath, string message) => new(filePath, FindingSeverity.Error, message);
 }

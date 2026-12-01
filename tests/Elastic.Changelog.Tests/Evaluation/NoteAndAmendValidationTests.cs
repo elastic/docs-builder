@@ -101,7 +101,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/changelog/note-no-versions.yml products[0].versions is required in a note: list the release versions it applies to"
+				"error docs/changelog/note-no-versions.yml This note doesn't say which releases it applies to. Add the versions under versions:, for example versions: [9.3.0]."
 			);
 	}
 
@@ -119,7 +119,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/changelog/42-not-a-note.yaml products[].versions is only valid in changelog note files (note-*.yaml)"
+				"error docs/changelog/42-not-a-note.yaml versions is only used in notes. Remove it, or rename the file to start with note- if it is a note."
 			);
 	}
 
@@ -140,7 +140,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.yaml' has not been released: it is not in the published bundle registry for elasticsearch. Only a released bundle can be amended. To change an unreleased version, add or edit its changelog files."
+				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 	}
 
@@ -170,6 +170,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			{
 				File = "docs/releases/9.3.0.amend-1.yaml",
 				Parent = "9.3.0.yaml",
+				Version = "9.3.0",
 				Added = 1,
 				Removed = 0,
 				IntroReplaced = false
@@ -196,7 +197,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published in the elasticsearch tree, and this file differs from it in its products, in the entries and exclusions it names or the fields of those entries, or in whether it sets the intro. A published amend cannot change; add your changes as '9.3.0.amend-2.yaml'. (Private references and the text of descriptions are not compared, because the changelog scrubber rewrites them.)"
+				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published and can't be changed. Undo your edits to it and put them in a new file named '9.3.0.amend-2.yaml'."
 			);
 	}
 
@@ -232,7 +233,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-notes.yaml the .amend-notes sidecar is written by the changelog scrubber; do not create or edit it"
+				"error docs/releases/9.3.0.amend-notes.yaml '9.3.0.amend-notes.yaml' is created automatically and can't be added by hand. Remove it from your PR. To add a note, use docs-builder changelog note."
 			);
 	}
 
@@ -256,7 +257,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml entries[0] lists products [kibana] but the amend is for [elasticsearch]"
+				"error docs/releases/9.3.0.amend-1.yaml The entry `A late addition` is for kibana, but this amend changes elasticsearch. Change the entry's product, or move it to an amend of a kibana release."
 			);
 	}
 
@@ -401,7 +402,30 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning docs/releases/9.3.0.amend-1.yaml '9.3.0.yaml' is not in the published bundle registry for kibana. The amend is uploaded there without a published parent."
+				"warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is."
+			);
+	}
+
+	[Test]
+	public async Task Amend_PublishedAmendOfTheSameNameIsNotValidYaml_SaysSoWithoutAskingToRetry()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml", "9.3.0.amend-1.yaml"),
+			["/bundle/elasticsearch/9.3.0.amend-1.yaml"] = "entries: [unclosed"
+		};
+
+		var result = await Validate(Fetcher(files), "docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.amend-1.yaml Couldn't check the existing amends of 9.3.0 (elasticsearch: the published '9.3.0.amend-1.yaml' isn't valid YAML; tell the docs team)."
 			);
 	}
 
@@ -425,7 +449,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published in the kibana tree, and this file differs from it in its products, in the entries and exclusions it names or the fields of those entries, or in whether it sets the intro. A published amend cannot change; add your changes as '9.3.0.amend-2.yaml'. (Private references and the text of descriptions are not compared, because the changelog scrubber rewrites them.)"
+				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published and can't be changed. Undo your edits to it and put them in a new file named '9.3.0.amend-2.yaml'."
 			);
 	}
 
@@ -448,7 +472,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml cannot read the published amends of '9.3.0.yaml' in every product tree the amend is uploaded to: kibana: The changelog registry at https://d10xozp44eyz7q.cloudfront.net/bundle/kibana/registry.json has a missing or invalid bundle list."
+				"error docs/releases/9.3.0.amend-1.yaml Couldn't check the existing amends of 9.3.0 (kibana: the release notes service returned unexpected data). Try again in a few minutes. If it keeps happening, tell the docs team."
 			);
 	}
 
@@ -523,7 +547,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning docs/releases/9.3.0.amend-1.yaml exclude-entries[0] ('typo.yaml') matches no entry in the bundle at that point, by file name or checksum, so it removes nothing"
+				"warning docs/releases/9.3.0.amend-1.yaml 'typo.yaml' isn't in the 9.3.0 release notes (or its content changed), so removing it does nothing. Check the file name."
 			);
 		var amend = (await ReadMetadata()).Amends.Should().ContainSingle().Which;
 		(amend.Removed, amend.Unmatched, amend.RemovalsUnchecked).Should().Be((1, 1, false));
@@ -585,7 +609,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-one.yaml amend file name '9.3.0.amend-one.yaml' must be {parent}.amend-{N}.yaml with N of 1 or more"
+				"error docs/releases/9.3.0.amend-one.yaml '9.3.0.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml."
 			);
 	}
 
@@ -616,7 +640,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error 9.3.0.amend-1.yaml '9.3.0.yaml' has not been released: it is not in the published bundle registry for elasticsearch. Only a released bundle can be amended. To change an unreleased version, add or edit its changelog files."
+				"error 9.3.0.amend-1.yaml '9.3.0.yaml' isn't a published release notes file, so 9.3.0 can't be amended. If 9.3.0 is released, use the published file name. If it isn't, add or edit its changelog files instead; they're included when it's released."
 			);
 	}
 
@@ -696,9 +720,9 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published in the kibana tree, and this file differs from it in its products, in the entries and exclusions it names or the fields of those entries, or in whether it sets the intro. A published amend cannot change; add your changes as '9.3.0.amend-2.yaml'. (Private references and the text of descriptions are not compared, because the changelog scrubber rewrites them.)
-			warning docs/releases/9.3.0.amend-1.yaml '9.3.0.yaml' is not in the published bundle registry for kibana. The amend is uploaded there without a published parent.
-			"""
+				error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is already published and can't be changed. Undo your edits to it and put them in a new file named '9.3.0.amend-2.yaml'.
+				warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for kibana. The amend only takes effect there once it is.
+				"""
 			);
 	}
 
@@ -768,10 +792,48 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning docs/releases/9.3.0.amend-1.yaml exclude-entries[0] ('existing.yaml') matches no entry in the kibana tree's bundle at that point, so it removes nothing there"
+				"warning docs/releases/9.3.0.amend-1.yaml 'existing.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there."
 			);
 		var amend = (await ReadMetadata()).Amends.Should().ContainSingle().Which;
 		(amend.Removed, amend.Unmatched).Should().Be((1, 0));
+	}
+
+	[Test]
+	public async Task Amend_LowerAmendOfTheSamePrDeclaringTheProductWithAnotherCase_DoesNotApplyToThatTree()
+	{
+		// Upload keeps the case of the product id, so an amend for 'Kibana' is not uploaded to the kibana tree
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", TwoProductAmendYaml.Replace("product: kibana", "product: Kibana"));
+		await WriteFile(
+			"docs/releases/9.3.0.amend-2.yaml",
+			ExclusionAmendFor("elasticsearch", "kibana").Replace("existing.yaml", "late.yaml")
+		);
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml"),
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = AmendYaml.Replace("late.yaml", "existing.yaml")
+		};
+
+		var result = await Validate(
+			Fetcher(files),
+			CiEnvironment(),
+			"docs/releases/9.3.0.amend-1.yaml",
+			"docs/releases/9.3.0.amend-2.yaml"
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning docs/releases/9.3.0.amend-1.yaml Not released yet: 9.3.0 for Kibana. The amend only takes effect there once it is.
+			warning docs/releases/9.3.0.amend-2.yaml 'late.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there.
+			"""
+			);
 	}
 
 	[Test]
@@ -906,6 +968,25 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Amend_WithADatePrefixInABundleDirectory_IsNotTakenForAnEntry()
+	{
+		// 2026-07-07 parses as the PR number 2026, but the entry convention only applies in the changelog directory
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/serverless/2026-07-07.amend-one.yaml", AmendYaml);
+
+		var result = await Validate("docs/releases/serverless/2026-07-07.amend-one.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/serverless/2026-07-07.amend-one.yaml '2026-07-07.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml."
+			);
+	}
+
+	[Test]
 	public async Task Note_WhoseSlugContainsAmend_IsStillANote()
 	{
 		await WriteFile("changelog.yml", SharedDirectoryConfig);
@@ -915,6 +996,199 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 		result.Should().BeTrue();
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	// ── wording: what is wrong and how to fix it ──────────────────────────────────────────────
+
+	[Test]
+	public async Task Amend_EntryWithoutTitleTypeOrProducts_SaysWhatToAdd()
+	{
+		await WriteFile("changelog.yml", Config);
+		// language=yaml
+		await WriteFile(
+			"docs/releases/9.3.0.amend-1.yaml",
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			entries:
+			  - file:
+			      name: a.yaml
+			      checksum: abc
+			  - file:
+			      name: b.yaml
+			      checksum: def
+			    title: Second entry
+			exclude-entries:
+			  - file:
+			      checksum: "000"
+			"""
+		);
+
+		var result = await Validate("docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no title. Add a title: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no type. Add a type: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The first entry has no products. Add a products: list to it.
+				error docs/releases/9.3.0.amend-1.yaml The entry `Second entry` has no type. Add a type: line to it.
+				error docs/releases/9.3.0.amend-1.yaml The entry `Second entry` has no products. Add a products: list to it.
+				error docs/releases/9.3.0.amend-1.yaml The first removal has no file name. Add a name: line under its file: block.
+				"""
+			);
+	}
+
+	[Test]
+	public async Task Amend_WithoutProducts_SaysHowToCreateItAgain()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", "entries: []\n");
+
+		var result = await Validate("docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.amend-1.yaml This amend doesn't say which products it changes. Create it again with docs-builder changelog bundle-amend."
+			);
+	}
+
+	[Test]
+	public async Task Amend_ThatDoesNothing_Warns()
+	{
+		await WriteFile("changelog.yml", Config);
+		// language=yaml
+		await WriteFile(
+			"docs/releases/9.3.0.amend-1.yaml",
+			"""
+			products:
+			  - product: elasticsearch
+			    target: 9.3.0
+			"""
+		);
+
+		var result = await Validate("docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning docs/releases/9.3.0.amend-1.yaml This amend doesn't add or remove any entries or change the intro, so it does nothing."
+			);
+	}
+
+	[Test]
+	public async Task Amend_UnreadableYaml_SaysSoAndKeepsTheDetailInTheLog()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", "products: [unclosed\n");
+
+		var result = await Validate("docs/releases/9.3.0.amend-1.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' isn't valid YAML, so it can't be read. The exact error is in the verbose log."
+			);
+		Logged.Should().Contain(m => m.Contains("Could not parse the amend docs/releases/9.3.0.amend-1.yaml"));
+	}
+
+	[Test]
+	[NotInParallel]
+	public async Task Amend_InvalidCdnSetting_SaysHowToFixIt()
+	{
+		var previous = Environment.GetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable);
+		Environment.SetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable, "not a url");
+		try
+		{
+			await WriteFile("changelog.yml", Config);
+			await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+
+			var result = await Validate(Fetcher(new Dictionary<string, string>()), "docs/releases/9.3.0.amend-1.yaml");
+
+			result.Should().BeFalse();
+			Collector
+				.Diagnostics
+				.ToSnapshotText()
+				.Should()
+				.MatchInlineSnapshot(
+					"error docs/releases/9.3.0.amend-1.yaml DOCS_BUILDER_CHANGELOG_CDN isn't a valid URL. Unset it, or set it to a full https:// address."
+				);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable(ChangelogCdn.BaseUrlEnvironmentVariable, previous);
+		}
+	}
+
+	[Test]
+	public async Task Amend_ReleaseCannotBeChecked_KeepsTheUrlAndStatusInTheLog()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+
+		var result = await Validate(
+			new CdnChangelogFetcher(LoggerFactory, FileSystem, new StubBundleRegistryHandler(HttpStatusCode.InternalServerError)),
+			"docs/releases/9.3.0.amend-1.yaml"
+		);
+
+		result.Should().BeFalse();
+		Collector.Diagnostics.ToSnapshotText().Should().NotContain("http").And.NotContain("500");
+		Logged.Should().Contain(
+			m => m.Contains("registry.json") && m.Contains("Could not fetch the changelog registry") && m.Contains("500")
+		);
+	}
+
+	[Test]
+	public async Task Amend_LowerAmendOfTheSamePr_AppliesOnlyToTheProductsItTargets()
+	{
+		// amend-1 adds late.yaml for elasticsearch only; kibana never gets it, so a kibana exclusion of it removes nothing there
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.amend-1.yaml", AmendYaml);
+		await WriteFile(
+			"docs/releases/9.3.0.amend-2.yaml",
+			ExclusionAmendFor("elasticsearch", "kibana").Replace("existing.yaml", "late.yaml")
+		);
+		var parent = AmendYaml.Replace("late.yaml", "existing.yaml");
+		var files = new Dictionary<string, string>
+		{
+			["/bundle/elasticsearch/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/elasticsearch/9.3.0.yaml"] = parent,
+			["/bundle/kibana/registry.json"] = Registry("9.3.0.yaml"),
+			["/bundle/kibana/9.3.0.yaml"] = parent
+		};
+
+		var result = await Validate(
+			Fetcher(files),
+			CiEnvironment(),
+			"docs/releases/9.3.0.amend-1.yaml",
+			"docs/releases/9.3.0.amend-2.yaml"
+		);
+
+		result.Should().BeTrue();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning docs/releases/9.3.0.amend-2.yaml 'late.yaml' isn't in the 9.3.0 release notes for kibana (or its content changed), so removing it does nothing there."
+			);
+		var amends = (await ReadMetadata()).Amends!.ToDictionary(a => a.File);
+		amends["docs/releases/9.3.0.amend-2.yaml"].Removed.Should().Be(1);
 	}
 
 	// ── helpers ──────────────────────────────────────────────────────────────────────────────

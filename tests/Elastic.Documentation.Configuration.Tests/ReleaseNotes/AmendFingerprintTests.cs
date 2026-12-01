@@ -38,6 +38,15 @@ public class AmendFingerprintTests
 		};
 
 	[Test]
+	public void Compute_NullAreaInTheList_DoesNotThrowAndCountsAsBlank()
+	{
+		var withNull = Amend([Entry("a.yaml", "111") with { Areas = [null!] }]);
+		var withBlank = Amend([Entry("a.yaml", "111") with { Areas = [string.Empty] }]);
+
+		AmendFingerprint.Compute(withNull).Should().Be(AmendFingerprint.Compute(withBlank));
+	}
+
+	[Test]
 	public void Compute_ScrubbedCopy_HasTheSameFingerprint()
 	{
 		// The scrubber drops private PR and issue references and scrubs the description, impact and action of an entry, and the intro
@@ -106,4 +115,18 @@ public class AmendFingerprintTests
 			AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Products = [new ProductReference { ProductId = "kibana" }] }]))
 		}.Should().AllSatisfy(changed => changed.Should().NotBe(baseline));
 	}
+
+	[Test]
+	public void Compute_OneAreaWithACommaVersusTwoAreas_ChangesTheFingerprint() =>
+		AmendFingerprint
+			.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts,rules"] }]))
+			.Should()
+			.NotBe(AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts", "rules"] }])));
+
+	[Test]
+	public void Compute_AreaOrder_DoesNotMatter() =>
+		AmendFingerprint
+			.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["alerts", "rules"] }]))
+			.Should()
+			.Be(AmendFingerprint.Compute(Amend([Entry("a.yaml", "1") with { Areas = ["rules", "alerts"] }])));
 }

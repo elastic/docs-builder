@@ -40,9 +40,16 @@ public static class AmendFingerprint
 			$"subtype:{entry.Subtype}",
 			$"feature:{entry.FeatureId}",
 			$"highlight:{entry.Highlight == true}",
-			$"areas:{string.Join(',', (entry.Areas ?? []).Order(StringComparer.Ordinal))}",
-			$"products:{string.Join(',', (entry.Products ?? []).Select(ProductKey).Order(StringComparer.Ordinal))}"
+			$"areas:{Encode((entry.Areas ?? []).Select(area => area ?? string.Empty))}",
+			$"products:{Encode((entry.Products ?? []).Where(product => product is not null).Select(ProductKey))}"
 		);
+
+	/// <summary>
+	/// A list with boundaries that cannot be forged: each element is length-prefixed, so one area named <c>a,b</c> and two areas named
+	/// <c>a</c> and <c>b</c> hash differently. The elements are sorted, because the order of a list does not change the entry.
+	/// </summary>
+	private static string Encode(IEnumerable<string> items) =>
+		string.Concat(items.Order(StringComparer.Ordinal).Select(item => $"{item.Length}:{item};"));
 
 	private static string ProductKey(ProductReference product) =>
 		$"{product.ProductId}/{product.Lifecycle}/{string.Join('+', product.Versions.Order(StringComparer.Ordinal))}";

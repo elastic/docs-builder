@@ -33,7 +33,10 @@ public class ChangelogEntryValidationService(
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogEntryValidationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
 	private readonly GithubDecisionMetadataWriter _metadataWriter = new(logFactory, fileSystem);
-	private readonly ChangelogAmendValidator _amendValidator = new(releaseStatusFetcher);
+	private readonly ChangelogAmendValidator _amendValidator = new(
+		releaseStatusFetcher,
+		logFactory.CreateLogger<ChangelogAmendValidator>()
+	);
 
 	/// <summary>
 	/// Validates changelog entry files touched by the PR.
@@ -408,7 +411,10 @@ public class ChangelogEntryValidationService(
 		var others = new List<string>();
 		foreach (var file in files.Select(f => f.TrimStart('/')))
 		{
-			if (IsAmendShaped(file) && bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty)))
+			if (
+				IsAmendShaped(file, changelogDir)
+				&& bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty))
+			)
 				amends.Add(file);
 			else
 				others.Add(file);
@@ -419,20 +425,30 @@ public class ChangelogEntryValidationService(
 
 	/// <summary>
 	/// Whether a file name is an amend: a well-formed <c>.amend-{N}</c> or <c>.amend-notes</c> sidecar, or a name with a malformed amend
-	/// suffix such as <c>.amend-one</c>, which the amend validator then reports. A name that already follows the entry convention
-	/// (<c>{PR number}[-{name}]</c>, for example <c>42-fix.amend-api.yaml</c>) or the note convention (<c>note-*</c>) stays an entry or a
-	/// note, because it is a valid name for one.
+	/// suffix such as <c>.amend-one</c>, which the amend validator then reports. In the changelog directory itself, a name that already
+	/// follows the entry convention (<c>{PR number}[-{name}]</c>, for example <c>42-fix.amend-api.yaml</c>) or the note convention
+	/// (<c>note-*</c>) stays an entry or a note, because it is a valid name for one. Elsewhere those conventions mean nothing: a bundle
+	/// file such as <c>docs/releases/serverless/2026-07-07.amend-one.yaml</c> starts with a date that parses as a PR number.
 	/// </summary>
-	private static bool IsAmendShaped(string path)
+	private static bool IsAmendShaped(string path, string changelogDir)
 	{
 		var name = Path.GetFileName(path);
 		if (BundleAmendMerger.IsAmendFile(name))
 			return true;
 
-		return name.Contains(".amend-", StringComparison.OrdinalIgnoreCase)
-			&& (name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
-			&& !ChangelogEntryValidator.TryParseFilenameAsPrNumber(name, out _)
-			&& !name.StartsWith("note-", StringComparison.OrdinalIgnoreCase);
+		if (!name.Contains(".amend-", StringComparison.OrdinalIgnoreCase))
+			return false;
+
+		if (!name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
+			return false;
+
+		var inChangelogDirectory = NormalizeDirectory(Path.GetDirectoryName(path) ?? string.Empty).Equals(
+			NormalizeDirectory(changelogDir),
+			StringComparison.OrdinalIgnoreCase
+		);
+		return !inChangelogDirectory
+			|| (!ChangelogEntryValidator.TryParseFilenameAsPrNumber(name, out _)
+				&& !name.StartsWith("note-", StringComparison.OrdinalIgnoreCase));
 	}
 
 	/// <summary>
