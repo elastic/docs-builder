@@ -33,7 +33,7 @@ public class AutocompleteSentenceTests
 	public void ReadsAsASentence_ATitleBeingTyped_IsNotASentence(string query) => QueryShape.ReadsAsASentence(query).Should().BeFalse();
 
 	[Test]
-	public async Task AutocompleteAsync_ASentence_FusesAndFiltersHiddenPagesInEveryChildAndInTheHits()
+	public async Task AutocompleteAsync_ASentence_FusesAndFiltersHiddenPagesAndTheTypeInEveryChildAndInTheHits()
 	{
 		var body = (await DocumentFilterTests.CapturedRequests(
 			s => s.AutocompleteAsync(new AutocompleteRequest { Query = Sentence, TypeFilter = "docs" })
@@ -42,11 +42,10 @@ public class AutocompleteSentenceTests
 		body.TryGetProperty("query", out _).Should().BeFalse();
 		var linear = body.GetProperty("retriever").GetProperty("linear");
 		linear.GetRawText().Should().Contain("\"semantic\"");
-		var hidden = linear.GetProperty("filter").GetRawText();
-		hidden.Should().Contain("\"hidden\"");
-		var postFilter = body.GetProperty("post_filter").GetProperty("bool").GetProperty("filter");
-		postFilter[0].GetRawText().Should().Be(hidden);
-		postFilter[1].GetRawText().Should().Contain("\"content_type\"");
+		var filters = linear.GetProperty("filter");
+		filters[0].GetRawText().Should().Contain("\"hidden\"");
+		filters[1].GetRawText().Should().Contain("\"content_type\"");
+		body.GetProperty("post_filter").GetProperty("bool").GetProperty("filter").GetRawText().Should().Be(filters.GetRawText());
 	}
 
 	[Test]

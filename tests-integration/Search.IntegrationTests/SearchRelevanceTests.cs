@@ -1065,6 +1065,23 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	/// <summary>
 	/// Creates an ElasticsearchGateway instance using configuration from the distributed application.
 	/// </summary>
+	[Test]
+	public async Task NavigationSearch_ASentenceWithATypeFilter_FillsThePageWithThatType()
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+
+		var docsOnly = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = "how do I run a knn search", PageNumber = 1, PageSize = 10, TypeFilter = "docs" },
+			ct
+		);
+
+		docsOnly.Results.Should().HaveCount(10);
+		docsOnly.Results.Should().OnlyContain(r => r.Type == "docs");
+	}
+
 	internal static (NavigationSearchService Gateway, ElasticsearchClientAccessor ClientAccessor) CreateFindPageGateway()
 	{
 		var endpoints = ElasticsearchEndpointFactory.Create(buildType: "assembler");

@@ -136,6 +136,11 @@ public partial class DefaultSearchService<TDocument>(
 			&& QueryShape.ReadsAsASentence(request.Query)
 			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter) is null;
 		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
+		// The fused children rank a limited window each, so the type filters them too: a page of another type would take a place
+		// in the window and then be dropped from the hits.
+		List<Query> fusedFilters = [SearchQueryBuilder.DocumentFilterFor(null)];
+		if (postFilter is not null)
+			fusedFilters.Add(postFilter);
 
 		Query BuildQuery(bool allowTypos) =>
 			SearchQueryBuilder.LiftApi(
@@ -153,14 +158,7 @@ public partial class DefaultSearchService<TDocument>(
 					_ = s.Indices(indexAlias).From(from).Size(request.PageSize);
 					_ = query is not null
 						? s.Query(query)
-						: s.Retriever(
-							HybridSearchQueryBuilder.Build(
-								request.Query,
-								[SearchQueryBuilder.DocumentFilterFor(null)],
-								searchConfig,
-								from + request.PageSize
-							)
-						);
+						: s.Retriever(HybridSearchQueryBuilder.Build(request.Query, fusedFilters, searchConfig, from + request.PageSize));
 					_ = s
 						.Aggregations(agg => agg.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType))))
 						.Source(sf => sf.Filter(f => f.Includes(AutocompleteSourceIncludes)))
@@ -187,9 +185,8 @@ public partial class DefaultSearchService<TDocument>(
 						);
 
 					// A pinned rule adds its pages after the fused children were filtered, so the fused search filters its hits again.
-					var unscoped = SearchQueryBuilder.DocumentFilterFor(null);
 					if (query is null)
-						_ = s.PostFilter(new BoolQuery { Filter = postFilter is null ? [unscoped] : [unscoped, postFilter] });
+						_ = s.PostFilter(new BoolQuery { Filter = fusedFilters });
 					else if (postFilter is not null)
 						_ = s.PostFilter(postFilter);
 					// The result processor reads each word's winning role from the named query scores.
