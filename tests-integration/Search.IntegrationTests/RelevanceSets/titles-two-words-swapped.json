@@ -1,0 +1,856 @@
+{
+ "name": "titles-two-words-swapped",
+ "description": "140 of those titles with two neighbouring words swapped. A degraded title that is another page's exact title, a query two pages share, and a one-word cut of six letters or fewer are left out.",
+ "floors": {
+  "full": {
+   "first": 0.91,
+   "top3": 0.96
+  },
+  "navigation": {
+   "first": 0.89,
+   "top3": 0.94
+  }
+ },
+ "queries": [
+  {
+   "q": "Configure analysis text",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/configure-text-analysis"
+   ]
+  },
+  {
+   "q": "Migrate index allocation filters to node ILM roles",
+   "urls": [
+    "/docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles"
+   ]
+  },
+  {
+   "q": "Elastic Agent to Logstash for to routing multiple Elasticsearch clusters and additional destinations",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/ls-multi"
+   ]
+  },
+  {
+   "q": "a Retrieve runtime field",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/retrieve-runtime-field"
+   ]
+  },
+  {
+   "q": "lifecycle Data",
+   "urls": [
+    "/docs/manage-data/lifecycle"
+   ]
+  },
+  {
+   "q": "Migrate data Elasticsearch using snapshots",
+   "urls": [
+    "/docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime"
+   ]
+  },
+  {
+   "q": "Agent Elastic to Logstash to Elasticsearch: Logstash Persistent Queue (PQ) for buffering",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/lspq"
+   ]
+  },
+  {
+   "q": "store Failure",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/failure-store"
+   ]
+  },
+  {
+   "q": "Example: Enrich your data on based exact values",
+   "urls": [
+    "/docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values"
+   ]
+  },
+  {
+   "q": "data Sample",
+   "urls": [
+    "/docs/manage-data/ingest/sample-data"
+   ]
+  },
+  {
+   "q": "an Specify analyzer",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/specify-an-analyzer"
+   ]
+  },
+  {
+   "q": "Elasticsearch endpoint OTLP/HTTP",
+   "urls": [
+    "/docs/manage-data/ingest/otlp-endpoint"
+   ]
+  },
+  {
+   "q": "Ingest metrics into a TSDS using OTLP/HTTP the endpoint",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/tsds-ingest-otlp"
+   ]
+  },
+  {
+   "q": "Test analyzer an",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/test-an-analyzer"
+   ]
+  },
+  {
+   "q": "Rollup search limitations Elasticsearch in",
+   "urls": [
+    "/docs/manage-data/lifecycle/rollup/rollup-search-limitations"
+   ]
+  },
+  {
+   "q": "Reindex a series time data stream",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/reindex-tsds"
+   ]
+  },
+  {
+   "q": "Bring Ingest: your data to Elastic",
+   "urls": [
+    "/docs/manage-data/ingest"
+   ]
+  },
+  {
+   "q": "a Modify data stream",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/modify-data-stream"
+   ]
+  },
+  {
+   "q": "Use customer-managed a encryption key",
+   "urls": [
+    "/docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key"
+   ]
+  },
+  {
+   "q": "Configure Azure an Blob Storage snapshot repository in ECH and ECE",
+   "urls": [
+    "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting"
+   ]
+  },
+  {
+   "q": "Remote clusters self-managed on installations",
+   "urls": [
+    "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed"
+   ]
+  },
+  {
+   "q": "Configure Elasticsearch images Docker in production",
+   "urls": [
+    "/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod"
+   ]
+  },
+  {
+   "q": "audit Serverless trail",
+   "urls": [
+    "/docs/deploy-manage/monitor/log-delivery/audit-trail"
+   ]
+  },
+  {
+   "q": "hardware Manage profiles",
+   "urls": [
+    "/docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile"
+   ]
+  },
+  {
+   "q": "Troubleshooting Beats on Cloud Elastic on Kubernetes",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats"
+   ]
+  },
+  {
+   "q": "Configure Elastic Cloud SAML sign-on single",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication"
+   ]
+  },
+  {
+   "q": "Connect to Elasticsearch clusters a in different Elastic Cloud on Kubernetes environment",
+   "urls": [
+    "/docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck"
+   ]
+  },
+  {
+   "q": "orchestrators Monitoring",
+   "urls": [
+    "/docs/deploy-manage/monitor/orchestrators"
+   ]
+  },
+  {
+   "q": "orchestration Pause on ECK",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration"
+   ]
+  },
+  {
+   "q": "Run Elasticsearch production in",
+   "urls": [
+    "/docs/deploy-manage/production-guidance/elasticsearch-in-production-environments"
+   ]
+  },
+  {
+   "q": "Elastic Stack policies configuration",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies"
+   ]
+  },
+  {
+   "q": "Move or nodes instances from allocators",
+   "urls": [
+    "/docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators"
+   ]
+  },
+  {
+   "q": "Shards view AutoOps in",
+   "urls": [
+    "/docs/deploy-manage/monitor/autoops/ec-autoops-shards-view"
+   ]
+  },
+  {
+   "q": "Kibana Configure",
+   "urls": [
+    "/docs/deploy-manage/deploy/self-managed/configure-kibana"
+   ]
+  },
+  {
+   "q": "ECK Install",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/install"
+   ]
+  },
+  {
+   "q": "Add Search Enterprise user settings",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise"
+   ]
+  },
+  {
+   "q": "users Internal",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users"
+   ]
+  },
+  {
+   "q": "Create Elastic an Cloud Hosted deployment",
+   "urls": [
+    "/docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment"
+   ]
+  },
+  {
+   "q": "Host an artifact for repo Elastic product documentation",
+   "urls": [
+    "/docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts"
+   ]
+  },
+  {
+   "q": "layer Vector",
+   "urls": [
+    "/docs/explore-analyze/visualize/maps/vector-layer"
+   ]
+  },
+  {
+   "q": "Tutorial: Analyze data eCommerce with aggregations using Query DSL",
+   "urls": [
+    "/docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl"
+   ]
+  },
+  {
+   "q": "Anomaly detection machine with learning",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/anomaly-detection"
+   ]
+  },
+  {
+   "q": "Connect your to own LLM using vLLM (air-gapped environments)",
+   "urls": [
+    "/docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM"
+   ]
+  },
+  {
+   "q": "Query case data ES|QL with",
+   "urls": [
+    "/docs/explore-analyze/cases/query-case-data-esql"
+   ]
+  },
+  {
+   "q": "trained Deploy models",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models"
+   ]
+  },
+  {
+   "q": "Rerank Elastic",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank"
+   ]
+  },
+  {
+   "q": "visualizations Lens using ES|QL queries",
+   "urls": [
+    "/docs/explore-analyze/visualize/esorql"
+   ]
+  },
+  {
+   "q": "AI experiences chat",
+   "urls": [
+    "/docs/explore-analyze/ai-features/ai-chat-experiences"
+   ]
+  },
+  {
+   "q": "action PagerDuty",
+   "urls": [
+    "/docs/explore-analyze/alerting/watcher/actions-pagerduty"
+   ]
+  },
+  {
+   "q": "grouping Rule in Kibana Universal Alerting",
+   "urls": [
+    "/docs/explore-analyze/alerting/esql/rules/configure-rule-grouping"
+   ]
+  },
+  {
+   "q": "Create ES|QL an rule in Kibana Universal Alerting",
+   "urls": [
+    "/docs/explore-analyze/alerting/esql/rules/create-esql-rule"
+   ]
+  },
+  {
+   "q": "Run Discover and Dashboards in queries the background",
+   "urls": [
+    "/docs/explore-analyze/discover/background-search"
+   ]
+  },
+  {
+   "q": "inference External",
+   "urls": [
+    "/docs/explore-analyze/elastic-inference/external"
+   ]
+  },
+  {
+   "q": "Types Schedule",
+   "urls": [
+    "/docs/explore-analyze/alerting/watcher/schedule-types"
+   ]
+  },
+  {
+   "q": "Analyze a with case AI",
+   "urls": [
+    "/docs/explore-analyze/cases/analyze-cases-with-ai"
+   ]
+  },
+  {
+   "q": "Create a rule in Kibana Alerting Universal and observe the alert lifecycle",
+   "urls": [
+    "/docs/explore-analyze/alerting/esql/get-started/create-your-first-rule"
+   ]
+  },
+  {
+   "q": "workflows Managed",
+   "urls": [
+    "/docs/explore-analyze/workflows/managed-workflows"
+   ]
+  },
+  {
+   "q": "Rules and Cloud Elastic API keys in Serverless",
+   "urls": [
+    "/docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys"
+   ]
+  },
+  {
+   "q": "limitations NLP",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations"
+   ]
+  },
+  {
+   "q": "Converting types data",
+   "urls": [
+    "/docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial"
+   ]
+  },
+  {
+   "q": "Get started with Observability Elastic",
+   "urls": [
+    "/docs/solutions/observability/get-started"
+   ]
+  },
+  {
+   "q": "Plan metrics your setup",
+   "urls": [
+    "/docs/solutions/observability/metrics/plan-your-setup"
+   ]
+  },
+  {
+   "q": "View the index Elasticsearch template",
+   "urls": [
+    "/docs/solutions/observability/apm/view-elasticsearch-index-template"
+   ]
+  },
+  {
+   "q": "Amazon Monitor Web Services (AWS) with Beats",
+   "urls": [
+    "/docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats"
+   ]
+  },
+  {
+   "q": "Configure log sources data",
+   "urls": [
+    "/docs/solutions/observability/logs/log-data-sources"
+   ]
+  },
+  {
+   "q": "Quickstart: Monitor your performance application",
+   "urls": [
+    "/docs/solutions/observability/get-started/quickstart-monitor-your-application-performance"
+   ]
+  },
+  {
+   "q": "processor Math",
+   "urls": [
+    "/docs/solutions/observability/streams/processors/math"
+   ]
+  },
+  {
+   "q": "performance LLM matrix for the Observability AI Assistant",
+   "urls": [
+    "/docs/solutions/observability/ai/llm-performance-matrix"
+   ]
+  },
+  {
+   "q": "APM API Server",
+   "urls": [
+    "/docs/solutions/observability/apm/apm-server/api"
+   ]
+  },
+  {
+   "q": "Configure data log retention",
+   "urls": [
+    "/docs/solutions/observability/logs/logs-data-retention"
+   ]
+  },
+  {
+   "q": "authentication Anonymous",
+   "urls": [
+    "/docs/solutions/observability/apm/anonymous-authentication"
+   ]
+  },
+  {
+   "q": "Errors UI in APM Elastic",
+   "urls": [
+    "/docs/solutions/observability/apm/errors-ui"
+   ]
+  },
+  {
+   "q": "Manage retention data for Synthetics",
+   "urls": [
+    "/docs/solutions/observability/synthetics/manage-data-retention"
+   ]
+  },
+  {
+   "q": "Mobile overview service",
+   "urls": [
+    "/docs/solutions/observability/apm/mobile-service-overview"
+   ]
+  },
+  {
+   "q": "Elastic quickstarts Observability",
+   "urls": [
+    "/docs/solutions/observability/get-started/quickstarts"
+   ]
+  },
+  {
+   "q": "Organize your data with streams wired",
+   "urls": [
+    "/docs/solutions/observability/streams/organize-your-data"
+   ]
+  },
+  {
+   "q": "Configure advanced settings streams for",
+   "urls": [
+    "/docs/solutions/observability/streams/advanced"
+   ]
+  },
+  {
+   "q": "Availability High",
+   "urls": [
+    "/docs/solutions/observability/apm/apm-server/high-availability"
+   ]
+  },
+  {
+   "q": "Kubernetes Security Cloud Posture Management FAQ",
+   "urls": [
+    "/docs/solutions/security/cloud/kspm-frequently-asked-questions"
+   ]
+  },
+  {
+   "q": "Security Elastic quickstarts",
+   "urls": [
+    "/docs/solutions/security/get-started/quickstarts"
+   ]
+  },
+  {
+   "q": "Custom rules query",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/custom-query"
+   ]
+  },
+  {
+   "q": "page Users",
+   "urls": [
+    "/docs/solutions/security/advanced-entity-analytics/users-page"
+   ]
+  },
+  {
+   "q": "Advanced detections behavioral",
+   "urls": [
+    "/docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections"
+   ]
+  },
+  {
+   "q": "templates Timeline",
+   "urls": [
+    "/docs/solutions/security/investigate/timeline-templates"
+   ]
+  },
+  {
+   "q": "Upgrade from Elastic AI SOC Engine to Elastic Security access to additional features",
+   "urls": [
+    "/docs/solutions/security/ai/ease/ease-upgrade"
+   ]
+  },
+  {
+   "q": "devices Trusted",
+   "urls": [
+    "/docs/solutions/security/manage-elastic-defend/trusted-devices"
+   ]
+  },
+  {
+   "q": "View details entity",
+   "urls": [
+    "/docs/solutions/security/advanced-entity-analytics/view-entity-details"
+   ]
+  },
+  {
+   "q": "Isolate host a",
+   "urls": [
+    "/docs/solutions/security/endpoint-response-actions/isolate-host"
+   ]
+  },
+  {
+   "q": "privileges Detections",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/detections-privileges"
+   ]
+  },
+  {
+   "q": "operations AI-assisted",
+   "urls": [
+    "/docs/solutions/security/ai"
+   ]
+  },
+  {
+   "q": "Turn risk on scoring",
+   "urls": [
+    "/docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine"
+   ]
+  },
+  {
+   "q": "Set Cloud up Asset Discovery for GCP",
+   "urls": [
+    "/docs/solutions/security/cloud/asset-disc-gcp"
+   ]
+  },
+  {
+   "q": "Security Elastic MCP App",
+   "urls": [
+    "/docs/solutions/security/mcp-app/elastic-security-mcp-app"
+   ]
+  },
+  {
+   "q": "Hunt and posture assess",
+   "urls": [
+    "/docs/solutions/security/hunt-and-assess-posture"
+   ]
+  },
+  {
+   "q": "rule Detection monitoring dashboard",
+   "urls": [
+    "/docs/solutions/security/dashboards/detection-rule-monitoring-dashboard"
+   ]
+  },
+  {
+   "q": "About block building rules",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/about-building-block-rules"
+   ]
+  },
+  {
+   "q": "Using OpenAI compatible models with the API Inference",
+   "urls": [
+    "/docs/solutions/search/semantic-search/using-openai-compatible-models"
+   ]
+  },
+  {
+   "q": "kNN search Elasticsearch in",
+   "urls": [
+    "/docs/solutions/search/vector/knn"
+   ]
+  },
+  {
+   "q": "APIs tools and",
+   "urls": [
+    "/docs/solutions/search/apis-and-tools"
+   ]
+  },
+  {
+   "q": "Optimize dense vector storage for search semantic",
+   "urls": [
+    "/docs/solutions/search/vector/vector-storage-for-semantic-search"
+   ]
+  },
+  {
+   "q": "approximate Nested kNN search",
+   "urls": [
+    "/docs/solutions/search/vector/knn/nested-knn-search"
+   ]
+  },
+  {
+   "q": "_search The API",
+   "urls": [
+    "/docs/solutions/search/the-search-api"
+   ]
+  },
+  {
+   "q": "by Search term proximity and order with the Query DSL intervals query",
+   "urls": [
+    "/docs/solutions/search/full-text/intervals-query-tutorial"
+   ]
+  },
+  {
+   "q": "Full-text in search Elasticsearch",
+   "urls": [
+    "/docs/solutions/search/full-text"
+   ]
+  },
+  {
+   "q": "using Search LTR",
+   "urls": [
+    "/docs/solutions/search/ranking/learning-to-rank-search-usage"
+   ]
+  },
+  {
+   "q": "Dense search vector in Elasticsearch",
+   "urls": [
+    "/docs/solutions/search/vector/dense-vector"
+   ]
+  },
+  {
+   "q": "Warning: Not enough nodes to allocate shard all replicas",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/increase-tier-capacity"
+   ]
+  },
+  {
+   "q": "Allow Elasticsearch allocate to the data in the system",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/allow-all-cluster-allocation"
+   ]
+  },
+  {
+   "q": "Export failures when sending telemetry data from the Agent Elastic",
+   "urls": [
+    "/docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors"
+   ]
+  },
+  {
+   "q": "Troubleshoot issues capacity in Elasticsearch",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/capacity"
+   ]
+  },
+  {
+   "q": "Troubleshoot IPv6 integration for Cloud Elastic Enterprise on AWS",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration"
+   ]
+  },
+  {
+   "q": "Observability Troubleshoot",
+   "urls": [
+    "/docs/troubleshoot/observability"
+   ]
+  },
+  {
+   "q": "access File-based recovery",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/file-based-recovery"
+   ]
+  },
+  {
+   "q": "Kubernetes Pods and Docker Containers views empty when Elastic using OpenTelemetry",
+   "urls": [
+    "/docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel"
+   ]
+  },
+  {
+   "q": "Troubleshoot the Profiling Universal backend",
+   "urls": [
+    "/docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend"
+   ]
+  },
+  {
+   "q": "Circuit breaker in errors Elasticsearch",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/circuit-breaker-errors"
+   ]
+  },
+  {
+   "q": "Error: Extra arguments provided were",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/security/security-trb-extraargs"
+   ]
+  },
+  {
+   "q": "Remove Cloud Elastic Enterprise containers",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise"
+   ]
+  },
+  {
+   "q": "settings Highlighting",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/highlighting-settings"
+   ]
+  },
+  {
+   "q": "token kuromoji_readingform filter",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform"
+   ]
+  },
+  {
+   "q": "Using EC2 the discovery plugin",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/discovery-ec2-usage"
+   ]
+  },
+  {
+   "q": "with Searching query rules",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/searching-with-query-rules"
+   ]
+  },
+  {
+   "q": "settings Networking",
+   "urls": [
+    "/docs/reference/elasticsearch/configuration-reference/networking-settings"
+   ]
+  },
+  {
+   "q": "How highlighters internally work",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally"
+   ]
+  },
+  {
+   "q": "(kuromoji) Japanese analysis plugin",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-kuromoji"
+   ]
+  },
+  {
+   "q": "Point type field",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/point"
+   ]
+  },
+  {
+   "q": "ES|QL flattened and fields",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-flattened-fields"
+   ]
+  },
+  {
+   "q": "query Percolate",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/query-dsl-percolate-query"
+   ]
+  },
+  {
+   "q": "for ES|QL search tutorial",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-search-tutorial"
+   ]
+  },
+  {
+   "q": "query Exists",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/query-dsl-exists-query"
+   ]
+  },
+  {
+   "q": "Regular syntax expression",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/regexp-syntax"
+   ]
+  },
+  {
+   "q": "Combine reuse and ES|QL queries",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-combine-reuse-queries"
+   ]
+  },
+  {
+   "q": "Resource pattern syntax ES|QL for Data Federation",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-data-federation-patterns"
+   ]
+  },
+  {
+   "q": "within Span query",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/query-dsl-span-within-query"
+   ]
+  },
+  {
+   "q": "token KStem filter",
+   "urls": [
+    "/docs/reference/text-analysis/analysis-kstem-tokenfilter"
+   ]
+  },
+  {
+   "q": "Simple pattern tokenizer split",
+   "urls": [
+    "/docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer"
+   ]
+  },
+  {
+   "q": "token Uppercase filter",
+   "urls": [
+    "/docs/reference/text-analysis/analysis-uppercase-tokenfilter"
+   ]
+  },
+  {
+   "q": "nested Reverse aggregation",
+   "urls": [
+    "/docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation"
+   ]
+  },
+  {
+   "q": "bucket Percentiles aggregation",
+   "urls": [
+    "/docs/reference/aggregations/search-aggregations-pipeline-percentiles-bucket-aggregation"
+   ]
+  },
+  {
+   "q": "Variable histogram width aggregation",
+   "urls": [
+    "/docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation"
+   ]
+  }
+ ]
+}

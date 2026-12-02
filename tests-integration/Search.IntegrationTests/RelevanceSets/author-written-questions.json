@@ -1,0 +1,616 @@
+{
+ "name": "author-written-questions",
+ "description": "98 natural-language questions I wrote from page titles and summaries. The weights were chosen on this set.",
+ "floors": {
+  "full": {
+   "first": 0.56,
+   "top3": 0.73
+  },
+  "navigation": {
+   "first": 0.54,
+   "top3": 0.72
+  }
+ },
+ "queries": [
+  {
+   "q": "how do I create an Elasticsearch API key",
+   "urls": [
+    "/docs/deploy-manage/api-keys/elasticsearch-api-keys",
+    "/docs/deploy-manage/api-keys"
+   ]
+  },
+  {
+   "q": "how to reindex data from one index to another",
+   "urls": [
+    "/docs/manage-data/migrate/migrate-data-using-reindex-api"
+   ]
+  },
+  {
+   "q": "what is the difference between runtime fields and indexed fields",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/explore-data-with-runtime-fields",
+    "/docs/explore-analyze/find-and-organize/data-views/runtime-fields",
+    "/docs/manage-data/data-store/mapping/map-runtime-field"
+   ]
+  },
+  {
+   "q": "set up cross-cluster replication between two clusters",
+   "urls": [
+    "/docs/deploy-manage/tools/cross-cluster-replication",
+    "/docs/deploy-manage/tools/cross-cluster-replication/_connect_to_a_remote_cluster"
+   ]
+  },
+  {
+   "q": "semantic search with semantic_text",
+   "urls": [
+    "/docs/solutions/search/semantic-search/semantic-search-semantic-text",
+    "/docs/reference/elasticsearch/mapping-reference/semantic-text"
+   ]
+  },
+  {
+   "q": "hybrid search combining keyword and vector search",
+   "urls": [
+    "/docs/solutions/search/hybrid-semantic-text"
+   ]
+  },
+  {
+   "q": "when does ILM roll over an index",
+   "urls": [
+    "/docs/manage-data/lifecycle/index-lifecycle-management/rollover",
+    "/docs/reference/elasticsearch/index-lifecycle-actions/ilm-rollover"
+   ]
+  },
+  {
+   "q": "how to skip rollover in index lifecycle management",
+   "urls": [
+    "/docs/manage-data/lifecycle/index-lifecycle-management/skip-rollover"
+   ]
+  },
+  {
+   "q": "install elastic agent on a host",
+   "urls": [
+    "/docs/reference/fleet/install-elastic-agents"
+   ]
+  },
+  {
+   "q": "create a custom analyzer for text analysis",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/create-custom-analyzer"
+   ]
+  },
+  {
+   "q": "circuit breaker error too many requests",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/circuit-breaker-errors"
+   ]
+  },
+  {
+   "q": "configure circuit breaker settings",
+   "urls": [
+    "/docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings"
+   ]
+  },
+  {
+   "q": "run an approximate kNN search",
+   "urls": [
+    "/docs/solutions/search/vector/knn/approximate-knn",
+    "/docs/solutions/search/vector/knn"
+   ]
+  },
+  {
+   "q": "tune kNN search performance",
+   "urls": [
+    "/docs/deploy-manage/production-guidance/optimize-performance/approximate-knn-search"
+   ]
+  },
+  {
+   "q": "use watcher to send an email alert",
+   "urls": [
+    "/docs/explore-analyze/alerting/watcher/actions-email",
+    "/docs/explore-analyze/alerting/watcher"
+   ]
+  },
+  {
+   "q": "ingest pipeline to transform documents before indexing",
+   "urls": [
+    "/docs/manage-data/ingest/transform-enrich/ingest-pipelines"
+   ]
+  },
+  {
+   "q": "debug runtime field exception in painless",
+   "urls": [
+    "/docs/explore-analyze/scripting/painless-runtime-field-exceptions"
+   ]
+  },
+  {
+   "q": "define a runtime field in a search request",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/define-runtime-fields-in-search-request"
+   ]
+  },
+  {
+   "q": "upgrade elasticsearch running in docker",
+   "urls": [
+    "/docs/deploy-manage/upgrade/deployment-or-cluster/upgrade-elasticsearch-docker"
+   ]
+  },
+  {
+   "q": "retrieve a runtime field value",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/retrieve-runtime-field"
+   ]
+  },
+  {
+   "q": "failover when the leader cluster is down in cross-cluster replication",
+   "urls": [
+    "/docs/deploy-manage/tools/cross-cluster-replication/_failover_when_clustera_is_down",
+    "/docs/deploy-manage/tools/cross-cluster-replication/_failover_when_clustera_is_down_2"
+   ]
+  },
+  {
+   "q": "load ingest pipelines for filebeat",
+   "urls": [
+    "/docs/reference/beats/filebeat/load-ingest-pipelines"
+   ]
+  },
+  {
+   "q": "what are the ILM phases and actions",
+   "urls": [
+    "/docs/manage-data/lifecycle/index-lifecycle-management/index-lifecycle"
+   ]
+  },
+  {
+   "q": "serverless project API keys",
+   "urls": [
+    "/docs/deploy-manage/api-keys/serverless-project-api-keys"
+   ]
+  },
+  {
+   "q": "set up and configure semantic_text fields",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/semantic-text-setup-configuration"
+   ]
+  },
+  {
+   "q": "ingest data into a semantic_text field",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/semantic-text-ingestions"
+   ]
+  },
+  {
+   "q": "match a document against stored queries",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/query-dsl-percolate-query"
+   ]
+  },
+  {
+   "q": "customize which results appear first for specific queries using rules",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/searching-with-query-rules"
+   ]
+  },
+  {
+   "q": "count distinct values approximately in an aggregation",
+   "urls": [
+    "/docs/reference/aggregations/search-aggregations-metrics-cardinality-aggregation"
+   ]
+  },
+  {
+   "q": "histogram with buckets that adapt their width to the data",
+   "urls": [
+    "/docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation"
+   ]
+  },
+  {
+   "q": "regular expression operators supported in queries",
+   "urls": [
+    "/docs/reference/query-languages/query-dsl/regexp-syntax"
+   ]
+  },
+  {
+   "q": "generate certificates with elasticsearch-certgen",
+   "urls": [
+    "/docs/reference/elasticsearch/command-line-tools/certgen"
+   ]
+  },
+  {
+   "q": "rerank search results using an NLP model",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever",
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank"
+   ]
+  },
+  {
+   "q": "tutorial for full-text and semantic search with ES|QL",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-search-tutorial"
+   ]
+  },
+  {
+   "q": "extract sub-fields of a flattened field in ES|QL",
+   "urls": [
+    "/docs/reference/query-languages/esql/esql-flattened-fields"
+   ]
+  },
+  {
+   "q": "let Elasticsearch discover nodes on AWS EC2",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/discovery-ec2-usage"
+   ]
+  },
+  {
+   "q": "format Go logrus logs as ECS JSON",
+   "urls": [
+    "/docs/reference/ecs/logging/go-logrus",
+    "/docs/reference/ecs/logging/go-logrus/setup"
+   ]
+  },
+  {
+   "q": "replace text in a field using a regex in an ingest processor",
+   "urls": [
+    "/docs/reference/ingest-processor/gsub-processor"
+   ]
+  },
+  {
+   "q": "query across indices using the _index field",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/mapping-index-field"
+   ]
+  },
+  {
+   "q": "which settings control the HTTP and transport network interfaces",
+   "urls": [
+    "/docs/reference/elasticsearch/configuration-reference/networking-settings"
+   ]
+  },
+  {
+   "q": "configure the connect timeout in the Java REST5 client",
+   "urls": [
+    "/docs/reference/elasticsearch/clients/java/transport/rest5-client/config/timeouts"
+   ]
+  },
+  {
+   "q": "change the default analyzer for text fields",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/configure-text-analysis"
+   ]
+  },
+  {
+   "q": "move ILM allocation filters to node roles",
+   "urls": [
+    "/docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles"
+   ]
+  },
+  {
+   "q": "migrate data between clusters using snapshots with minimal downtime",
+   "urls": [
+    "/docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime"
+   ]
+  },
+  {
+   "q": "store failed documents in a data stream",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/failure-store"
+   ]
+  },
+  {
+   "q": "enrich incoming documents based on an exact value like an email address",
+   "urls": [
+    "/docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values"
+   ]
+  },
+  {
+   "q": "load sample data into my deployment",
+   "urls": [
+    "/docs/manage-data/ingest/sample-data"
+   ]
+  },
+  {
+   "q": "specify an analyzer for a field or at query time",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/specify-an-analyzer"
+   ]
+  },
+  {
+   "q": "send OpenTelemetry data to Elasticsearch over OTLP",
+   "urls": [
+    "/docs/manage-data/ingest/otlp-endpoint"
+   ]
+  },
+  {
+   "q": "test what terms an analyzer produces",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/test-an-analyzer"
+   ]
+  },
+  {
+   "q": "columnar index mode for analytics",
+   "urls": [
+    "/docs/manage-data/data-store/columnar"
+   ]
+  },
+  {
+   "q": "buffer events with a Logstash persistent queue between Elastic Agent and Elasticsearch",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/lspq"
+   ]
+  },
+  {
+   "q": "not enough nodes to allocate shard replicas",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/increase-tier-capacity"
+   ]
+  },
+  {
+   "q": "re-enable cluster shard allocation",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/allow-all-cluster-allocation"
+   ]
+  },
+  {
+   "q": "Elastic Agent fails to export traces under high load",
+   "urls": [
+    "/docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors"
+   ]
+  },
+  {
+   "q": "recover access using the file realm",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/file-based-recovery"
+   ]
+  },
+  {
+   "q": "Kubernetes pods view is empty with Elastic OpenTelemetry",
+   "urls": [
+    "/docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel"
+   ]
+  },
+  {
+   "q": "elasticsearch-users command fails with extra arguments error",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/security/security-trb-extraargs"
+   ]
+  },
+  {
+   "q": "remove Elastic Cloud Enterprise containers",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise"
+   ]
+  },
+  {
+   "q": "use the emergency roles token in Elastic Cloud Enterprise",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/use-emergency-roles-token"
+   ]
+  },
+  {
+   "q": "threat intelligence indicators are not showing in the indicators table",
+   "urls": [
+    "/docs/troubleshoot/security/indicators-of-compromise"
+   ]
+  },
+  {
+   "q": "encrypt a deployment with my own encryption key",
+   "urls": [
+    "/docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key"
+   ]
+  },
+  {
+   "q": "set up an Azure Blob Storage snapshot repository",
+   "urls": [
+    "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting"
+   ]
+  },
+  {
+   "q": "configure PKI authentication",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cluster-or-deployment-auth/pki"
+   ]
+  },
+  {
+   "q": "connect a self-managed cluster to a remote cluster",
+   "urls": [
+    "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed"
+   ]
+  },
+  {
+   "q": "run Elasticsearch in Docker in production",
+   "urls": [
+    "/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod"
+   ]
+  },
+  {
+   "q": "enable audit logging in serverless",
+   "urls": [
+    "/docs/deploy-manage/monitor/log-delivery/audit-trail"
+   ]
+  },
+  {
+   "q": "change the hardware profile of a deployment",
+   "urls": [
+    "/docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile"
+   ]
+  },
+  {
+   "q": "Beat pods keep crashing when kibanaRef is set",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats"
+   ]
+  },
+  {
+   "q": "set up SAML single sign-on for my Elastic Cloud organization",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication"
+   ]
+  },
+  {
+   "q": "connect Elasticsearch clusters in two Elastic Cloud on Kubernetes environments",
+   "urls": [
+    "/docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck"
+   ]
+  },
+  {
+   "q": "host the product documentation artifacts in an air-gapped environment",
+   "urls": [
+    "/docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts"
+   ]
+  },
+  {
+   "q": "add a vector layer to a map",
+   "urls": [
+    "/docs/explore-analyze/visualize/maps/vector-layer"
+   ]
+  },
+  {
+   "q": "tutorial to analyze eCommerce data with aggregations",
+   "urls": [
+    "/docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl"
+   ]
+  },
+  {
+   "q": "detect anomalies in time series data with machine learning",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/anomaly-detection"
+   ]
+  },
+  {
+   "q": "connect Kibana to my own LLM using vLLM",
+   "urls": [
+    "/docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM"
+   ]
+  },
+  {
+   "q": "query case data with ES|QL",
+   "urls": [
+    "/docs/explore-analyze/cases/query-case-data-esql"
+   ]
+  },
+  {
+   "q": "deploy a trained NLP model",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models"
+   ]
+  },
+  {
+   "q": "convert indices into summarized indices with transforms",
+   "urls": [
+    "/docs/explore-analyze/transforms"
+   ]
+  },
+  {
+   "q": "create a visualization from an ES|QL query",
+   "urls": [
+    "/docs/explore-analyze/visualize/esorql"
+   ]
+  },
+  {
+   "q": "create an SLO",
+   "urls": [
+    "/docs/solutions/observability/incident-management/create-an-slo"
+   ]
+  },
+  {
+   "q": "plan my metrics setup and data model",
+   "urls": [
+    "/docs/solutions/observability/metrics/plan-your-setup"
+   ]
+  },
+  {
+   "q": "parse unstructured log messages with the grok processor in streams",
+   "urls": [
+    "/docs/solutions/observability/streams/processors/grok"
+   ]
+  },
+  {
+   "q": "redact sensitive data in a log field",
+   "urls": [
+    "/docs/solutions/observability/streams/processors/redact"
+   ]
+  },
+  {
+   "q": "configure which indices are used as log data sources",
+   "urls": [
+    "/docs/solutions/observability/logs/log-data-sources"
+   ]
+  },
+  {
+   "q": "quickstart to instrument my application with OpenTelemetry for APM",
+   "urls": [
+    "/docs/solutions/observability/get-started/quickstart-monitor-your-application-performance"
+   ]
+  },
+  {
+   "q": "monitor AWS with Beats tutorial",
+   "urls": [
+    "/docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats"
+   ]
+  },
+  {
+   "q": "create a custom query detection rule with KQL",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/custom-query"
+   ]
+  },
+  {
+   "q": "isolate a host from the network",
+   "urls": [
+    "/docs/solutions/security/endpoint-response-actions/isolate-host"
+   ]
+  },
+  {
+   "q": "block USB devices with device control in Elastic Defend",
+   "urls": [
+    "/docs/solutions/security/manage-elastic-defend/trusted-devices"
+   ]
+  },
+  {
+   "q": "what privileges do detections need",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/detections-privileges"
+   ]
+  },
+  {
+   "q": "attach timeline templates to detection rules",
+   "urls": [
+    "/docs/solutions/security/investigate/timeline-templates"
+   ]
+  },
+  {
+   "q": "use OpenAI compatible models with the inference API",
+   "urls": [
+    "/docs/solutions/search/semantic-search/using-openai-compatible-models"
+   ]
+  },
+  {
+   "q": "nested kNN search to find passages in long documents",
+   "urls": [
+    "/docs/solutions/search/vector/knn/nested-knn-search"
+   ]
+  },
+  {
+   "q": "GPU accelerated vector indexing",
+   "urls": [
+    "/docs/solutions/search/vector/gpu-vector-indexing"
+   ]
+  },
+  {
+   "q": "what is learning to rank",
+   "urls": [
+    "/docs/solutions/search/ranking/learning-to-rank-ltr",
+    "/docs/solutions/search/ranking/learning-to-rank-search-usage"
+   ]
+  },
+  {
+   "q": "search by term proximity with the intervals query",
+   "urls": [
+    "/docs/solutions/search/full-text/intervals-query-tutorial"
+   ]
+  },
+  {
+   "q": "reduce memory used by dense vectors",
+   "urls": [
+    "/docs/solutions/search/vector/vector-storage-for-semantic-search"
+   ]
+  }
+ ]
+}
