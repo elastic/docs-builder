@@ -18,7 +18,8 @@ namespace Elastic.Documentation.Search;
 /// Default Elasticsearch-backed implementation of <see cref="ISearchService{TDocument}"/>.
 /// Both methods share the lexical query builder; <see cref="SearchAsync"/> additionally adds the
 /// hybrid lex+semantic path, filters, aggregations and sorting, while
-/// <see cref="AutocompleteAsync"/> stays lexical-only with a post-filter and a lean <c>_source</c>.
+/// <see cref="AutocompleteAsync"/> stays lexical with a post-filter and a lean <c>_source</c>, and takes the hybrid path only for
+/// a query that <see cref="QueryShape.ReadsAsASentence"/>.
 /// </summary>
 public partial class DefaultSearchService<TDocument>(
 	ElasticsearchClient client,
@@ -126,6 +127,10 @@ public partial class DefaultSearchService<TDocument>(
 			postFilter = new TermQuery { Field = QueryFieldNames.ContentType, Value = request.TypeFilter };
 
 		var apiLookup = request.TypeFilter == ApiContentType;
+		// A question or a sentence is not a title being typed, so the fused search ranks it better than the typeahead does.
+		// A search from an API page keeps the typeahead, which is the query that lifts that API.
+		var fuse = searchConfig.SemanticEnabled && !apiLookup && request.ApiPage is null && QueryShape.ReadsAsASentence(request.Query);
+		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 
 		Query BuildQuery(bool allowTypos) =>
 			SearchQueryBuilder.LiftApi(
@@ -136,15 +141,22 @@ public partial class DefaultSearchService<TDocument>(
 				request.ApiPage?.Key
 			);
 
-		Task<Elastic.Clients.Elasticsearch.SearchResponse<TDocument>> SendAsync(Query query) =>
+		Task<Elastic.Clients.Elasticsearch.SearchResponse<TDocument>> SendAsync(Query? query) =>
 			client.SearchAsync<TDocument>(
 				s =>
 				{
+					_ = s.Indices(indexAlias).From(from).Size(request.PageSize);
+					_ = query is not null
+						? s.Query(query)
+						: s.Retriever(
+							HybridSearchQueryBuilder.Build(
+								request.Query,
+								[SearchQueryBuilder.DocumentFilterFor(null)],
+								searchConfig,
+								from + request.PageSize
+							)
+						);
 					_ = s
-						.Indices(indexAlias)
-						.From(Math.Max(request.PageNumber - 1, 0) * request.PageSize)
-						.Size(request.PageSize)
-						.Query(query)
 						.Aggregations(agg => agg.Add("type", a => a.Terms(t => t.Field(QueryFieldNames.ContentType))))
 						.Source(sf => sf.Filter(f => f.Includes(AutocompleteSourceIncludes)))
 						.Highlight(
@@ -169,7 +181,11 @@ public partial class DefaultSearchService<TDocument>(
 							)
 						);
 
-					if (postFilter is not null)
+					// A pinned rule adds its pages after the fused children were filtered, so the fused search filters its hits again.
+					var unscoped = SearchQueryBuilder.DocumentFilterFor(null);
+					if (query is null)
+						_ = s.PostFilter(new BoolQuery { Filter = postFilter is null ? [unscoped] : [unscoped, postFilter] });
+					else if (postFilter is not null)
 						_ = s.PostFilter(postFilter);
 					// The result processor reads each word's winning role from the named query scores.
 					if (apiLookup)
@@ -178,7 +194,13 @@ public partial class DefaultSearchService<TDocument>(
 				ct
 			);
 
-		var response = await SendAsync(BuildQuery(allowTypos: false));
+		var response = await SendAsync(fuse ? null : BuildQuery(allowTypos: false));
+		// The fused search needs the inference endpoint. Without it the search box still answers from the typeahead.
+		if (fuse && !response.IsValidResponse)
+		{
+			LogInvalidResponse(response.ElasticsearchServerError?.Error?.Reason ?? "Unknown");
+			response = await SendAsync(BuildQuery(allowTypos: false));
+		}
 		// A typo leaves the strict query with nothing, so only then does a word within one edit count. A search that finds something
 		// never takes this branch, which keeps a word still being typed from matching as if it were complete.
 		if (response.IsValidResponse && response.Total == 0 && !apiLookup && SearchQueryBuilder.HasWordLongEnoughForATypo(request.Query))

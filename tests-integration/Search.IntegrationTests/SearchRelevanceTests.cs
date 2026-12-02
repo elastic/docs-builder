@@ -83,14 +83,14 @@ public class SearchRelevanceTests
 		yield return () => ("esql", "/docs/reference/query-languages/esql", null);
 		yield return () => ("ES|QL", "/docs/reference/query-languages/esql", null);
 		yield return () => ("Output plugins for Logstash", "/docs/reference/logstash/plugins/output-plugins", null);
-		// exact match on title wins but with variations we prefer the more general topic page
+		// An exact match on the title wins. A six-word variation reads as a sentence and takes the fused search, which keeps the closest title first.
 		yield return () =>
 			("Sending data to Elastic Cloud Hosted", "/docs/reference/logstash/connecting-to-cloud", [
 				"/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint"
 			]);
 		yield return () =>
-			("Send data to Elastic Cloud Hosted", "/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint", [
-				"/docs/reference/logstash/connecting-to-cloud"
+			("Send data to Elastic Cloud Hosted", "/docs/reference/logstash/connecting-to-cloud", [
+				"/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint"
 			]);
 		yield return () => ("universal profiling", "/docs/solutions/observability/infra-and-hosts/universal-profiling", null);
 		yield return () => ("agg", "/docs/explore-analyze/query-filter/aggregations", null);

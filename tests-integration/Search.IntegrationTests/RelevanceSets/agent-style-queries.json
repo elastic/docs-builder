@@ -5,6 +5,10 @@
   "full": {
    "first": 0.43,
    "top3": 0.72
+  },
+  "navigation": {
+   "first": 0.43,
+   "top3": 0.72
   }
  },
  "queries": [
