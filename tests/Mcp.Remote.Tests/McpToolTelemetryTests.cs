@@ -52,6 +52,23 @@ public class McpToolTelemetryTests
 	}
 
 	[Test]
+	public void SetPayloadMetadata_RendersSortedArgumentsSkippingNullsAndTruncatingLongValues()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(
+			null,
+			new Dictionary<string, object?>
+			{
+				["query"] = "cluster setup",
+				["pageNumber"] = 2,
+				["productFilter"] = null,
+				["topic"] = new string('x', 250)
+			}
+		);
+
+		metadata.Arguments.Should().Be($"pageNumber=2, query=cluster setup, topic={new string('x', 200)}…");
+	}
+
+	[Test]
 	public void StartActivity_UsesInternalKind()
 	{
 		using var listener = CreateListener();
