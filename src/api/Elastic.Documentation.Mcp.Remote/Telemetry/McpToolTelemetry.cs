@@ -103,17 +103,23 @@ public static class McpToolTelemetry
 	}
 
 	private const int MaxLoggedValueLength = 200;
-
 	private static string FormatArguments(IReadOnlyDictionary<string, object?> arguments) =>
 		string.Join(
 			", ",
 			arguments
 				.Where(kvp => kvp.Value is not null)
 				.OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
-				.Select(kvp => $"{kvp.Key}={Truncate(Convert.ToString(kvp.Value, CultureInfo.InvariantCulture) ?? string.Empty)}")
+				.Select(
+					kvp =>
+						$"{kvp.Key}={EscapeControlCharacters(Truncate(Convert.ToString(kvp.Value, CultureInfo.InvariantCulture) ?? string.Empty))}"
+				)
 		);
 
 	private static string Truncate(string value) => value.Length <= MaxLoggedValueLength ? value : value[..MaxLoggedValueLength] + "…";
+
+	// Caller-supplied text must not break a log line, so control characters are written as \uXXXX.
+	private static string EscapeControlCharacters(string value) =>
+		value.Any(char.IsControl) ? string.Concat(value.Select(c => char.IsControl(c) ? $"\\u{(int)c:x4}" : c.ToString())) : value;
 
 	public static void MarkSuccess(Activity? activity)
 	{

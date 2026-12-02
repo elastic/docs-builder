@@ -69,6 +69,14 @@ public class McpToolTelemetryTests
 	}
 
 	[Test]
+	public void SetPayloadMetadata_EscapesControlCharactersSoOneCallStaysOneLogLine()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(null, new Dictionary<string, object?> { ["query"] = "first\nsecond\r\tthird" });
+
+		metadata.Arguments.Should().Be("query=first\\u000asecond\\u000d\\u0009third");
+	}
+
+	[Test]
 	public void StartActivity_UsesInternalKind()
 	{
 		using var listener = CreateListener();
