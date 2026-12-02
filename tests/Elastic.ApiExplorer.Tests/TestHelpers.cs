@@ -114,7 +114,7 @@ public static class TestHelpers
 	public static IndexedTree Tree(string apiKey, string productId, string moniker, OpenApiDocument spec) =>
 		new(ApiVersionRoutes.For(apiKey, [moniker]), productId, moniker, spec);
 
-	public static VersioningSystemCatalog CreateStackVersionsConfiguration(int currentMajor, int currentMinor = 0, int patch = 0) =>
+	public static VersioningSystemCatalog CreateStackVersionsConfiguration(int currentMajor, int currentMinor = 4, int patch = 0) =>
 		new()
 		{
 			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
