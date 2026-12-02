@@ -103,11 +103,15 @@ public static class McpToolTelemetry
 	}
 
 	private const int MaxLoggedValueLength = 200;
+
+	// A document URL can carry query tokens or credentials, and it is not a search term.
+	private const string UnloggedArgument = "url";
+
 	private static string FormatArguments(IReadOnlyDictionary<string, object?> arguments) =>
 		string.Join(
 			", ",
 			arguments
-				.Where(kvp => kvp.Value is not null)
+				.Where(kvp => kvp.Value is not null && kvp.Key != UnloggedArgument)
 				.OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
 				.Select(
 					kvp =>

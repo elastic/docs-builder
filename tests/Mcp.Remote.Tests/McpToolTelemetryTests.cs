@@ -77,6 +77,18 @@ public class McpToolTelemetryTests
 	}
 
 	[Test]
+	public void SetPayloadMetadata_OmitsDocumentUrlFromLoggedArguments()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(
+			null,
+			new Dictionary<string, object?> { ["url"] = "https://user:secret@www.elastic.co/docs/a?token=1", ["query"] = "setup" }
+		);
+
+		metadata.Arguments.Should().Be("query=setup");
+		metadata.ArgKeys.Should().Be("query,url");
+	}
+
+	[Test]
 	public void StartActivity_UsesInternalKind()
 	{
 		using var listener = CreateListener();
