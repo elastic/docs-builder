@@ -64,7 +64,7 @@ api:
         - file: kibana-api-overview.md
   docs-builder-kibana-serverless:
     - spec: kibana-serverless.yaml
-      product: kibana
+      product: serverless-kibana
       repository: elastic/kibana
   docs-builder-cloud:
     - spec: cloud.json

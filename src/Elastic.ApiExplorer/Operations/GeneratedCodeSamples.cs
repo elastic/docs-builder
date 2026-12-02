@@ -26,7 +26,7 @@ public static partial class GeneratedCodeSamples
 	{
 		null => new SampleTarget("", "${API_URL}"),
 		"elasticsearch" or "serverless-elasticsearch" => new SampleTarget("", "${ELASTICSEARCH_URL}"),
-		"kibana" => new SampleTarget("kbn:", "${KIBANA_URL}"),
+		"kibana" or "serverless-kibana" => new SampleTarget("kbn:", "${KIBANA_URL}"),
 		"logstash" => new SampleTarget(null, "${LOGSTASH_URL}"),
 		_ => new SampleTarget(null, "${API_URL}")
 	};

@@ -328,6 +328,9 @@ products:
   serverless-elasticsearch:
     display: 'Elasticsearch Serverless'
     versioning: 'all'
+  serverless-kibana:
+    display: 'Kibana Serverless'
+    versioning: 'all'
   serverless-observability:
     display: 'Elastic Observability Serverless'
     versioning: 'all'
