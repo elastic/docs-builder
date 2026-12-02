@@ -38,4 +38,51 @@ public class FullSearchServiceTests
 		received.PageNumber.Should().Be(expectedPage);
 		received.PageSize.Should().Be(expectedSize);
 	}
+
+	[Test]
+	public async Task SearchAsync_ResultDate_IsContentLastUpdated()
+	{
+		var result = await SearchOneAsync(lastUpdated: At("2026-12-01"), contentLastUpdated: At("2026-03-10"));
+
+		result.LastUpdated.Should().Be(At("2026-03-10"));
+	}
+
+	[Test]
+	public async Task SearchAsync_ResultDate_FallsBackToLastUpdated_WhenContentDateIsMissing()
+	{
+		var result = await SearchOneAsync(lastUpdated: At("2026-12-01"), contentLastUpdated: default);
+
+		result.LastUpdated.Should().Be(At("2026-12-01"));
+	}
+
+	private static DateTimeOffset At(string date) => DateTimeOffset.Parse(date, System.Globalization.CultureInfo.InvariantCulture);
+
+	private static async Task<FullSearchResultItem> SearchOneAsync(DateTimeOffset lastUpdated, DateTimeOffset contentLastUpdated)
+	{
+		var document = new DocumentationDocument
+		{
+			Title = "Health",
+			SearchTitle = "Health",
+			Path = "/docs/health",
+			LastUpdated = lastUpdated,
+			ContentLastUpdated = contentLastUpdated
+		};
+		var inner = A.Fake<ISearchService<DocumentationDocument>>();
+		_ = A.CallTo(() => inner.SearchAsync(A<SearchRequest>._, A<CancellationToken>._)).Returns(new SearchResponse<DocumentationDocument>
+		{
+			Results = [new SearchResultItem<DocumentationDocument> { Document = document, Title = "Health", Description = "" }],
+			TotalResults = 1,
+			PageNumber = 1,
+			PageSize = 10,
+			Aggregations = new SearchAggregations()
+		});
+		using var service = new FullSearchService(inner, A.Fake<IProductNameLookup>(), NullLogger<FullSearchService>.Instance);
+
+		var response = await service.SearchAsync(
+			new FullSearchRequest { Query = "health" },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		return response.Results.Single();
+	}
 }
