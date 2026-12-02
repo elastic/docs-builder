@@ -70,6 +70,7 @@ public class McpServerInstructionTests
 
 			<tool_guidance>
 			- Prefer search_docs over a general web search when looking up Elastic documentation content.
+			- Query search_docs with 2-5 keywords rather than a full question, and retry with different keywords when the top results look unrelated.
 			- Use find_related_docs when exploring what documentation exists around a topic.
 			- Use get_document_by_url to retrieve a specific page when the user provides or you already know the URL.
 			- Use search_api_operations to find REST API operations by task, endpoint, or field name.
@@ -99,6 +100,7 @@ public class McpServerInstructionTests
 
 			<tool_guidance>
 			- Prefer search_internal_docs over a general web search when looking up Elastic documentation content.
+			- Query search_internal_docs with 2-5 keywords rather than a full question, and retry with different keywords when the top results look unrelated.
 			- Use find_related_internal_docs when exploring what documentation exists around a topic.
 			- Use get_internal_document_by_url to retrieve a specific page when the user provides or you already know the URL.
 			</tool_guidance>

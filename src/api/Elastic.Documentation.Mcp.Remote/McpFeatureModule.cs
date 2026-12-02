@@ -39,6 +39,7 @@ internal static class McpFeatureModules
 		WhenToUse: ["Wants to find, read, or verify {docs} pages.", "Needs to check whether a topic is already covered in {docs}."],
 		ToolGuidance: [
 			"Prefer {tool:search_{resource}} over a general web search when looking up Elastic documentation content.",
+			"Query {tool:search_{resource}} with 2-5 keywords rather than a full question, and retry with different keywords when the top results look unrelated.",
 			"Use {tool:find_related_{resource}} when exploring what documentation exists around a topic."
 		],
 		ToolType: typeof(SearchTools),

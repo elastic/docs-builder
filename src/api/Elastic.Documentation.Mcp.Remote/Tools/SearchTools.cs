@@ -25,7 +25,7 @@ public class SearchTools(IFullSearchService fullSearchGateway, ILogger<SearchToo
 		+ "verify published content, or research what documentation exists on a topic. "
 		+ "Returns relevant documents with AI summaries, relevance scores, and navigation context.")]
 	public Task<string> SemanticSearch(
-		[Description("The search query - can be a question or keywords")] string query,
+		[Description("The search query. 2-5 distinctive keywords work best; a full question matches less well")] string query,
 		[Description("Page number (1-based, default: 1)")] int pageNumber = 1,
 		[Description("Number of results per page (default: 10, max: 50)")] int pageSize = 10,
 		[Description("Filter by product ID (e.g., 'elasticsearch', 'kibana', 'logstash')")] string? productFilter = null,
