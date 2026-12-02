@@ -46,7 +46,11 @@ public static class ApiLegacyRedirects
 		["/docs/api/doc/kibana-serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
 		["/docs/api/doc/serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
 		["/docs/api/doc/cloud/topic/topic-authentication"] = "/docs/api/cloud/authentication",
-		["/docs/api/doc/cloud-billing/topic/topic-authentication"] = "/docs/api/cloud-billing/authentication",
+		["/docs/api/doc/cloud/topic/topic-principles"] = "/docs/api/cloud/principles",
+		["/docs/api/doc/cloud/topic/topic-rate-limiting"] = "/docs/api/cloud/rate-limiting",
+		// The Cloud Billing spec declares no security schemes, so its Authentication page is a children: page.
+		["/docs/api/doc/cloud-billing/topic/topic-authentication"] = "/docs/api/cloud-billing/api-key-authentication",
+		["/docs/api/doc/cloud-billing/authentication"] = "/docs/api/cloud-billing/api-key-authentication",
 		["/docs/api/doc/kibana/v9/group/endpoint-significant_events"] = "/docs/api/kibana/v9/group/endpoint-streams",
 		["/docs/api/doc/kibana/v9/operation/operation-delete-streams-name-queries-queryid"] = "/docs/api/kibana/v9/group/endpoint-streams",
 		["/docs/api/doc/kibana/v9/operation/operation-get-streams-name-queries"] = "/docs/api/kibana/v9/group/endpoint-streams",
