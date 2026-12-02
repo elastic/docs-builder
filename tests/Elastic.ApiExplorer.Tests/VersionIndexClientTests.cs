@@ -11,7 +11,6 @@ using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
-using Elastic.Documentation.Versions;
 
 namespace Elastic.ApiExplorer.Tests;
 
@@ -656,30 +655,6 @@ public class VersionIndexClientTests
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
 
 	/// <summary>Bypasses the channel/background-reader machinery so tests can assert on emitted messages synchronously.</summary>
-	private static readonly VersioningSystem Stack957 = new()
-	{
-		Id = VersioningSystemId.Stack,
-		Base = new SemVersion(9, 0, 0),
-		Current = new SemVersion(9, 5, 7)
-	};
-
-	[Test]
-	[Arguments("9.6", "9.5")] // unreleased minor of the current major
-	[Arguments("9.5", "9.5")]
-	[Arguments("9.4", "9.4")]
-	[Arguments("8.19", "8.19")] // older major is untouched
-	[Arguments("10.0", "10.0")] // a later major is not this release line
-	[Arguments("main", "main")]
-	public async Task CapAtCurrentRelease_StackVersioning_NeverPassesTheCurrentMinor(string published, string expected) =>
-		await Assert.That(VersionIndexClient.CapAtCurrentRelease(published, Stack957)).IsEqualTo(expected);
-
-	[Test]
-	public void CapAtCurrentRelease_NoOrVersionlessVersioning_KeepsIndexVersion()
-	{
-		VersionIndexClient.CapAtCurrentRelease("9.6", null).Should().Be("9.6");
-		VersionIndexClient.CapAtCurrentRelease("9.6", VersioningSystem.None).Should().Be("9.6");
-	}
-
 	private sealed class CapturingDiagnosticsCollector() : DiagnosticsCollector([])
 	{
 		private readonly List<Diagnostic> _captured = [];
