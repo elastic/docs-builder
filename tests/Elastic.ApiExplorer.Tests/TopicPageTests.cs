@@ -300,7 +300,8 @@ public partial class TopicPageTests
 
 		public string Render(string markdown, IFileInfo? source) => $"<div class=\"docs-path\">{markdown}</div>";
 
-		public string RenderApiDescription(string markdown, IFileInfo? source) => $"<div class=\"api-path\">{markdown}</div>";
+		public string RenderApiDescription(string markdown, IFileInfo? source, ApiDescriptionOrigin? origin) =>
+			$"<div class=\"api-path\">{markdown}</div>";
 	}
 
 	[Test]

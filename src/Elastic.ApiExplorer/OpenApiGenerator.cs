@@ -89,7 +89,11 @@ internal sealed record ApiProductGeneration(
 	int? SupplementalMajor,
 	IReadOnlyList<ApiCatalogEntry> CatalogEntries,
 	string? CurrentApiKey
-);
+)
+{
+	/// <summary>The spec the tree renders from, where hints about its descriptions point.</summary>
+	public ResolvedApiVersion? Source { get; init; }
+}
 
 /// <summary>
 /// Renders API explorer pages for every configured OpenAPI specification: builds the navigation
@@ -320,24 +324,23 @@ public class OpenApiGenerator(
 		var apiConfig = ApiConfigsToRender().First(c => string.Equals(c.Key, tree.ApiKey, StringComparison.OrdinalIgnoreCase)).Value;
 		var trees = await TreesFor(tree.ApiKey, apiConfig, ctx).ConfigureAwait(false);
 		var versionTree = trees.Trees.First(t => t.Moniker == tree.Moniker && !t.IsMirror);
-		var renderContext = CreateRenderContext(
-			new(
-				versionTree.Version.Document,
-				apiConfig,
-				versionTree.Navigation,
-				VersionSwitcherItems: [],
-				tree.Moniker,
-				trees.Resolved.Routes.DefaultMoniker,
-				ApiVersions.ReleaseOf(versionTree.Version.Version.Version),
-				ValidateSupplemental: false,
-				EmitUnmatchedBaseFiles: false,
-				versionTree.PageType,
-				VersionlessRootUrl: null,
-				SupplementalMajor(tree.Moniker, trees.HighestMajor),
-				CatalogEntries: [],
-				CurrentApiKey: tree.ApiKey
-			)
-		);
+		var renderContext = CreateRenderContext(new(
+			versionTree.Version.Document,
+			apiConfig,
+			versionTree.Navigation,
+			VersionSwitcherItems: [],
+			tree.Moniker,
+			trees.Resolved.Routes.DefaultMoniker,
+			ApiVersions.ReleaseOf(versionTree.Version.Version.Version),
+			ValidateSupplemental: false,
+			EmitUnmatchedBaseFiles: false,
+			versionTree.PageType,
+			VersionlessRootUrl: null,
+			SupplementalMajor(tree.Moniker, trees.HighestMajor),
+			CatalogEntries: [],
+			CurrentApiKey: tree.ApiKey
+		)
+		{ Source = versionTree.Version.Version });
 
 		var pages = UniquePages(versionTree.Navigation);
 		var root = versionTree.Navigation.Url.TrimEnd('/');
@@ -433,7 +436,8 @@ public class OpenApiGenerator(
 					SupplementalMajor: SupplementalMajor(moniker, trees.HighestMajor),
 					CatalogEntries: hubEntries,
 					CurrentApiKey: prefix
-				),
+				)
+				{ Source = tree.Version.Version },
 				token
 			).ConfigureAwait(false);
 		}).ConfigureAwait(false);
@@ -745,6 +749,8 @@ public class OpenApiGenerator(
 			VersionSwitcherItems = generation.VersionSwitcherItems,
 			CatalogEntries = generation.CatalogEntries,
 			CurrentApiKey = generation.CurrentApiKey,
+			SpecFile = SpecFileOf(generation.Source, generation.ApiConfig),
+			SpecBranch = generation.Source?.Version,
 			PageType = generation.PageType,
 			Moniker = generation.Moniker,
 			DefaultMoniker = generation.DefaultMoniker,
@@ -755,6 +761,10 @@ public class OpenApiGenerator(
 			Product = generation.ApiConfig?.Product
 		};
 	}
+
+	// A remote spec is published from the same file in the repository, on its own branch, so a fix goes in that file there.
+	private static string? SpecFileOf(ResolvedApiVersion? version, ResolvedApiConfiguration? apiConfig) =>
+		version?.LocalFile?.FullName ?? apiConfig?.LocalSpecFile?.FullName ?? version?.ObjectKey;
 
 	private async Task GenerateApiProduct(ApiProductGeneration generation, Cancel ctx)
 	{

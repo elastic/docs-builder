@@ -44,7 +44,10 @@ public static partial class ApiMarkdown
 
 		var rewritten = ApiAdmonitions.Convert(Prepare(markdown, context.CurrentNavigation.NavigationRoot.Url));
 		var source = CreateVirtualSource(context);
-		var html = context.MarkdownRenderer.RenderApiDescription(rewritten, source);
+		var origin = context.SpecFile is { } spec
+			? new ApiDescriptionOrigin(spec, context.SpecBranch ?? "main", context.CurrentNavigation.Url)
+			: null;
+		var html = context.MarkdownRenderer.RenderApiDescription(rewritten, source, origin);
 		if (string.IsNullOrEmpty(html))
 			return new HtmlString(html);
 
