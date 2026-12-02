@@ -128,8 +128,13 @@ public partial class DefaultSearchService<TDocument>(
 
 		var apiLookup = request.TypeFilter == ApiContentType;
 		// A question or a sentence is not a title being typed, so the fused search ranks it better than the typeahead does.
-		// A search from an API page keeps the typeahead, which is the query that lifts that API.
-		var fuse = searchConfig.SemanticEnabled && !apiLookup && request.ApiPage is null && QueryShape.ReadsAsASentence(request.Query);
+		// A search from an API page keeps the typeahead, which is the query that lifts that API. So does a query that names an API
+		// field, which only the typeahead matches and lists.
+		var fuse = searchConfig.SemanticEnabled
+			&& !apiLookup
+			&& request.ApiPage is null
+			&& QueryShape.ReadsAsASentence(request.Query)
+			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter) is null;
 		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 
 		Query BuildQuery(bool allowTypos) =>

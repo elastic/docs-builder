@@ -75,6 +75,20 @@ public class AutocompleteSentenceTests
 	}
 
 	[Test]
+	[Arguments("what is index.refresh_interval")]
+	[Arguments("GET /my-index/_search with knn.num_candidates")]
+	public async Task AutocompleteAsync_ASentenceThatNamesAnApiField_KeepsTheTypeaheadThatMatchesTheField(string query)
+	{
+		var body = (await DocumentFilterTests.CapturedRequests(
+			s => s.AutocompleteAsync(new AutocompleteRequest { Query = query }),
+			"""{"hits":{"total":{"value":1,"relation":"eq"},"hits":[]}}"""
+		)).Single().RootElement;
+
+		body.TryGetProperty("retriever", out _).Should().BeFalse();
+		body.GetProperty("query").GetRawText().Should().Contain("api.properties");
+	}
+
+	[Test]
 	public async Task AutocompleteAsync_ASentenceFromAnApiPage_KeepsTheTypeaheadThatLiftsThatApi()
 	{
 		var body = (await DocumentFilterTests.CapturedRequests(
