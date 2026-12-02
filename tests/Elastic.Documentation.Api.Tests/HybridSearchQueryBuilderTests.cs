@@ -145,6 +145,28 @@ public class HybridSearchQueryBuilderTests
 				          }
 				        },
 				        "weight": 2
+				      },
+				      {
+				        "retriever": {
+				          "standard": {
+				            "query": {
+				              "constant_score": {
+				                "filter": {
+				                  "match": {
+				                    "search_title": {
+				                      "fuzziness": "AUTO:4,100",
+				                      "max_expansions": 50,
+				                      "operator": "and",
+				                      "prefix_length": 0,
+				                      "query": "how do I skip rollover in ILM"
+				                    }
+				                  }
+				                }
+				              }
+				            }
+				          }
+				        },
+				        "weight": 1
 				      }
 				    ]
 				  }
@@ -256,4 +278,14 @@ public class HybridSearchQueryBuilderTests
 	[Test]
 	public void Weights_LexicalChildOutweighsBothSemanticChildrenTogether() =>
 		DocsSearchWeights.Lexical.Should().BeGreaterThan(DocsSearchWeights.TitleSemantic + DocsSearchWeights.SummarySemantic);
+
+	[Test]
+	public void Weights_AnExactTitleOutweighsATitleWithinOneTypo() =>
+		DocsSearchWeights.ExactTitle.Should().BeGreaterThan(DocsSearchWeights.TitleTypo);
+
+	[Test]
+	[Arguments("ab cd", false)]
+	[Arguments("Troublsehooting connectors", true)]
+	public void Build_AddsTheTitleTypoChildOnlyForAWordLongEnoughForATypo(string query, bool expected) =>
+		Serialize(Build(query)).Contains("\"fuzziness\"").Should().Be(expected);
 }

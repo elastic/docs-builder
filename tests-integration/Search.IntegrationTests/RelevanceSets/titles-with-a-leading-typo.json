@@ -3,8 +3,8 @@
  "description": "141 of those titles with a typo in the first letters of one word of five letters or more: the first letter dropped or the first two swapped. A fixed-seed script made the typos.",
  "floors": {
   "navigation": {
-   "first": 0.64,
-   "top3": 0.68
+   "first": 0.7,
+   "top3": 0.78
   }
  },
  "queries": [

@@ -9,7 +9,7 @@ using Elastic.Clients.Elasticsearch.QueryDsl;
 namespace Elastic.Documentation.Search;
 
 /// <summary>
-/// The docs-wide full search as a retriever: a lexical child, two semantic children, a title-prefix child and an exact-title child fused by min-max normalised linear
+/// The docs-wide full search as a retriever: a lexical child, two semantic children and three title children (prefix, exact, within one typo) fused by min-max normalised linear
 /// combination, weighted by <see cref="DocsSearchWeights"/>. A retriever cannot be sorted, so only a relevance-ordered search uses it.
 /// </summary>
 public static class HybridSearchQueryBuilder
@@ -30,6 +30,8 @@ public static class HybridSearchQueryBuilder
 		];
 		if (SearchQueryBuilder.GenerateTitleKeywordQuery(searchQuery, config.SynonymBiDirectional) is { } exactTitle)
 			children.Add(Child(exactTitle, DocsSearchWeights.ExactTitle));
+		if (SearchQueryBuilder.HasWordLongEnoughForATypo(searchQuery))
+			children.Add(Child(SearchQueryBuilder.BuildTitleTypoQuery(searchQuery), DocsSearchWeights.TitleTypo));
 
 		Retriever fused = new LinearRetriever
 		{

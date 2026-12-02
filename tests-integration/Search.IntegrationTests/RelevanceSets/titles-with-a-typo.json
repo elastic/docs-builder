@@ -3,12 +3,12 @@
  "description": "141 of those titles with one typo in one word of five letters or more. A fixed-seed script made the typos. A degraded title that is another page's exact title, a query two pages share, and a one-word cut of six letters or fewer are left out.",
  "floors": {
   "full": {
-   "first": 0.6,
-   "top3": 0.72
+   "first": 0.8,
+   "top3": 0.86
   },
   "navigation": {
-   "first": 0.72,
-   "top3": 0.76
+   "first": 0.77,
+   "top3": 0.81
   }
  },
  "queries": [

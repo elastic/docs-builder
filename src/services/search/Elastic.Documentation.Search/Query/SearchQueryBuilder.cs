@@ -528,9 +528,9 @@ public static class SearchQueryBuilder
 		searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= FuzzyMinimumLength);
 
 	/// <summary>
-	/// Every typed word within one edit of a word of the search title, so a typo still finds its page. Only add it once the plain
-	/// query found nothing: a word still being typed would otherwise count as a whole word and lift the pages that contain it
-	/// above the ones it is the start of.
+	/// Every typed word within one edit of a word of the search title, so a typo still finds its page. The typeahead only adds it once
+	/// the plain query found nothing: a word still being typed would otherwise count as a whole word and lift the pages that contain it
+	/// above the ones it is the start of. The fused search always has it as a child, since its lexical child reads every word as whole already.
 	/// </summary>
 	public static Query BuildTitleTypoQuery(string searchQuery)
 	{
