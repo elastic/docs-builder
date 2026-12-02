@@ -5,6 +5,7 @@
 using System.ComponentModel;
 using System.Reflection;
 using Elastic.Documentation.Assembler.Mcp;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 
 namespace Elastic.Documentation.Mcp.Remote;
@@ -14,6 +15,8 @@ namespace Elastic.Documentation.Mcp.Remote;
 /// </summary>
 public static class McpToolRegistration
 {
+	private const string ProductFilterParameter = "productFilter";
+
 	/// <summary>
 	/// Creates tools for all enabled modules in the profile.
 	/// Uses createTargetFunc so tool instances are resolved from the request's service provider at invocation time.
@@ -49,7 +52,15 @@ public static class McpToolRegistration
 				var descAttr = method.GetCustomAttribute<DescriptionAttribute>();
 				var description = descAttr?.Description?.Replace("{docs}", docsDescription, StringComparison.Ordinal);
 
-				var options = new McpServerToolCreateOptions { Name = toolName, Description = description };
+				var options = new McpServerToolCreateOptions
+				{
+					Name = toolName,
+					Description = description,
+					SchemaCreateOptions = new AIJsonSchemaCreateOptions
+					{
+						IncludeParameter = p => profile.OffersProductFilter || p.Name != ProductFilterParameter
+					}
+				};
 
 				var tool = McpServerTool.Create(
 					method,

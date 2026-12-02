@@ -20,6 +20,7 @@ namespace Elastic.Documentation.Mcp.Remote;
 /// <param name="Introduction">Introduction template with a {capabilities} placeholder replaced at composition time.</param>
 /// <param name="ExtraTriggers">Profile-specific trigger bullets appended after module triggers.</param>
 /// <param name="Modules">Enabled feature modules.</param>
+/// <param name="OffersProductFilter">Whether the search tools accept a <c>productFilter</c>. Off when most pages carry no product, because the filter would silently drop them.</param>
 public sealed record McpServerProfile(
 	string Name,
 	string ServiceName,
@@ -28,7 +29,8 @@ public sealed record McpServerProfile(
 	string DocsDescription,
 	string Introduction,
 	string[] ExtraTriggers,
-	McpFeatureModule[] Modules
+	McpFeatureModule[] Modules,
+	bool OffersProductFilter
 )
 {
 	public static McpServerProfile Public { get; } = new(
@@ -41,7 +43,8 @@ public sealed record McpServerProfile(
 		[
 			"References Elastic product names such as Elasticsearch, Kibana, Fleet, APM, Logstash, Beats, Elastic Security, Elastic Observability, or Elastic Cloud."
 		],
-		[McpFeatureModules.Search, McpFeatureModules.Documents, McpFeatureModules.Api, McpFeatureModules.Coherence]
+		[McpFeatureModules.Search, McpFeatureModules.Documents, McpFeatureModules.Api, McpFeatureModules.Coherence],
+		OffersProductFilter: true
 	);
 
 	public static McpServerProfile Internal { get; } = new(
@@ -52,7 +55,8 @@ public sealed record McpServerProfile(
 		"Elastic internal documentation",
 		"Use this server to {capabilities} Elastic internal documentation: team processes, run books, architecture, and other internal knowledge.",
 		["Asks about internal team processes, run books, architecture decisions, or operational knowledge."],
-		[McpFeatureModules.Search, McpFeatureModules.Documents]
+		[McpFeatureModules.Search, McpFeatureModules.Documents],
+		OffersProductFilter: false
 	);
 
 	/// <summary>
