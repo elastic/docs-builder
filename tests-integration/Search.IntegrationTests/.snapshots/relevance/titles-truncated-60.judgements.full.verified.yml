@@ -1,0 +1,1648 @@
+set: titles-truncated-60
+target: full
+k: 10
+labels: human
+queries: 134
+scorable: 134
+errors: 0
+scorecard:
+  success@1: 0.7015
+  success@3: 0.8582
+  mrr@10: 0.7832
+  ndcg@10: 0.8197
+  recall@10: 0.9328
+  err@10: 0.6853
+  judged@10: 0.0933
+by_tag:
+  titles-truncated-60:
+    success@1: 0.7015
+    success@3: 0.8582
+    mrr@10: 0.7832
+    ndcg@10: 0.8197
+    recall@10: 0.9328
+    err@10: 0.6853
+    judged@10: 0.0933
+  "words:2":
+    success@1: 0.6279
+    success@3: 0.7674
+    mrr@10: 0.7059
+    ndcg@10: 0.7434
+    recall@10: 0.8605
+    err@10: 0.6176
+    judged@10: 0.086
+  "words:3+":
+    success@1: 0.8125
+    success@3: 0.9375
+    mrr@10: 0.8762
+    ndcg@10: 0.9033
+    recall@10: 0.9875
+    err@10: 0.7667
+    judged@10: 0.0987
+  "words:1":
+    success@1: 0.1818
+    success@3: 0.6364
+    mrr@10: 0.4091
+    ndcg@10: 0.5096
+    recall@10: 0.8182
+    err@10: 0.358
+    judged@10: 0.0818
+results:
+  - id: Configure tex
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Migrate index allocation filte
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Agent to Logstash for routing to multiple Elasticsea
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Retrieve a run
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Data lif
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Migrate Elasticsearch dat
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: "Elastic Agent to Logstash to Elasticsearch: Logstash"
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: Failure
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "Example: Enrich your data ba"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Specify an
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elasticsearch OTLP/
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Ingest metrics into a TSDS using
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Test an a
+    mode: unknown
+    first: 8
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.125
+      ndcg@10: 0.3155
+      recall@10: 1
+      err@10: 0.1094
+      judged@10: 0.1
+    hits: []
+  - id: Rollup search limitations
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Reindex a time seri
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Ingest: Bring your d"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Modify a dat
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Use a customer-managed
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure an Azure Blob Storage snapsho
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Remote clusters on self-man
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure Elasticsearch Docker
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Serverless au
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Manage hardwar
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshooting Beats on Elasti
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure Elastic Cloud S
+    mode: unknown
+    first: 9
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1111
+      ndcg@10: 0.301
+      recall@10: 1
+      err@10: 0.0972
+      judged@10: 0.1
+    hits: []
+  - id: Connect to Elasticsearch clusters in a different Ela
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Monitoring orc
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Pause orchestra
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Run Elasticsearch
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Stack configu
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Move nodes or instances
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Shards view i
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure
+    mode: unknown
+    first: 6
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1667
+      ndcg@10: 0.3562
+      recall@10: 1
+      err@10: 0.1458
+      judged@10: 0.1
+    hits: []
+  - id: Add Enterprise Search
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Internal
+    mode: unknown
+    first: 6
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1667
+      ndcg@10: 0.3562
+      recall@10: 1
+      err@10: 0.1458
+      judged@10: 0.1
+    hits: []
+  - id: Create an Elastic Cloud
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Host an artifact repo for Elastic
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Tutorial: Analyze eCommerce data with a"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Anomaly detection with
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Connect to your own LLM using vLLM ("
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Query case data
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Deploy train
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: Elastic
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Lens visualizations usi
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: AI chat exp
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: PagerDuty
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Rule grouping in Kibana U
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Create an ES|QL rule in Kiban"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Run Discover and Dashboards que
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: External i
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Schedule
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Analyze a cas
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Create a rule in Kibana Universal Alerting a
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Managed wo
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Rules and Elastic Cloud API
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: NLP limit
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Converting d
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: Get started with Elast
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Plan your met
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: View the Elasticsearch
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Monitor Amazon Web Service
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure log d
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Quickstart: Monitor your app"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Math pro
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: LLM performance matrix for the Obs
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: APM Serv
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Configure log da
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Anonymous auth
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Errors UI in E
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Manage data retention
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Mobile servic
+    mode: unknown
+    first: 5
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.2
+      ndcg@10: 0.3869
+      recall@10: 1
+      err@10: 0.175
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Observabili
+    mode: unknown
+    first: 5
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.2
+      ndcg@10: 0.3869
+      recall@10: 1
+      err@10: 0.175
+      judged@10: 0.1
+    hits: []
+  - id: Organize your data wit
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure advanced sett
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: High Avail
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Kubernetes Cloud Security Po
+    mode: unknown
+    first: 9
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1111
+      ndcg@10: 0.301
+      recall@10: 1
+      err@10: 0.0972
+      judged@10: 0.1
+    hits: []
+  - id: Custom que
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Advanced behaviora
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Timeline t
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: Upgrade from Elastic AI SOC Engine to Elastic Secu
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Trusted d
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: View entity
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Isolate
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Detections p
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: AI-assisted o
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Turn on risk
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Set up Cloud Asset Di
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Securi
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: Hunt and asse
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Detection rule monito
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: About building
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Using OpenAI compatible models
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: kNN search in El
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: APIs and
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: Optimize dense vector storage
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Nested approximat
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: The _sear
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Search by term proximity and order with t
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Full-text search in
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Search us
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: Dense vector search i
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Warning: Not enough nodes to allo"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Allow Elasticsearch to allocate
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Export failures when sending telemetry
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshoot capacity issue
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshoot IPv6 integration for Elast
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshoot Ob
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: File-based acce
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Kubernetes Pods and Docker Containers views empty
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshoot the Universal
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Circuit breaker errors
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Error: Extra argument"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Remove Elastic Cloud Ente
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: kuromoji_readingfor
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Using the EC2 disc
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Searching with
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: elasticsearc
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: Networking
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: How highlighters wo
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "Japanese (kuromoji) a"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Point fie
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "ES|QL and flatt"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: Percolate
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "ES|QL for searc"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: Regular express
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Combine and reuse
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Resource pattern syntax for E
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Span withi
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: KStem toke
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Simple pattern spl
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Uppercase tok
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Reverse nested
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Percentiles bucket
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Variable width histog
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []

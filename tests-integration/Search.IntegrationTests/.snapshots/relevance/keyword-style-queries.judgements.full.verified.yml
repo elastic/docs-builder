@@ -1,0 +1,1003 @@
+set: keyword-style-queries
+target: full
+k: 10
+labels: human
+queries: 80
+scorable: 80
+errors: 0
+scorecard:
+  success@1: 0.7625
+  success@3: 0.8625
+  mrr@10: 0.8208
+  ndcg@10: 0.8467
+  recall@10: 0.925
+  err@10: 0.7182
+  judged@10: 0.0925
+by_tag:
+  keyword-style-queries:
+    success@1: 0.7625
+    success@3: 0.8625
+    mrr@10: 0.8208
+    ndcg@10: 0.8467
+    recall@10: 0.925
+    err@10: 0.7182
+    judged@10: 0.0925
+  "words:3+":
+    success@1: 0.7551
+    success@3: 0.8367
+    mrr@10: 0.8163
+    ndcg@10: 0.8464
+    recall@10: 0.9388
+    err@10: 0.7143
+    judged@10: 0.0939
+  "words:2":
+    success@1: 0.7917
+    success@3: 0.875
+    mrr@10: 0.8264
+    ndcg@10: 0.8388
+    recall@10: 0.875
+    err@10: 0.7231
+    judged@10: 0.0875
+  "words:1":
+    success@1: 0.7143
+    success@3: 1
+    mrr@10: 0.8333
+    ndcg@10: 0.8758
+    recall@10: 1
+    err@10: 0.7292
+    judged@10: 0.1
+results:
+  - id: data stream retention
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: analyzer anatomy
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: mapping
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: python ingest
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: logsdb integrations
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: logs data stream
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: logstash enrich agent
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: manage data streams kibana
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: dynamic mapping
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: kafka agent elasticsearch
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: enterprise search settings ECE
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: internal users
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: create cloud hosted deployment
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: aws privatelink
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: upgrade ccr clusters
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: autoops template optimizer
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: cross project search
+    mode: unknown
+    first: 6
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1667
+      ndcg@10: 0.3562
+      recall@10: 1
+      err@10: 0.1458
+      judged@10: 0.1
+    hits: []
+  - id: access kibana self managed
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: audit logging enable
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: eck rbac permisions
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: ece plugins
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: legacy monitoring indices
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: dashboard tutorials
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: analyze case ai
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: first alerting rule tutorial
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: managed workflows
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: serverless rule api keys
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: nlp limitations
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: painless convert types
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: elser
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: painless scripts how to
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: anomaly detection api
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: eql threat example
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: data frame analytics overview
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: apm errors
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: synthetics retention
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: mobile apm overview
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: observability quickstart
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: wired streams partition
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: streams advanced settings
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: apm server high availability
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: apm
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: apm infrastructure tab
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: apm dependencies
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: gcp asset discovery
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: security mcp app
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: hunt posture
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: detection rule monitoring
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: building block rules
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: attack discovery agent builder
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: alertzero worker run
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: security requirements
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: escalations
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: detections alerts
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: get elasticsearch running search
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: rag
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: multimodal serach
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: vector search use cases
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: text analysis search
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: cohere
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: search ingest pipelines
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: async search
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: kibana internal server error
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: cluster allocation explain
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: ilm errors
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: eck diagnostics
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: ece deployment health warning
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: troubleshoot security
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: kuromoji
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: point field type
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: nori readingform
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: azure classic scaling out
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: find text structure
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: semantic_text how to
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: plugin descriptor classic
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: logstash plugin documentation
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: fleet developer workflows
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: ecs deprecated
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: observability known issues
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: observability release notes
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []

@@ -5,41 +5,40 @@
 using AwesomeAssertions;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Contract;
+using Nullean.Snapshots;
+using Nullean.Snapshots.Relevance;
+using Nullean.Snapshots.TUnit;
 
 namespace Search.IntegrationTests;
 
 /// <summary>
-/// Scores whole judged query sets against the real index and holds each to a floor, so the gains the search relevance rework
-/// measured stay measured. <see cref="RelevanceSet"/> says how a set is made and what a floor means.
+/// Runs each judged query set (<c>relevance/*.judgements.yaml</c>) against the real index. A set holds the gates a search path must
+/// reach, so the gains the search relevance rework measured stay measured. The ranks are a snapshot: a move within noise passes and
+/// writes a received file for <c>snap review</c>, a real regression fails.
 /// </summary>
 public class SearchRelevanceSetTests
 {
 	public const string FullSearch = "full";
 	public const string NavigationSearch = "navigation";
 
-	public static IEnumerable<Func<(string, string)>> SetsAndPaths()
-	{
-		foreach (var name in RelevanceSet.Names)
-		{
-			foreach (var path in RelevanceSet.Load(name).Floors.Keys)
-				yield return () => (name, path);
-		}
-	}
+	[Test]
+	[RelevanceFiles]
+	public Task Full_search_holds_the_gates_of_the_set(SnapshotFile file) => HoldsAsync(file, FullSearch);
 
 	[Test]
-	[MethodDataSource(nameof(SetsAndPaths))]
-	public async Task Set_MeetsItsFloor(string setName, string path)
+	[RelevanceFiles]
+	public Task Navigation_search_holds_the_gates_of_the_set(SnapshotFile file) => HoldsAsync(file, NavigationSearch);
+
+	private static async Task HoldsAsync(SnapshotFile file, string path)
 	{
-		var set = RelevanceSet.Load(setName);
 		var (gateway, clientAccessor) = SearchRelevanceTests.CreateFindPageGateway();
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
 		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
 
-		var pagesInIndex = await RelevanceSet.PagesInIndexAsync(clientAccessor, set.AllUrls, ct);
 		var fullSearch = SearchRelevanceTests.CreateSearchService(clientAccessor);
-		var score = await set.MeasureAsync(
-			pagesInIndex,
+		var target = RelevanceSearch.Target(
+			path,
 			async (query, token) =>
 				path switch
 				{
@@ -54,14 +53,20 @@ public class SearchRelevanceSetTests
 							token
 						)).Results.Select(r => r.Url).ToList(),
 					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full or navigation.")
-				},
-			ct
+				}
 		);
 
-		var floor = set.Floors[path];
-		var message = $"{setName} on {path} search: {score.Describe(floor)}";
-		TestContext.Current?.Output.WriteLine(message);
-		Skip.Unless(score.Measured >= Math.Max(20, set.Queries.Count / 4), $"The index holds too few of this set's pages: {message}");
-		score.Meets(floor).Should().BeTrue($"{message}\n{score.Misses}");
+		var report = await RelevanceSearch.RunAsync(file.Path, clientAccessor, target, ct);
+
+		// A set lists a gate for each path it was tuned on, so a set without one for this path has nothing to hold here.
+		Skip.Unless(report.Gates.Count > 0, $"{file.Name} has no gate for the {path} search");
+		TestContext.Current?.Output.WriteLine(report.Text);
+		Skip.Unless(
+			RelevanceSearch.HoldsEnoughPages(report),
+			$"The index holds too few of this set's pages: {RelevanceSearch.Measured(report)} of {report.Results.Queries} queries point at a page in it"
+		);
+
+		report.Should().PassItsGates();
+		report.Should().MatchRelevanceSnapshot();
 	}
 }

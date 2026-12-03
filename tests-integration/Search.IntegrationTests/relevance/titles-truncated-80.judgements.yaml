@@ -1,0 +1,713 @@
+name: titles-truncated-80
+description: "141 of those titles cut to 80% of their length. A degraded title that is another page's exact title, a query two pages share, and a one-word cut of six letters or fewer are left out."
+k: 10
+gates:
+  navigation:
+    success@1: 0.78
+    success@3: 0.89
+queries:
+  - q: Configure text ana
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
+  - q: Migrate index allocation filters to ILM
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
+  - q: Elastic Agent to Logstash for routing to multiple Elasticsearch clusters and add
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
+  - q: Retrieve a runtime
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
+  - q: Data lifecy
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/lifecycle: 3
+  - q: Migrate Elasticsearch data using
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
+  - q: "Elastic Agent to Logstash to Elasticsearch: Logstash Persistent Queue"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
+  - q: Failure st
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/data-streams/failure-store: 3
+  - q: "Example: Enrich your data based on ex"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
+  - q: Sample d
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest/sample-data: 3
+  - q: Specify an anal
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
+  - q: Elasticsearch OTLP/HTTP e
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest/otlp-endpoint: 3
+  - q: Ingest metrics into a TSDS using the OTLP/HT
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
+  - q: Test an anal
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
+  - q: Rollup search limitations in Elas
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
+  - q: Reindex a time series data
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/data-streams/reindex-tsds: 3
+  - q: "Ingest: Bring your data to"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/ingest: 3
+  - q: Modify a data st
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/manage-data/data-store/data-streams/modify-data-stream: 3
+  - q: Use a customer-managed encryp
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
+  - q: Configure an Azure Blob Storage snapshot repository
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
+  - q: Maintena
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/maintenance: 3
+  - q: Remote clusters on self-managed inst
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
+  - q: Configure Elasticsearch Docker images in
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
+  - q: Serverless audit
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
+  - q: Manage hardware pro
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
+  - q: Troubleshooting Beats on Elastic Cloud on
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
+  - q: Configure Elastic Cloud SAML singl
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: Connect to Elasticsearch clusters in a different Elastic Cloud on Kube
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
+  - q: Monitoring orchestr
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/monitor/orchestrators: 3
+  - q: Pause orchestration
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
+  - q: Run Elasticsearch in pro
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
+  - q: Elastic Stack configuration
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
+  - q: Move nodes or instances from al
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
+  - q: Shards view in Au
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
+  - q: Configure Ki
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/configure-kibana: 3
+  - q: Install
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/install: 3
+  - q: Add Enterprise Search user s
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
+  - q: Internal us
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
+  - q: Create an Elastic Cloud Hosted d
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: Host an artifact repo for Elastic product do
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
+  - q: Vector la
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/visualize/maps/vector-layer: 3
+  - q: "Tutorial: Analyze eCommerce data with aggregations u"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
+  - q: Anomaly detection with machine
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection: 3
+  - q: "Connect to your own LLM using vLLM (air-gapped e"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
+  - q: Query case data with
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/cases/query-case-data-esql: 3
+  - q: Deploy trained m
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
+  - q: Elastic Rer
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank: 3
+  - q: "Lens visualizations using ES|QL"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/visualize/esorql: 3
+  - q: AI chat experie
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences: 3
+  - q: PagerDuty ac
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/watcher/actions-pagerduty: 3
+  - q: Rule grouping in Kibana Universal
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
+  - q: "Create an ES|QL rule in Kibana Universa"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
+  - q: Run Discover and Dashboards queries in the
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/discover/background-search: 3
+  - q: External infer
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/elastic-inference/external: 3
+  - q: Schedule Ty
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/watcher/schedule-types: 3
+  - q: Analyze a case wi
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/cases/analyze-cases-with-ai: 3
+  - q: Create a rule in Kibana Universal Alerting and observe the
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
+  - q: Managed workf
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: Rules and Elastic Cloud API keys in
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
+  - q: NLP limitati
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
+  - q: Converting data
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: Get started with Elastic Obser
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/get-started: 3
+  - q: Plan your metrics
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/metrics/plan-your-setup: 3
+  - q: View the Elasticsearch index
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
+  - q: "Monitor Amazon Web Services (AWS) w"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
+  - q: Configure log data s
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/logs/log-data-sources: 3
+  - q: "Quickstart: Monitor your application p"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
+  - q: Math proces
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/streams/processors/math: 3
+  - q: LLM performance matrix for the Observability
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/ai/llm-performance-matrix: 3
+  - q: Configure log data ret
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/logs/logs-data-retention: 3
+  - q: Anonymous authentic
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/apm/anonymous-authentication: 3
+  - q: Errors UI in Elasti
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/apm/errors-ui: 3
+  - q: Manage data retention for Sy
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/synthetics/manage-data-retention: 3
+  - q: Mobile service ove
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/apm/mobile-service-overview: 3
+  - q: Elastic Observability quic
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/get-started/quickstarts: 3
+  - q: Organize your data with wired
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: Configure advanced settings for
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/streams/advanced: 3
+  - q: High Availabi
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/observability/apm/apm-server/high-availability: 3
+  - q: Kubernetes Cloud Security Posture Mana
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
+  - q: Elastic Security quick
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/get-started/quickstarts: 3
+  - q: Custom query r
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/detect-and-alert/custom-query: 3
+  - q: Users pa
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/users-page: 3
+  - q: Advanced behavioral dete
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
+  - q: Timeline templ
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/investigate/timeline-templates: 3
+  - q: Upgrade from Elastic AI SOC Engine to Elastic Security to access ad
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/ai/ease/ease-upgrade: 3
+  - q: Trusted devi
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/manage-elastic-defend/trusted-devices: 3
+  - q: View entity det
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
+  - q: Isolate a h
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/endpoint-response-actions/isolate-host: 3
+  - q: Detections privi
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/detect-and-alert/detections-privileges: 3
+  - q: AI-assisted opera
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/ai: 3
+  - q: Turn on risk sco
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
+  - q: Set up Cloud Asset Discovery
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/cloud/asset-disc-gcp: 3
+  - q: Elastic Security MC
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
+  - q: Hunt and assess po
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/hunt-and-assess-posture: 3
+  - q: Detection rule monitoring da
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
+  - q: About building block
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
+  - q: Using OpenAI compatible models with the In
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
+  - q: kNN search in Elastic
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/vector/knn: 3
+  - q: APIs and to
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/apis-and-tools: 3
+  - q: Optimize dense vector storage for seman
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/vector/vector-storage-for-semantic-search: 3
+  - q: Nested approximate kNN
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/vector/knn/nested-knn-search: 3
+  - q: The _search
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/the-search-api: 3
+  - q: Search by term proximity and order with the Query DSL i
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/full-text/intervals-query-tutorial: 3
+  - q: Full-text search in Elasti
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/full-text: 3
+  - q: Search using
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
+  - q: Dense vector search in Elast
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/solutions/search/vector/dense-vector: 3
+  - q: "Warning: Not enough nodes to allocate all sh"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
+  - q: Allow Elasticsearch to allocate the data in
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
+  - q: Export failures when sending telemetry data from the
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
+  - q: Troubleshoot capacity issues in Elas
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/capacity: 3
+  - q: Troubleshoot IPv6 integration for Elastic Cloud Ente
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
+  - q: Troubleshoot Observa
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/observability: 3
+  - q: File-based access re
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/file-based-recovery: 3
+  - q: Kubernetes Pods and Docker Containers views empty when using Elas
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
+  - q: Troubleshoot the Universal Profilin
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
+  - q: Circuit breaker errors in Elast
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
+  - q: "Error: Extra arguments were"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
+  - q: Remove Elastic Cloud Enterprise c
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
+  - q: Highlighting set
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/highlighting-settings: 3
+  - q: kuromoji_readingform token
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
+  - q: Using the EC2 discovery
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
+  - q: Searching with query
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
+  - q: elasticsearch-ce
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/command-line-tools/certgen: 3
+  - q: Networking sett
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/configuration-reference/networking-settings: 3
+  - q: How highlighters work int
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
+  - q: "Japanese (kuromoji) analysis"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: Point field
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/point: 3
+  - q: "ES|QL and flattened"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/esql/esql-flattened-fields: 3
+  - q: Percolate qu
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
+  - q: "ES|QL for search tut"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/esql/esql-search-tutorial: 3
+  - q: Exists qu
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-exists-query: 3
+  - q: Regular expression s
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/query-dsl/regexp-syntax: 3
+  - q: "Combine and reuse ES|QL"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/esql/esql-combine-reuse-queries: 3
+  - q: "Resource pattern syntax for ES|QL Data"
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/esql/esql-data-federation-patterns: 3
+  - q: Span within q
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
+  - q: KStem token fi
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/text-analysis/analysis-kstem-tokenfilter: 3
+  - q: Simple pattern split tok
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer: 3
+  - q: Uppercase token f
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/text-analysis/analysis-uppercase-tokenfilter: 3
+  - q: Reverse nested aggre
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
+  - q: Percentiles bucket aggre
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/aggregations/search-aggregations-pipeline-percentiles-bucket-aggregation: 3
+  - q: Variable width histogram agg
+    tags:
+      - titles-truncated-80
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3

@@ -1,0 +1,741 @@
+set: blind-questions
+target: full
+k: 10
+labels: human
+queries: 60
+scorable: 60
+errors: 0
+scorecard:
+  success@1: 0.35
+  success@3: 0.65
+  mrr@10: 0.5065
+  ndcg@10: 0.5777
+  recall@10: 0.8
+  err@10: 0.4432
+  judged@10: 0.08
+by_tag:
+  blind-questions:
+    success@1: 0.35
+    success@3: 0.65
+    mrr@10: 0.5065
+    ndcg@10: 0.5777
+    recall@10: 0.8
+    err@10: 0.4432
+    judged@10: 0.08
+  "words:3+":
+    success@1: 0.35
+    success@3: 0.65
+    mrr@10: 0.5065
+    ndcg@10: 0.5777
+    recall@10: 0.8
+    err@10: 0.4432
+    judged@10: 0.08
+results:
+  - id: "how can I send Agent data to different Elasticsearch clusters and other destinations?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how does Elasticsearch handle content versus time series data over time?"
+    mode: unknown
+    first: 8
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.125
+      ndcg@10: 0.3155
+      recall@10: 1
+      err@10: 0.1094
+      judged@10: 0.1
+    hits: []
+  - id: send OpenTelemetry metrics straight to Elasticsearch time series data stream
+    mode: unknown
+    first: 9
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1111
+      ndcg@10: 0.301
+      recall@10: 1
+      err@10: 0.0972
+      judged@10: 0.1
+    hits: []
+  - id: "what can't I do when searching rolled-up data?"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: "how do I copy a time series data stream into a new one with different mappings?"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: "what are the ways to get data into Elastic?"
+    mode: unknown
+    first: 9
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1111
+      ndcg@10: 0.301
+      recall@10: 1
+      err@10: 0.0972
+      judged@10: 0.1
+    hits: []
+  - id: change mappings or settings on an existing data stream
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: walkthrough adding postal codes to documents from coordinates using an ingest pipeline
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "how does Elasticsearch turn raw text into searchable terms?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "what routine upkeep do I need for my Elasticsearch deployments?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "how do I check that my orchestrator is healthy?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: temporarily stop ECK from applying changes while draining Kubernetes nodes
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "what should I consider before running Elasticsearch for critical production workloads?"
+    mode: unknown
+    first: 5
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.2
+      ndcg@10: 0.3869
+      recall@10: 1
+      err@10: 0.175
+      judged@10: 0.1
+    hits: []
+  - id: manage settings across many clusters on Kubernetes with one policy resource
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how do I relocate deployments to a different ECE allocator?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "where can I see which shards sit on each node in AutoOps?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "where is kibana.yml and how do I change its location?"
+    mode: unknown
+    first: 6
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1667
+      ndcg@10: 0.3562
+      recall@10: 1
+      err@10: 0.1458
+      judged@10: 0.1
+    hits: []
+  - id: "how do I install the Elastic operator on my Kubernetes cluster?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "how do rules and connectors work in the older Kibana alerting system?"
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: "can I chat with an AI in Kibana about my data?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: configure a Watcher action that creates incidents in PagerDuty
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: make one rule raise separate alerts per host
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how to write my own ES|QL query for an alerting rule"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "my Discover query is slow, can I let it run while I keep working?"
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: use my own OpenAI or Bedrock API key for inference in Kibana
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "what permissions and node roles do I need before creating a transform?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "how do I run a watch every day at a certain time?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: first steps for setting up Elastic Observability Serverless
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "where do I look at the default APM index templates in Kibana?"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: see application logs for a slow or failing APM transaction
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: calculate a value from fields and store it in another field in Streams
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "which LLMs work best with the Observability AI Assistant?"
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: "what endpoints does APM Server expose?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how long are my logs kept and how can I change that?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "why does APM Server reject events without a token?"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: "how often are cloud accounts evaluated for posture management?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: fastest guided path to try Elastic Security for a specific use case
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "what do the KPI charts and tables on the security Users page show?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how does machine learning help spot behavioral threats in Elastic Security?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: moving my serverless security project off EASE to a bigger tier
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "open the flyout with details about a host, user or service"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "which AI tools can help analysts triage alerts faster?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: enable entity risk scores and preview the riskiest hosts first
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: build multi-stage retrieval in one _search call
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: quick list of key APIs for building a search app
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "how do queries, hits and responses work with Query DSL search?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "what is lexical search and how does Elasticsearch do it?"
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: semantic similarity search with embeddings stored as dense vectors
+    mode: unknown
+    first: 3
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
+      recall@10: 1
+      err@10: 0.2917
+      judged@10: 0.1
+    hits: []
+  - id: best way to load product catalog or website content for search
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "my Elasticsearch nodes are running out of disk, where do I start?"
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: "IPv6 traffic isn't reaching my ECE deployments on AWS"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "where do I begin diagnosing problems in Observability apps?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "stack traces suddenly missing in the Universal Profiling UI, what now?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "how do I verify Firehose is delivering records to Elastic?"
+    mode: unknown
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0
+      ndcg@10: 0
+      recall@10: 0
+      err@10: 0
+      judged@10: 0
+    hits: []
+  - id: "getting \"Unable to parse response body\" error, how to fix?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: list of per-index configuration options and which work on Serverless
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: options for controlling highlight snippet size and boundaries
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: convert Japanese tokens to romaji or katakana in an analyzer
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "what happens to searchable snapshots when the ILM delete action runs?"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: "how does a highlighter pick the best fragments of a field?"
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []

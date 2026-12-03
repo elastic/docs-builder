@@ -1,0 +1,411 @@
+name: keyword-style-queries
+description: "80 queries an agent wrote as a person who roughly remembers a page title: 1 to 4 words."
+k: 10
+gates:
+  full:
+    success@1: 0.66
+    success@3: 0.83
+  navigation:
+    success@1: 0.73
+    success@3: 0.84
+queries:
+  - q: data stream retention
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/lifecycle/data-stream/tutorial-data-stream-retention: 3
+  - q: analyzer anatomy
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/text-analysis/anatomy-of-an-analyzer: 3
+  - q: mapping
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/mapping: 3
+  - q: python ingest
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/ingest/ingesting-data-from-applications/ingest-data-with-python-on-elasticsearch-service: 3
+  - q: logsdb integrations
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream-integrations: 3
+  - q: logs data stream
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream: 3
+  - q: logstash enrich agent
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-enrich: 3
+  - q: manage data streams kibana
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/data-streams/manage-data-stream: 3
+  - q: dynamic mapping
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/data-store/mapping/dynamic-mapping: 3
+  - q: kafka agent elasticsearch
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es: 3
+  - q: enterprise search settings ECE
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
+  - q: internal users
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
+  - q: create cloud hosted deployment
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: aws privatelink
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/security/private-connectivity-aws: 3
+  - q: upgrade ccr clusters
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/tools/cross-cluster-replication/upgrading-clusters: 3
+  - q: autoops template optimizer
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-template-optimizer: 3
+  - q: cross project search
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/cross-project-search-config: 3
+  - q: access kibana self managed
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/access-kibana: 3
+  - q: audit logging enable
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/monitor/stack-audit-logging/enabling-audit-logs: 3
+  - q: eck rbac permisions
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/required-rbac-permissions: 3
+  - q: ece plugins
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/plugins-and-custom-configuration-files/cloud-enterprise/add-plugins: 3
+  - q: legacy monitoring indices
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/deploy-manage/monitor/monitoring-data/config-monitoring-indices-internal-collection: 3
+  - q: dashboard tutorials
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/dashboards/tutorials: 3
+  - q: analyze case ai
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/cases/analyze-cases-with-ai: 3
+  - q: first alerting rule tutorial
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
+  - q: managed workflows
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: serverless rule api keys
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
+  - q: nlp limitations
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
+  - q: painless convert types
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: elser
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-elser: 3
+  - q: painless scripts how to
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-using: 3
+  - q: anomaly detection api
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection/ml-api-quickref: 3
+  - q: eql threat example
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/query-filter/languages/example-detect-threats-with-eql: 3
+  - q: data frame analytics overview
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/explore-analyze/machine-learning/data-frame-analytics/ml-dfa-overview: 3
+  - q: apm errors
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm/errors-ui: 3
+  - q: synthetics retention
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/synthetics/manage-data-retention: 3
+  - q: mobile apm overview
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm/mobile-service-overview: 3
+  - q: observability quickstart
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/get-started/quickstarts: 3
+  - q: wired streams partition
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: streams advanced settings
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/streams/advanced: 3
+  - q: apm server high availability
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm/apm-server/high-availability: 3
+  - q: apm
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm: 3
+  - q: apm infrastructure tab
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm/infrastructure: 3
+  - q: apm dependencies
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/observability/apm/dependencies: 3
+  - q: gcp asset discovery
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/cloud/asset-disc-gcp: 3
+  - q: security mcp app
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
+  - q: hunt posture
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/hunt-and-assess-posture: 3
+  - q: detection rule monitoring
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
+  - q: building block rules
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
+  - q: attack discovery agent builder
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/ai/attack-discovery/run-attack-discovery-from-agent-builder: 3
+  - q: alertzero worker run
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/alertzero/run-worker-on-demand: 3
+  - q: security requirements
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/get-started/elastic-security-requirements: 3
+  - q: escalations
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/alertzero/manage-escalations: 3
+  - q: detections alerts
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/security/detect-and-alert: 3
+  - q: get elasticsearch running search
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/set-up/get-elasticsearch-running-for-search: 3
+  - q: rag
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/rag: 3
+  - q: multimodal serach
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/multimodal-search: 3
+  - q: vector search use cases
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/vector/vector-search-use-cases: 3
+  - q: text analysis search
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/full-text/text-analysis-during-search: 3
+  - q: cohere
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/semantic-search/cohere-es: 3
+  - q: search ingest pipelines
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/search-pipelines: 3
+  - q: async search
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/solutions/search/async-search-api: 3
+  - q: kibana internal server error
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/trb-security-internalserver: 3
+  - q: cluster allocation explain
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/elasticsearch/cluster-allocation-api-examples: 3
+  - q: ilm errors
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/elasticsearch/index-lifecycle-management-errors: 3
+  - q: eck diagnostics
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/deployments/cloud-on-k8s/run-eck-diagnostics: 3
+  - q: ece deployment health warning
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/deployment-health-warnings: 3
+  - q: troubleshoot security
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/troubleshoot/security: 3
+  - q: kuromoji
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: point field type
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/point: 3
+  - q: nori readingform
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-nori-readingform: 3
+  - q: azure classic scaling out
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-azure-classic-scale: 3
+  - q: find text structure
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/find-text-structure-examples: 3
+  - q: semantic_text how to
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/semantic-text-how-tos: 3
+  - q: plugin descriptor classic
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/extend/elasticsearch/plugin-descriptor-file-classic: 3
+  - q: logstash plugin documentation
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/extend/logstash/plugin-doc: 3
+  - q: fleet developer workflows
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/extend/integrations/developer-workflows: 3
+  - q: ecs deprecated
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/release-notes/ecs/deprecations: 3
+  - q: observability known issues
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/release-notes/observability/known-issues: 3
+  - q: observability release notes
+    tags:
+      - keyword-style-queries
+    ratings:
+      /docs/release-notes/observability: 3

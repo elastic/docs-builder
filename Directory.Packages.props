@@ -30,7 +30,7 @@
     <PackageVersion Include="Amazon.Lambda.S3Events" Version="4.0.0" />
     <PackageVersion Include="Amazon.Lambda.Serialization.SystemTextJson" Version="3.0.1" />
     <PackageVersion Include="Amazon.Lambda.SQSEvents" Version="3.0.1" />
-    <PackageVersion Include="AngleSharp" Version="1.10.5" />
+    <PackageVersion Include="AngleSharp" Version="1.11.0" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.26" />
     <PackageVersion Include="AWSSDK.CloudFront" Version="4.1.0.2" />
     <PackageVersion Include="Elastic.Transport" Version="1.1.0" />
@@ -97,7 +97,7 @@
     <PackageVersion Include="Sep" Version="0.18.0" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <PackageVersion Include="SoftCircuits.IniFileParser" Version="3.1.2" />
-    <PackageVersion Include="System.IO.Abstractions" Version="23.0.1" />
+    <PackageVersion Include="System.IO.Abstractions" Version="23.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
     <PackageVersion Include="SharpYaml" Version="3.18.0" />
@@ -125,19 +125,20 @@
   </ItemGroup>
   <!-- Test packages -->
   <ItemGroup>
-    <PackageVersion Include="Nullean.Snapshots" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.AwesomeAssertions" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Html" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Http" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Json" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Objects" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Yaml" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.18.0" />
-    <PackageVersion Include="Nullean.HttpFileParser" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Browser" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Browser.Console" Version="0.18.0" />
-    <PackageVersion Include="Nullean.Snapshots.Browser.Assertions" Version="0.18.0" />
+    <PackageVersion Include="Nullean.Snapshots" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.AwesomeAssertions" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Html" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Http" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Http.Assertions" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Json" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Objects" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Yaml" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Relevance" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.TUnit" Version="0.21.0" />
+    <PackageVersion Include="Nullean.HttpFileParser" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Browser" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Browser.Console" Version="0.21.0" />
+    <PackageVersion Include="Nullean.Snapshots.Browser.Assertions" Version="0.21.0" />
     <PackageVersion Include="Nullean.Cdp" Version="0.13.0" />
     <PackageVersion Include="Nullean.Cdp.Journeys" Version="0.13.0" />
     <PackageVersion Include="AutoBogus" Version="2.13.1" />
@@ -151,7 +152,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.21.0" />
-    <PackageVersion Include="System.IO.Abstractions.TestingHelpers" Version="23.0.1" />
+    <PackageVersion Include="System.IO.Abstractions.TestingHelpers" Version="23.1.0" />
     <PackageVersion Include="Testcontainers.Elasticsearch" Version="4.16.0" />
   </ItemGroup>
 </Project>

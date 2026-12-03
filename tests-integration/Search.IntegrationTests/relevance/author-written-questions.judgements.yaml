@@ -1,0 +1,513 @@
+name: author-written-questions
+description: "98 natural-language questions I wrote from page titles and summaries. The weights were chosen on this set."
+k: 10
+gates:
+  full:
+    success@1: 0.54
+    success@3: 0.73
+  navigation:
+    success@1: 0.53
+    success@3: 0.72
+queries:
+  - q: how do I create an Elasticsearch API key
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/api-keys/elasticsearch-api-keys: 3
+      /docs/deploy-manage/api-keys: 3
+  - q: how to reindex data from one index to another
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/migrate/migrate-data-using-reindex-api: 3
+  - q: what is the difference between runtime fields and indexed fields
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/mapping/explore-data-with-runtime-fields: 3
+      /docs/explore-analyze/find-and-organize/data-views/runtime-fields: 3
+      /docs/manage-data/data-store/mapping/map-runtime-field: 3
+  - q: set up cross-cluster replication between two clusters
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/tools/cross-cluster-replication: 3
+      /docs/deploy-manage/tools/cross-cluster-replication/_connect_to_a_remote_cluster: 3
+  - q: semantic search with semantic_text
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/semantic-search/semantic-search-semantic-text: 3
+      /docs/reference/elasticsearch/mapping-reference/semantic-text: 3
+  - q: hybrid search combining keyword and vector search
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/hybrid-semantic-text: 3
+  - q: when does ILM roll over an index
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/rollover: 3
+      /docs/reference/elasticsearch/index-lifecycle-actions/ilm-rollover: 3
+  - q: how to skip rollover in index lifecycle management
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/skip-rollover: 3
+  - q: install elastic agent on a host
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/fleet/install-elastic-agents: 3
+  - q: create a custom analyzer for text analysis
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/text-analysis/create-custom-analyzer: 3
+  - q: circuit breaker error too many requests
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
+  - q: configure circuit breaker settings
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings: 3
+  - q: run an approximate kNN search
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/vector/knn/approximate-knn: 3
+      /docs/solutions/search/vector/knn: 3
+  - q: tune kNN search performance
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/production-guidance/optimize-performance/approximate-knn-search: 3
+  - q: use watcher to send an email alert
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/alerting/watcher/actions-email: 3
+      /docs/explore-analyze/alerting/watcher: 3
+  - q: ingest pipeline to transform documents before indexing
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/ingest-pipelines: 3
+  - q: debug runtime field exception in painless
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/scripting/painless-runtime-field-exceptions: 3
+  - q: define a runtime field in a search request
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/mapping/define-runtime-fields-in-search-request: 3
+  - q: upgrade elasticsearch running in docker
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/upgrade/deployment-or-cluster/upgrade-elasticsearch-docker: 3
+  - q: retrieve a runtime field value
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
+  - q: failover when the leader cluster is down in cross-cluster replication
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/tools/cross-cluster-replication/_failover_when_clustera_is_down: 3
+      /docs/deploy-manage/tools/cross-cluster-replication/_failover_when_clustera_is_down_2: 3
+  - q: load ingest pipelines for filebeat
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/beats/filebeat/load-ingest-pipelines: 3
+  - q: what are the ILM phases and actions
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/index-lifecycle: 3
+  - q: serverless project API keys
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/api-keys/serverless-project-api-keys: 3
+  - q: set up and configure semantic_text fields
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/semantic-text-setup-configuration: 3
+  - q: ingest data into a semantic_text field
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/semantic-text-ingestions: 3
+  - q: match a document against stored queries
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
+  - q: customize which results appear first for specific queries using rules
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
+  - q: count distinct values approximately in an aggregation
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/aggregations/search-aggregations-metrics-cardinality-aggregation: 3
+  - q: histogram with buckets that adapt their width to the data
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3
+  - q: regular expression operators supported in queries
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/query-languages/query-dsl/regexp-syntax: 3
+  - q: generate certificates with elasticsearch-certgen
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/command-line-tools/certgen: 3
+  - q: rerank search results using an NLP model
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever: 3
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank: 3
+  - q: "tutorial for full-text and semantic search with ES|QL"
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/query-languages/esql/esql-search-tutorial: 3
+  - q: "extract sub-fields of a flattened field in ES|QL"
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/query-languages/esql/esql-flattened-fields: 3
+  - q: let Elasticsearch discover nodes on AWS EC2
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
+  - q: format Go logrus logs as ECS JSON
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/ecs/logging/go-logrus: 3
+      /docs/reference/ecs/logging/go-logrus/setup: 3
+  - q: replace text in a field using a regex in an ingest processor
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/ingest-processor/gsub-processor: 3
+  - q: query across indices using the _index field
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/mapping-index-field: 3
+  - q: which settings control the HTTP and transport network interfaces
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/configuration-reference/networking-settings: 3
+  - q: configure the connect timeout in the Java REST5 client
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/reference/elasticsearch/clients/java/transport/rest5-client/config/timeouts: 3
+  - q: change the default analyzer for text fields
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
+  - q: move ILM allocation filters to node roles
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
+  - q: migrate data between clusters using snapshots with minimal downtime
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
+  - q: store failed documents in a data stream
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/data-streams/failure-store: 3
+  - q: enrich incoming documents based on an exact value like an email address
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
+  - q: load sample data into my deployment
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/ingest/sample-data: 3
+  - q: specify an analyzer for a field or at query time
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
+  - q: send OpenTelemetry data to Elasticsearch over OTLP
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/ingest/otlp-endpoint: 3
+  - q: test what terms an analyzer produces
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
+  - q: columnar index mode for analytics
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/data-store/columnar: 3
+  - q: buffer events with a Logstash persistent queue between Elastic Agent and Elasticsearch
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
+  - q: not enough nodes to allocate shard replicas
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
+  - q: re-enable cluster shard allocation
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
+  - q: Elastic Agent fails to export traces under high load
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
+  - q: recover access using the file realm
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/file-based-recovery: 3
+  - q: Kubernetes pods view is empty with Elastic OpenTelemetry
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
+  - q: elasticsearch-users command fails with extra arguments error
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
+  - q: remove Elastic Cloud Enterprise containers
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
+  - q: use the emergency roles token in Elastic Cloud Enterprise
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/use-emergency-roles-token: 3
+  - q: threat intelligence indicators are not showing in the indicators table
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/troubleshoot/security/indicators-of-compromise: 3
+  - q: encrypt a deployment with my own encryption key
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
+  - q: set up an Azure Blob Storage snapshot repository
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
+  - q: configure PKI authentication
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/pki: 3
+  - q: connect a self-managed cluster to a remote cluster
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
+  - q: run Elasticsearch in Docker in production
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
+  - q: enable audit logging in serverless
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
+  - q: change the hardware profile of a deployment
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
+  - q: Beat pods keep crashing when kibanaRef is set
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
+  - q: set up SAML single sign-on for my Elastic Cloud organization
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: connect Elasticsearch clusters in two Elastic Cloud on Kubernetes environments
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
+  - q: host the product documentation artifacts in an air-gapped environment
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
+  - q: add a vector layer to a map
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/visualize/maps/vector-layer: 3
+  - q: tutorial to analyze eCommerce data with aggregations
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
+  - q: detect anomalies in time series data with machine learning
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection: 3
+  - q: connect Kibana to my own LLM using vLLM
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
+  - q: "query case data with ES|QL"
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/cases/query-case-data-esql: 3
+  - q: deploy a trained NLP model
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
+  - q: convert indices into summarized indices with transforms
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/transforms: 3
+  - q: "create a visualization from an ES|QL query"
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/explore-analyze/visualize/esorql: 3
+  - q: create an SLO
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/incident-management/create-an-slo: 3
+  - q: plan my metrics setup and data model
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/metrics/plan-your-setup: 3
+  - q: parse unstructured log messages with the grok processor in streams
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/streams/processors/grok: 3
+  - q: redact sensitive data in a log field
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/streams/processors/redact: 3
+  - q: configure which indices are used as log data sources
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/logs/log-data-sources: 3
+  - q: quickstart to instrument my application with OpenTelemetry for APM
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
+  - q: monitor AWS with Beats tutorial
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
+  - q: create a custom query detection rule with KQL
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/security/detect-and-alert/custom-query: 3
+  - q: isolate a host from the network
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/security/endpoint-response-actions/isolate-host: 3
+  - q: block USB devices with device control in Elastic Defend
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/security/manage-elastic-defend/trusted-devices: 3
+  - q: what privileges do detections need
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/security/detect-and-alert/detections-privileges: 3
+  - q: attach timeline templates to detection rules
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/security/investigate/timeline-templates: 3
+  - q: use OpenAI compatible models with the inference API
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
+  - q: nested kNN search to find passages in long documents
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/vector/knn/nested-knn-search: 3
+  - q: GPU accelerated vector indexing
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/vector/gpu-vector-indexing: 3
+  - q: what is learning to rank
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/ranking/learning-to-rank-ltr: 3
+      /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
+  - q: search by term proximity with the intervals query
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/full-text/intervals-query-tutorial: 3
+  - q: reduce memory used by dense vectors
+    tags:
+      - author-written-questions
+    ratings:
+      /docs/solutions/search/vector/vector-storage-for-semantic-search: 3

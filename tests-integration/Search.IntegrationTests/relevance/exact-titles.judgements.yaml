@@ -1,0 +1,731 @@
+name: exact-titles
+description: "144 pages from every docs section, each with a title that is unique in the index, queried by that exact title."
+k: 10
+gates:
+  full:
+    success@1: 0.96
+    success@3: 0.96
+  navigation:
+    success@1: 0.95
+    success@3: 0.97
+queries:
+  - q: Configure text analysis
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
+  - q: Migrate index allocation filters to ILM node roles
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
+  - q: Elastic Agent to Logstash for routing to multiple Elasticsearch clusters and additional destinations
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
+  - q: Retrieve a runtime field
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
+  - q: Data lifecycle
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/lifecycle: 3
+  - q: Migrate Elasticsearch data using snapshots
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
+  - q: "Elastic Agent to Logstash to Elasticsearch: Logstash Persistent Queue (PQ) for buffering"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
+  - q: Failure store
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/data-streams/failure-store: 3
+  - q: "Example: Enrich your data based on exact values"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
+  - q: Sample data
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest/sample-data: 3
+  - q: Specify an analyzer
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
+  - q: Elasticsearch OTLP/HTTP endpoint
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest/otlp-endpoint: 3
+  - q: Ingest metrics into a TSDS using the OTLP/HTTP endpoint
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
+  - q: Test an analyzer
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
+  - q: Rollup search limitations in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
+  - q: Reindex a time series data stream
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/data-streams/reindex-tsds: 3
+  - q: "Ingest: Bring your data to Elastic"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/ingest: 3
+  - q: Modify a data stream
+    tags:
+      - exact-titles
+    ratings:
+      /docs/manage-data/data-store/data-streams/modify-data-stream: 3
+  - q: Use a customer-managed encryption key
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
+  - q: Configure an Azure Blob Storage snapshot repository in ECH and ECE
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
+  - q: PKI
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/pki: 3
+  - q: Maintenance
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/maintenance: 3
+  - q: Remote clusters on self-managed installations
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
+  - q: Configure Elasticsearch Docker images in production
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
+  - q: Serverless audit trail
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
+  - q: Manage hardware profiles
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
+  - q: Troubleshooting Beats on Elastic Cloud on Kubernetes
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
+  - q: Configure Elastic Cloud SAML single sign-on
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environment
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
+  - q: Monitoring orchestrators
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/monitor/orchestrators: 3
+  - q: Pause orchestration on ECK
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
+  - q: Run Elasticsearch in production
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
+  - q: Elastic Stack configuration policies
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
+  - q: Move nodes or instances from allocators
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
+  - q: Shards view in AutoOps
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
+  - q: Configure Kibana
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/configure-kibana: 3
+  - q: Install ECK
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/install: 3
+  - q: Add Enterprise Search user settings
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
+  - q: Internal users
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
+  - q: Create an Elastic Cloud Hosted deployment
+    tags:
+      - exact-titles
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: Host an artifact repo for Elastic product documentation
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
+  - q: Vector layer
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/visualize/maps/vector-layer: 3
+  - q: "Tutorial: Analyze eCommerce data with aggregations using Query DSL"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
+  - q: Anomaly detection with machine learning
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection: 3
+  - q: "Connect to your own LLM using vLLM (air-gapped environments)"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
+  - q: "Query case data with ES|QL"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/cases/query-case-data-esql: 3
+  - q: Deploy trained models
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
+  - q: Elastic Rerank
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank: 3
+  - q: "Lens visualizations using ES|QL queries"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/visualize/esorql: 3
+  - q: AI chat experiences
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences: 3
+  - q: PagerDuty action
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/watcher/actions-pagerduty: 3
+  - q: Rule grouping in Kibana Universal Alerting
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
+  - q: "Create an ES|QL rule in Kibana Universal Alerting"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
+  - q: Run Discover and Dashboards queries in the background
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/discover/background-search: 3
+  - q: External inference
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/elastic-inference/external: 3
+  - q: Schedule Types
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/watcher/schedule-types: 3
+  - q: Analyze a case with AI
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/cases/analyze-cases-with-ai: 3
+  - q: Create a rule in Kibana Universal Alerting and observe the alert lifecycle
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
+  - q: Managed workflows
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: Rules and Elastic Cloud API keys in Serverless
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
+  - q: NLP limitations
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
+  - q: Converting data types
+    tags:
+      - exact-titles
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: Get started with Elastic Observability
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/get-started: 3
+  - q: Plan your metrics setup
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/metrics/plan-your-setup: 3
+  - q: View the Elasticsearch index template
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
+  - q: "Monitor Amazon Web Services (AWS) with Beats"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
+  - q: Configure log data sources
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/logs/log-data-sources: 3
+  - q: "Quickstart: Monitor your application performance"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
+  - q: Math processor
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/streams/processors/math: 3
+  - q: LLM performance matrix for the Observability AI Assistant
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/ai/llm-performance-matrix: 3
+  - q: APM Server API
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/apm-server/api: 3
+  - q: Configure log data retention
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/logs/logs-data-retention: 3
+  - q: Anonymous authentication
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/anonymous-authentication: 3
+  - q: Errors UI in Elastic APM
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/errors-ui: 3
+  - q: Manage data retention for Synthetics
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/synthetics/manage-data-retention: 3
+  - q: Mobile service overview
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/mobile-service-overview: 3
+  - q: Elastic Observability quickstarts
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/get-started/quickstarts: 3
+  - q: Organize your data with wired streams
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: Configure advanced settings for streams
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/streams/advanced: 3
+  - q: High Availability
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/observability/apm/apm-server/high-availability: 3
+  - q: Kubernetes Cloud Security Posture Management FAQ
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
+  - q: Elastic Security quickstarts
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/get-started/quickstarts: 3
+  - q: Custom query rules
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/detect-and-alert/custom-query: 3
+  - q: Users page
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/users-page: 3
+  - q: Advanced behavioral detections
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
+  - q: Timeline templates
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/investigate/timeline-templates: 3
+  - q: Upgrade from Elastic AI SOC Engine to Elastic Security to access additional features
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/ai/ease/ease-upgrade: 3
+  - q: Trusted devices
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/manage-elastic-defend/trusted-devices: 3
+  - q: View entity details
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
+  - q: Isolate a host
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/endpoint-response-actions/isolate-host: 3
+  - q: Detections privileges
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/detect-and-alert/detections-privileges: 3
+  - q: AI-assisted operations
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/ai: 3
+  - q: Turn on risk scoring
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
+  - q: Set up Cloud Asset Discovery for GCP
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/cloud/asset-disc-gcp: 3
+  - q: Elastic Security MCP App
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
+  - q: Hunt and assess posture
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/hunt-and-assess-posture: 3
+  - q: Detection rule monitoring dashboard
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
+  - q: About building block rules
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
+  - q: Using OpenAI compatible models with the Inference API
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
+  - q: kNN search in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/vector/knn: 3
+  - q: APIs and tools
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/apis-and-tools: 3
+  - q: Optimize dense vector storage for semantic search
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/vector/vector-storage-for-semantic-search: 3
+  - q: Nested approximate kNN search
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/vector/knn/nested-knn-search: 3
+  - q: The _search API
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/the-search-api: 3
+  - q: Search by term proximity and order with the Query DSL intervals query
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/full-text/intervals-query-tutorial: 3
+  - q: Full-text search in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/full-text: 3
+  - q: Search using LTR
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
+  - q: Dense vector search in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/solutions/search/vector/dense-vector: 3
+  - q: "Warning: Not enough nodes to allocate all shard replicas"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
+  - q: Allow Elasticsearch to allocate the data in the system
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
+  - q: Export failures when sending telemetry data from the Elastic Agent
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
+  - q: Troubleshoot capacity issues in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/capacity: 3
+  - q: Troubleshoot IPv6 integration for Elastic Cloud Enterprise on AWS
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
+  - q: Troubleshoot Observability
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/observability: 3
+  - q: File-based access recovery
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/file-based-recovery: 3
+  - q: Kubernetes Pods and Docker Containers views empty when using Elastic OpenTelemetry
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
+  - q: Troubleshoot the Universal Profiling backend
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
+  - q: Circuit breaker errors in Elasticsearch
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
+  - q: "Error: Extra arguments were provided"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
+  - q: Remove Elastic Cloud Enterprise containers
+    tags:
+      - exact-titles
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
+  - q: Highlighting settings
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/highlighting-settings: 3
+  - q: kuromoji_readingform token filter
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
+  - q: Using the EC2 discovery plugin
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
+  - q: Delete
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/index-lifecycle-actions/ilm-delete: 3
+  - q: Searching with query rules
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
+  - q: elasticsearch-certgen
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/command-line-tools/certgen: 3
+  - q: Networking settings
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/configuration-reference/networking-settings: 3
+  - q: How highlighters work internally
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
+  - q: "Japanese (kuromoji) analysis plugin"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: Point field type
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/point: 3
+  - q: "ES|QL and flattened fields"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/esql/esql-flattened-fields: 3
+  - q: Percolate query
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
+  - q: "ES|QL for search tutorial"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/esql/esql-search-tutorial: 3
+  - q: Exists query
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-exists-query: 3
+  - q: Regular expression syntax
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/query-dsl/regexp-syntax: 3
+  - q: "Combine and reuse ES|QL queries"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/esql/esql-combine-reuse-queries: 3
+  - q: "Resource pattern syntax for ES|QL Data Federation"
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/esql/esql-data-federation-patterns: 3
+  - q: Span within query
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
+  - q: KStem token filter
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/text-analysis/analysis-kstem-tokenfilter: 3
+  - q: Simple pattern split tokenizer
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer: 3
+  - q: Uppercase token filter
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/text-analysis/analysis-uppercase-tokenfilter: 3
+  - q: Reverse nested aggregation
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
+  - q: Percentiles bucket aggregation
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/aggregations/search-aggregations-pipeline-percentiles-bucket-aggregation: 3
+  - q: Variable width histogram aggregation
+    tags:
+      - exact-titles
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3
