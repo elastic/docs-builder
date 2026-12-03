@@ -7,19 +7,23 @@ using Elastic.Documentation.Deploying.Synchronization;
 
 namespace Elastic.Documentation.Deploying.Tests;
 
-public class SpecContentTypeTests
+public class ExplicitContentTypeTests
 {
 	[Test]
 	[Arguments("docs/api/elasticsearch.json", "application/json")]
 	[Arguments("docs/api/elasticsearch/v8.yaml", "text/plain; charset=utf-8")]
 	[Arguments("docs/api/elasticsearch.YML", "text/plain; charset=utf-8")]
-	public void SpecContentType_SpecFile_ReturnsExplicitType(string key, string expected) =>
-		AwsS3SyncApplyStrategy.SpecContentType(key).Should().Be(expected);
+	// The SDK has no type for .md and would store application/octet-stream.
+	[Arguments("docs/get-started.md", "text/markdown; charset=utf-8")]
+	[Arguments("docs/README.MD", "text/markdown; charset=utf-8")]
+	public void ExplicitContentType_KnownExtension_ReturnsItsType(string key, string expected) =>
+		AwsS3SyncApplyStrategy.ExplicitContentType(key).Should().Be(expected);
 
 	[Test]
 	[Arguments("docs/index.html")]
-	[Arguments("docs/index.md")]
+	[Arguments("docs/llms.txt")]
 	[Arguments("docs/_static/main.js")]
-	public void SpecContentType_OtherFile_IsNullSoTheSdkDecides(string key) =>
-		AwsS3SyncApplyStrategy.SpecContentType(key).Should().BeNull();
+	[Arguments("docs/md")]
+	public void ExplicitContentType_OtherFile_IsNullSoTheSdkDecides(string key) =>
+		AwsS3SyncApplyStrategy.ExplicitContentType(key).Should().BeNull();
 }
