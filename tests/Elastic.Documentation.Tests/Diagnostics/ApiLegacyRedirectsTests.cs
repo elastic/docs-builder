@@ -26,6 +26,12 @@ public class ApiLegacyRedirectsTests
 	// An exact page redirect wins over the renamed root.
 	[Arguments("/docs/api/doc/serverless/topic/topic-kibana-spaces", "/docs/api/kibana-serverless/spaces")]
 	[Arguments("/docs/api/doc/kibana-serverless/topic/topic-kibana-spaces", "/docs/api/kibana-serverless/spaces")]
+	// The Cloud topics are children: pages; Cloud keeps its generated /authentication page.
+	[Arguments("/docs/api/doc/cloud/topic/topic-principles", "/docs/api/cloud/principles")]
+	[Arguments("/docs/api/doc/cloud/topic/topic-rate-limiting", "/docs/api/cloud/rate-limiting")]
+	[Arguments("/docs/api/doc/cloud/topic/topic-authentication", "/docs/api/cloud/authentication")]
+	[Arguments("/docs/api/doc/cloud-billing/topic/topic-authentication", "/docs/api/cloud-billing/api-key-authentication")]
+	[Arguments("/docs/api/doc/cloud-billing/authentication", "/docs/api/cloud-billing/api-key-authentication")]
 	// Any other legacy path is the same page without /doc.
 	[Arguments("/docs/api/doc/elasticsearch/v8/operation/operation-search", "/docs/api/elasticsearch/v8/operation/operation-search")]
 	[Arguments("/docs/api/doc/kibana", "/docs/api/kibana")]
