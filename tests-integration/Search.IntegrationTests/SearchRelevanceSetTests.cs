@@ -5,31 +5,39 @@
 using AwesomeAssertions;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Contract;
-using Nullean.Snapshots;
+using Nullean.Judy.Model;
 using Nullean.Snapshots.Relevance;
-using Nullean.Snapshots.TUnit;
 
 namespace Search.IntegrationTests;
 
 /// <summary>
-/// Runs each judged query set (<c>relevance/*.judgements.yaml</c>) against the real index. A set holds the gates a search path must
-/// reach, so the gains the search relevance rework measured stay measured. The ranks are a snapshot: a move within noise passes and
-/// writes a received file for <c>snap review</c>, a real regression fails.
+/// Runs each judged query set (<c>relevance/*.judgements.yaml</c>) against the real index, once for every search path the set has gates
+/// for. A gate is the minimum a path must reach, so the gains the search relevance rework measured stay measured. The ranks are a
+/// snapshot: a move within noise passes and writes a received file for <c>snap review</c>, a real regression fails.
 /// </summary>
 public class SearchRelevanceSetTests
 {
 	public const string FullSearch = "full";
 	public const string NavigationSearch = "navigation";
+	public const string ApiSearch = "api";
+
+	/// <summary>One case per set and search path the set has gates for, so a skip always means the run could not measure.</summary>
+	public static IEnumerable<Func<(string, string)>> SetsAndPaths()
+	{
+		foreach (var file in Directory.EnumerateFiles(RelevanceSearch.SetsDirectory(), "*.judgements.yaml").Order(StringComparer.Ordinal))
+		{
+			var name = Path.GetFileName(file)[..^".judgements.yaml".Length];
+			// The mcp gate of a set is held by the MCP project's own test, which has the tool to call.
+			foreach (var path in JudgementSet.Load(file).Gates.Select(g => g.Target).Distinct(StringComparer.Ordinal).Where(IsSearchPath))
+				yield return () => (name, path);
+		}
+	}
+
+	private static bool IsSearchPath(string path) => path is FullSearch or NavigationSearch or ApiSearch;
 
 	[Test]
-	[RelevanceFiles]
-	public Task Full_search_holds_the_gates_of_the_set(SnapshotFile file) => HoldsAsync(file, FullSearch);
-
-	[Test]
-	[RelevanceFiles]
-	public Task Navigation_search_holds_the_gates_of_the_set(SnapshotFile file) => HoldsAsync(file, NavigationSearch);
-
-	private static async Task HoldsAsync(SnapshotFile file, string path)
+	[MethodDataSource(nameof(SetsAndPaths))]
+	public async Task The_set_holds_its_gates_on_the_search(string set, string path)
 	{
 		var (gateway, clientAccessor) = SearchRelevanceTests.CreateFindPageGateway();
 		var ct = TestContext.Current!.Execution.CancellationToken;
@@ -52,14 +60,18 @@ public class SearchRelevanceSetTests
 							new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10 },
 							token
 						)).Results.Select(r => r.Url).ToList(),
-					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full or navigation.")
+					ApiSearch =>
+						(await gateway.NavigationSearchAsync(
+							new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10, TypeFilter = "api" },
+							token
+						)).Results.Select(r => r.Url).ToList(),
+					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full, navigation or api.")
 				}
 		);
 
-		var report = await RelevanceSearch.RunAsync(file.Path, clientAccessor, target, ct);
+		var setFile = Path.Combine(RelevanceSearch.SetsDirectory(), $"{set}.judgements.yaml");
+		var report = await RelevanceSearch.RunAsync(setFile, clientAccessor, target, ct);
 
-		// A set lists a gate for each path it was tuned on, so a set without one for this path has nothing to hold here.
-		Skip.Unless(report.Gates.Count > 0, $"{file.Name} has no gate for the {path} search");
 		TestContext.Current?.Output.WriteLine(report.Text);
 		Skip.Unless(
 			RelevanceSearch.HoldsEnoughPages(report),

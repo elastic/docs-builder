@@ -1,0 +1,273 @@
+set: natural-language-questions
+target: full
+k: 10
+labels: human
+queries: 20
+scorable: 20
+errors: 0
+scorecard:
+  success@1: 0.75
+  success@3: 0.85
+  mrr@10: 0.8259
+  ndcg@10: 0.8671
+  recall@10: 1
+  err@10: 0.7227
+  judged@10: 0.1
+by_tag:
+  natural-language-questions:
+    success@1: 0.75
+    success@3: 0.85
+    mrr@10: 0.8259
+    ndcg@10: 0.8671
+    recall@10: 1
+    err@10: 0.7227
+    judged@10: 0.1
+  "words:3+":
+    success@1: 0.75
+    success@3: 0.85
+    mrr@10: 0.8259
+    ndcg@10: 0.8671
+    recall@10: 1
+    err@10: 0.7227
+    judged@10: 0.1
+results:
+  - id: how to skip rollover in index lifecycle management
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: configure circuit breaker settings
+    mode: unknown
+    first: 8
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.125
+      ndcg@10: 0.3155
+      recall@10: 1
+      err@10: 0.1094
+      judged@10: 0.1
+    hits: []
+  - id: upgrade elasticsearch running in docker
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: define a runtime field in a search request
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: histogram with buckets that adapt their width to the data
+    mode: unknown
+    first: 7
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
+      recall@10: 1
+      err@10: 0.125
+      judged@10: 0.1
+    hits: []
+  - id: generate certificates with elasticsearch-certgen
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: rerank search results using an NLP model
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: store failed documents in a data stream
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: test what terms an analyzer produces
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: not enough nodes to allocate shard replicas
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Agent fails to export traces under high load
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: elasticsearch-users command fails with extra arguments error
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: encrypt a deployment with my own encryption key
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: set up an Azure Blob Storage snapshot repository
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Beat pods keep crashing when kibanaRef is set
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: convert indices into summarized indices with transforms
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: configure which indices are used as log data sources
+    mode: unknown
+    first: 4
+    metrics:
+      success@1: 0
+      success@3: 0
+      mrr@10: 0.25
+      ndcg@10: 0.4307
+      recall@10: 1
+      err@10: 0.2188
+      judged@10: 0.1
+    hits: []
+  - id: create a custom query detection rule with KQL
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: nested kNN search to find passages in long documents
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: attach timeline templates to detection rules
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []

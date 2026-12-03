@@ -8,27 +8,27 @@ errors: 0
 scorecard:
   success@1: 0.9273
   success@3: 0.9727
-  mrr@10: 0.9534
-  ndcg@10: 0.9648
+  mrr@10: 0.9531
+  ndcg@10: 0.9645
   recall@10: 1
-  err@10: 0.8342
+  err@10: 0.834
   judged@10: 0.1
 by_tag:
   titles-missing-a-word:
     success@1: 0.9273
     success@3: 0.9727
-    mrr@10: 0.9534
-    ndcg@10: 0.9648
+    mrr@10: 0.9531
+    ndcg@10: 0.9645
     recall@10: 1
-    err@10: 0.8342
+    err@10: 0.834
     judged@10: 0.1
   "words:2":
     success@1: 0.8148
     success@3: 0.9259
-    mrr@10: 0.8831
-    ndcg@10: 0.9116
+    mrr@10: 0.8818
+    ndcg@10: 0.9105
     recall@10: 1
-    err@10: 0.7727
+    err@10: 0.7716
     judged@10: 0.1
   "words:3+":
     success@1: 0.9639
@@ -473,14 +473,14 @@ results:
     hits: []
   - id: Deploy trained
     mode: unknown
-    first: 5
+    first: 6
     metrics:
       success@1: 0
       success@3: 0
-      mrr@10: 0.2
-      ndcg@10: 0.3869
+      mrr@10: 0.1667
+      ndcg@10: 0.3562
       recall@10: 1
-      err@10: 0.175
+      err@10: 0.1458
       judged@10: 0.1
     hits: []
   - id: Lens visualizations using queries

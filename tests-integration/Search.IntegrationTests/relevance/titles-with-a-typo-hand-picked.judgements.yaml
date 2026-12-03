@@ -1,0 +1,67 @@
+name: titles-with-a-typo-hand-picked
+description: "Page titles with a typo in one word, picked by hand. The search box finds nothing for these until it retries allowing one typo per word."
+k: 10
+gates:
+  navigation:
+    success@3: 1.0
+queries:
+  - q: "Simple patten split tokenizer"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer: 3
+  - q: "Elastic Security quicktsarts"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/solutions/security/get-started/quickstarts: 3
+  - q: "Configure Elastic Clodu SAML single sign-on"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: "Reglar expression syntax"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/reference/query-languages/query-dsl/regexp-syntax: 3
+  - q: "Span within quey"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
+  - q: "Paues orchestration on ECK"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
+  - q: "Advanced behavioral detctions"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
+  - q: "Get started with Elastic Obsrvability"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/solutions/observability/get-started: 3
+  - q: "Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
+  - q: "Extrenal inference"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/explore-analyze/elastic-inference/external: 3
+  - q: "Run Discvoer and Dashboards queries in the background"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/explore-analyze/discover/background-search: 3
+  - q: "Configure an Azure Blob Storage snapsoht repository in ECH and ECE"
+    tags:
+      - titles-with-a-typo-hand-picked
+    ratings:
+      /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3

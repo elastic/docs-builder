@@ -1,0 +1,185 @@
+set: titles-with-a-typo-hand-picked
+target: navigation
+k: 10
+labels: human
+queries: 12
+scorable: 12
+errors: 0
+scorecard:
+  success@1: 1
+  success@3: 1
+  mrr@10: 1
+  ndcg@10: 1
+  recall@10: 1
+  err@10: 0.875
+  judged@10: 0.1
+by_tag:
+  titles-with-a-typo-hand-picked:
+    success@1: 1
+    success@3: 1
+    mrr@10: 1
+    ndcg@10: 1
+    recall@10: 1
+    err@10: 0.875
+    judged@10: 0.1
+  "words:3+":
+    success@1: 1
+    success@3: 1
+    mrr@10: 1
+    ndcg@10: 1
+    recall@10: 1
+    err@10: 0.875
+    judged@10: 0.1
+  "words:2":
+    success@1: 1
+    success@3: 1
+    mrr@10: 1
+    ndcg@10: 1
+    recall@10: 1
+    err@10: 0.875
+    judged@10: 0.1
+results:
+  - id: Simple patten split tokenizer
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Elastic Security quicktsarts
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure Elastic Clodu SAML single sign-on
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Reglar expression syntax
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Span within quey
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Paues orchestration on ECK
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Advanced behavioral detctions
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Get started with Elastic Obsrvability
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Extrenal inference
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Run Discvoer and Dashboards queries in the background
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Configure an Azure Blob Storage snapsoht repository in ECH and ECE
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []

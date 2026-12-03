@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Reflection;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search;
@@ -19,6 +20,25 @@ namespace Search.IntegrationTests;
 public static class RelevanceSearch
 {
 	private static readonly string[] SourceFields = ["url", "title", "search_title", "path"];
+
+	/// <summary>
+	/// The <c>relevance</c> folder of this project: where the sets are kept and where their verified snapshots are written beside them.
+	/// Nullean.Snapshots records the project directory in the assembly, so this works wherever the repository is checked out.
+	/// </summary>
+	public static string SetsDirectory()
+	{
+		var projectDirectory = System
+			.Reflection
+			.Assembly
+			.GetEntryAssembly()?.GetCustomAttributes<AssemblyMetadataAttribute>().LastOrDefault(
+			a => a.Key == "Nullean.Snapshots.ProjectDirectory"
+		)?.Value;
+		return string.IsNullOrWhiteSpace(projectDirectory)
+			? throw new InvalidOperationException(
+				"The test assembly has no Nullean.Snapshots.ProjectDirectory metadata, so the relevance sets cannot be found."
+			)
+			: Path.Combine(projectDirectory, "relevance");
+	}
 
 	/// <summary>A judy target over a search path: <paramref name="search"/> returns the result urls in order.</summary>
 	public static DelegateTarget Target(string name, Func<string, CancellationToken, Task<IReadOnlyList<string>>> search) =>
@@ -48,8 +68,12 @@ public static class RelevanceSearch
 	/// <summary>How many queries of the run still point at a page in the index.</summary>
 	public static int Measured(RelevanceReport report) => report.Results.Queries - report.Results.Stale;
 
-	/// <summary>A smaller index, such as a local one, holds too few of the set's pages for its numbers to mean anything.</summary>
-	public static bool HoldsEnoughPages(RelevanceReport report) => Measured(report) >= Math.Max(20, report.Results.Queries / 4);
+	/// <summary>
+	/// A smaller index, such as a local one, holds too few of the set's pages for its numbers to mean anything: the run needs 20
+	/// queries or a quarter of the set, whichever is more, but never more than half of a small set.
+	/// </summary>
+	public static bool HoldsEnoughPages(RelevanceReport report) =>
+		Measured(report) >= Math.Min(Math.Max(20, report.Results.Queries / 4), (report.Results.Queries + 1) / 2);
 
 	public static async Task<HashSet<string>> PagesInIndexAsync(
 		ElasticsearchClientAccessor accessor,

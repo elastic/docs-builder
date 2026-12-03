@@ -1,0 +1,193 @@
+set: titles-half-typed
+target: full
+k: 10
+labels: human
+queries: 12
+scorable: 12
+errors: 0
+scorecard:
+  success@1: 0.9167
+  success@3: 1
+  mrr@10: 0.9583
+  ndcg@10: 0.9692
+  recall@10: 1
+  err@10: 0.8385
+  judged@10: 0.1
+by_tag:
+  titles-half-typed:
+    success@1: 0.9167
+    success@3: 1
+    mrr@10: 0.9583
+    ndcg@10: 0.9692
+    recall@10: 1
+    err@10: 0.8385
+    judged@10: 0.1
+  "words:2":
+    success@1: 0.8333
+    success@3: 1
+    mrr@10: 0.9167
+    ndcg@10: 0.9385
+    recall@10: 1
+    err@10: 0.8021
+    judged@10: 0.1
+  "words:3+":
+    success@1: 1
+    success@3: 1
+    mrr@10: 1
+    ndcg@10: 1
+    recall@10: 1
+    err@10: 0.875
+    judged@10: 0.1
+  "words:1":
+    success@1: 1
+    success@3: 1
+    mrr@10: 1
+    ndcg@10: 1
+    recall@10: 1
+    err@10: 0.875
+    judged@10: 0.1
+results:
+  - id: Reverse nested
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Remote clusters on self-man
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Get started with Elast
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Using OpenAI compatible models
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Troubleshoot Ob
+    mode: unknown
+    first: 2
+    metrics:
+      success@1: 0
+      success@3: 1
+      mrr@10: 0.5
+      ndcg@10: 0.6309
+      recall@10: 1
+      err@10: 0.4375
+      judged@10: 0.1
+    hits: []
+  - id: "Japanese (kuromoji) a"
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Managed wo
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Manage hardwar
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Percolate
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Migrate index allocation filte
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Anonymous auth
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []
+  - id: Specify an
+    mode: unknown
+    first: 1
+    metrics:
+      success@1: 1
+      success@3: 1
+      mrr@10: 1
+      ndcg@10: 1
+      recall@10: 1
+      err@10: 0.875
+      judged@10: 0.1
+    hits: []

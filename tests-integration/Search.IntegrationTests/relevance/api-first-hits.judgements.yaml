@@ -1,0 +1,506 @@
+name: api-first-hits
+description: "Queries for the API reference, with the operation that has to come first. The Serverless twin of an operation ties with the stack one, so every copy of the operation is rated."
+k: 10
+gates:
+  api:
+    success@1: 0.97
+queries:
+  - q: "search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "_search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "bulk"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-bulk: 3
+      /docs/api/elasticsearch/operation/operation-bulk: 3
+  - q: "ml flush"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job: 3
+      /docs/api/elasticsearch/operation/operation-ml-flush-job: 3
+  - q: "flush ml"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job: 3
+      /docs/api/elasticsearch/operation/operation-ml-flush-job: 3
+  - q: "flush ML job"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job: 3
+      /docs/api/elasticsearch/operation/operation-ml-flush-job: 3
+  - q: "ml flush job"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job: 3
+      /docs/api/elasticsearch/operation/operation-ml-flush-job: 3
+  - q: "_ml _flush"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job: 3
+      /docs/api/elasticsearch/operation/operation-ml-flush-job: 3
+  - q: "flush"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-indices-flush: 3
+  - q: "search retriever"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "es|ql drop_null_columns"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-esql-query: 3
+      /docs/api/elasticsearch/operation/operation-esql-query: 3
+  - q: "search knn"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "knn search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "cluster health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "health cluster"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "clustr health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "cat health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cat-health: 3
+  - q: "indices refresh"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-refresh: 3
+      /docs/api/elasticsearch/operation/operation-indices-refresh: 3
+  - q: "cluster state"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-state: 3
+  - q: "get cluster settings"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-get-settings: 3
+  - q: "update cluster settings"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-put-settings: 3
+  - q: "cluster get flat_settings"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-get-settings: 3
+  - q: "esql query drop_null_columns"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-esql-query: 3
+      /docs/api/elasticsearch/operation/operation-esql-query: 3
+  - q: "run a search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "GET /_search knn"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "POST /_count"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-count: 3
+      /docs/api/elasticsearch/operation/operation-count: 3
+  - q: "GET /_search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "POST /_search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_search knn"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "GET /_cluster/health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "GET /_search_shards"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search-shards: 3
+  - q: "snapshot restore"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-restore: 3
+  - q: "search template"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search-template: 3
+      /docs/api/elasticsearch/operation/operation-search-template: 3
+  - q: "/_cluster health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "/cluster health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "/search"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/search knn"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/count"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-count: 3
+      /docs/api/elasticsearch/operation/operation-count: 3
+  - q: "/snapshot restore"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-restore: 3
+  - q: "/_security role"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-security-put-role: 3
+      /docs/api/elasticsearch/operation/operation-security-put-role: 3
+  - q: "HEAD /"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-ping: 3
+      /docs/api/elasticsearch/operation/operation-ping: 3
+  - q: "/_sear"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_sea"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/sear"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_cat/ind"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-cat-indices: 3
+      /docs/api/elasticsearch/operation/operation-cat-indices: 3
+  - q: "/{index}/_sear"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-search: 3
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_cluster/hea"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "create index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-create: 3
+      /docs/api/elasticsearch/operation/operation-indices-create: 3
+  - q: "index create"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-create: 3
+      /docs/api/elasticsearch/operation/operation-indices-create: 3
+  - q: "delete index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-delete: 3
+      /docs/api/elasticsearch/operation/operation-indices-delete: 3
+  - q: "create an index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-create: 3
+      /docs/api/elasticsearch/operation/operation-indices-create: 3
+  - q: "create data stream"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-create-data-stream: 3
+      /docs/api/elasticsearch/operation/operation-indices-create-data-stream: 3
+  - q: "template"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-indices-exists-template: 3
+  - q: "esql query"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-esql-query: 3
+      /docs/api/elasticsearch/operation/operation-esql-query: 3
+  - q: "isolate endpoint"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/kibana-serverless/operation/operation-endpointisolateaction: 3
+      /docs/api/kibana/operation/operation-endpointisolateaction: 3
+  - q: "release isolated endpoint"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/kibana-serverless/operation/operation-endpointunisolateaction: 3
+      /docs/api/kibana/operation/operation-endpointunisolateaction: 3
+  - q: "agent status"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/kibana-serverless/operation/operation-get-fleet-agent-status: 3
+      /docs/api/kibana/operation/operation-get-fleet-agent-status: 3
+  - q: "service token"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-security-create-service-token: 3
+      /docs/api/elasticsearch/operation/operation-security-create-service-token: 3
+  - q: "reindex"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-reindex: 3
+      /docs/api/elasticsearch/operation/operation-reindex: 3
+  - q: "msearch"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-msearch: 3
+      /docs/api/elasticsearch/operation/operation-msearch: 3
+  - q: "mget"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-mget: 3
+      /docs/api/elasticsearch/operation/operation-mget: 3
+  - q: "count"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-count: 3
+      /docs/api/elasticsearch/operation/operation-count: 3
+  - q: "refresh"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-refresh: 3
+      /docs/api/elasticsearch/operation/operation-indices-refresh: 3
+  - q: "rollover"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-rollover: 3
+      /docs/api/elasticsearch/operation/operation-indices-rollover: 3
+  - q: "analyze"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-analyze: 3
+      /docs/api/elasticsearch/operation/operation-indices-analyze: 3
+  - q: "force merge"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-indices-forcemerge: 3
+  - q: "put mapping"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-put-mapping: 3
+      /docs/api/elasticsearch/operation/operation-indices-put-mapping: 3
+  - q: "get mapping"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-get-mapping: 3
+      /docs/api/elasticsearch/operation/operation-indices-get-mapping: 3
+  - q: "cat indices"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-cat-indices: 3
+      /docs/api/elasticsearch/operation/operation-cat-indices: 3
+  - q: "nodes stats"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-nodes-stats: 3
+  - q: "snapshot create"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-create: 3
+  - q: "allocation explain"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-allocation-explain: 3
+  - q: "field capabilities"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-field-caps: 3
+      /docs/api/elasticsearch/operation/operation-field-caps: 3
+  - q: "cluser health"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3
+  - q: "clustr state"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-state: 3
+  - q: "snaphot restore"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-restore: 3
+  - q: "snapshot restor"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-restore: 3
+  - q: "snapshto restore"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-snapshot-restore: 3
+  - q: "reindx"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-reindex: 3
+      /docs/api/elasticsearch/operation/operation-reindex: 3
+  - q: "bulck"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-bulk: 3
+      /docs/api/elasticsearch/operation/operation-bulk: 3
+  - q: "indx refresh"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-refresh: 3
+      /docs/api/elasticsearch/operation/operation-indices-refresh: 3
+  - q: "cluster stats"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-stats: 3
+  - q: "clustr stats"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-stats: 3
+  - q: "creat index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-create: 3
+      /docs/api/elasticsearch/operation/operation-indices-create: 3
+  - q: "delte index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-delete: 3
+      /docs/api/elasticsearch/operation/operation-indices-delete: 3
+  - q: "refesh index"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch-serverless/operation/operation-indices-refresh: 3
+      /docs/api/elasticsearch/operation/operation-indices-refresh: 3
+  - q: "get cluser health status"
+    tags:
+      - api-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cluster-health: 3

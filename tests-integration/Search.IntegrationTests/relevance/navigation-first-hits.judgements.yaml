@@ -1,0 +1,222 @@
+name: navigation-first-hits
+description: "Short queries a person types into the search box, each with the page that has to come first. The rows reflect today's results; some were fixed on purpose."
+k: 10
+gates:
+  navigation:
+    success@1: 0.62
+queries:
+  - q: "elasticsearch get started"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/solutions/search/get-started: 3
+  - q: "elasticsearch getting started"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/solutions/search/get-started: 3
+  - q: "elastic common schema"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/ecs: 3
+  - q: "ecs"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/ecs: 3
+  - q: "c# client"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/elasticsearch/clients/dotnet/installation: 3
+  - q: "dotnet client"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/elasticsearch/clients/dotnet/installation: 3
+  - q: "runscript"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/kibana/operation/operation-runscriptaction: 3
+  - q: "_search"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_search"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "GET /_search"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "index/_search"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "my-index/_search"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "_cat/indices/logs-2026"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cat-indices: 3
+  - q: "_bulk"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-bulk: 3
+  - q: "_security/user/alice/_password"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/api/elasticsearch/operation/operation-security-change-password: 3
+  - q: "data-streams"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "datastream"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "data stream"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "saml sso"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: "templates"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/manage-data/data-store/templates: 3
+  - q: "query dsl"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/explore-analyze/query-filter/languages/querydsl: 3
+  - q: "querydsl"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/query-languages/querydsl: 3
+  - q: "Agent policy"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/fleet/agent-policy: 3
+  - q: "aliases"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/manage-data/data-store/aliases: 3
+  - q: "Kibana privilege"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/kibana-privileges: 3
+  - q: "lens"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/explore-analyze/visualize/lens: 3
+  - q: "machine learning node"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/deploy-manage/autoscaling/autoscaling-in-ece-and-ech: 3
+  - q: "machine learning"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/machine-learning: 3
+  - q: "ml"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/machine-learning: 3
+  - q: "elasticsearch"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/elasticsearch: 3
+  - q: "kibana"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/kibana: 3
+  - q: "cloud"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/cloud: 3
+  - q: "logstash"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/logstash: 3
+  - q: "logstash release"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/release-notes/logstash: 3
+  - q: "esql"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/query-languages/esql: 3
+  - q: "ES|QL"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/query-languages/esql: 3
+  - q: "Output plugins for Logstash"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/logstash/plugins/output-plugins: 3
+  - q: "Sending data to Elastic Cloud Hosted"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/logstash/connecting-to-cloud: 3
+  - q: "Send data to Elastic Cloud Hosted"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/logstash/connecting-to-cloud: 3
+  - q: "universal profiling"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/solutions/observability/infra-and-hosts/universal-profiling: 3
+  - q: "agg"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/explore-analyze/query-filter/aggregations: 3
+  - q: "a"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/apm/observability/apm: 3
+  - q: "index.number_of_replicas"
+    tags:
+      - navigation-first-hits
+    ratings:
+      /docs/reference/elasticsearch/index-settings/index-modules: 3

@@ -1,0 +1,107 @@
+name: natural-language-questions
+description: "Natural-language questions with the page that answers each, as the docs-wide full search and the MCP see them. Each ranked first or second on both the dev and prod index."
+k: 10
+gates:
+  full:
+    success@3: 0.85
+queries:
+  - q: "how to skip rollover in index lifecycle management"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/skip-rollover: 3
+  - q: "configure circuit breaker settings"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings: 3
+  - q: "upgrade elasticsearch running in docker"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/deploy-manage/upgrade/deployment-or-cluster/upgrade-elasticsearch-docker: 3
+  - q: "define a runtime field in a search request"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/manage-data/data-store/mapping/define-runtime-fields-in-search-request: 3
+  - q: "histogram with buckets that adapt their width to the data"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3
+  - q: "generate certificates with elasticsearch-certgen"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/reference/elasticsearch/command-line-tools/certgen: 3
+  - q: "rerank search results using an NLP model"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever: 3
+  - q: "store failed documents in a data stream"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/manage-data/data-store/data-streams/failure-store: 3
+  - q: "test what terms an analyzer produces"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
+  - q: "not enough nodes to allocate shard replicas"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
+  - q: "Elastic Agent fails to export traces under high load"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
+  - q: "elasticsearch-users command fails with extra arguments error"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
+  - q: "encrypt a deployment with my own encryption key"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
+  - q: "set up an Azure Blob Storage snapshot repository"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
+  - q: "Beat pods keep crashing when kibanaRef is set"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
+  - q: "convert indices into summarized indices with transforms"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/explore-analyze/transforms: 3
+  - q: "configure which indices are used as log data sources"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/solutions/observability/logs/log-data-sources: 3
+  - q: "create a custom query detection rule with KQL"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/solutions/security/detect-and-alert/custom-query: 3
+  - q: "nested kNN search to find passages in long documents"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/solutions/search/vector/knn/nested-knn-search: 3
+  - q: "attach timeline templates to detection rules"
+    tags:
+      - natural-language-questions
+    ratings:
+      /docs/solutions/security/investigate/timeline-templates: 3

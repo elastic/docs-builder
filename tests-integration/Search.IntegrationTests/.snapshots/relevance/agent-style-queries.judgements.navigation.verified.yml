@@ -8,27 +8,27 @@ errors: 0
 scorecard:
   success@1: 0.4375
   success@3: 0.6875
-  mrr@10: 0.5686
-  ndcg@10: 0.6283
+  mrr@10: 0.5683
+  ndcg@10: 0.628
   recall@10: 0.8125
-  err@10: 0.4975
+  err@10: 0.4972
   judged@10: 0.0812
 by_tag:
   agent-style-queries:
     success@1: 0.4375
     success@3: 0.6875
-    mrr@10: 0.5686
-    ndcg@10: 0.6283
+    mrr@10: 0.5683
+    ndcg@10: 0.628
     recall@10: 0.8125
-    err@10: 0.4975
+    err@10: 0.4972
     judged@10: 0.0812
   "words:3+":
     success@1: 0.4375
     success@3: 0.6875
-    mrr@10: 0.5686
-    ndcg@10: 0.6283
+    mrr@10: 0.5683
+    ndcg@10: 0.628
     recall@10: 0.8125
-    err@10: 0.4975
+    err@10: 0.4972
     judged@10: 0.0812
 results:
   - id: how to set data retention on a data stream so old data gets deleted
@@ -921,14 +921,14 @@ results:
     hits: []
   - id: how to write docs for a Logstash plugin
     mode: unknown
-    first: 6
+    first: 7
     metrics:
       success@1: 0
       success@3: 0
-      mrr@10: 0.1667
-      ndcg@10: 0.3562
+      mrr@10: 0.1429
+      ndcg@10: 0.3333
       recall@10: 1
-      err@10: 0.1458
+      err@10: 0.125
       judged@10: 0.1
     hits: []
   - id: Fleet integrations developer workflow release bug fix older package

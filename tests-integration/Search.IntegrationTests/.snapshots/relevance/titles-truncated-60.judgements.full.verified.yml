@@ -7,20 +7,20 @@ scorable: 134
 errors: 0
 scorecard:
   success@1: 0.7015
-  success@3: 0.8582
-  mrr@10: 0.7832
-  ndcg@10: 0.8197
+  success@3: 0.8657
+  mrr@10: 0.7844
+  ndcg@10: 0.8207
   recall@10: 0.9328
-  err@10: 0.6853
+  err@10: 0.6864
   judged@10: 0.0933
 by_tag:
   titles-truncated-60:
     success@1: 0.7015
-    success@3: 0.8582
-    mrr@10: 0.7832
-    ndcg@10: 0.8197
+    success@3: 0.8657
+    mrr@10: 0.7844
+    ndcg@10: 0.8207
     recall@10: 0.9328
-    err@10: 0.6853
+    err@10: 0.6864
     judged@10: 0.0933
   "words:2":
     success@1: 0.6279
@@ -40,11 +40,11 @@ by_tag:
     judged@10: 0.0987
   "words:1":
     success@1: 0.1818
-    success@3: 0.6364
-    mrr@10: 0.4091
-    ndcg@10: 0.5096
+    success@3: 0.7273
+    mrr@10: 0.4242
+    ndcg@10: 0.5226
     recall@10: 0.8182
-    err@10: 0.358
+    err@10: 0.3712
     judged@10: 0.0818
 results:
   - id: Configure tex
@@ -457,14 +457,14 @@ results:
     hits: []
   - id: Internal
     mode: unknown
-    first: 6
+    first: 3
     metrics:
       success@1: 0
-      success@3: 0
-      mrr@10: 0.1667
-      ndcg@10: 0.3562
+      success@3: 1
+      mrr@10: 0.3333
+      ndcg@10: 0.5
       recall@10: 1
-      err@10: 0.1458
+      err@10: 0.2917
       judged@10: 0.1
     hits: []
   - id: Create an Elastic Cloud

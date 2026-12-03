@@ -8,28 +8,28 @@ errors: 0
 scorecard:
   success@1: 0.5408
   success@3: 0.7653
-  mrr@10: 0.6632
-  ndcg@10: 0.7113
-  recall@10: 0.881
-  err@10: 0.5814
-  judged@10: 0.0949
+  mrr@10: 0.6642
+  ndcg@10: 0.7142
+  recall@10: 0.8912
+  err@10: 0.5823
+  judged@10: 0.0959
 by_tag:
   author-written-questions:
     success@1: 0.5408
     success@3: 0.7653
-    mrr@10: 0.6632
-    ndcg@10: 0.7113
-    recall@10: 0.881
-    err@10: 0.5814
-    judged@10: 0.0949
+    mrr@10: 0.6642
+    ndcg@10: 0.7142
+    recall@10: 0.8912
+    err@10: 0.5823
+    judged@10: 0.0959
   "words:3+":
     success@1: 0.5408
     success@3: 0.7653
-    mrr@10: 0.6632
-    ndcg@10: 0.7113
-    recall@10: 0.881
-    err@10: 0.5814
-    judged@10: 0.0949
+    mrr@10: 0.6642
+    ndcg@10: 0.7142
+    recall@10: 0.8912
+    err@10: 0.5823
+    judged@10: 0.0959
 results:
   - id: how do I create an Elasticsearch API key
     mode: unknown
@@ -509,14 +509,15 @@ results:
     hits: []
   - id: configure the connect timeout in the Java REST5 client
     mode: unknown
+    first: 10
     metrics:
       success@1: 0
       success@3: 0
-      mrr@10: 0
-      ndcg@10: 0
-      recall@10: 0
-      err@10: 0
-      judged@10: 0
+      mrr@10: 0.1
+      ndcg@10: 0.2891
+      recall@10: 1
+      err@10: 0.0875
+      judged@10: 0.1
     hits: []
   - id: change the default analyzer for text fields
     mode: unknown
