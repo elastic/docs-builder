@@ -14,180 +14,20 @@ scorecard:
   err@10: 0.875
   judged@10: 0.1
 by_tag:
-  "words:3+":
-    success@1: 1
-    success@3: 1
-    mrr@10: 1
-    ndcg@10: 1
-    recall@10: 1
-    err@10: 0.875
-    judged@10: 0.1
+  "words:3+": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+columns: [first, ndcg@10]
 results:
-  - id: "Example: Enrich your data based on exact values"
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Remote clusters on self-managed installations
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Troubleshooting Beats on Elastic Cloud on Kubernetes
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Shards view in AutoOps
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: AI chat experiences
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Converting data types
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Organize your data with wired streams
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: View entity details
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: How highlighters work internally
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Rule grouping in Kibana Universal Alerting
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: "Monitor Amazon Web Services (AWS) with Beats"
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Create an Elastic Cloud Hosted deployment
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: "Query case data with ES|QL"
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
-  - id: Add Enterprise Search user settings
-    mode: unknown
-    first: 1
-    metrics:
-      success@1: 1
-      success@3: 1
-      mrr@10: 1
-      ndcg@10: 1
-      recall@10: 1
-      err@10: 0.875
-      judged@10: 0.1
-    hits: []
+  "Example: Enrich your data based on exact values": [1, 1]
+  Remote clusters on self-managed installations: [1, 1]
+  Troubleshooting Beats on Elastic Cloud on Kubernetes: [1, 1]
+  Shards view in AutoOps: [1, 1]
+  AI chat experiences: [1, 1]
+  Converting data types: [1, 1]
+  Organize your data with wired streams: [1, 1]
+  View entity details: [1, 1]
+  How highlighters work internally: [1, 1]
+  Rule grouping in Kibana Universal Alerting: [1, 1]
+  "Monitor Amazon Web Services (AWS) with Beats": [1, 1]
+  Create an Elastic Cloud Hosted deployment: [1, 1]
+  "Query case data with ES|QL": [1, 1]
+  Add Enterprise Search user settings: [1, 1]
