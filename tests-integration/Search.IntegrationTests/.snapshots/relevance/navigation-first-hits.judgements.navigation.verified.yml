@@ -15,14 +15,6 @@ scorecard:
   err@10: 0.6512
   judged@10: 0.0884
 by_tag:
-  navigation-first-hits:
-    success@1: 0.6279
-    success@3: 0.8837
-    mrr@10: 0.7442
-    ndcg@10: 0.7802
-    recall@10: 0.8837
-    err@10: 0.6512
-    judged@10: 0.0884
   "words:3+":
     success@1: 0.5714
     success@3: 0.5714

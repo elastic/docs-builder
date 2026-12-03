@@ -8,27 +8,19 @@ errors: 0
 scorecard:
   success@1: 0.4375
   success@3: 0.7
-  mrr@10: 0.5776
-  ndcg@10: 0.6412
+  mrr@10: 0.577
+  ndcg@10: 0.6407
   recall@10: 0.8375
-  err@10: 0.5054
+  err@10: 0.5049
   judged@10: 0.0837
 by_tag:
-  agent-style-queries:
-    success@1: 0.4375
-    success@3: 0.7
-    mrr@10: 0.5776
-    ndcg@10: 0.6412
-    recall@10: 0.8375
-    err@10: 0.5054
-    judged@10: 0.0837
   "words:3+":
     success@1: 0.4375
     success@3: 0.7
-    mrr@10: 0.5776
-    ndcg@10: 0.6412
+    mrr@10: 0.577
+    ndcg@10: 0.6407
     recall@10: 0.8375
-    err@10: 0.5054
+    err@10: 0.5049
     judged@10: 0.0837
 results:
   - id: how to set data retention on a data stream so old data gets deleted
@@ -661,14 +653,14 @@ results:
     hits: []
   - id: overview of detection engine rules and alerts
     mode: unknown
-    first: 4
+    first: 5
     metrics:
       success@1: 0
       success@3: 0
-      mrr@10: 0.25
-      ndcg@10: 0.4307
+      mrr@10: 0.2
+      ndcg@10: 0.3869
       recall@10: 1
-      err@10: 0.2188
+      err@10: 0.175
       judged@10: 0.1
     hits: []
   - id: ways to get Elasticsearch running for search use cases

@@ -10,702 +10,422 @@ gates:
     success@3: 0.94
 queries:
   - q: Configure analysis text
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
   - q: Migrate index allocation filters to node ILM roles
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
   - q: Elastic Agent to Logstash for to routing multiple Elasticsearch clusters and additional destinations
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
   - q: a Retrieve runtime field
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
   - q: lifecycle Data
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/lifecycle: 3
   - q: Migrate data Elasticsearch using snapshots
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
   - q: "Agent Elastic to Logstash to Elasticsearch: Logstash Persistent Queue (PQ) for buffering"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
   - q: store Failure
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/data-streams/failure-store: 3
   - q: "Example: Enrich your data on based exact values"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
   - q: data Sample
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest/sample-data: 3
   - q: an Specify analyzer
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
   - q: Elasticsearch endpoint OTLP/HTTP
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest/otlp-endpoint: 3
   - q: Ingest metrics into a TSDS using OTLP/HTTP the endpoint
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
   - q: Test analyzer an
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
   - q: Rollup search limitations Elasticsearch in
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
   - q: Reindex a series time data stream
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/data-streams/reindex-tsds: 3
   - q: "Bring Ingest: your data to Elastic"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/ingest: 3
   - q: a Modify data stream
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/manage-data/data-store/data-streams/modify-data-stream: 3
   - q: Use customer-managed a encryption key
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
   - q: Configure Azure an Blob Storage snapshot repository in ECH and ECE
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
   - q: Remote clusters self-managed on installations
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
   - q: Configure Elasticsearch images Docker in production
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
   - q: audit Serverless trail
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
   - q: hardware Manage profiles
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
   - q: Troubleshooting Beats on Cloud Elastic on Kubernetes
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
   - q: Configure Elastic Cloud SAML sign-on single
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
   - q: Connect to Elasticsearch clusters a in different Elastic Cloud on Kubernetes environment
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
   - q: orchestrators Monitoring
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/monitor/orchestrators: 3
   - q: orchestration Pause on ECK
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
   - q: Run Elasticsearch production in
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
   - q: Elastic Stack policies configuration
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
   - q: Move or nodes instances from allocators
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
   - q: Shards view AutoOps in
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
   - q: Kibana Configure
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/self-managed/configure-kibana: 3
   - q: ECK Install
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/install: 3
   - q: Add Search Enterprise user settings
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
   - q: users Internal
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
   - q: Create Elastic an Cloud Hosted deployment
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
   - q: Host an artifact for repo Elastic product documentation
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
   - q: layer Vector
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/visualize/maps/vector-layer: 3
   - q: "Tutorial: Analyze data eCommerce with aggregations using Query DSL"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
   - q: Anomaly detection machine with learning
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/machine-learning/anomaly-detection: 3
   - q: "Connect your to own LLM using vLLM (air-gapped environments)"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
   - q: "Query case data ES|QL with"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/cases/query-case-data-esql: 3
   - q: trained Deploy models
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
   - q: Rerank Elastic
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank: 3
   - q: "visualizations Lens using ES|QL queries"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/visualize/esorql: 3
   - q: AI experiences chat
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences: 3
   - q: action PagerDuty
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/watcher/actions-pagerduty: 3
   - q: grouping Rule in Kibana Universal Alerting
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
   - q: "Create ES|QL an rule in Kibana Universal Alerting"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
   - q: Run Discover and Dashboards in queries the background
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/discover/background-search: 3
   - q: inference External
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/elastic-inference/external: 3
   - q: Types Schedule
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/watcher/schedule-types: 3
   - q: Analyze a with case AI
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/cases/analyze-cases-with-ai: 3
   - q: Create a rule in Kibana Alerting Universal and observe the alert lifecycle
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
   - q: workflows Managed
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/workflows/managed-workflows: 3
   - q: Rules and Cloud Elastic API keys in Serverless
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
   - q: limitations NLP
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
   - q: Converting types data
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
   - q: Get started with Observability Elastic
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/get-started: 3
   - q: Plan metrics your setup
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/metrics/plan-your-setup: 3
   - q: View the index Elasticsearch template
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
   - q: "Amazon Monitor Web Services (AWS) with Beats"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
   - q: Configure log sources data
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/logs/log-data-sources: 3
   - q: "Quickstart: Monitor your performance application"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
   - q: processor Math
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/streams/processors/math: 3
   - q: performance LLM matrix for the Observability AI Assistant
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/ai/llm-performance-matrix: 3
   - q: APM API Server
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/apm-server/api: 3
   - q: Configure data log retention
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/logs/logs-data-retention: 3
   - q: authentication Anonymous
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/anonymous-authentication: 3
   - q: Errors UI in APM Elastic
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/errors-ui: 3
   - q: Manage retention data for Synthetics
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/synthetics/manage-data-retention: 3
   - q: Mobile overview service
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/mobile-service-overview: 3
   - q: Elastic quickstarts Observability
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/get-started/quickstarts: 3
   - q: Organize your data with streams wired
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/streams/organize-your-data: 3
   - q: Configure advanced settings streams for
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/streams/advanced: 3
   - q: Availability High
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/observability/apm/apm-server/high-availability: 3
   - q: Kubernetes Security Cloud Posture Management FAQ
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
   - q: Security Elastic quickstarts
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/get-started/quickstarts: 3
   - q: Custom rules query
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/detect-and-alert/custom-query: 3
   - q: page Users
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/advanced-entity-analytics/users-page: 3
   - q: Advanced detections behavioral
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
   - q: templates Timeline
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/investigate/timeline-templates: 3
   - q: Upgrade from Elastic AI SOC Engine to Elastic Security access to additional features
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/ai/ease/ease-upgrade: 3
   - q: devices Trusted
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/manage-elastic-defend/trusted-devices: 3
   - q: View details entity
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
   - q: Isolate host a
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/endpoint-response-actions/isolate-host: 3
   - q: privileges Detections
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/detect-and-alert/detections-privileges: 3
   - q: operations AI-assisted
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/ai: 3
   - q: Turn risk on scoring
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
   - q: Set Cloud up Asset Discovery for GCP
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/cloud/asset-disc-gcp: 3
   - q: Security Elastic MCP App
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
   - q: Hunt and posture assess
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/hunt-and-assess-posture: 3
   - q: rule Detection monitoring dashboard
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
   - q: About block building rules
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
   - q: Using OpenAI compatible models with the API Inference
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
   - q: kNN search Elasticsearch in
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/vector/knn: 3
   - q: APIs tools and
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/apis-and-tools: 3
   - q: Optimize dense vector storage for search semantic
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/vector/vector-storage-for-semantic-search: 3
   - q: approximate Nested kNN search
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/vector/knn/nested-knn-search: 3
   - q: _search The API
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/the-search-api: 3
   - q: by Search term proximity and order with the Query DSL intervals query
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/full-text/intervals-query-tutorial: 3
   - q: Full-text in search Elasticsearch
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/full-text: 3
   - q: using Search LTR
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
   - q: Dense search vector in Elasticsearch
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/solutions/search/vector/dense-vector: 3
   - q: "Warning: Not enough nodes to allocate shard all replicas"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
   - q: Allow Elasticsearch allocate to the data in the system
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
   - q: Export failures when sending telemetry data from the Agent Elastic
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
   - q: Troubleshoot issues capacity in Elasticsearch
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/capacity: 3
   - q: Troubleshoot IPv6 integration for Cloud Elastic Enterprise on AWS
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
   - q: Observability Troubleshoot
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/observability: 3
   - q: access File-based recovery
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/file-based-recovery: 3
   - q: Kubernetes Pods and Docker Containers views empty when Elastic using OpenTelemetry
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
   - q: Troubleshoot the Profiling Universal backend
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
   - q: Circuit breaker in errors Elasticsearch
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
   - q: "Error: Extra arguments provided were"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
   - q: Remove Cloud Elastic Enterprise containers
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
   - q: settings Highlighting
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/rest-apis/highlighting-settings: 3
   - q: token kuromoji_readingform filter
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
   - q: Using EC2 the discovery plugin
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
   - q: with Searching query rules
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
   - q: settings Networking
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/configuration-reference/networking-settings: 3
   - q: How highlighters internally work
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
   - q: "(kuromoji) Japanese analysis plugin"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
   - q: Point type field
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/elasticsearch/mapping-reference/point: 3
   - q: "ES|QL flattened and fields"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/esql/esql-flattened-fields: 3
   - q: query Percolate
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
   - q: "for ES|QL search tutorial"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/esql/esql-search-tutorial: 3
   - q: query Exists
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-exists-query: 3
   - q: Regular syntax expression
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/query-dsl/regexp-syntax: 3
   - q: "Combine reuse and ES|QL queries"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/esql/esql-combine-reuse-queries: 3
   - q: "Resource pattern syntax ES|QL for Data Federation"
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/esql/esql-data-federation-patterns: 3
   - q: within Span query
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
   - q: token KStem filter
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/text-analysis/analysis-kstem-tokenfilter: 3
   - q: Simple pattern tokenizer split
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer: 3
   - q: token Uppercase filter
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/text-analysis/analysis-uppercase-tokenfilter: 3
   - q: nested Reverse aggregation
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
   - q: bucket Percentiles aggregation
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/aggregations/search-aggregations-pipeline-percentiles-bucket-aggregation: 3
   - q: Variable histogram width aggregation
-    tags:
-      - titles-two-words-swapped
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3

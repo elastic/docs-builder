@@ -10,552 +10,332 @@ gates:
     success@3: 0.92
 queries:
   - q: Configure text
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
   - q: Migrate index filters to ILM node roles
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
   - q: Elastic Agent to Logstash for routing to Elasticsearch clusters and additional destinations
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
   - q: Retrieve runtime field
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
   - q: Migrate data using snapshots
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
   - q: "Elastic Agent to Logstash to Elasticsearch: Logstash Persistent Queue (PQ) buffering"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
   - q: "Example: Enrich your data based on values"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
   - q: Specify an
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
   - q: Elasticsearch OTLP/HTTP
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/ingest/otlp-endpoint: 3
   - q: Ingest metrics into a TSDS using OTLP/HTTP endpoint
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
   - q: Test analyzer
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
   - q: Rollup limitations in Elasticsearch
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
   - q: Reindex a series data stream
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/data-streams/reindex-tsds: 3
   - q: "Ingest: Bring your to Elastic"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/ingest: 3
   - q: Modify a data
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/manage-data/data-store/data-streams/modify-data-stream: 3
   - q: Use a encryption key
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
   - q: Configure an Azure Storage snapshot repository in ECH and ECE
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
   - q: Remote on self-managed installations
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
   - q: Configure Docker images in production
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
   - q: Serverless trail
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
   - q: Manage hardware
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
   - q: Troubleshooting on Elastic Cloud on Kubernetes
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
   - q: Configure Elastic Cloud single sign-on
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
   - q: Connect to Elasticsearch clusters in different Elastic Cloud on Kubernetes environment
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
   - q: Pause on ECK
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
   - q: Run Elasticsearch in
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
   - q: Elastic configuration policies
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
   - q: Move nodes or instances from
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
   - q: Shards view in
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
   - q: Add Enterprise user settings
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
   - q: Create an Cloud Hosted deployment
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
   - q: Host artifact repo for Elastic product documentation
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
   - q: "Tutorial: Analyze eCommerce data with aggregations Query DSL"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
   - q: Anomaly detection with machine
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/machine-learning/anomaly-detection: 3
   - q: "Connect to own LLM using vLLM (air-gapped environments)"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
   - q: "Query data with ES|QL"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/cases/query-case-data-esql: 3
   - q: Deploy trained
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
   - q: Lens visualizations using queries
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/visualize/esorql: 3
   - q: AI chat
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences: 3
   - q: Rule in Kibana Universal Alerting
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
   - q: "Create an ES|QL in Kibana Universal Alerting"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
   - q: Run Discover and Dashboards in the background
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/discover/background-search: 3
   - q: Analyze a case with
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/cases/analyze-cases-with-ai: 3
   - q: Create a in Kibana Universal Alerting and observe the alert lifecycle
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
   - q: Rules and Elastic Cloud API in Serverless
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
   - q: Converting types
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
   - q: Get started with Observability
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/get-started: 3
   - q: Plan your metrics
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/metrics/plan-your-setup: 3
   - q: View the Elasticsearch index
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
   - q: "Monitor Amazon Web Services (AWS) Beats"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
   - q: Configure log sources
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/logs/log-data-sources: 3
   - q: "Quickstart: your application performance"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
   - q: LLM matrix for the Observability AI Assistant
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/ai/llm-performance-matrix: 3
   - q: APM API
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/apm/apm-server/api: 3
   - q: Configure log retention
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/logs/logs-data-retention: 3
   - q: Errors UI in APM
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/apm/errors-ui: 3
   - q: Manage data retention Synthetics
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/synthetics/manage-data-retention: 3
   - q: Mobile overview
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/apm/mobile-service-overview: 3
   - q: Elastic quickstarts
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/get-started/quickstarts: 3
   - q: Organize your data wired streams
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/streams/organize-your-data: 3
   - q: Configure advanced settings for
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/observability/streams/advanced: 3
   - q: Kubernetes Cloud Security Posture Management
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
   - q: Custom query
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/detect-and-alert/custom-query: 3
   - q: Advanced behavioral
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
   - q: Upgrade from Elastic AI SOC Engine to Security to access additional features
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/ai/ease/ease-upgrade: 3
   - q: View entity
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
   - q: Isolate host
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/endpoint-response-actions/isolate-host: 3
   - q: Turn risk scoring
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
   - q: Set up Cloud Asset for GCP
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/cloud/asset-disc-gcp: 3
   - q: Elastic MCP App
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
   - q: Hunt and assess
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/hunt-and-assess-posture: 3
   - q: Detection rule dashboard
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
   - q: About building rules
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
   - q: Using OpenAI compatible models the Inference API
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
   - q: kNN search in
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/vector/knn: 3
   - q: APIs and
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/apis-and-tools: 3
   - q: Optimize dense storage for semantic search
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/vector/vector-storage-for-semantic-search: 3
   - q: Nested kNN search
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/vector/knn/nested-knn-search: 3
   - q: The _search
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/the-search-api: 3
   - q: Search by term proximity and order with the Query DSL query
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/full-text/intervals-query-tutorial: 3
   - q: Full-text search in
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/full-text: 3
   - q: Search LTR
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
   - q: Dense vector search in
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/solutions/search/vector/dense-vector: 3
   - q: "Warning: Not enough nodes to all shard replicas"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
   - q: Allow Elasticsearch to allocate the data the system
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
   - q: Export failures sending telemetry data from the Elastic Agent
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
   - q: Troubleshoot capacity issues Elasticsearch
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/capacity: 3
   - q: Troubleshoot IPv6 integration for Elastic Enterprise on AWS
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
   - q: File-based access
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/file-based-recovery: 3
   - q: Kubernetes Pods and Docker Containers empty when using Elastic OpenTelemetry
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
   - q: Troubleshoot the Profiling backend
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
   - q: Circuit breaker errors Elasticsearch
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
   - q: "Error: Extra were provided"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
   - q: Remove Elastic Cloud containers
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
   - q: kuromoji_readingform filter
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
   - q: Using EC2 discovery plugin
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
   - q: Searching with rules
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
   - q: How highlighters internally
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
   - q: "Japanese (kuromoji) analysis"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
   - q: Point field
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/elasticsearch/mapping-reference/point: 3
   - q: "ES|QL and flattened"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/esql/esql-flattened-fields: 3
   - q: "ES|QL for tutorial"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/esql/esql-search-tutorial: 3
   - q: Regular expression
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/query-dsl/regexp-syntax: 3
   - q: "Combine reuse ES|QL queries"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/esql/esql-combine-reuse-queries: 3
   - q: "Resource pattern syntax for ES|QL Federation"
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/esql/esql-data-federation-patterns: 3
   - q: Span within
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
   - q: KStem token
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/text-analysis/analysis-kstem-tokenfilter: 3
   - q: Uppercase filter
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/text-analysis/analysis-uppercase-tokenfilter: 3
   - q: Reverse nested
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
   - q: Variable width aggregation
-    tags:
-      - titles-missing-a-word
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3

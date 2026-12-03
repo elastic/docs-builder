@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.5772
   judged@10: 0.0949
 by_tag:
-  author-written-questions:
-    success@1: 0.5306
-    success@3: 0.7653
-    mrr@10: 0.6581
-    ndcg@10: 0.7088
-    recall@10: 0.881
-    err@10: 0.5772
-    judged@10: 0.0949
   "words:3+":
     success@1: 0.5306
     success@3: 0.7653

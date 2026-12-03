@@ -6,29 +6,21 @@ queries: 60
 scorable: 60
 errors: 0
 scorecard:
-  success@1: 0.3333
+  success@1: 0.35
   success@3: 0.65
-  mrr@10: 0.4954
-  ndcg@10: 0.5694
+  mrr@10: 0.5065
+  ndcg@10: 0.5777
   recall@10: 0.8
-  err@10: 0.4335
+  err@10: 0.4432
   judged@10: 0.08
 by_tag:
-  blind-questions:
-    success@1: 0.3333
-    success@3: 0.65
-    mrr@10: 0.4954
-    ndcg@10: 0.5694
-    recall@10: 0.8
-    err@10: 0.4335
-    judged@10: 0.08
   "words:3+":
-    success@1: 0.3333
+    success@1: 0.35
     success@3: 0.65
-    mrr@10: 0.4954
-    ndcg@10: 0.5694
+    mrr@10: 0.5065
+    ndcg@10: 0.5777
     recall@10: 0.8
-    err@10: 0.4335
+    err@10: 0.4432
     judged@10: 0.08
 results:
   - id: "how can I send Agent data to different Elasticsearch clusters and other destinations?"
@@ -705,14 +697,14 @@ results:
     hits: []
   - id: convert Japanese tokens to romaji or katakana in an analyzer
     mode: unknown
-    first: 3
+    first: 1
     metrics:
-      success@1: 0
+      success@1: 1
       success@3: 1
-      mrr@10: 0.3333
-      ndcg@10: 0.5
+      mrr@10: 1
+      ndcg@10: 1
       recall@10: 1
-      err@10: 0.2917
+      err@10: 0.875
       judged@10: 0.1
     hits: []
   - id: "what happens to searchable snapshots when the ILM delete action runs?"

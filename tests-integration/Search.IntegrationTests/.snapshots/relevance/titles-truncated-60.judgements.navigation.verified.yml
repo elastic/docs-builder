@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.7464
   judged@10: 0.094
 by_tag:
-  titles-truncated-60:
-    success@1: 0.791
-    success@3: 0.9179
-    mrr@10: 0.853
-    ndcg@10: 0.8749
-    recall@10: 0.9403
-    err@10: 0.7464
-    judged@10: 0.094
   "words:2":
     success@1: 0.7907
     success@3: 0.9302

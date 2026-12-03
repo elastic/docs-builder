@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.7756
   judged@10: 0.0936
 by_tag:
-  titles-with-a-typo:
-    success@1: 0.8652
-    success@3: 0.8936
-    mrr@10: 0.8865
-    ndcg@10: 0.8981
-    recall@10: 0.9362
-    err@10: 0.7756
-    judged@10: 0.0936
   "words:3+":
     success@1: 0.9464
     success@3: 0.9464

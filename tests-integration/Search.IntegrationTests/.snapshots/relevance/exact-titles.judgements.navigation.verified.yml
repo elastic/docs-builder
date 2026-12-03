@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.875
   judged@10: 0.1
 by_tag:
-  exact-titles:
-    success@1: 1
-    success@3: 1
-    mrr@10: 1
-    ndcg@10: 1
-    recall@10: 1
-    err@10: 0.875
-    judged@10: 0.1
   "words:3+":
     success@1: 1
     success@3: 1

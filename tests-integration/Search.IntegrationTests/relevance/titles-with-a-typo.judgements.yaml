@@ -10,707 +10,425 @@ gates:
     success@3: 0.81
 queries:
   - q: Conifgure text analysis
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/text-analysis/configure-text-analysis: 3
   - q: Migrate index allocation filters to ILM node rolse
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
   - q: Elastic Aegnt to Logstash for routing to multiple Elasticsearch clusters and additional destinations
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
   - q: Retrieve a runtime fied
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/mapping/retrieve-runtime-field: 3
   - q: Data lifecycel
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/lifecycle: 3
   - q: Migrate Elasticsearch data using snpshots
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/migrate/migrate-data-between-elasticsearch-clusters-with-minimal-downtime: 3
   - q: "Eastic Agent to Logstash to Elasticsearch: Logstash Persistent Queue (PQ) for buffering"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest/ingest-reference-architectures/lspq: 3
   - q: Failre store
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/data-streams/failure-store: 3
   - q: "Example: Enrich your data based on exact vales"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
   - q: Samlpe data
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest/sample-data: 3
   - q: Specify an analzyer
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3
   - q: Elastisearch OTLP/HTTP endpoint
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest/otlp-endpoint: 3
   - q: Ingest metrics into a TSDS usng the OTLP/HTTP endpoint
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
   - q: Test an aanlyzer
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/text-analysis/test-an-analyzer: 3
   - q: Rollup search limitaions in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
   - q: Reinedx a time series data stream
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/data-streams/reindex-tsds: 3
   - q: "Ingest: Bring your data to Eastic"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/ingest: 3
   - q: Modify a data strema
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/manage-data/data-store/data-streams/modify-data-stream: 3
   - q: Use a customer-managed encryptoin key
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key: 3
   - q: Configure an Azure Blob Storage snapsoht repository in ECH and ECE
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting: 3
   - q: Mainetnance
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/maintenance: 3
   - q: Rmeote clusters on self-managed installations
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
   - q: Configure Elasticsearch Docker imags in production
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod: 3
   - q: Sevrerless audit trail
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/monitor/log-delivery/audit-trail: 3
   - q: Manage hardwae profiles
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
   - q: Troubleshooting Beats on Elastic Cloud on Kuberentes
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
   - q: Configure Elastic Clodu SAML single sign-on
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
   - q: Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck: 3
   - q: Monitoring orchetrators
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/monitor/orchestrators: 3
   - q: Paues orchestration on ECK
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
   - q: Run Elasticsearch in productin
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
   - q: Elastic Stcak configuration policies
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
   - q: Move nodes or instacnes from allocators
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
   - q: Shards view in AutopOs
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
   - q: Configue Kibana
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/self-managed/configure-kibana: 3
   - q: Istall ECK
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/cloud-on-k8s/install: 3
   - q: Add Enterprise Search user settigs
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
   - q: Intenral users
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
   - q: Create an Elastic Cloud Hsoted deployment
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
   - q: Host an artifact repo for Elastic product documetation
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences/ai-assistant-host-doc-artifacts: 3
   - q: Vector lyer
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/visualize/maps/vector-layer: 3
   - q: "Tutorial: Aalyze eCommerce data with aggregations using Query DSL"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/query-filter/aggregations/tutorial-analyze-ecommerce-data-with-aggregations-using-query-dsl: 3
   - q: Anomayl detection with machine learning
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/machine-learning/anomaly-detection: 3
   - q: "Cnonect to your own LLM using vLLM (air-gapped environments)"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/ai-features/llm-guides/connect-to-vLLM: 3
   - q: "Queyr case data with ES|QL"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/cases/query-case-data-esql: 3
   - q: Deploy trined models
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-deploy-models: 3
   - q: Elastic Rearnk
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-rerank: 3
   - q: "Lens visualizations usig ES|QL queries"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/visualize/esorql: 3
   - q: AI chat exeriences
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/ai-features/ai-chat-experiences: 3
   - q: PaegrDuty action
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/watcher/actions-pagerduty: 3
   - q: Rule grouping in Kibana Univesal Alerting
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
   - q: "Create an ES|QL rule in Kiana Universal Alerting"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
   - q: Run Discvoer and Dashboards queries in the background
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/discover/background-search: 3
   - q: Extrenal inference
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/elastic-inference/external: 3
   - q: Shcedule Types
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/watcher/schedule-types: 3
   - q: Anayze a case with AI
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/cases/analyze-cases-with-ai: 3
   - q: Creaet a rule in Kibana Universal Alerting and observe the alert lifecycle
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
   - q: Maanged workflows
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/workflows/managed-workflows: 3
   - q: Rules and Elasitc Cloud API keys in Serverless
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
   - q: NLP limiattions
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
   - q: Convertng data types
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
   - q: Get started with Elastic Obsrvability
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/get-started: 3
   - q: Plan your metrcis setup
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/metrics/plan-your-setup: 3
   - q: View the Elasticsearch index teplate
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
   - q: "Mointor Amazon Web Services (AWS) with Beats"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
   - q: Configuer log data sources
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/logs/log-data-sources: 3
   - q: "Quickstart: Mointor your application performance"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/get-started/quickstart-monitor-your-application-performance: 3
   - q: Math procssor
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/streams/processors/math: 3
   - q: LLM performance matrix for the Observability AI Assistat
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/ai/llm-performance-matrix: 3
   - q: APM Sever API
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/apm-server/api: 3
   - q: Configure log data retetion
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/logs/logs-data-retention: 3
   - q: Anonymous authetication
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/anonymous-authentication: 3
   - q: Errors UI in Elastc APM
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/errors-ui: 3
   - q: Mangae data retention for Synthetics
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/synthetics/manage-data-retention: 3
   - q: Moile service overview
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/mobile-service-overview: 3
   - q: Elasitc Observability quickstarts
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/get-started/quickstarts: 3
   - q: Organize your data with wirde streams
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/streams/organize-your-data: 3
   - q: Configure avanced settings for streams
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/streams/advanced: 3
   - q: High Availaiblity
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/observability/apm/apm-server/high-availability: 3
   - q: Kubernetes Cloud Security Posture Manaement FAQ
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
   - q: Elastic Security quicktsarts
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/get-started/quickstarts: 3
   - q: Custom query ruls
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/detect-and-alert/custom-query: 3
   - q: Uses page
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/advanced-entity-analytics/users-page: 3
   - q: Advanced behavioral detctions
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
   - q: Timeline tmeplates
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/investigate/timeline-templates: 3
   - q: Upgrade from Elastic AI SOC Egnine to Elastic Security to access additional features
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/ai/ease/ease-upgrade: 3
   - q: Trusted deivces
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/manage-elastic-defend/trusted-devices: 3
   - q: View entty details
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
   - q: Isoalte a host
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/endpoint-response-actions/isolate-host: 3
   - q: Detecions privileges
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/detect-and-alert/detections-privileges: 3
   - q: AI-assisted operatinos
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/ai: 3
   - q: Turn on risk scornig
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
   - q: Set up Coud Asset Discovery for GCP
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/cloud/asset-disc-gcp: 3
   - q: Elastic Scurity MCP App
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
   - q: Hunt and assess posutre
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/hunt-and-assess-posture: 3
   - q: Detection rule monitoring dashborad
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
   - q: Abut building block rules
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
   - q: Using OpenI compatible models with the Inference API
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
   - q: kNN seacrh in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/vector/knn: 3
   - q: APIs and tols
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/apis-and-tools: 3
   - q: Optimize dense vcetor storage for semantic search
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/vector/vector-storage-for-semantic-search: 3
   - q: Nested aproximate kNN search
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/vector/knn/nested-knn-search: 3
   - q: Search by term proximity and oredr with the Query DSL intervals query
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/full-text/intervals-query-tutorial: 3
   - q: Full-text seacrh in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/full-text: 3
   - q: Search usign LTR
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/ranking/learning-to-rank-search-usage: 3
   - q: Dense vector serach in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/solutions/search/vector/dense-vector: 3
   - q: "Warning: Not enuogh nodes to allocate all shard replicas"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/increase-tier-capacity: 3
   - q: Alow Elasticsearch to allocate the data in the system
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/allow-all-cluster-allocation: 3
   - q: Export failures when sendign telemetry data from the Elastic Agent
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors: 3
   - q: Troubleshoot capacity isues in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/capacity: 3
   - q: Troubleshoot IPv6 integrtion for Elastic Cloud Enterprise on AWS
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
   - q: Troubleshoot Obsevrability
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/observability: 3
   - q: File-based acess recovery
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/file-based-recovery: 3
   - q: Kuberneets Pods and Docker Containers views empty when using Elastic OpenTelemetry
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/observability/troubleshooting-infrastructure-monitoring/kubernetes-pods-docker-containers-empty-otel: 3
   - q: Troubleshoot the Unversal Profiling backend
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
   - q: Circuit breaker erros in Elasticsearch
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/circuit-breaker-errors: 3
   - q: "Error: Extra arugments were provided"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/elasticsearch/security/security-trb-extraargs: 3
   - q: Remove Elastic Cloud Enterprise cotnainers
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/troubleshoot/deployments/cloud-enterprise/remove-cloud-enterprise: 3
   - q: Highlightnig settings
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/rest-apis/highlighting-settings: 3
   - q: kuromoji_readingform token filer
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
   - q: Usign the EC2 discovery plugin
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/plugins/discovery-ec2-usage: 3
   - q: Dleete
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/index-lifecycle-actions/ilm-delete: 3
   - q: Searching with query rulse
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/rest-apis/searching-with-query-rules: 3
   - q: Networking settinsg
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/configuration-reference/networking-settings: 3
   - q: How highlightres work internally
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
   - q: "Japanese (kuromoji) anlysis plugin"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
   - q: Point fied type
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/elasticsearch/mapping-reference/point: 3
   - q: "ES|QL and flattened fieds"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/esql/esql-flattened-fields: 3
   - q: Percolate qery
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
   - q: "ES|QL for seacrh tutorial"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/esql/esql-search-tutorial: 3
   - q: Exists qeury
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-exists-query: 3
   - q: Reglar expression syntax
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/query-dsl/regexp-syntax: 3
   - q: "Combine and reuse ES|QL queies"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/esql/esql-combine-reuse-queries: 3
   - q: "Rseource pattern syntax for ES|QL Data Federation"
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/esql/esql-data-federation-patterns: 3
   - q: Span within quey
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/query-languages/query-dsl/query-dsl-span-within-query: 3
   - q: KStem toekn filter
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/text-analysis/analysis-kstem-tokenfilter: 3
   - q: Simple patten split tokenizer
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer: 3
   - q: Uppercse token filter
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/text-analysis/analysis-uppercase-tokenfilter: 3
   - q: Reverse nested aggreation
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
   - q: Percentiles bucket aggrgation
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/aggregations/search-aggregations-pipeline-percentiles-bucket-aggregation: 3
   - q: Variable width hisotgram aggregation
-    tags:
-      - titles-with-a-typo
     ratings:
       /docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation: 3

@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.7227
   judged@10: 0.1
 by_tag:
-  natural-language-questions:
-    success@1: 0.75
-    success@3: 0.85
-    mrr@10: 0.8259
-    ndcg@10: 0.8671
-    recall@10: 1
-    err@10: 0.7227
-    judged@10: 0.1
   "words:3+":
     success@1: 0.75
     success@3: 0.85

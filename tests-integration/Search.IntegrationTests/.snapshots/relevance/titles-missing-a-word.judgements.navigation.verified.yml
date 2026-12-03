@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.8366
   judged@10: 0.1
 by_tag:
-  titles-missing-a-word:
-    success@1: 0.9273
-    success@3: 0.9818
-    mrr@10: 0.9561
-    ndcg@10: 0.967
-    recall@10: 1
-    err@10: 0.8366
-    judged@10: 0.1
   "words:2":
     success@1: 0.8889
     success@3: 0.963

@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.8978
   judged@10: 0.167
 by_tag:
-  api-first-hits:
-    success@1: 0.9773
-    success@3: 1
-    mrr@10: 0.9848
-    ndcg@10: 0.9902
-    recall@10: 1
-    err@10: 0.8978
-    judged@10: 0.167
   "words:1":
     success@1: 0.913
     success@3: 1

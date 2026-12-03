@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.4972
   judged@10: 0.0812
 by_tag:
-  agent-style-queries:
-    success@1: 0.4375
-    success@3: 0.6875
-    mrr@10: 0.5683
-    ndcg@10: 0.628
-    recall@10: 0.8125
-    err@10: 0.4972
-    judged@10: 0.0812
   "words:3+":
     success@1: 0.4375
     success@3: 0.6875

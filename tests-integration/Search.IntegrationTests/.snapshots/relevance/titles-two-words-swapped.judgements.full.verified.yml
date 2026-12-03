@@ -14,14 +14,6 @@ scorecard:
   err@10: 0.8581
   judged@10: 0.1
 by_tag:
-  titles-two-words-swapped:
-    success@1: 0.9714
-    success@3: 0.9857
-    mrr@10: 0.9807
-    ndcg@10: 0.9852
-    recall@10: 1
-    err@10: 0.8581
-    judged@10: 0.1
   "words:3+":
     success@1: 0.9912
     success@3: 0.9912
