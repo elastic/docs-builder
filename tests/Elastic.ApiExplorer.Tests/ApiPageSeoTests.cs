@@ -8,6 +8,7 @@ using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Types;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Site;
@@ -89,6 +90,17 @@ public class ApiPageSeoTests(ApiExplorerFixture fixture)
 
 		layout.Title.Should().Be("Query | Fixture API docs");
 		layout.Description.Should().StartWith("A container for a single query variant");
+	}
+
+	[Test]
+	public async Task SchemaPage_RendersNoOnThisPageList()
+	{
+		var item = fixture.Walk().OfType<SchemaNavigationItem>().Should().ContainSingle(n => n.Model.DisplayName == "Query").Subject;
+
+		var html = await fixture.RenderAsync(item);
+
+		html.Should().Contain("Copy page");
+		html.Should().NotContain("On this page");
 	}
 
 	[Test]

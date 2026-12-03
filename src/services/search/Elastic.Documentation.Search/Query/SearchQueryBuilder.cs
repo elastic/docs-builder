@@ -254,9 +254,10 @@ public static class SearchQueryBuilder
 	/// </summary>
 	internal sealed record PropertyLookup(bool AllowPrefix, bool ExpandChildren, IReadOnlyList<string>? OtherWords = null);
 
+	/// <summary>A document that lists a field the name or path names. Without <paramref name="innerHitsName"/> it only tests for one, since two inner hits of one name fail the request.</summary>
 	internal static Query BuildNestedPropertyQuery(
 		string property,
-		string innerHitsName,
+		string? innerHitsName,
 		PropertyLookup lookup,
 		string? queryName = null
 	) =>
@@ -267,12 +268,14 @@ public static class SearchQueryBuilder
 			IgnoreUnmapped = true,
 			ScoreMode = ChildScoreMode.Max,
 			Query = BuildPropertyMatchQuery(property, lookup),
-			InnerHits = new InnerHits
-			{
-				Name = innerHitsName,
-				Size = lookup.ExpandChildren ? ExpandedInnerHitsSize : InnerHitsSize,
-				Source = new SourceConfig(new SourceFilter { Includes = ApiPropertySourceIncludes })
-			}
+			InnerHits = innerHitsName is null
+				? null
+				: new InnerHits
+				{
+					Name = innerHitsName,
+					Size = lookup.ExpandChildren ? ExpandedInnerHitsSize : InnerHitsSize,
+					Source = new SourceConfig(new SourceFilter { Includes = ApiPropertySourceIncludes })
+				}
 		};
 
 	/// <summary>
@@ -368,9 +371,12 @@ public static class SearchQueryBuilder
 		};
 	}
 
-	/// <summary>A word within one edit, the first letter fixed. A word shorter than <see cref="FuzzyMinimumLength"/> allows no edit.</summary>
-	internal static MatchQuery FuzzyWordMatch(Field field, string text, string? analyzer = null) =>
-		new() { Field = field, Query = text, Analyzer = analyzer, Fuzziness = WordFuzziness, PrefixLength = 1 };
+	/// <summary>
+	/// A word within one edit, its first <paramref name="prefixLength"/> letters fixed. A word shorter than <see cref="FuzzyMinimumLength"/>
+	/// allows no edit.
+	/// </summary>
+	internal static MatchQuery FuzzyWordMatch(Field field, string text, string? analyzer = null, int prefixLength = 1) =>
+		new() { Field = field, Query = text, Analyzer = analyzer, Fuzziness = WordFuzziness, PrefixLength = prefixLength };
 
 	private static MatchQuery NameWordsMatch(string query) => FuzzyWordMatch(QueryFieldNames.ApiPropertiesNameWords, query);
 
@@ -501,6 +507,40 @@ public static class SearchQueryBuilder
 		};
 	}
 
+	/// <summary>Every typed word must start a word of the search title, the last one only in part, so a half-typed title still finds its page.</summary>
+	public static Query BuildTitlePrefixQuery(string searchQuery) =>
+		new MultiMatchQuery
+		{
+			Query = searchQuery,
+			Operator = Operator.And,
+			Type = TextQueryType.BoolPrefix,
+			Analyzer = "synonyms_analyzer",
+			Fields = new[]
+			{
+				QueryFieldNames.SearchTitleCompletion,
+				QueryFieldNames.SearchTitleCompletion2Gram,
+				QueryFieldNames.SearchTitleCompletion3Gram
+			}
+		};
+
+	/// <summary>A word shorter than <see cref="FuzzyMinimumLength"/> allows no edit, so a query of only such words gains nothing from a typo match.</summary>
+	public static bool HasWordLongEnoughForATypo(string searchQuery) =>
+		searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= FuzzyMinimumLength);
+
+	/// <summary>
+	/// Every typed word within one edit of a word of the search title, so a typo still finds its page. The typeahead only adds it once
+	/// the plain query found nothing: a word still being typed would otherwise count as a whole word and lift the pages that contain it
+	/// above the ones it is the start of. The fused search always has it as a child, since its lexical child reads every word as whole already.
+	/// </summary>
+	public static Query BuildTitleTypoQuery(string searchQuery)
+	{
+		// No fixed first letter: this only runs after the strict query found nothing, and a typo is as likely in a word's first letter as anywhere.
+		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery, prefixLength: 0);
+		match.Operator = Operator.And;
+		match.MaxExpansions = 50;
+		return new ConstantScoreQuery { Filter = match };
+	}
+
 	public static Query BuildPhraseMatchQuery(string searchQuery) =>
 		new MultiMatchQuery
 		{
@@ -518,32 +558,11 @@ public static class SearchQueryBuilder
 	/// URL match (single-token), and phrase match (multi-token). Wrapped with scoring rank-features,
 	/// optional diminish-boost, and optional rule query. Callers apply <see cref="DocumentFilterFor"/> around the result.
 	/// </summary>
-	public static Query BuildLexicalQuery(
-		string searchQuery,
-		IReadOnlyDictionary<string, string[]> synonymBiDirectional,
-		IReadOnlyCollection<string> diminishTerms,
-		string? rulesetName
-	)
+	public static Query BuildLexicalQuery(string searchQuery, SearchQueryConfiguration config, bool allowTypos = false)
 	{
 		var tokens = searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-		var query = (Query)new ConstantScoreQuery
-		{
-			Filter = new MultiMatchQuery
-			{
-				Query = searchQuery,
-				Operator = Operator.And,
-				Type = TextQueryType.BoolPrefix,
-				Analyzer = "synonyms_analyzer",
-				Fields = new[]
-				{
-					QueryFieldNames.SearchTitleCompletion,
-					QueryFieldNames.SearchTitleCompletion2Gram,
-					QueryFieldNames.SearchTitleCompletion3Gram
-				}
-			},
-			Boost = 3.0f
-		}
+		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = 3.0f }
 			|| new MultiMatchQuery
 			{
 				Query = searchQuery,
@@ -554,13 +573,16 @@ public static class SearchQueryBuilder
 				Fields = new[] { QueryFieldNames.Body }
 			};
 
-		var titleKeywordQuery = GenerateTitleKeywordQuery(searchQuery, synonymBiDirectional);
+		var titleKeywordQuery = GenerateTitleKeywordQuery(searchQuery, config.SynonymBiDirectional);
 		if (titleKeywordQuery is not null)
 			query |= titleKeywordQuery;
 
 		var apiEndpointQuery = BuildApiEndpointQuery(searchQuery);
 		if (apiEndpointQuery is not null)
 			query |= apiEndpointQuery;
+
+		if (allowTypos)
+			query |= BuildTitleTypoQuery(searchQuery);
 
 		var startsWithQuery = BuildTitleStartsWithQuery(searchQuery);
 		if (startsWithQuery is not null)
@@ -574,10 +596,10 @@ public static class SearchQueryBuilder
 
 		var positiveQuery = new BoolQuery { Must = [query], Should = ScoringQueries };
 
-		var diminishQuery = BuildDiminishQuery(diminishTerms);
+		var diminishQuery = BuildDiminishQuery(config.DiminishTerms);
 		var baseQuery = ApplyDiminishBoost(positiveQuery, diminishQuery);
 
-		return WrapWithRuleQuery(baseQuery, searchQuery, rulesetName);
+		return WrapWithRuleQuery(baseQuery, searchQuery, config.RulesetName);
 	}
 
 	public static Query ApplyDiminishBoost(Query positiveQuery, Query? diminishQuery)

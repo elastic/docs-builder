@@ -9,16 +9,17 @@ using System.Text;
 using AwesomeAssertions;
 using Elastic.Codex;
 using Elastic.Codex.Navigation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Codex;
 using Elastic.Documentation.Configuration.LegacyUrlMappings;
 using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Search;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Navigation.Isolated.Node;
+using Elastic.Documentation.Search;
 using Elastic.Documentation.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -197,17 +198,11 @@ public class CodexBuildSnapshotTests : CodexNavigationTestBase
 				NullLoggerFactory.Instance,
 				new ConfigurationFileSystem(new FileSystem())
 			),
-			VersionsConfiguration = new VersionsConfiguration
-			{
-				VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>()
-			},
-			ProductsConfiguration = new ProductsConfiguration
-			{
-				Products = FrozenDictionary<string, Product>.Empty,
-				PublicReferenceProducts = FrozenDictionary<string, Product>.Empty,
-				ProductDisplayNames = FrozenDictionary<string, string>.Empty
-			},
-			LegacyUrlMappings = new LegacyUrlMappingConfiguration { Mappings = [] },
-			SearchConfiguration = new SearchConfiguration { Synonyms = [], Rules = [], DiminishTerms = [] }
+			Catalog = new GlobalCatalog(
+				new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() },
+				new ProductCatalog { Products = FrozenDictionary<string, Product>.Empty },
+				new LegacyUrlMappingCatalog { Mappings = [] }
+			),
+			SearchTuning = new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = [] }
 		};
 }

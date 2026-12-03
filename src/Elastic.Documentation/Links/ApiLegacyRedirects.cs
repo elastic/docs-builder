@@ -30,7 +30,8 @@ public static class ApiLegacyRedirects
 
 	// Exact page redirects from the same file. Bump.sh served a Servers page for specs that declare no servers,
 	// Cloud Billing renamed its Budgets tag, Kibana removed Streams operations from its 9.6 spec, and some bump.sh topic
-	// pages are a children: page or the /authentication page in the native viewer.
+	// pages are a children: page or the /authentication page in the native viewer. The find saved objects operation comes
+	// from api-redirects.json, because Kibana renamed its operation id after 8.x.
 	private static readonly IReadOnlyDictionary<string, string> RedirectedPages = new Dictionary<string, string>
 	{
 		["/docs/api/doc/elasticsearch/servers"] = "/docs/api/elasticsearch",
@@ -40,9 +41,11 @@ public static class ApiLegacyRedirects
 		["/docs/api/doc/cloud-enterprise/servers"] = "/docs/api/cloud-enterprise",
 		["/docs/api/doc/cloud-enterprise/v3/servers"] = "/docs/api/cloud-enterprise/v3",
 		["/docs/api/doc/cloud-billing/group/endpoint-budgets"] = "/docs/api/cloud-billing/group/endpoint-billing-budgets",
-		["/docs/api/doc/kibana/topic/topic-kibana-spaces"] = "/docs/api/kibana/kibana-api-overview",
-		["/docs/api/doc/kibana/v8/topic/topic-kibana-spaces"] = "/docs/api/kibana/v8/kibana-api-overview",
-		["/docs/api/doc/kibana/v9/topic/topic-kibana-spaces"] = "/docs/api/kibana/v9/kibana-api-overview",
+		["/docs/api/doc/kibana/topic/topic-kibana-spaces"] = "/docs/api/kibana/spaces",
+		["/docs/api/doc/kibana/v8/topic/topic-kibana-spaces"] = "/docs/api/kibana/v8/spaces",
+		["/docs/api/doc/kibana/v9/topic/topic-kibana-spaces"] = "/docs/api/kibana/v9/spaces",
+		["/docs/api/doc/kibana-serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
+		["/docs/api/doc/serverless/topic/topic-kibana-spaces"] = "/docs/api/kibana-serverless/spaces",
 		["/docs/api/doc/cloud/topic/topic-authentication"] = "/docs/api/cloud/authentication",
 		["/docs/api/doc/cloud-billing/topic/topic-authentication"] = "/docs/api/cloud-billing/authentication",
 		["/docs/api/doc/kibana/v9/group/endpoint-significant_events"] = "/docs/api/kibana/v9/group/endpoint-streams",
@@ -50,7 +53,9 @@ public static class ApiLegacyRedirects
 		["/docs/api/doc/kibana/v9/operation/operation-get-streams-name-queries"] = "/docs/api/kibana/v9/group/endpoint-streams",
 		["/docs/api/doc/kibana/v9/operation/operation-get-streams-name-significant-events"] = "/docs/api/kibana/v9/group/endpoint-streams",
 		["/docs/api/doc/kibana/v9/operation/operation-post-streams-name-queries-bulk"] = "/docs/api/kibana/v9/group/endpoint-streams",
-		["/docs/api/doc/kibana/v9/operation/operation-put-streams-name-queries-queryid"] = "/docs/api/kibana/v9/group/endpoint-streams"
+		["/docs/api/doc/kibana/v9/operation/operation-put-streams-name-queries-queryid"] = "/docs/api/kibana/v9/group/endpoint-streams",
+		["/docs/api/doc/kibana/operation/operation-findsavedobjects"] = "/docs/api/kibana/operation/operation-get-saved-objects-find",
+		["/docs/api/doc/kibana/v9/operation/operation-findsavedobjects"] = "/docs/api/kibana/v9/operation/operation-get-saved-objects-find"
 	};
 
 	/// <summary>True for a root with no pages at all, so a link to it has nowhere to land.</summary>

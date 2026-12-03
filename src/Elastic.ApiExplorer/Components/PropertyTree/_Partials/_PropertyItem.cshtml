@@ -4,20 +4,19 @@
 }
 <div class="property-item depth-@Model.Depth @(Model.IsLast ? "last-sibling" : "") @(hasChildren ? "has-children" : "") @(Model.IsCollapsible ? (Model.DefaultExpanded ? "expanded" : "collapsed") : "")">
 	<dt id="@Model.AnchorId">
-		<a class="property-anchor" href="#@Model.AnchorId" aria-label="Link to @Model.PermalinkLabel">
-			<span class="property-anchor-icon" data-tooltip="Copy link" aria-hidden="true"></span>
-		</a>
-		@if (Model.IsMapKey)
+		<a class="property-anchor" href="#@Model.AnchorId" aria-label="Link to @Model.PermalinkLabel" data-tooltip="Copy link"></a>
+		@* The path tooltip reads the permalink's label (tooltip.ts), so most rows print the path once; NameTooltip covers the rest. *@
+		@if (Model.NameTooltip is { } tooltip)
 		{
-			@(await RenderPartialAsync<_MapKeyLabel, string?>(Model.TooltipPath))
-		}
-		else if (Model.TooltipPath is { } path)
-		{
-			<code data-tooltip="@path" data-tooltip-theme="mono">@Model.Name</code>
+			<code data-tooltip="@tooltip">@Model.DisplayName</code>
 		}
 		else
 		{
-			<code>@Model.Name</code>
+			<code>@Model.DisplayName</code>
+		}
+		@if (Model.IsMapKey)
+		{
+			<span class="values-label">@ApiProperty.MapKeyKind</span>
 		}
 		@(await RenderPartialAsync<_SchemaType, TypeAnnotation>(Model.Type))
 		@if (Model.IsRequired)

@@ -11,4 +11,9 @@
     <ProjectReference Include="..\..\src\Elastic.Documentation.ServiceDefaults\Elastic.Documentation.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Search.IntegrationTests\RelevanceSet.cs" Link="RelevanceSet.cs" />
+    <None Include="..\Search.IntegrationTests\RelevanceSets\agent-style-queries.json" Link="RelevanceSets\agent-style-queries.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

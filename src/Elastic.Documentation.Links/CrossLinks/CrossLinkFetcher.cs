@@ -16,6 +16,15 @@ using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Links.CrossLinks;
 
+/// <summary>Why a repository's link index could not be loaded.</summary>
+public closed record CrossLinkFetchFailure(string Reason);
+
+/// <summary>The link index registry itself could not be fetched, so no repository on that registry loaded.</summary>
+public sealed record RegistryUnavailable(string Reason) : CrossLinkFetchFailure(Reason);
+
+/// <summary>The registry loaded, but this repository has no entry in it or its <c>links.json</c> could not be read.</summary>
+public sealed record RepositoryUnavailable(string Reason) : CrossLinkFetchFailure(Reason);
+
 public record FetchedCrossLinks
 {
 	public required FrozenDictionary<string, RepositoryLinks> LinkReferences { get; init; }
@@ -46,7 +55,16 @@ public record FetchedCrossLinks
 	/// True when all declared repositories resolved without falling back to placeholder data.
 	/// When false, callers should avoid caching so a subsequent reload retries the fetch.
 	/// </summary>
-	public bool IsComplete { get; init; } = true;
+	public bool IsComplete => FetchFailures.Count == 0;
+
+	/// <summary>
+	/// Repositories whose link index could not be fetched, mapped to the failure.
+	/// Callers emit one summary diagnostic and suppress per-link path errors for these repositories.
+	/// </summary>
+	public FrozenDictionary<string, CrossLinkFetchFailure> FetchFailures { get; init; } = [];
+
+	/// <summary>True when the link index of <paramref name="repository"/> could not be fetched, so its links are not validated.</summary>
+	public bool IsFetchFailed(string repository) => FetchFailures.ContainsKey(repository);
 
 	public static FetchedCrossLinks Empty { get; } = new()
 	{
@@ -55,7 +73,8 @@ public record FetchedCrossLinks
 		LinkIndexEntries = new Dictionary<string, LinkRegistryEntry>().ToFrozenDictionary(),
 		RegistryUrlsByRepository = null,
 		RegistryByRepository = null,
-		CodexRepositories = null
+		CodexRepositories = null,
+		FetchFailures = []
 	};
 }
 

@@ -4,7 +4,7 @@
 
 using System.Text.Json.Nodes;
 using Elastic.Documentation.Api.AskAi;
-using Elastic.Documentation.Api.PageFeedback;
+using Elastic.Documentation.PageFeedback;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -41,8 +41,8 @@ internal static class ApiDescriptions
 			+ "Each `data:` line is a JSON event: `conversation_start`, search and tool calls, `message_chunk` parts of the answer, "
 			+ "and `conversation_end`. Pass the conversation id to ask a follow-up.",
 		["ask-ai-message-feedback"] = "Records whether an Ask AI answer helped.",
-		["put-page-feedback"] = "Records or replaces a reader's rating of a page. The id is chosen by the client, so sending it again "
-			+ "updates the same feedback.",
+		["put-page-feedback"] = "Records or replaces a reader's rating of a page. The client chooses the id and the `feedbackKey`, so "
+			+ "sending them again for the same page updates the same feedback.",
 		["list-apis"] = "Lists every API that API Explorer documents, with the keys and versions the other requests take.",
 		["get-api"] = "Reads one API by its key.",
 		["list-api-groups"] = "Counts an API's operations by group, without listing them. Deprecated operations count only with "
@@ -77,7 +77,7 @@ internal static class ApiDescriptions
 		["view"] = "`basic` (the default) or `full`, which adds each result's versions and fields. It needs `endpoint`.",
 		["include_body"] = "Include the operation page's text. In a lookup by endpoint, it needs `view=full`.",
 		["operationId"] = "The operation id, such as `cluster-health`, unique within the API.",
-		["feedbackId"] = "The id of the feedback, a UUID the client chooses."
+		["feedbackId"] = "A UUID the client chooses for the feedback. It is the key when the body has no `feedbackKey`."
 	};
 
 	private static readonly Dictionary<(string Operation, string Parameter), string> ParameterOverrides = new()
@@ -205,7 +205,8 @@ internal static class ApiDescriptions
 			["pageTitle"] = "Cluster health",
 			["reasons"] = new JsonArray((JsonNode)"missingInformation"),
 			["reasonSetVersion"] = 1,
-			["comment"] = "An example of the yellow status would help."
+			["comment"] = "An example of the yellow status would help.",
+			["feedbackKey"] = "c2a8e5d1-6f04-4b7a-8d39-1e5f7a9b0c24"
 		},
 		[typeof(ProblemDetails)] = new()
 		{

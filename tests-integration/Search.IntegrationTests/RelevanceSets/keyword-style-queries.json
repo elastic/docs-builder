@@ -1,0 +1,496 @@
+{
+ "name": "keyword-style-queries",
+ "description": "80 queries an agent wrote as a person who roughly remembers a page title: 1 to 4 words.",
+ "floors": {
+  "full": {
+   "first": 0.66,
+   "top3": 0.83
+  },
+  "navigation": {
+   "first": 0.73,
+   "top3": 0.84
+  }
+ },
+ "queries": [
+  {
+   "q": "data stream retention",
+   "urls": [
+    "/docs/manage-data/lifecycle/data-stream/tutorial-data-stream-retention"
+   ]
+  },
+  {
+   "q": "analyzer anatomy",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/anatomy-of-an-analyzer"
+   ]
+  },
+  {
+   "q": "mapping",
+   "urls": [
+    "/docs/manage-data/data-store/mapping"
+   ]
+  },
+  {
+   "q": "python ingest",
+   "urls": [
+    "/docs/manage-data/ingest/ingesting-data-from-applications/ingest-data-with-python-on-elasticsearch-service"
+   ]
+  },
+  {
+   "q": "logsdb integrations",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/logs-data-stream-integrations"
+   ]
+  },
+  {
+   "q": "logs data stream",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/logs-data-stream"
+   ]
+  },
+  {
+   "q": "logstash enrich agent",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/ls-enrich"
+   ]
+  },
+  {
+   "q": "manage data streams kibana",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/manage-data-stream"
+   ]
+  },
+  {
+   "q": "dynamic mapping",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/dynamic-mapping"
+   ]
+  },
+  {
+   "q": "kafka agent elasticsearch",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es"
+   ]
+  },
+  {
+   "q": "enterprise search settings ECE",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise"
+   ]
+  },
+  {
+   "q": "internal users",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users"
+   ]
+  },
+  {
+   "q": "create cloud hosted deployment",
+   "urls": [
+    "/docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment"
+   ]
+  },
+  {
+   "q": "aws privatelink",
+   "urls": [
+    "/docs/deploy-manage/security/private-connectivity-aws"
+   ]
+  },
+  {
+   "q": "upgrade ccr clusters",
+   "urls": [
+    "/docs/deploy-manage/tools/cross-cluster-replication/upgrading-clusters"
+   ]
+  },
+  {
+   "q": "autoops template optimizer",
+   "urls": [
+    "/docs/deploy-manage/monitor/autoops/ec-autoops-template-optimizer"
+   ]
+  },
+  {
+   "q": "cross project search",
+   "urls": [
+    "/docs/deploy-manage/cross-project-search-config"
+   ]
+  },
+  {
+   "q": "access kibana self managed",
+   "urls": [
+    "/docs/deploy-manage/deploy/self-managed/access-kibana"
+   ]
+  },
+  {
+   "q": "audit logging enable",
+   "urls": [
+    "/docs/deploy-manage/monitor/stack-audit-logging/enabling-audit-logs"
+   ]
+  },
+  {
+   "q": "eck rbac permisions",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/required-rbac-permissions"
+   ]
+  },
+  {
+   "q": "ece plugins",
+   "urls": [
+    "/docs/deploy-manage/plugins-and-custom-configuration-files/cloud-enterprise/add-plugins"
+   ]
+  },
+  {
+   "q": "legacy monitoring indices",
+   "urls": [
+    "/docs/deploy-manage/monitor/monitoring-data/config-monitoring-indices-internal-collection"
+   ]
+  },
+  {
+   "q": "dashboard tutorials",
+   "urls": [
+    "/docs/explore-analyze/dashboards/tutorials"
+   ]
+  },
+  {
+   "q": "analyze case ai",
+   "urls": [
+    "/docs/explore-analyze/cases/analyze-cases-with-ai"
+   ]
+  },
+  {
+   "q": "first alerting rule tutorial",
+   "urls": [
+    "/docs/explore-analyze/alerting/esql/get-started/create-your-first-rule"
+   ]
+  },
+  {
+   "q": "managed workflows",
+   "urls": [
+    "/docs/explore-analyze/workflows/managed-workflows"
+   ]
+  },
+  {
+   "q": "serverless rule api keys",
+   "urls": [
+    "/docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys"
+   ]
+  },
+  {
+   "q": "nlp limitations",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations"
+   ]
+  },
+  {
+   "q": "painless convert types",
+   "urls": [
+    "/docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial"
+   ]
+  },
+  {
+   "q": "elser",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-elser"
+   ]
+  },
+  {
+   "q": "painless scripts how to",
+   "urls": [
+    "/docs/explore-analyze/scripting/modules-scripting-using"
+   ]
+  },
+  {
+   "q": "anomaly detection api",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/anomaly-detection/ml-api-quickref"
+   ]
+  },
+  {
+   "q": "eql threat example",
+   "urls": [
+    "/docs/explore-analyze/query-filter/languages/example-detect-threats-with-eql"
+   ]
+  },
+  {
+   "q": "data frame analytics overview",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/data-frame-analytics/ml-dfa-overview"
+   ]
+  },
+  {
+   "q": "apm errors",
+   "urls": [
+    "/docs/solutions/observability/apm/errors-ui"
+   ]
+  },
+  {
+   "q": "synthetics retention",
+   "urls": [
+    "/docs/solutions/observability/synthetics/manage-data-retention"
+   ]
+  },
+  {
+   "q": "mobile apm overview",
+   "urls": [
+    "/docs/solutions/observability/apm/mobile-service-overview"
+   ]
+  },
+  {
+   "q": "observability quickstart",
+   "urls": [
+    "/docs/solutions/observability/get-started/quickstarts"
+   ]
+  },
+  {
+   "q": "wired streams partition",
+   "urls": [
+    "/docs/solutions/observability/streams/organize-your-data"
+   ]
+  },
+  {
+   "q": "streams advanced settings",
+   "urls": [
+    "/docs/solutions/observability/streams/advanced"
+   ]
+  },
+  {
+   "q": "apm server high availability",
+   "urls": [
+    "/docs/solutions/observability/apm/apm-server/high-availability"
+   ]
+  },
+  {
+   "q": "apm",
+   "urls": [
+    "/docs/solutions/observability/apm"
+   ]
+  },
+  {
+   "q": "apm infrastructure tab",
+   "urls": [
+    "/docs/solutions/observability/apm/infrastructure"
+   ]
+  },
+  {
+   "q": "apm dependencies",
+   "urls": [
+    "/docs/solutions/observability/apm/dependencies"
+   ]
+  },
+  {
+   "q": "gcp asset discovery",
+   "urls": [
+    "/docs/solutions/security/cloud/asset-disc-gcp"
+   ]
+  },
+  {
+   "q": "security mcp app",
+   "urls": [
+    "/docs/solutions/security/mcp-app/elastic-security-mcp-app"
+   ]
+  },
+  {
+   "q": "hunt posture",
+   "urls": [
+    "/docs/solutions/security/hunt-and-assess-posture"
+   ]
+  },
+  {
+   "q": "detection rule monitoring",
+   "urls": [
+    "/docs/solutions/security/dashboards/detection-rule-monitoring-dashboard"
+   ]
+  },
+  {
+   "q": "building block rules",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/about-building-block-rules"
+   ]
+  },
+  {
+   "q": "attack discovery agent builder",
+   "urls": [
+    "/docs/solutions/security/ai/attack-discovery/run-attack-discovery-from-agent-builder"
+   ]
+  },
+  {
+   "q": "alertzero worker run",
+   "urls": [
+    "/docs/solutions/security/alertzero/run-worker-on-demand"
+   ]
+  },
+  {
+   "q": "security requirements",
+   "urls": [
+    "/docs/solutions/security/get-started/elastic-security-requirements"
+   ]
+  },
+  {
+   "q": "escalations",
+   "urls": [
+    "/docs/solutions/security/alertzero/manage-escalations"
+   ]
+  },
+  {
+   "q": "detections alerts",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert"
+   ]
+  },
+  {
+   "q": "get elasticsearch running search",
+   "urls": [
+    "/docs/solutions/search/set-up/get-elasticsearch-running-for-search"
+   ]
+  },
+  {
+   "q": "rag",
+   "urls": [
+    "/docs/solutions/search/rag"
+   ]
+  },
+  {
+   "q": "multimodal serach",
+   "urls": [
+    "/docs/solutions/search/multimodal-search"
+   ]
+  },
+  {
+   "q": "vector search use cases",
+   "urls": [
+    "/docs/solutions/search/vector/vector-search-use-cases"
+   ]
+  },
+  {
+   "q": "text analysis search",
+   "urls": [
+    "/docs/solutions/search/full-text/text-analysis-during-search"
+   ]
+  },
+  {
+   "q": "cohere",
+   "urls": [
+    "/docs/solutions/search/semantic-search/cohere-es"
+   ]
+  },
+  {
+   "q": "search ingest pipelines",
+   "urls": [
+    "/docs/solutions/search/search-pipelines"
+   ]
+  },
+  {
+   "q": "async search",
+   "urls": [
+    "/docs/solutions/search/async-search-api"
+   ]
+  },
+  {
+   "q": "kibana internal server error",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/security/trb-security-internalserver"
+   ]
+  },
+  {
+   "q": "cluster allocation explain",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/cluster-allocation-api-examples"
+   ]
+  },
+  {
+   "q": "ilm errors",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/index-lifecycle-management-errors"
+   ]
+  },
+  {
+   "q": "eck diagnostics",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-on-k8s/run-eck-diagnostics"
+   ]
+  },
+  {
+   "q": "ece deployment health warning",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/deployment-health-warnings"
+   ]
+  },
+  {
+   "q": "troubleshoot security",
+   "urls": [
+    "/docs/troubleshoot/security"
+   ]
+  },
+  {
+   "q": "kuromoji",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-kuromoji"
+   ]
+  },
+  {
+   "q": "point field type",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/point"
+   ]
+  },
+  {
+   "q": "nori readingform",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-nori-readingform"
+   ]
+  },
+  {
+   "q": "azure classic scaling out",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/discovery-azure-classic-scale"
+   ]
+  },
+  {
+   "q": "find text structure",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/find-text-structure-examples"
+   ]
+  },
+  {
+   "q": "semantic_text how to",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/semantic-text-how-tos"
+   ]
+  },
+  {
+   "q": "plugin descriptor classic",
+   "urls": [
+    "/docs/extend/elasticsearch/plugin-descriptor-file-classic"
+   ]
+  },
+  {
+   "q": "logstash plugin documentation",
+   "urls": [
+    "/docs/extend/logstash/plugin-doc"
+   ]
+  },
+  {
+   "q": "fleet developer workflows",
+   "urls": [
+    "/docs/extend/integrations/developer-workflows"
+   ]
+  },
+  {
+   "q": "ecs deprecated",
+   "urls": [
+    "/docs/release-notes/ecs/deprecations"
+   ]
+  },
+  {
+   "q": "observability known issues",
+   "urls": [
+    "/docs/release-notes/observability/known-issues"
+   ]
+  },
+  {
+   "q": "observability release notes",
+   "urls": [
+    "/docs/release-notes/observability"
+   ]
+  }
+ ]
+}

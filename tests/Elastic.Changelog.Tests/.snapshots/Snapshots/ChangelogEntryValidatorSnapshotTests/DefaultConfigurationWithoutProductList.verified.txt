@@ -33,7 +33,7 @@ error docs/changelog/42.yaml products[0].product is required
 ## obsolete product target
 warning docs/changelog/42.yaml products[].target is obsolete; use products[].versions in a note file
 ## product versions on an entry
-error docs/changelog/42.yaml products[].versions is only valid in changelog note files (note-*.yaml)
+error docs/changelog/42.yaml versions is only used in notes. Remove it, or rename the file to start with note- if it is a note.
 ## lifecycle in upper case
 (no findings)
 ## invalid lifecycle

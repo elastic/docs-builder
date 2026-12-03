@@ -23,12 +23,7 @@ public static class SearchExplainExtensions
 		CancellationToken ct = default
 	) where TDocument : SearchDocumentBase
 	{
-		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(
-			query,
-			service.Configuration.SynonymBiDirectional,
-			service.Configuration.DiminishTerms,
-			service.Configuration.RulesetName
-		);
+		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(query, service.Configuration);
 
 		var combinedQuery = SearchQueryBuilder.FilterDocuments(lexicalQuery, page: null);
 

@@ -27,9 +27,9 @@ declared-only://index.md
   codex-absolute          synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/ (declared-only)
   publish                 synthesized https://docs.example.test/ (declared-only)
 declared-only://some/page.md#anchor
-  isolated                synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/some/page (declared-only)
-  codex-absolute          synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/some/page (declared-only)
-  publish                 synthesized https://docs.example.test/some/page (declared-only)
+  isolated                synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/some/page#anchor (declared-only)
+  codex-absolute          synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/some/page#anchor (declared-only)
+  publish                 synthesized https://docs.example.test/some/page#anchor (declared-only)
 declared-only://
   isolated                synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/ (declared-only)
   codex-absolute          synthesized https://docs-v3-preview.elastic.dev/elastic/declared-only/tree/main/ (declared-only)

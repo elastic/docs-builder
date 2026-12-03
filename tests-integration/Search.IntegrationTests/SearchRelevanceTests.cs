@@ -8,8 +8,9 @@ using AwesomeAssertions;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Search;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Search;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
@@ -82,14 +83,14 @@ public class SearchRelevanceTests
 		yield return () => ("esql", "/docs/reference/query-languages/esql", null);
 		yield return () => ("ES|QL", "/docs/reference/query-languages/esql", null);
 		yield return () => ("Output plugins for Logstash", "/docs/reference/logstash/plugins/output-plugins", null);
-		// exact match on title wins but with variations we prefer the more general topic page
+		// An exact match on the title wins. A six-word variation reads as a sentence and takes the fused search, which keeps the closest title first.
 		yield return () =>
 			("Sending data to Elastic Cloud Hosted", "/docs/reference/logstash/connecting-to-cloud", [
 				"/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint"
 			]);
 		yield return () =>
-			("Send data to Elastic Cloud Hosted", "/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint", [
-				"/docs/reference/logstash/connecting-to-cloud"
+			("Send data to Elastic Cloud Hosted", "/docs/reference/logstash/connecting-to-cloud", [
+				"/docs/solutions/observability/get-started/quickstart-elastic-cloud-otel-endpoint"
 			]);
 		yield return () => ("universal profiling", "/docs/solutions/observability/infra-and-hosts/universal-profiling", null);
 		yield return () => ("agg", "/docs/explore-analyze/query-filter/aggregations", null);
@@ -97,6 +98,161 @@ public class SearchRelevanceTests
 		yield return () => ("index.number_of_replicas", "/docs/reference/elasticsearch/index-settings/index-modules", null);
 		//{ "index.use_time_series_doc_values_format", "/docs/reference/elasticsearch/index-settings/index-modules", null},
 		//universal profiling
+	}
+
+	/// <summary>
+	/// Natural-language questions with the page that answers each, as the docs-wide full search (and so the MCP) sees them. Each one
+	/// ranks first or second on both the dev and prod index, so a page falling out of the top three means the query got worse.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> NaturalLanguageQuestionTestCases()
+	{
+		yield return () =>
+			("how to skip rollover in index lifecycle management", "/docs/manage-data/lifecycle/index-lifecycle-management/skip-rollover");
+		yield return () =>
+			("configure circuit breaker settings", "/docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings");
+		yield return () =>
+			("upgrade elasticsearch running in docker", "/docs/deploy-manage/upgrade/deployment-or-cluster/upgrade-elasticsearch-docker");
+		yield return () =>
+			("define a runtime field in a search request", "/docs/manage-data/data-store/mapping/define-runtime-fields-in-search-request");
+		yield return () =>
+			("histogram with buckets that adapt their width to the data", "/docs/reference/aggregations/search-aggregations-bucket-variablewidthhistogram-aggregation");
+		yield return () => ("generate certificates with elasticsearch-certgen", "/docs/reference/elasticsearch/command-line-tools/certgen");
+		yield return () =>
+			("rerank search results using an NLP model", "/docs/reference/elasticsearch/rest-apis/retrievers/text-similarity-reranker-retriever");
+		yield return () => ("store failed documents in a data stream", "/docs/manage-data/data-store/data-streams/failure-store");
+		yield return () => ("test what terms an analyzer produces", "/docs/manage-data/data-store/text-analysis/test-an-analyzer");
+		yield return () => ("not enough nodes to allocate shard replicas", "/docs/troubleshoot/elasticsearch/increase-tier-capacity");
+		yield return () =>
+			("Elastic Agent fails to export traces under high load", "/docs/troubleshoot/ingest/opentelemetry/edot-collector/trace-export-errors");
+		yield return () =>
+			("elasticsearch-users command fails with extra arguments error", "/docs/troubleshoot/elasticsearch/security/security-trb-extraargs");
+		yield return () =>
+			("encrypt a deployment with my own encryption key", "/docs/deploy-manage/security/encrypt-deployment-with-customer-managed-encryption-key");
+		yield return () =>
+			("set up an Azure Blob Storage snapshot repository", "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting");
+		yield return () =>
+			("Beat pods keep crashing when kibanaRef is set", "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats");
+		yield return () => ("convert indices into summarized indices with transforms", "/docs/explore-analyze/transforms");
+		yield return () => ("configure which indices are used as log data sources", "/docs/solutions/observability/logs/log-data-sources");
+		yield return () => ("create a custom query detection rule with KQL", "/docs/solutions/security/detect-and-alert/custom-query");
+		yield return () => ("nested kNN search to find passages in long documents", "/docs/solutions/search/vector/knn/nested-knn-search");
+		yield return () => ("attach timeline templates to detection rules", "/docs/solutions/security/investigate/timeline-templates");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(NaturalLanguageQuestionTestCases))]
+	public async Task FullSearchAnswersANaturalLanguageQuestionInTheTopThree(string question, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(question);
+		urls.Take(3).Should().Contain(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles typed as they are, which is what a person who knows the page does. The full search has to put the page first.
+	/// Most are titles the fusion failed before it had an exact-title child. Each has three words or more, so a new page is unlikely to share one.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> PageTitleTestCases()
+	{
+		yield return () =>
+			("Example: Enrich your data based on exact values", "/docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values");
+		yield return () =>
+			("Remote clusters on self-managed installations", "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed");
+		yield return () =>
+			("Troubleshooting Beats on Elastic Cloud on Kubernetes", "/docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats");
+		yield return () => ("Shards view in AutoOps", "/docs/deploy-manage/monitor/autoops/ec-autoops-shards-view");
+		yield return () => ("AI chat experiences", "/docs/explore-analyze/ai-features/ai-chat-experiences");
+		yield return () => ("Converting data types", "/docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial");
+		yield return () => ("Organize your data with wired streams", "/docs/solutions/observability/streams/organize-your-data");
+		yield return () => ("View entity details", "/docs/solutions/security/advanced-entity-analytics/view-entity-details");
+		yield return () =>
+			("How highlighters work internally", "/docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally");
+		yield return () =>
+			("Rule grouping in Kibana Universal Alerting", "/docs/explore-analyze/alerting/esql/rules/configure-rule-grouping");
+		yield return () =>
+			("Monitor Amazon Web Services (AWS) with Beats", "/docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats");
+		yield return () =>
+			("Create an Elastic Cloud Hosted deployment", "/docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment");
+		yield return () => ("Query case data with ES|QL", "/docs/explore-analyze/cases/query-case-data-esql");
+		yield return () =>
+			("Add Enterprise Search user settings", "/docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(PageTitleTestCases))]
+	public async Task FullSearchPutsAPageTypedByItsTitleFirst(string title, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(title);
+		urls.Should().StartWith(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles cut to about 60%, as a person who stops typing mid-title and presses Enter. The semantic children alone missed many of these.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> HalfTypedTitleTestCases()
+	{
+		yield return () => ("Reverse nested", "/docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation");
+		yield return () => ("Remote clusters on self-man", "/docs/deploy-manage/remote-clusters/remote-clusters-self-managed");
+		yield return () => ("Get started with Elast", "/docs/solutions/observability/get-started");
+		yield return () => ("Using OpenAI compatible models", "/docs/solutions/search/semantic-search/using-openai-compatible-models");
+		yield return () => ("Troubleshoot Ob", "/docs/troubleshoot/observability");
+		yield return () => ("Japanese (kuromoji) a", "/docs/reference/elasticsearch/plugins/analysis-kuromoji");
+		yield return () => ("Managed wo", "/docs/explore-analyze/workflows/managed-workflows");
+		yield return () => ("Manage hardwar", "/docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile");
+		yield return () => ("Percolate", "/docs/reference/query-languages/query-dsl/query-dsl-percolate-query");
+		yield return () =>
+			("Migrate index allocation filte", "/docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles");
+		yield return () => ("Anonymous auth", "/docs/solutions/observability/apm/anonymous-authentication");
+		yield return () => ("Specify an", "/docs/manage-data/data-store/text-analysis/specify-an-analyzer");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(HalfTypedTitleTestCases))]
+	public async Task FullSearchFindsAPageFromAHalfTypedTitle(string typed, string expectedUrl)
+	{
+		var urls = await FullSearchUrlsAsync(typed);
+		urls.Take(3).Should().Contain(expectedUrl);
+	}
+
+	/// <summary>
+	/// Page titles with a typo in one word. The search box finds nothing for these until it retries allowing one typo per word.
+	/// </summary>
+	public static IEnumerable<Func<(string, string)>> TitleWithATypoTestCases()
+	{
+		yield return () => ("Simple patten split tokenizer", "/docs/reference/text-analysis/analysis-simplepatternsplit-tokenizer");
+		yield return () => ("Elastic Security quicktsarts", "/docs/solutions/security/get-started/quickstarts");
+		yield return () =>
+			("Configure Elastic Clodu SAML single sign-on", "/docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication");
+		yield return () => ("Reglar expression syntax", "/docs/reference/query-languages/query-dsl/regexp-syntax");
+		yield return () => ("Span within quey", "/docs/reference/query-languages/query-dsl/query-dsl-span-within-query");
+		yield return () => ("Paues orchestration on ECK", "/docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration");
+		yield return () =>
+			("Advanced behavioral detctions", "/docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections");
+		yield return () => ("Get started with Elastic Obsrvability", "/docs/solutions/observability/get-started");
+		yield return () =>
+			("Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent", "/docs/deploy-manage/remote-clusters/eck-remote-clusters-to-other-eck");
+		yield return () => ("Extrenal inference", "/docs/explore-analyze/elastic-inference/external");
+		yield return () => ("Run Discvoer and Dashboards queries in the background", "/docs/explore-analyze/discover/background-search");
+		yield return () =>
+			("Configure an Azure Blob Storage snapsoht repository in ECH and ECE", "/docs/deploy-manage/tools/snapshot-and-restore/ec-azure-snapshotting");
+	}
+
+	[Test]
+	[MethodDataSource(nameof(TitleWithATypoTestCases))]
+	public async Task NavigationSearchFindsAPageFromATitleWithATypo(string typed, string expectedUrl)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken), "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = typed, PageNumber = 1, PageSize = 5 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var urls = searchResult.Results.Select(r => r.Url).ToList();
+		TestContext.Current?.Output.WriteLine($"Typed: {typed}");
+		urls.ForEach(u => TestContext.Current?.Output.WriteLine($"  {u}"));
+		urls.Take(3).Should().Contain(expectedUrl);
 	}
 
 	[Test]
@@ -370,6 +526,26 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 		yield return ("scroll id", "operation-scroll", "scroll_id");
 	}
 
+	// The index keeps "data streams" as plain words, so the singular finds a plural-only page only through the
+	// search-time "data streams" expansion in search.yml. The pin keeps the overview first either way.
+	[Test]
+	[Arguments("data stream")]
+	[Arguments("datastream")]
+	public async Task SearchSingular_FindsAPageThatOnlyUsesThePluralWords(string query)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var canConnect = await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken);
+		Skip.Unless(canConnect, "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 20 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		searchResult.Results.Select(r => r.Url).Should().Contain("/docs/reference/fleet/data-streams");
+	}
+
 	[Test]
 	[MethodDataSource(nameof(ApiSearchQueryTestCases))]
 	public async Task ApiSearchReturnsExpectedFirstResult(string query, string expectedOperation)
@@ -555,6 +731,68 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	}
 
 	[Test]
+	// The deprecated Kibana "Create a new monitored user" came first, and the Elasticsearch operation was 10th, until the title roles
+	// read the display title (within one edit), a title's "X or Y" verbs joined api.words, and a word the operation names itself
+	// stopped listing a same-named request object as a path.
+	[Arguments("create user", "/operation/operation-create-user", 1)]
+	[Arguments("create user", "/operation/operation-security-put-user", 2)]
+	// A word that names the API still counts: the title match once read search_title, which holds "Cloud Enterprise API".
+	[Arguments("cloud create user", "/operation/operation-create-user", 1)]
+	// The group page is the title typed, whichever way the word is spelled: stemmed words, and the British spelling through a synonym.
+	[Arguments("behavioral analytics", "/group/endpoint-analytics", 1)]
+	[Arguments("behavior analytics", "/group/endpoint-analytics", 1)]
+	[Arguments("Behaviour analytics", "/group/endpoint-analytics", 1)]
+	public async Task ApiSearchPlacesAResultAtItsExpectedPosition(string query, string expectedUrlEnd, int expectedPosition)
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var canConnect = await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken);
+		Skip.Unless(canConnect, "Elasticsearch is not connected");
+
+		var searchResult = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 5, TypeFilter = "api" },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		// Positions count from 1, as the search telemetry does.
+		var urls = searchResult.Results.Select(r => r.Url).ToList();
+		var position = urls.FindIndex(u => u.EndsWith(expectedUrlEnd, StringComparison.Ordinal)) + 1;
+		position.Should().Be(expectedPosition, $"'{query}' listed {string.Join(", ", urls)}");
+	}
+
+	[Test]
+	[Arguments("run an ES|QL query", "/operation/operation-esql-query")]
+	[Arguments("Get lifecycle policies", "/operation/operation-ilm-get-lifecycle")]
+	public async Task ApiSearchTitleTypedAsWrittenEarnsTheWholeTitleLift(string title, string expectedUrlEnd)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+
+		// The titles are indexed as written, while the synonyms analyzer turns `policies` into `policy` and `ES|QL` into `esql`.
+		var response = await clientAccessor.Client.SearchAsync<DocumentationDocument>(
+			s => s
+				.Indices(clientAccessor.SearchIndex)
+				.Size(50)
+				.Query(SearchQueryBuilder.FilterDocuments(ApiLookupQueryBuilder.Build(title), page: null))
+				.PostFilter(new TermQuery { Field = QueryFieldNames.ContentType, Value = "api" })
+				.Source(sf => sf.Filter(f => f.Includes(ReportSourceIncludes)))
+				.IncludeNamedQueriesScore(true),
+			ct
+		);
+
+		var hit = response.Hits.FirstOrDefault(h => h.Source?.Path?.EndsWith(expectedUrlEnd, StringComparison.Ordinal) == true);
+		hit.Should().NotBeNull($"'{title}' lists {expectedUrlEnd}");
+		var scored = hit!.MatchedQueries?.Match(_ => null, scores => scores) ?? new Dictionary<string, double>();
+		scored
+			.TryGetValue("title_all", out var lift)
+			.Should()
+			.BeTrue($"the title '{title}' names its own operation, which scored {string.Join(", ", scored)}");
+		lift.Should().Be(ApiLookupWeights.WholeTitle);
+	}
+
+	[Test]
 	public async Task ApiSearchWordsOfAnApisNameListItsLandingPageFirst()
 	{
 		var (gateway, _) = CreateFindPageGateway();
@@ -574,7 +812,8 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	private static readonly string[] ReportSourceIncludes = ["path", "title", "search_title"];
 
 	/// <summary>
-	/// Queries the report lists with no expected result, so a weight change shows what it moves beyond the judged cases.
+	/// Queries the report lists with no first-result case, so a weight change shows what it moves beyond the judged cases. Those that
+	/// <see cref="ApiSearchPlacesAResultAtItsExpectedPosition"/> judges by position stay here: the report prints their scores and winning roles.
 	/// </summary>
 	public static IEnumerable<string> ApiSearchUnjudgedReportQueries() =>
 		[
@@ -597,6 +836,9 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 			"search templates",
 			"create role",
 			"create user",
+			"cloud create user",
+			"behavior analytics",
+			"Behaviour analytics",
 			"reindex",
 			"legacy index template",
 			"install package",
@@ -731,20 +973,80 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 	}
 
 	/// <summary>
-	/// Creates an ElasticsearchGateway instance using configuration from the distributed application.
+	/// The ruleset pins the data streams docs page for "data stream". A search for API pages only must not return it
+	/// or count it in a facet, and must still fill its page.
 	/// </summary>
-	private static (NavigationSearchService Gateway, ElasticsearchClientAccessor ClientAccessor) CreateFindPageGateway()
+	[Test]
+	public async Task FullSearch_TypeFilter_KeepsAPinnedPageOfAnotherTypeOut()
 	{
-		var endpoints = ElasticsearchEndpointFactory.Create(buildType: "assembler");
-		var configProvider = new ConfigurationFileProvider(
-			NullLoggerFactory.Instance,
-			new ConfigurationFileSystem(),
-			configurationSource: ConfigurationSource.Embedded
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+		Skip.Unless(clientAccessor.RulesetName is not null, "No ruleset is configured");
+		var search = CreateSearchService(clientAccessor);
+
+		var unfiltered = await search.SearchAsync(new SearchRequest { Query = "data stream", PageNumber = 1, PageSize = 10 }, ct);
+		var apiOnly = await search.SearchAsync(
+			new SearchRequest { Query = "data stream", PageNumber = 1, PageSize = 10, TypeFilter = ["api"] },
+			ct
 		);
-		var searchConfig = configProvider.CreateSearchConfiguration();
 
-		var clientAccessor = new ElasticsearchClientAccessor(endpoints, searchConfig);
+		const string pinned = "/docs/manage-data/data-store/data-streams";
+		unfiltered.Results.First().Document.Url.Should().Be(pinned, "the rule pins this page when no filter excludes it");
+		apiOnly.Results.Select(r => r.Document.Url).Should().NotContain(pinned);
+		apiOnly.Results.Should().OnlyContain(r => r.Document.Url.StartsWith("/docs/api/"));
+		apiOnly.Results.Should().HaveCount(10);
+		apiOnly.Aggregations.Type.Keys.Should().BeEquivalentTo("api");
+		unfiltered.Aggregations.Type.Keys.Should().Contain(["api", "docs"]);
+	}
 
+	/// <summary>
+	/// Min-max normalisation depends on the fusion window, so pages ranked from windows of different sizes repeat results.
+	/// Pages 6 to 10 at 20 results a page share one window and must list 100 different pages.
+	/// </summary>
+	[Test]
+	[Arguments("how do I run a knn search")]
+	[Arguments("data stream")]
+	public async Task FullSearch_PagesInsideOneWindowStep_RepeatNoResult(string query)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+		var search = CreateSearchService(clientAccessor);
+
+		var urls = new List<string>();
+		foreach (var page in Enumerable.Range(6, 5))
+		{
+			var response = await search.SearchAsync(new SearchRequest { Query = query, PageNumber = page, PageSize = 20 }, ct);
+			urls.AddRange(response.Results.Select(r => r.Document.Url));
+		}
+
+		urls.Should().HaveCount(100);
+		urls.Should().OnlyHaveUniqueItems();
+	}
+
+	/// <summary>The urls the docs-wide full search returns for <paramref name="query"/>, in order. Skips the test when there is no cluster.</summary>
+	private static async Task<List<string>> FullSearchUrlsAsync(string query)
+	{
+		var (gateway, clientAccessor) = CreateFindPageGateway();
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(TestContext.Current!.Execution.CancellationToken), "Elasticsearch is not connected");
+
+		var response = await CreateSearchService(clientAccessor).SearchAsync(
+			new Elastic.Documentation.Search.Contract.SearchRequest { Query = query, PageNumber = 1, PageSize = 10 },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var urls = response.Results.Select(r => r.Document.Url).ToList();
+		TestContext.Current?.Output.WriteLine($"Query: {query}");
+		urls.ForEach(u => TestContext.Current?.Output.WriteLine($"  {u}"));
+		return urls;
+	}
+
+	internal static DefaultSearchService<DocumentationDocument> CreateSearchService(ElasticsearchClientAccessor clientAccessor)
+	{
 		var queryConfig = new SearchQueryConfiguration
 		{
 			SynonymBiDirectional = clientAccessor.SynonymBiDirectional,
@@ -752,12 +1054,47 @@ See test output above for detailed scoring breakdowns from Elasticsearch's _expl
 			RulesetName = clientAccessor.RulesetName,
 			SemanticEnabled = true
 		};
-		var inner = new DefaultSearchService<DocumentationDocument>(
+		return new DefaultSearchService<DocumentationDocument>(
 			clientAccessor.Client,
 			clientAccessor.SearchIndex,
 			queryConfig,
 			NullLogger<DefaultSearchService<DocumentationDocument>>.Instance
 		);
+	}
+
+	/// <summary>
+	/// Creates an ElasticsearchGateway instance using configuration from the distributed application.
+	/// </summary>
+	[Test]
+	public async Task NavigationSearch_ASentenceWithATypeFilter_FillsThePageWithThatType()
+	{
+		var (gateway, _) = CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+
+		var docsOnly = await gateway.NavigationSearchAsync(
+			new NavigationSearchRequest { Query = "how do I run a knn search", PageNumber = 1, PageSize = 10, TypeFilter = "docs" },
+			ct
+		);
+
+		docsOnly.Results.Should().HaveCount(10);
+		docsOnly.Results.Should().OnlyContain(r => r.Type == "docs");
+	}
+
+	internal static (NavigationSearchService Gateway, ElasticsearchClientAccessor ClientAccessor) CreateFindPageGateway()
+	{
+		var endpoints = ElasticsearchEndpointFactory.Create(buildType: "assembler");
+		var configProvider = new ConfigurationFileProvider(
+			NullLoggerFactory.Instance,
+			new ConfigurationFileSystem(),
+			configurationSource: ConfigurationSource.Embedded
+		);
+		var searchConfig = SearchTuningLoader.Load(configProvider);
+
+		var clientAccessor = new ElasticsearchClientAccessor(endpoints, searchConfig);
+
+		var inner = CreateSearchService(clientAccessor);
 
 		var gateway = new NavigationSearchService(inner, clientAccessor, NullLogger<NavigationSearchService>.Instance);
 		return (gateway, clientAccessor);

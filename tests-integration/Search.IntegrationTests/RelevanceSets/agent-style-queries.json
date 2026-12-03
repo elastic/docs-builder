@@ -1,0 +1,496 @@
+{
+ "name": "agent-style-queries",
+ "description": "80 queries an agent wrote for the public search_docs tool, knowing only its description.",
+ "floors": {
+  "full": {
+   "first": 0.43,
+   "top3": 0.72
+  },
+  "navigation": {
+   "first": 0.43,
+   "top3": 0.72
+  }
+ },
+ "queries": [
+  {
+   "q": "how to set data retention on a data stream so old data gets deleted",
+   "urls": [
+    "/docs/manage-data/lifecycle/data-stream/tutorial-data-stream-retention"
+   ]
+  },
+  {
+   "q": "analyzer components character filter tokenizer token filter",
+   "urls": [
+    "/docs/manage-data/data-store/text-analysis/anatomy-of-an-analyzer"
+   ]
+  },
+  {
+   "q": "what is mapping in Elasticsearch, defining field types",
+   "urls": [
+    "/docs/manage-data/data-store/mapping"
+   ]
+  },
+  {
+   "q": "python client connect to Elastic Cloud and ingest documents",
+   "urls": [
+    "/docs/manage-data/ingest/ingesting-data-from-applications/ingest-data-with-python-on-elasticsearch-service"
+   ]
+  },
+  {
+   "q": "enable logsdb index mode for integrations installed before 9.x",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/logs-data-stream-integrations"
+   ]
+  },
+  {
+   "q": "logsdb storage savings for log data streams",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/logs-data-stream"
+   ]
+  },
+  {
+   "q": "Logstash enrichment between Elastic Agent and Elasticsearch architecture",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/ls-enrich"
+   ]
+  },
+  {
+   "q": "view data streams and backing indices in Kibana",
+   "urls": [
+    "/docs/manage-data/data-store/data-streams/manage-data-stream"
+   ]
+  },
+  {
+   "q": "how does Elasticsearch dynamic mapping infer field types",
+   "urls": [
+    "/docs/manage-data/data-store/mapping/dynamic-mapping"
+   ]
+  },
+  {
+   "q": "Kafka as message queue buffer with Elastic Agent and Logstash",
+   "urls": [
+    "/docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es"
+   ]
+  },
+  {
+   "q": "change ent-search.yml settings on Elastic Cloud Enterprise",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise"
+   ]
+  },
+  {
+   "q": "which internal users does Elasticsearch use, like _system and _xpack",
+   "urls": [
+    "/docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users"
+   ]
+  },
+  {
+   "q": "create a new hosted deployment on Elastic Cloud",
+   "urls": [
+    "/docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment"
+   ]
+  },
+  {
+   "q": "set up AWS PrivateLink for Elastic Cloud deployment",
+   "urls": [
+    "/docs/deploy-manage/security/private-connectivity-aws"
+   ]
+  },
+  {
+   "q": "rolling upgrade order for clusters using cross-cluster replication",
+   "urls": [
+    "/docs/deploy-manage/tools/cross-cluster-replication/upgrading-clusters"
+   ]
+  },
+  {
+   "q": "AutoOps recommendations for index templates",
+   "urls": [
+    "/docs/deploy-manage/monitor/autoops/ec-autoops-template-optimizer"
+   ]
+  },
+  {
+   "q": "search across multiple serverless projects cross-project search setup",
+   "urls": [
+    "/docs/deploy-manage/cross-project-search-config"
+   ]
+  },
+  {
+   "q": "open Kibana port 5601 self-managed remote access server.host",
+   "urls": [
+    "/docs/deploy-manage/deploy/self-managed/access-kibana"
+   ]
+  },
+  {
+   "q": "turn on audit logging for security events in Elasticsearch",
+   "urls": [
+    "/docs/deploy-manage/monitor/stack-audit-logging/enabling-audit-logs"
+   ]
+  },
+  {
+   "q": "Kubernetes RBAC permissions needed to install ECK operator and CRDs",
+   "urls": [
+    "/docs/deploy-manage/deploy/cloud-on-k8s/required-rbac-permissions"
+   ]
+  },
+  {
+   "q": "install custom plugins or bundles on ECE",
+   "urls": [
+    "/docs/deploy-manage/plugins-and-custom-configuration-files/cloud-enterprise/add-plugins"
+   ]
+  },
+  {
+   "q": "legacy monitoring collection index settings deprecated",
+   "urls": [
+    "/docs/deploy-manage/monitor/monitoring-data/config-monitoring-indices-internal-collection"
+   ]
+  },
+  {
+   "q": "Kibana dashboard tutorials with sample data",
+   "urls": [
+    "/docs/explore-analyze/dashboards/tutorials"
+   ]
+  },
+  {
+   "q": "send a case to AI agent chat for summary",
+   "urls": [
+    "/docs/explore-analyze/cases/analyze-cases-with-ai"
+   ]
+  },
+  {
+   "q": "walkthrough creating first alerting rule and alert lifecycle",
+   "urls": [
+    "/docs/explore-analyze/alerting/esql/get-started/create-your-first-rule"
+   ]
+  },
+  {
+   "q": "workflows that Elastic installs automatically vs ones I write",
+   "urls": [
+    "/docs/explore-analyze/workflows/managed-workflows"
+   ]
+  },
+  {
+   "q": "serverless rules use Elastic Cloud API key instead of Elasticsearch API key",
+   "urls": [
+    "/docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys"
+   ]
+  },
+  {
+   "q": "limits of semantic_text chunking and NLP models",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations"
+   ]
+  },
+  {
+   "q": "painless convert string to double or boolean example",
+   "urls": [
+    "/docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial"
+   ]
+  },
+  {
+   "q": "ELSER sparse embeddings semantic search",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/nlp/ml-nlp-elser"
+   ]
+  },
+  {
+   "q": "beginner guide writing painless scripts",
+   "urls": [
+    "/docs/explore-analyze/scripting/modules-scripting-using"
+   ]
+  },
+  {
+   "q": "ML anomaly detection REST endpoints overview",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/anomaly-detection/ml-api-quickref"
+   ]
+  },
+  {
+   "q": "EQL example detecting regsvr32 misuse windows",
+   "urls": [
+    "/docs/explore-analyze/query-filter/languages/example-detect-threats-with-eql"
+   ]
+  },
+  {
+   "q": "data frame analytics outlier detection regression classification",
+   "urls": [
+    "/docs/explore-analyze/machine-learning/data-frame-analytics/ml-dfa-overview"
+   ]
+  },
+  {
+   "q": "APM errors page group exceptions by frequency",
+   "urls": [
+    "/docs/solutions/observability/apm/errors-ui"
+   ]
+  },
+  {
+   "q": "how long synthetics monitor data is retained",
+   "urls": [
+    "/docs/solutions/observability/synthetics/manage-data-retention"
+   ]
+  },
+  {
+   "q": "mobile app service overview in APM latency crashes charts",
+   "urls": [
+    "/docs/solutions/observability/apm/mobile-service-overview"
+   ]
+  },
+  {
+   "q": "fastest way to start sending data to Observability",
+   "urls": [
+    "/docs/solutions/observability/get-started/quickstarts"
+   ]
+  },
+  {
+   "q": "partition wired stream into child streams",
+   "urls": [
+    "/docs/solutions/observability/streams/organize-your-data"
+   ]
+  },
+  {
+   "q": "streams advanced tab index settings",
+   "urls": [
+    "/docs/solutions/observability/streams/advanced"
+   ]
+  },
+  {
+   "q": "APM Server load balancer HA health check endpoint",
+   "urls": [
+    "/docs/solutions/observability/apm/apm-server/high-availability"
+   ]
+  },
+  {
+   "q": "what is Elastic APM",
+   "urls": [
+    "/docs/solutions/observability/apm"
+   ]
+  },
+  {
+   "q": "APM service infrastructure tab pods and hosts",
+   "urls": [
+    "/docs/solutions/observability/apm/infrastructure"
+   ]
+  },
+  {
+   "q": "APM dependencies downstream external calls",
+   "urls": [
+    "/docs/solutions/observability/apm/dependencies"
+   ]
+  },
+  {
+   "q": "GCP cloud asset discovery integration setup permissions",
+   "urls": [
+    "/docs/solutions/security/cloud/asset-disc-gcp"
+   ]
+  },
+  {
+   "q": "use Elastic Security from Claude or Cursor via MCP app",
+   "urls": [
+    "/docs/solutions/security/mcp-app/elastic-security-mcp-app"
+   ]
+  },
+  {
+   "q": "threat hunting and cloud posture dashboards in security",
+   "urls": [
+    "/docs/solutions/security/hunt-and-assess-posture"
+   ]
+  },
+  {
+   "q": "monitor health and execution time of detection rules dashboard",
+   "urls": [
+    "/docs/solutions/security/dashboards/detection-rule-monitoring-dashboard"
+   ]
+  },
+  {
+   "q": "building block rules hidden alerts",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert/about-building-block-rules"
+   ]
+  },
+  {
+   "q": "run Attack Discovery in Agent Builder chat",
+   "urls": [
+    "/docs/solutions/security/ai/attack-discovery/run-attack-discovery-from-agent-builder"
+   ]
+  },
+  {
+   "q": "start a Worker manually from Workflows page",
+   "urls": [
+    "/docs/solutions/security/alertzero/run-worker-on-demand"
+   ]
+  },
+  {
+   "q": "supported platforms and requirements for Elastic Security",
+   "urls": [
+    "/docs/solutions/security/get-started/elastic-security-requirements"
+   ]
+  },
+  {
+   "q": "assign and close escalations",
+   "urls": [
+    "/docs/solutions/security/alertzero/manage-escalations"
+   ]
+  },
+  {
+   "q": "overview of detection engine rules and alerts",
+   "urls": [
+    "/docs/solutions/security/detect-and-alert"
+   ]
+  },
+  {
+   "q": "ways to get Elasticsearch running for search use cases",
+   "urls": [
+    "/docs/solutions/search/set-up/get-elasticsearch-running-for-search"
+   ]
+  },
+  {
+   "q": "retrieval augmented generation with Elasticsearch",
+   "urls": [
+    "/docs/solutions/search/rag"
+   ]
+  },
+  {
+   "q": "search images by text, multimodal",
+   "urls": [
+    "/docs/solutions/search/multimodal-search"
+   ]
+  },
+  {
+   "q": "use cases for vector search",
+   "urls": [
+    "/docs/solutions/search/vector/vector-search-use-cases"
+   ]
+  },
+  {
+   "q": "how text analysis applies at search time vs index time",
+   "urls": [
+    "/docs/solutions/search/full-text/text-analysis-during-search"
+   ]
+  },
+  {
+   "q": "compute Cohere embeddings with inference API hybrid search tutorial",
+   "urls": [
+    "/docs/solutions/search/semantic-search/cohere-es"
+   ]
+  },
+  {
+   "q": "ingest pipelines for connectors search",
+   "urls": [
+    "/docs/solutions/search/search-pipelines"
+   ]
+  },
+  {
+   "q": "run long searches asynchronously and fetch results later",
+   "urls": [
+    "/docs/solutions/search/async-search-api"
+   ]
+  },
+  {
+   "q": "Kibana internal server error when security disabled in Kibana but enabled in Elasticsearch",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/security/trb-security-internalserver"
+   ]
+  },
+  {
+   "q": "unassigned shards debugging with allocation explain",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/cluster-allocation-api-examples"
+   ]
+  },
+  {
+   "q": "ILM policy stuck in error step how to fix",
+   "urls": [
+    "/docs/troubleshoot/elasticsearch/index-lifecycle-management-errors"
+   ]
+  },
+  {
+   "q": "collect ECK diagnostics for support",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-on-k8s/run-eck-diagnostics"
+   ]
+  },
+  {
+   "q": "ECE deployment health warning meaning",
+   "urls": [
+    "/docs/troubleshoot/deployments/cloud-enterprise/deployment-health-warnings"
+   ]
+  },
+  {
+   "q": "troubleshooting security detection rules and Elastic Defend issues",
+   "urls": [
+    "/docs/troubleshoot/security"
+   ]
+  },
+  {
+   "q": "install kuromoji plugin Japanese text analysis",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-kuromoji"
+   ]
+  },
+  {
+   "q": "point field type x y coordinates non-geographic",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/point"
+   ]
+  },
+  {
+   "q": "Korean nori readingform Hanja to Hangul filter",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/analysis-nori-readingform"
+   ]
+  },
+  {
+   "q": "scale out Azure classic discovery nodes",
+   "urls": [
+    "/docs/reference/elasticsearch/plugins/discovery-azure-classic-scale"
+   ]
+  },
+  {
+   "q": "find text structure API examples with CSV data",
+   "urls": [
+    "/docs/reference/elasticsearch/rest-apis/find-text-structure-examples"
+   ]
+  },
+  {
+   "q": "semantic_text how-to configure inference endpoint",
+   "urls": [
+    "/docs/reference/elasticsearch/mapping-reference/semantic-text-how-tos"
+   ]
+  },
+  {
+   "q": "plugin-descriptor.properties required fields classic plugin",
+   "urls": [
+    "/docs/extend/elasticsearch/plugin-descriptor-file-classic"
+   ]
+  },
+  {
+   "q": "how to write docs for a Logstash plugin",
+   "urls": [
+    "/docs/extend/logstash/plugin-doc"
+   ]
+  },
+  {
+   "q": "Fleet integrations developer workflow release bug fix older package",
+   "urls": [
+    "/docs/extend/integrations/developer-workflows"
+   ]
+  },
+  {
+   "q": "deprecated ECS fields",
+   "urls": [
+    "/docs/release-notes/ecs/deprecations"
+   ]
+  },
+  {
+   "q": "known issues in Observability current release",
+   "urls": [
+    "/docs/release-notes/observability/known-issues"
+   ]
+  },
+  {
+   "q": "what changed in latest Observability release",
+   "urls": [
+    "/docs/release-notes/observability"
+   ]
+  }
+ ]
+}

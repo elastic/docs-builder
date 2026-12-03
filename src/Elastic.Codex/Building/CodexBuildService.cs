@@ -117,6 +117,16 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 				);
 		}
 
+		foreach (var buildContext in buildContexts)
+		{
+			if (buildContext.DocumentationSet.CrossLinkResolver is CrossLinkResolver fetched)
+				CrossLinkFetchDiagnostics.EmitFetchFailures(
+					context.Collector,
+					buildContext.BuildContext.ConfigurationPath.FullName,
+					fetched
+				);
+		}
+
 		if (effectiveExporters.Contains(Exporter.Redirects) && redirects.Count > 0)
 			await OutputRedirectsAsync(context, redirects, ctx);
 

@@ -6,6 +6,7 @@ using System.Text;
 using AwesomeAssertions;
 using Elastic.Documentation.Api.Adapters.PageFeedback;
 using Elastic.Documentation.Api.PageFeedback;
+using Elastic.Documentation.PageFeedback;
 using Elastic.Ingest.Elasticsearch;
 using Elastic.Transport;
 using Elastic.Transport.VirtualizedCluster;
@@ -69,7 +70,7 @@ public class PageFeedbackGatewayTests
 
 		var (path, body) = requests.Should().ContainSingle().Subject;
 		path.Should().Be("/page-feedback-v1-dev/_bulk");
-		body.Split('\n')[0].Should().Be("""{"index":{"_id":"00000000-0000-4000-8000-000000000001"}}""");
+		body.Split('\n')[0].Should().Be("""{"index":{"_id":"derived-feedback-id"}}""");
 	}
 
 	private static ITransport CreateTransport(int itemStatus, List<(string Path, string Body)>? requests = null) =>
@@ -121,7 +122,7 @@ public class PageFeedbackGatewayTests
 
 	private static PageFeedbackRecord CreateRecord() =>
 		new(
-			Guid.Parse("00000000-0000-4000-8000-000000000001"),
+			"derived-feedback-id",
 			"/docs/test-page",
 			"Test page",
 			PageFeedbackReaction.ThumbsUp,

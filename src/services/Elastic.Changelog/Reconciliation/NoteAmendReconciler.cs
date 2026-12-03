@@ -56,14 +56,18 @@ public sealed class NoteAmendReconciler(
 	/// <param name="notesScope">The notes scope for this repo.</param>
 	/// <param name="notesByVersion">Output of <see cref="NotesIndexReconciler.ReconcileRepoAsync"/>.</param>
 	/// <param name="ctx">Cancellation token.</param>
-	public async Task ReconcileAsync(
+	/// <returns>
+	/// The products whose registry needs a rebuild: the amend-notes file was written or deleted, or it
+	/// exists but the registry does not list it yet. Writing the file raises no event that would do it.
+	/// </returns>
+	public async Task<IReadOnlyCollection<string>> ReconcileAsync(
 		ChangelogScope notesScope,
 		IReadOnlyDictionary<string, IReadOnlyList<NoteIndexEntry>> notesByVersion,
 		Cancel ctx
 	)
 	{
 		if (notesByVersion.Count == 0)
-			return;
+			return [];
 
 		var groupParts = notesScope.Group.Split('/');
 		var (org, repo) = (groupParts[0], groupParts[1]);
@@ -77,10 +81,12 @@ public sealed class NoteAmendReconciler(
 		var products = await ListBundleProductsAsync(ctx);
 		_logger.LogDebug("NoteAmendReconciler: scanning {Count} bundle product(s) for repo {Org}/{Repo}", products.Count, org, repo);
 
+		var changedProducts = new List<string>();
 		foreach (var product in products)
 		{
 			ctx.ThrowIfCancellationRequested();
-			await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, ctx);
+			if (await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, ctx))
+				changedProducts.Add(product);
 		}
 
 		// Re-write notes indexes with the updated bundle_seq values.
@@ -99,6 +105,8 @@ public sealed class NoteAmendReconciler(
 			var indexKey = ChangelogKeys.NotesIndexKey(org, repo, version);
 			await notesIndexReconciler.WriteIndexAsync(indexKey, updatedEntries, ct);
 		});
+
+		return changedProducts;
 	}
 
 	// -----------------------------------------------------------------------------------------
@@ -129,7 +137,7 @@ public sealed class NoteAmendReconciler(
 		return products;
 	}
 
-	private async Task ProcessProductAsync(
+	private async Task<bool> ProcessProductAsync(
 		string org,
 		string repo,
 		string product,
@@ -152,43 +160,61 @@ public sealed class NoteAmendReconciler(
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
-			return;
+			return false;
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			_logger.LogWarning(ex, "Could not read bundle registry for product {Product}; skipping", product);
-			return;
+			return false;
 		}
 
 		if (registry is null || registry.Bundles.Count == 0)
-			return;
+			return false;
+
+		var amendNotesChanged = false;
 
 		// For each version that has notes, look for a matching parent bundle.
 		foreach (var (version, notes) in notesByVersion)
 		{
 			ctx.ThrowIfCancellationRequested();
 
-			// Parent bundle: not an amend file, target matches the version.
-			var parentBundle = registry.Bundles.FirstOrDefault(
-				b => !string.IsNullOrEmpty(b.File) && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
-					version,
-					b.Target,
-					b.File
-				)
+			if (await FindParentAsync(product, version, repo, registry, ctx) is not { } parent)
+				continue; // No bundle for this repository yet → every note stays at bundle_seq 0.
+
+			// A version shared by several products carries notes for only some of them; the
+			// product-scoped index lists the ones that target this product.
+			var productNotes = await NotesForProductAsync(org, repo, product, version, notes, ctx);
+			var productSeqs = new Dictionary<string, int>(StringComparer.Ordinal);
+			amendNotesChanged |= await ProcessVersionBundleAsync(
+				org,
+				repo,
+				product,
+				parent,
+				registry,
+				version,
+				productNotes,
+				productSeqs,
+				ctx
 			);
 
-			if (parentBundle is null)
-				continue; // No bundle yet → every note stays at bundle_seq 0.
-
-			await ProcessVersionBundleAsync(org, repo, product, parentBundle, registry, version, notes, seqMap[version], ctx);
+			foreach (var (path, seq) in productSeqs)
+				seqMap[version][path] = seq;
+			await notesIndexReconciler.StampBundleSeqAsync(
+				ChangelogKeys.NotesIndexKey(org, repo, product, version),
+				new NotesIndexMetadata(product, version),
+				productSeqs,
+				ctx
+			);
 		}
+
+		return amendNotesChanged;
 	}
 
-	private async Task ProcessVersionBundleAsync(
+	private async Task<bool> ProcessVersionBundleAsync(
 		string org,
 		string repo,
 		string product,
-		ChangelogRegistryBundle parentRegistryBundle,
+		ParentBundle found,
 		ChangelogRegistry registry,
 		string version,
 		IReadOnlyList<NoteIndexEntry> notes,
@@ -196,12 +222,8 @@ public sealed class NoteAmendReconciler(
 		Cancel ctx
 	)
 	{
-		var parentFile = parentRegistryBundle.File!;
+		var (parentFile, parent) = (found.File, found.Bundle);
 		var parentKey = $"{ChangelogKeys.BundlePrefix}{product}/{parentFile}";
-
-		var parent = await TryReadBundleAsync(parentKey, ctx);
-		if (parent is null)
-			return;
 
 		// A bundle with no file-annotated entries (hand-authored / legacy) has no reliable
 		// shipped set — skip to avoid false positives.
@@ -213,7 +235,7 @@ public sealed class NoteAmendReconciler(
 				parentKey,
 				version
 			);
-			return;
+			return false;
 		}
 
 		// Read existing numeric amend bundles (in order) to compute the full merged set.
@@ -262,6 +284,7 @@ public sealed class NoteAmendReconciler(
 		var amendNotesFile = $"{parentStem}.amend-notes{parentExt}";
 		var amendNotesKey = $"{ChangelogKeys.BundlePrefix}{product}/{amendNotesFile}";
 
+		var changed = false;
 		if (lateNotes.Count > 0)
 		{
 			// Fetch each late note's content from the pool to build BundledEntry records.
@@ -270,17 +293,67 @@ public sealed class NoteAmendReconciler(
 			{
 				var amendBundle = AmendDocumentBuilder.Build(parent.Products, lateEntries, []);
 				var newJson = ReleaseNotesSerialization.SerializeBundle(amendBundle);
-				await WriteAmendNotesAsync(amendNotesKey, newJson, ctx);
+				// Refresh the registry when the file changed, or exists but is not listed yet (a refresh
+				// that failed after an earlier write); an already-listed file needs no rebuild.
+				changed = await WriteAmendNotesAsync(amendNotesKey, newJson, ctx)
+					|| !registry.Bundles.Any(b => string.Equals(b.File, amendNotesFile, StringComparison.OrdinalIgnoreCase));
 
-				foreach (var note in lateNotes)
+				var written = lateEntries.Select(e => e.File!.Name).ToHashSet(StringComparer.Ordinal);
+				foreach (var note in lateNotes.Where(n => written.Contains(n.Path)))
 					seqByPath[note.Path] = 2; // carried by the reconciler amend
 			}
 		}
 		else
 		{
 			// All notes are shipped — delete the sidecar if it exists.
-			await DeleteAmendNotesIfExistsAsync(amendNotesKey, ctx);
+			changed = await DeleteAmendNotesIfExistsAsync(amendNotesKey, ctx);
 		}
+
+		return changed;
+	}
+
+	private readonly record struct ParentBundle(string File, Bundle Bundle);
+
+	// Two repos can ship the same product and version (cloud-serverless on one release date), so
+	// the parent is the first matching bundle that was bundled from this repository.
+	private async Task<ParentBundle?> FindParentAsync(string product, string version, string repo, ChangelogRegistry registry, Cancel ctx)
+	{
+		var candidates = registry.Bundles.Where(
+			b => !string.IsNullOrEmpty(b.File) && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
+				version,
+				b.Target,
+				b.File
+			)
+		);
+		foreach (var candidate in candidates)
+		{
+			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}", ctx);
+			if (bundle is not null && ParentBelongsToRepo(bundle, repo))
+				return new ParentBundle(candidate.File!, bundle);
+		}
+
+		return null;
+	}
+
+	private static bool ParentBelongsToRepo(Bundle parent, string repo)
+	{
+		// Legacy bundles record no repository; only an explicit, different one rules the parent out.
+		var repos = parent.Products.Where(p => !string.IsNullOrEmpty(p.Repo)).ToList();
+		return repos.Count == 0 || repos.Any(p => string.Equals(p.Repo, repo, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private async Task<IReadOnlyList<NoteIndexEntry>> NotesForProductAsync(
+		string org,
+		string repo,
+		string product,
+		string version,
+		IReadOnlyList<NoteIndexEntry> versionNotes,
+		Cancel ctx
+	)
+	{
+		var paths = await notesIndexReconciler.ReadIndexPathsAsync(ChangelogKeys.NotesIndexKey(org, repo, product, version), ctx);
+		// No product index means a legacy repo that only has the version-union index.
+		return paths is null ? versionNotes : [.. versionNotes.Where(n => paths.Contains(n.Path))];
 	}
 
 	// -----------------------------------------------------------------------------------------
@@ -334,7 +407,7 @@ public sealed class NoteAmendReconciler(
 	// Conditional S3 write / delete
 	// -----------------------------------------------------------------------------------------
 
-	private async Task WriteAmendNotesAsync(string key, string newJson, Cancel ctx)
+	private async Task<bool> WriteAmendNotesAsync(string key, string newJson, Cancel ctx)
 	{
 		const int maxAttempts = 5;
 		for (var attempt = 1; attempt <= maxAttempts; attempt++)
@@ -369,7 +442,7 @@ public sealed class NoteAmendReconciler(
 						if (existingJson == newJson)
 						{
 							_logger.LogDebug("Amend-notes {Key} is unchanged; skipping write", key);
-							return;
+							return false;
 						}
 					}
 					catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
@@ -393,7 +466,7 @@ public sealed class NoteAmendReconciler(
 				_ = await s3Client.PutObjectAsync(putRequest, ctx);
 				_metrics.IncrementRegistryWrites();
 				_logger.LogInformation("Wrote amend-notes sidecar {Key}", key);
-				return;
+				return true;
 			}
 			catch (AmazonS3Exception ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed || (int)ex.StatusCode == 409)
 			{
@@ -414,9 +487,11 @@ public sealed class NoteAmendReconciler(
 				_logger.LogDebug(ex, "Amend-notes write {Key} failed (attempt {A}/{Max}); retrying", key, attempt, maxAttempts);
 			}
 		}
+
+		return false;
 	}
 
-	private async Task DeleteAmendNotesIfExistsAsync(string key, Cancel ctx)
+	private async Task<bool> DeleteAmendNotesIfExistsAsync(string key, Cancel ctx)
 	{
 		try
 		{
@@ -428,6 +503,7 @@ public sealed class NoteAmendReconciler(
 
 			_ = await s3Client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = publicBucketName, Key = key, IfMatch = etag }, ctx);
 			_logger.LogInformation("Deleted stale amend-notes sidecar {Key}", key);
+			return true;
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
@@ -442,6 +518,8 @@ public sealed class NoteAmendReconciler(
 		{
 			_logger.LogWarning(ex, "Could not delete stale amend-notes sidecar {Key}; will retry on next reconcile", key);
 		}
+
+		return false;
 	}
 
 	// -----------------------------------------------------------------------------------------
