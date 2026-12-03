@@ -8,7 +8,7 @@ namespace Elastic.ApiExplorer.Export;
 
 /// <summary>
 /// One rendered API page: its URL, its title and the hash of its Markdown export. <paramref name="Search"/> is set on a page search
-/// should find that is neither an operation nor the landing page, such as a group, type or topic page.
+/// should find that is neither an operation nor the landing page, such as a group or type page.
 /// </summary>
 public sealed record ApiPageContent(string Url, string Title, string ContentHash, ApiPageSearch? Search = null);
 

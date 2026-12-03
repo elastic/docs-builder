@@ -143,9 +143,7 @@ internal static class ApiMarkdownFrontMatter
 			ApiLanding => ApiSeoDescription.Excerpt(ApiMarkdown.Prepare(context.LandingDescription, apiBaseUrl)),
 			ApiTag tag => TagSummary(tag, context),
 			ApiOperation operation => OperationDescriptionLine(operation, context, apiBaseUrl),
-			ApiStructuralPage structural => ApiSeoDescription.Excerpt(ApiMarkdown.Prepare(structural.Intro, apiBaseUrl)),
 			ApiSchema schema => FirstLine(ApiMarkdown.Prepare(schema.Schema.Description, apiBaseUrl)),
-			ApiTopicPage topic => FirstLine(ApiMarkdown.Prepare(topic.Content, apiBaseUrl)),
 			SimpleMarkdownNavigationItem => Plain(ApiSeoDescription.FirstParagraph(body)),
 			_ => null
 		};

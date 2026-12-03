@@ -39,16 +39,10 @@ public class SimpleMarkdownNavigationItem(
 	public Uri Identifier { get; } = new("about:blank");
 	public string Slug { get; } = CreateSlugFromFile(fileInfo);
 
-	/// <summary>
-	/// URLs of the spec's <c>x-topics</c> pages this page replaces. The version switcher matches pages by them; the build writes
-	/// no redirect pages there, elastic/docs-infra redirects them.
-	/// </summary>
-	public IReadOnlyList<string> ReplacedTopicUrls { get; internal set; } = [];
-
-	/// <summary>True for the page that stands for the Authentication topic: the spec's authentication tabs follow its Markdown.</summary>
+	/// <summary>True for the page whose first heading is Authentication: the spec's authentication tabs follow its Markdown.</summary>
 	public bool ShowsAuthentication { get; internal set; }
 
-	/// <summary>The pinned topic title, Authentication or Rate limiting, this page stands for, whatever its own navigation title is.</summary>
+	/// <summary>The pinned title, Authentication or Rate limiting, of this page's first heading, whatever its navigation title is.</summary>
 	public string? PinnedTitle { get; internal set; }
 
 	/// <inheritdoc />
@@ -87,7 +81,7 @@ public class SimpleMarkdownNavigationItem(
 			MetaTitle = rendered.MetaTitle,
 			// The authentication sections come from the spec, so they render on the API description path, not with this page's Markdown.
 			BodyHtml = new HtmlString(
-				rendered.Html + (ShowsAuthentication ? StructuralViewModel.RenderAuthentication(context, null).Html?.Value : null)
+				rendered.Html + (ShowsAuthentication ? StructuralViewModel.RenderAuthentication(context).Html?.Value : null)
 			),
 			DescriptionMarkdown = ApiSeoDescription.FirstParagraph(ApiMarkdownFrontMatter.StripLeadingFrontMatter(markdownContent))
 		};
