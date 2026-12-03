@@ -52,6 +52,43 @@ public class McpToolTelemetryTests
 	}
 
 	[Test]
+	public void SetPayloadMetadata_RendersSortedArgumentsSkippingNullsAndTruncatingLongValues()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(
+			null,
+			new Dictionary<string, object?>
+			{
+				["query"] = "cluster setup",
+				["pageNumber"] = 2,
+				["productFilter"] = null,
+				["topic"] = new string('x', 250)
+			}
+		);
+
+		metadata.Arguments.Should().Be($"pageNumber=2, query=cluster setup, topic={new string('x', 200)}…");
+	}
+
+	[Test]
+	public void SetPayloadMetadata_EscapesControlCharactersSoOneCallStaysOneLogLine()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(null, new Dictionary<string, object?> { ["query"] = "first\nsecond\r\tthird" });
+
+		metadata.Arguments.Should().Be("query=first\\u000asecond\\u000d\\u0009third");
+	}
+
+	[Test]
+	public void SetPayloadMetadata_OmitsDocumentUrlFromLoggedArguments()
+	{
+		var metadata = McpToolTelemetry.SetPayloadMetadata(
+			null,
+			new Dictionary<string, object?> { ["url"] = "https://user:secret@www.elastic.co/docs/a?token=1", ["query"] = "setup" }
+		);
+
+		metadata.Arguments.Should().Be("query=setup");
+		metadata.ArgKeys.Should().Be("query,url");
+	}
+
+	[Test]
 	public void StartActivity_UsesInternalKind()
 	{
 		using var listener = CreateListener();

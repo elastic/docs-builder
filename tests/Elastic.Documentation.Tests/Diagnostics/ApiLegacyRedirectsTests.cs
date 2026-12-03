@@ -12,6 +12,11 @@ public class ApiLegacyRedirectsTests
 	[Test]
 	// A page the edge redirects to another page.
 	[Arguments("/docs/api/doc/elasticsearch/servers", "/docs/api/elasticsearch")]
+	// A renamed Kibana operation id.
+	[Arguments("/docs/api/doc/kibana/operation/operation-findsavedobjects", "/docs/api/kibana/operation/operation-get-saved-objects-find")]
+	[Arguments("/docs/api/doc/kibana/v9/operation/operation-findsavedobjects", "/docs/api/kibana/v9/operation/operation-get-saved-objects-find")]
+	// The v8 page kept its id, so it only drops /doc.
+	[Arguments("/docs/api/doc/kibana/v8/operation/operation-findsavedobjects", "/docs/api/kibana/v8/operation/operation-findsavedobjects")]
 	// A renamed root keeps the rest of the path.
 	[Arguments("/docs/api/doc/serverless/operation/operation-x", "/docs/api/kibana-serverless/operation/operation-x")]
 	// The bump.sh spaces topic is a children: page in every version.
