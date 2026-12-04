@@ -21,8 +21,6 @@ public static class RelevanceSearch
 {
 	private static readonly string[] SourceFields = ["url", "title", "search_title", "path"];
 
-	private static readonly string[] JudgeFields = ["url", "title", "search_title", "path", "description", "body"];
-
 	/// <summary>
 	/// The <c>relevance</c> folder of this project: where the sets are kept and where their verified snapshots are written beside them.
 	/// Nullean.Snapshots records the project directory in the assembly, so this works wherever the repository is checked out.
@@ -84,30 +82,6 @@ public static class RelevanceSearch
 		IEnumerable<string> urls,
 		CancellationToken ct
 	) => [.. (await LookupAsync(accessor, urls, SourceFields, ct)).Keys];
-
-	/// <summary>
-	/// Like <see cref="Target"/>, but each hit carries the page's title and text, which judy's LLM judge reads (it grades hits that have
-	/// them and skips hits that do not). The text is looked up once per search from the index and is the same whichever path returned the
-	/// page, so the judge's cache is shared by every path of a set.
-	/// </summary>
-	public static DelegateTarget TargetWithText(
-		string name,
-		ElasticsearchClientAccessor accessor,
-		Func<string, CancellationToken, Task<IReadOnlyList<string>>> search
-	) =>
-		new(name, async (request, ct) =>
-		{
-			var urls = await search(request.Query, ct);
-			var documents = await LookupAsync(accessor, urls, JudgeFields, ct);
-			return new SearchOutcome([.. urls.Select(url => HitWithText(url, documents.GetValueOrDefault(url)))], null);
-		});
-
-	private static Hit HitWithText(string url, DocumentationDocument? document) =>
-		new(url, document?.Title, document is null ? null : TextOf(document), null);
-
-	/// <summary>What a person would read to decide whether a page answers a query: the description, then the body. judy cuts it for the prompt.</summary>
-	private static string TextOf(DocumentationDocument document) =>
-		string.Join("\n\n", new[] { document.Description, document.Body }.Where(t => !string.IsNullOrWhiteSpace(t)));
 
 	/// <summary>The indexed, visible pages among <paramref name="urls"/>, by url, with the given source fields.</summary>
 	private static async Task<Dictionary<string, DocumentationDocument>> LookupAsync(

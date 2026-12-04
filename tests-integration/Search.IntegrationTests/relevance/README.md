@@ -12,30 +12,32 @@ A gate that does not hold fails the test. A move within noise passes and writes 
 
 ## Have a model grade the pages nobody rated
 
-A set lists only a few pages per query, so a good page that is not listed counts as a miss. `SearchRelevanceJudgingTests` has a model on EIS grade the unrated top-10 pages 0 to 3, using the same search code as the gates and the cluster the tests already search.
+A set lists only a few pages per query, so a good page that is not listed counts as a miss. `judy judge` has a model on EIS grade the unrated top-10 pages 0 to 3, and `judy diagnose` has it say why a query ranks badly. Both run the search through `judy.yaml`, where each search path is a `builder` target: `essc search build-request` builds the request the product sends, and judy runs it against the cluster. The model runs on the same cluster, through EIS.
 
 ```
-# 1. count first; nothing is sent
-JUDY_SET=api-first-hits JUDY_PATH=api \
-  dotnet test --project tests-integration/Search.IntegrationTests --treenode-filter "/*/*/SearchRelevanceJudgingTests/*"
+# 0. build the request builder, and point at the cluster (the test project's secrets are not read by judy)
+dotnet build src/tooling/essc -c release
+export DOCUMENTATION_ELASTIC_URL=... DOCUMENTATION_ELASTIC_APIKEY=...
+
+# 1. count first; nothing is sent. `:text=true` has the builder return each page's description and body for the model
+dotnet judy judge tests-integration/Search.IntegrationTests/relevance/api-first-hits.judgements.yaml \
+  --target api:text=true --config tests-integration/Search.IntegrationTests/relevance/judy.yaml --dry-run
 
 # 2. judge, within a budget of model calls (five pages per call)
-JUDY_JUDGE=1 JUDY_MAX_CALLS=50 JUDY_SET=api-first-hits JUDY_PATH=api \
-  dotnet test --project tests-integration/Search.IntegrationTests --treenode-filter "/*/*/SearchRelevanceJudgingTests/*"
+dotnet judy judge ... --target api:text=true --config ... --max-calls 50
 
 # 3. read the grades; approve or reject each one
 dotnet judy review tests-integration/Search.IntegrationTests/relevance/api-first-hits.judgements.yaml
+
+# why do the worst queries miss? one model call per query; writes a markdown report beside the set
+dotnet judy diagnose tests-integration/Search.IntegrationTests/relevance/navigation-first-hits.judgements.yaml \
+  --target navigation --config ... --max-queries 3
 ```
 
-| Variable | Meaning |
-|---|---|
-| `JUDY_JUDGE=1` | Send the pages. Without it the test only counts. |
-| `JUDY_MAX_CALLS` | Calls to make for this set and path. Default 50. The count of unrated pages is in the first run's output. |
-| `JUDY_SET`, `JUDY_PATH` | Only this set, only this search path. |
-| `JUDY_INFERENCE_ID` | The EIS `chat_completion` endpoint. Default `.anthropic-claude-5.5-haiku-chat_completion`; `GET _inference/_all` lists the others. |
-
-The grades go to `{set}.llm.yaml` next to the set, each with the model's reason. The set is never edited. A grade is kept by query, page text, model and prompt version, so a second run asks only for what changed, and the three search paths share their grades.
+The grades go to `{set}.llm.yaml` next to the set, each with the model's reason. The set is never edited. A grade is kept by query, page text, model and prompt version, so a second run asks only for what changed, and the three search paths share their grades. `GET _inference/_all` lists the chat-completion endpoints; set `inference_id` in `judy.yaml` to use another.
 
 **Nothing counts until you approve it.** The gates read `RelevanceLabels.Approved`: an approved grade counts like a rating in the set, a pending or rejected one does not. The first approved label changes the snapshot header to `labels: human+llm` and adds `scorecard_human` beside the scores, so the snapshot fails until you accept it again (`snap review`).
 
 Read the grades before you approve them. In a first run on `api-first-hits`, the model gave 2s to other products' bulk operations for the query `bulk`, and a 3 to the ML reset API for `flush ML job`. For a set that names the one page that must come first, a grade of 1 or 2 should not count as a hit: either reject it, or set `threshold: 3` in the set so only a 3 counts for `success@k` (nDCG still uses every grade).
+
+`essc` returns the first request of a search path and, as `retries`, the requests the product sends when a page comes back empty (the navigation path's typo retry). Until judy follows `retries`, a `judy run` of a navigation typo set scores lower than the snapshot; the tests here do not use the builder, so the gates are unaffected.
