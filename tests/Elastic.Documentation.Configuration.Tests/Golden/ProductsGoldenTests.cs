@@ -133,23 +133,24 @@ public class ProductsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			model <ProductsConfiguration>:
-			  Products:
-			    apm <Product>:
-			      Id: "apm"
-			      DisplayName: "  "
-			      VersioningSystem <VersioningSystem>:
-			        Id: Stack
-			        Base: 9.0.0
-			        Current: 9.5.6
-			        IsVersionless: False
-			      Repository: "apm"
-			      DraArtifact: null
-			      Features <ProductFeatures>:
-			        PublicReference: True
-			        ReleaseNotes: OnRelease
-			        ParticipatesInReleaseNotes: True
-			"""
+				model <ProductsConfiguration>:
+				  Products:
+				    apm <Product>:
+				      Id: "apm"
+				      DisplayName: "  "
+				      VersioningSystem <VersioningSystem>:
+				        Id <VersioningSystemId>:
+				          Value: "stack"
+				        Base: 9.0.0
+				        Current: 9.5.6
+				        IsVersionless: False
+				      Repository: "apm"
+				      DraArtifact: null
+				      Features <ProductFeatures>:
+				        PublicReference: True
+				        ReleaseNotes: OnRelease
+				        ParticipatesInReleaseNotes: True
+				"""
 			);
 
 	[Test]
@@ -186,7 +187,8 @@ public class ProductsGoldenTests
 				      Id: "APM"
 				      DisplayName: "B"
 				      VersioningSystem <VersioningSystem>:
-				        Id: Stack
+				        Id <VersioningSystemId>:
+				          Value: "stack"
 				        Base: 9.0.0
 				        Current: 9.5.6
 				        IsVersionless: False
@@ -200,7 +202,8 @@ public class ProductsGoldenTests
 				      Id: "apm"
 				      DisplayName: "A"
 				      VersioningSystem <VersioningSystem>:
-				        Id: Stack
+				        Id <VersioningSystemId>:
+				          Value: "stack"
 				        Base: 9.0.0
 				        Current: 9.5.6
 				        IsVersionless: False
@@ -236,7 +239,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: None
+				        Id <VersioningSystemId>:
+				          Value: "none"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -255,23 +259,24 @@ public class ProductsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			model <ProductsConfiguration>:
-			  Products:
-			    x <Product>:
-			      Id: "x"
-			      DisplayName: "X"
-			      VersioningSystem <VersioningSystem>:
-			        Id: Stack
-			        Base: 9.0.0
-			        Current: 9.5.6
-			        IsVersionless: False
-			      Repository: "x"
-			      DraArtifact: null
-			      Features <ProductFeatures>:
-			        PublicReference: True
-			        ReleaseNotes: OnRelease
-			        ParticipatesInReleaseNotes: True
-			"""
+				model <ProductsConfiguration>:
+				  Products:
+				    x <Product>:
+				      Id: "x"
+				      DisplayName: "X"
+				      VersioningSystem <VersioningSystem>:
+				        Id <VersioningSystemId>:
+				          Value: "stack"
+				        Base: 9.0.0
+				        Current: 9.5.6
+				        IsVersionless: False
+				      Repository: "x"
+				      DraArtifact: null
+				      Features <ProductFeatures>:
+				        PublicReference: True
+				        ReleaseNotes: OnRelease
+				        ParticipatesInReleaseNotes: True
+				"""
 			);
 
 	[Test]
@@ -286,7 +291,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -316,23 +322,24 @@ public class ProductsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			model <ProductsConfiguration>:
-			  Products:
-			    x <Product>:
-			      Id: "x"
-			      DisplayName: "X"
-			      VersioningSystem <VersioningSystem>:
-			        Id: All
-			        Base: 99999.0.0
-			        Current: 99999.0.0
-			        IsVersionless: True
-			      Repository: "x"
-			      DraArtifact: null
-			      Features <ProductFeatures>:
-			        PublicReference: True
-			        ReleaseNotes: OnRelease
-			        ParticipatesInReleaseNotes: True
-			"""
+				model <ProductsConfiguration>:
+				  Products:
+				    x <Product>:
+				      Id: "x"
+				      DisplayName: "X"
+				      VersioningSystem <VersioningSystem>:
+				        Id <VersioningSystemId>:
+				          Value: "all"
+				        Base: 99999.0.0
+				        Current: 99999.0.0
+				        IsVersionless: True
+				      Repository: "x"
+				      DraArtifact: null
+				      Features <ProductFeatures>:
+				        PublicReference: True
+				        ReleaseNotes: OnRelease
+				        ParticipatesInReleaseNotes: True
+				"""
 			);
 
 	[Test]
@@ -391,7 +398,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -427,7 +435,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -452,7 +461,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -477,7 +487,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -502,7 +513,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True
@@ -527,7 +539,8 @@ public class ProductsGoldenTests
 				      Id: "x"
 				      DisplayName: "X"
 				      VersioningSystem <VersioningSystem>:
-				        Id: All
+				        Id <VersioningSystemId>:
+				          Value: "all"
 				        Base: 99999.0.0
 				        Current: 99999.0.0
 				        IsVersionless: True

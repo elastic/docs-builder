@@ -113,19 +113,21 @@ public class ProductCatalogInVersioningSystemCatalogConstraintsAutoTests
 			.BeEmpty();
 
 	[Test]
-	public void ProductVersioningSystemDefined_UndefinedEnumValue_IsNamedByItsNumber() =>
+	public void ProductVersioningSystemDefined_UndefinedId_IsNamedByItsKey() =>
 		ProductCatalogInVersioningSystemCatalog
 			.Constraints
 			.Report(Pair(new VersioningSystem
 			{
-				Id = (VersioningSystemId)12345,
+				Id = new VersioningSystemId("unknown-system"),
 				Base = new SemVersion(1, 0, 0),
 				Current = new SemVersion(1, 0, 0)
 			}))
 			.ToDiagnostics("products.yml")
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error products.yml Product 'a' uses versioning system '12345', which is not defined in versions.yml.");
+			.MatchInlineSnapshot(
+				"error products.yml Product 'a' uses versioning system 'unknown-system', which is not defined in versions.yml."
+			);
 
 	/// <summary>Only the fallback sentinel means "no versioning"; a product that names a <c>none</c> system versions.yml does not define is an error, as the parsers' lookup throws.</summary>
 	[Test]
