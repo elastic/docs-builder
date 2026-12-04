@@ -25,6 +25,8 @@ products:
 :   A YAML mapping where each key is an Elastic product.
 * `display`: A friendly name for the product.
 * `versioning`: The versioning system used by the project. The value for this field must match one of the versioning systems defined in [`versions.yml`](https://github.com/elastic/docs-builder/blob/main/config/versions.yml). Optional for products that only participate in release notes.
+
+  Use `versioning: 'all'` for a product that has no version stream of its own to show, such as a library that publishes release notes from its own GitHub releases. The `all` system is versionless, so the product needs no entry in `versions.yml` and no code change. It still supports `{{ product.<id> }}` substitutions and the page frontmatter `products`. It has no `applies_to` key. A product that needs `applies_to` version badges needs its own versioning system.
 * `repository`: The repository name for the product. It's optional and primarily intended for handling edge cases where there is a mismatch between the repository name and the product identifier.
 * `features`: An optional mapping that controls which docs-builder subsystems the product participates in. When omitted, all features are enabled (backward compatible). When present, all features default to `true` and individual features can be opted out by setting them to `false`. The available features are:
   * `public-reference`: The product can be referenced in `applies_to` blocks, page frontmatter `products`, and gets `{{ product.<id> }}` substitutions. This is what "being a documentation product" means today.

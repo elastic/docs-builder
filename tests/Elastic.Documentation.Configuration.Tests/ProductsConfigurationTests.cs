@@ -183,6 +183,45 @@ public class ProductsConfigurationTests
 		results.Select(p => p.Id).Should().Contain(["cloud-hosted", "cloud-serverless", "cloud-enterprise"]);
 	}
 
+	[Test]
+	public void CreateProducts_AdHocProductOnAllVersioning_LoadsAsVersionlessPublicReference()
+	{
+		var config = ParseProducts(
+			"""
+			products:
+			  my-library:
+			    display: My Library
+			    repository: 'my-library'
+			    versioning: all
+			    features:
+			      release-notes: on-release
+			"""
+		);
+
+		var product = config.Products["my-library"];
+
+		product.Features.PublicReference.Should().BeTrue();
+		product.VersioningSystem.IsVersionless.Should().BeTrue();
+		product.VersioningSystem.Id.Should().Be(VersioningSystemId.All);
+	}
+
+	[Test]
+	public void CreateProducts_OmittedVersioningWithUnknownId_Throws()
+	{
+		var act =
+			() => ParseProducts(
+				"""
+			products:
+			  my-library:
+			    display: My Library
+			    features:
+			      release-notes: on-release
+			"""
+			);
+
+		act.Should().Throw<InvalidOperationException>().WithMessage("*invalid or missing versioning*");
+	}
+
 	private static ProductCatalog ParseProducts(string yaml)
 	{
 		var provider = new ConfigurationFileProvider(new NullLoggerFactory(), new ConfigurationFileSystem());
