@@ -155,4 +155,39 @@ public class SearchRequestBuilderTests
 		if (line.Contains("\"id\":9", StringComparison.Ordinal))
 			answer["id"]!.GetValue<int>().Should().Be(9);
 	}
+
+	[Test]
+	public async Task The_navigation_path_returns_its_typo_retry_and_the_full_path_has_none()
+	{
+		using var builder = NewBuilder();
+
+		var navigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "elasticsarch", 10, includeText: false);
+		var full = await builder.BuildAsync(SearchRequestBuilder.Full, "elasticsarch", 10, includeText: false);
+
+		navigation.Retries.Should().NotBeEmpty();
+		navigation.Retries[0].ToJsonString().Should().NotBe(navigation.Dsl.ToJsonString());
+		full.Retries.Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task The_answer_line_lists_the_retries_and_leaves_them_out_when_there_are_none()
+	{
+		using var builder = NewBuilder();
+
+		var navigation = JsonNode.Parse(
+			await SearchCommands.AnswerAsync(
+				builder,
+				"""{"id":1,"query":"fleet","params":{"path":"navigation"}}""",
+				"full",
+				text: false,
+				default
+			)
+		)!.AsObject();
+		var full = JsonNode.Parse(
+			await SearchCommands.AnswerAsync(builder, """{"id":2,"query":"fleet"}""", "full", text: false, default)
+		)!.AsObject();
+
+		navigation["retries"]!.AsArray().Should().NotBeEmpty();
+		full.ContainsKey("retries").Should().BeFalse();
+	}
 }

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Elastic.SiteSearch.Cli.Commands;
 
 /// <summary>The request the documentation site's search sends for a query, on one of its three paths.</summary>
-internal sealed record BuiltSearchRequest(string Index, JsonNode Dsl);
+internal sealed record BuiltSearchRequest(string Index, JsonNode Dsl, IReadOnlyList<JsonNode> Retries);
 
 /// <summary>
 /// Builds the Elasticsearch request of the documentation search by running the real search services against a <see cref="SearchRequestRecorder"/>,
@@ -68,8 +68,8 @@ internal sealed class SearchRequestBuilder : IDisposable
 	}
 
 	/// <summary>
-	/// The first request the path sends for <paramref name="query"/>. A path can send a second one (a fallback or a typo retry) once the first
-	/// finds nothing; only the first is a query a judgement set can measure.
+	/// The requests the path sends for <paramref name="query"/>: the first, and the ones it sends after it when a page comes back empty (a
+	/// fallback, a typo retry).
 	/// </summary>
 	/// <param name="path"><c>full</c>, <c>navigation</c> or <c>api</c>.</param>
 	/// <param name="query">What the person typed.</param>
@@ -78,7 +78,7 @@ internal sealed class SearchRequestBuilder : IDisposable
 	public async Task<BuiltSearchRequest> BuildAsync(string path, string query, int size, bool includeText, Cancel ct = default)
 	{
 		var before = _recorder.Requests.Count;
-		Task search = path switch
+		Task searching = path switch
 		{
 			Full => _search.SearchAsync(new SearchRequest { Query = query, PageNumber = 1, PageSize = size }, ct),
 			Navigation =>
@@ -90,17 +90,24 @@ internal sealed class SearchRequestBuilder : IDisposable
 				),
 			_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A search path is full, navigation or api.")
 		};
-		await search;
+		await searching;
 
-		var first = _recorder
+		// The recorder answers every request with no hits, so a path that retries on an empty page (a fallback, a typo retry) sends them all.
+		var searches = _recorder
 			.Requests
 			.Skip(before)
-			.FirstOrDefault(r => r.Body is not null && r.PathAndQuery.Contains("_search", StringComparison.Ordinal))
-			?? throw new InvalidOperationException($"The {path} search sent no _search request for '{query}'.");
-		var dsl = first.Body!.DeepClone();
+			.Where(r => r.Body is not null && r.PathAndQuery.Contains("_search", StringComparison.Ordinal))
+			.Select(r => r.Body!.DeepClone())
+			.ToList();
+		if (searches.Count == 0)
+			throw new InvalidOperationException($"The {path} search sent no _search request for '{query}'.");
 		if (includeText)
-			AddTextFields(dsl);
-		return new BuiltSearchRequest(_accessor.SearchIndex, dsl);
+		{
+			foreach (var search in searches)
+				AddTextFields(search);
+		}
+
+		return new BuiltSearchRequest(_accessor.SearchIndex, searches[0], searches[1..]);
 	}
 
 	/// <summary>Adds the text fields to the request's <c>_source</c>, whichever of its three forms it has.</summary>

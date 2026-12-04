@@ -16,7 +16,7 @@ internal sealed class SearchCommands
 	/// </summary>
 	/// <remarks>
 	/// Reads one JSON line per query on stdin, <c>{"v":1,"id":1,"query":"…","size":10,"params":{…}}</c>, and prints one line per query,
-	/// <c>{"id":1,"index":"…","dsl":{…}}</c>, or <c>{"id":1,"error":"…"}</c>. Without stdin it reads <c>JUDY_QUERY</c> and <c>JUDY_SIZE</c>. The request is built
+	/// <c>{"id":1,"index":"…","dsl":{…},"retries":[{…}]}</c>, or <c>{"id":1,"error":"…"}</c>. Without stdin it reads <c>JUDY_QUERY</c> and <c>JUDY_SIZE</c>. <c>retries</c> lists the requests the product sends after the first when a page comes back empty; judy reads only <c>dsl</c>. The request is built
 	/// by the product's own search code, against no cluster: nothing is sent. A line's <c>params</c> override the options: <c>path</c> and <c>text</c>.
 	/// In judy.yaml: <c>command: essc search build-request --path full</c>, <c>lifetime: process</c>.
 	/// </remarks>
@@ -73,6 +73,8 @@ internal sealed class SearchCommands
 				result["id"] = id;
 			result["index"] = built.Index;
 			result["dsl"] = built.Dsl;
+			if (built.Retries.Count > 0)
+				result["retries"] = new JsonArray(built.Retries.ToArray());
 			return result.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
 		}
 		catch (Exception e) when (e is FormatException or InvalidOperationException or ArgumentException or JsonException)
