@@ -37,38 +37,14 @@ public class ChangelogOnboardingValidationService(
 ) : IService
 {
 	/// <summary>
-	/// Workflow files a DRA repository must carry. Covers both the legacy
-	/// <c>changelog-*.yml</c> callers (existing onboarded repos) and the new
-	/// <c>release-notes.yml</c> shape introduced by the shared workflow consolidation.
-	/// Legacy names are checked first; the new names are the forward target.
+	/// Workflow files a repository must carry, for both the <c>dra</c> and <c>on-release</c> paths: the
+	/// <c>release-notes.yml</c> caller of the shared docs-actions workflow. The caller workflows that docs-actions
+	/// documents as optional (<c>release-notes-comments.yml</c>, <c>release-notes-changelog-file.yml</c>) are not required.
 	/// </summary>
-	internal static readonly string[] RequiredWorkflowsPrestage =
-	[
-		".github/workflows/changelog-validate.yml",
-		".github/workflows/changelog-submit.yml",
-		".github/workflows/changelog-upload.yml",
-		".github/workflows/changelog-bundle-stage.yml"
-	];
-
-	/// <summary>
-	/// Workflow files a DRA repository must carry using the new shared-workflow shape.
-	/// Checked when the legacy files are absent (i.e. the repo has been migrated).
-	/// </summary>
-	internal static readonly string[] RequiredWorkflowsPrestageNew =
-	[
-		".github/workflows/release-notes.yml",
-		".github/workflows/release-notes-changelog-file.yml",
-		".github/workflows/changelog-bundle-stage.yml"
-	];
-
-	/// <summary>Workflow files an On-release repository must carry.</summary>
-	internal static readonly string[] RequiredWorkflowsOnRelease = [".github/workflows/release-notes.yml"];
+	internal static readonly string[] RequiredWorkflows = [".github/workflows/release-notes.yml"];
 
 	/// <summary>Accepted changelog configuration locations, in discovery order.</summary>
 	internal static readonly string[] ChangelogConfigCandidates = ["docs/changelog.yml", "changelog.yml"];
-
-	// Keep the legacy property name for test compatibility
-	internal static string[] RequiredWorkflows => RequiredWorkflowsPrestage;
 
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogOnboardingValidationService>();
 	private readonly GitHubApiTransport _transport = transport ?? new GitHubApiTransport();
@@ -139,22 +115,7 @@ public class ChangelogOnboardingValidationService(
 	{
 		var missing = new List<string>();
 
-		// Choose the workflow set to check based on path and whether legacy or new shape is present
-		string[] workflowsToCheck;
-		if (path == ReleaseNotesPath.OnRelease)
-		{
-			workflowsToCheck = RequiredWorkflowsOnRelease;
-		}
-		else
-		{
-			// DRA: check new shape first; fall back to legacy names if legacy names are present
-			var legacyPrimaryExists = await FileExistsAsync(collector, owner, repo, RequiredWorkflowsPrestage[0], ctx);
-			if (legacyPrimaryExists == null)
-				return false; // probe error already emitted
-			workflowsToCheck = legacyPrimaryExists == true ? RequiredWorkflowsPrestage : RequiredWorkflowsPrestageNew;
-		}
-
-		foreach (var workflow in workflowsToCheck)
+		foreach (var workflow in RequiredWorkflows)
 		{
 			var exists = await FileExistsAsync(collector, owner, repo, workflow, ctx);
 			if (exists == null)
