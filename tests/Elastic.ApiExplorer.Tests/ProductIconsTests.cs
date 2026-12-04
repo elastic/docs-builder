@@ -17,6 +17,8 @@ public class ProductIconsTests
 	{
 		ProductIcons.Get("serverless-elasticsearch").Should().Be(ProductIcons.Get("elasticsearch"));
 		ProductIcons.Get("serverless-kibana").Should().Be(ProductIcons.Get("kibana"));
+		ProductIcons.Get("elasticsearch-serverless").Should().Be(ProductIcons.Get("elasticsearch"));
+		ProductIcons.Get("kibana-serverless").Should().Be(ProductIcons.Get("kibana"));
 	}
 
 	[Test]

@@ -54,7 +54,7 @@ api:
       repository: elastic/elasticsearch-specification
   docs-builder-elasticsearch-serverless:
     - spec: elasticsearch-serverless.json
-      product: serverless-elasticsearch
+      product: elasticsearch-serverless
       repository: elastic/elasticsearch-specification
   docs-builder-kibana:
     - spec: kibana.yaml
@@ -64,7 +64,7 @@ api:
         - file: kibana-api-overview.md
   docs-builder-kibana-serverless:
     - spec: kibana-serverless.yaml
-      product: serverless-kibana
+      product: kibana-serverless
       repository: elastic/kibana
   docs-builder-cloud:
     - spec: cloud.json
