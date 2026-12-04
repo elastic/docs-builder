@@ -5,6 +5,7 @@
 using System.Text.Json;
 using AwesomeAssertions;
 using Elastic.Documentation.Mcp.Remote.Responses;
+using Nullean.Snapshots.Relevance;
 using Search.IntegrationTests;
 
 namespace Mcp.Remote.IntegrationTests;
@@ -18,29 +19,27 @@ public class SearchToolsIntegrationTests : McpToolsIntegrationTestsBase
 	[Test]
 	public async Task SemanticSearch_AgentStyleQueries_MeetTheFloor()
 	{
-		var set = RelevanceSet.Load("agent-style-queries");
 		var (searchTools, clientAccessor) = CreateSearchTools();
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		Skip.Unless(searchTools is not null, "Elasticsearch is not configured");
 		Skip.Unless(await clientAccessor!.CanConnect(ct), "Elasticsearch is not connected");
 
-		var pagesInIndex = await RelevanceSet.PagesInIndexAsync(clientAccessor, set.AllUrls, ct);
-		var score = await set.MeasureAsync(
-			pagesInIndex,
-			async (query, token) =>
-			{
-				var json = await searchTools.SemanticSearch(query, pageSize: 10, cancellationToken: token);
-				var response = JsonSerializer.Deserialize(json, McpJsonContext.Default.SemanticSearchResponse);
-				return response!.Results.Select(r => r.Url).ToList();
-			},
-			ct
-		);
+		var target = RelevanceSearch.Target("mcp", async (query, token) =>
+		{
+			var json = await searchTools.SemanticSearch(query, pageSize: 10, cancellationToken: token);
+			var response = JsonSerializer.Deserialize(json, McpJsonContext.Default.SemanticSearchResponse);
+			return response!.Results.Select(r => r.Url).ToList();
+		});
+		// The set is linked from the search tests and copied beside this assembly, so there is no snapshot of the ranks here: the gates hold the line.
+		var setFile = Path.Combine(AppContext.BaseDirectory, "relevance", "agent-style-queries.judgements.yaml");
+		var report = await RelevanceSearch.RunAsync(setFile, clientAccessor, target, ct);
 
-		var floor = set.Floors["full"];
-		var message = $"agent-style-queries through search_docs: {score.Describe(floor)}";
-		TestContext.Current?.Output.WriteLine(message);
-		Skip.Unless(score.Measured >= Math.Max(20, set.Queries.Count / 4), $"The index holds too few of this set's pages: {message}");
-		score.Meets(floor).Should().BeTrue($"{message}\n{score.Misses}");
+		TestContext.Current?.Output.WriteLine(report.Text);
+		Skip.Unless(
+			RelevanceSearch.HoldsEnoughPages(report),
+			$"The index holds too few of this set's pages: {RelevanceSearch.Measured(report)} of {report.Results.Queries} queries point at a page in it"
+		);
+		report.Should().PassItsGates();
 	}
 
 	[Test]

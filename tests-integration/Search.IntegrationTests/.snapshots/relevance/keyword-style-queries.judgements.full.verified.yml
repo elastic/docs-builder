@@ -1,0 +1,101 @@
+set: keyword-style-queries
+target: full
+k: 10
+labels: human
+queries: 80
+scorable: 80
+errors: 0
+scorecard:
+  success@1: 0.7625
+  success@3: 0.8625
+  mrr@10: 0.8208
+  ndcg@10: 0.8467
+  recall@10: 0.925
+  err@10: 0.7182
+  judged@10: 0.0925
+by_tag:
+  "words:3+": {success@1: 0.7551, success@3: 0.8367, mrr@10: 0.8163, ndcg@10: 0.8464, recall@10: 0.9388, err@10: 0.7143, judged@10: 0.0939}
+  "words:2": {success@1: 0.7917, success@3: 0.875, mrr@10: 0.8264, ndcg@10: 0.8388, recall@10: 0.875, err@10: 0.7231, judged@10: 0.0875}
+  "words:1": {success@1: 0.7143, success@3: 1, mrr@10: 0.8333, ndcg@10: 0.8758, recall@10: 1, err@10: 0.7292, judged@10: 0.1}
+columns: [first, ndcg@10]
+results:
+  data stream retention: [1, 1]
+  analyzer anatomy: [1, 1]
+  mapping: [1, 1]
+  python ingest: [1, 1]
+  logsdb integrations: [1, 1]
+  logs data stream: [2, 0.6309]
+  logstash enrich agent: [1, 1]
+  manage data streams kibana: [1, 1]
+  dynamic mapping: [1, 1]
+  kafka agent elasticsearch: [2, 0.6309]
+  enterprise search settings ECE: [4, 0.4307]
+  internal users: [1, 1]
+  create cloud hosted deployment: [1, 1]
+  aws privatelink: [1, 1]
+  upgrade ccr clusters: [2, 0.6309]
+  autoops template optimizer: [1, 1]
+  cross project search: [6, 0.3562]
+  access kibana self managed: [1, 1]
+  audit logging enable: [1, 1]
+  eck rbac permisions: [~, 0]
+  ece plugins: [3, 0.5]
+  legacy monitoring indices: [1, 1]
+  dashboard tutorials: [1, 1]
+  analyze case ai: [1, 1]
+  first alerting rule tutorial: [3, 0.5]
+  managed workflows: [1, 1]
+  serverless rule api keys: [1, 1]
+  nlp limitations: [1, 1]
+  painless convert types: [4, 0.4307]
+  elser: [1, 1]
+  painless scripts how to: [1, 1]
+  anomaly detection api: [1, 1]
+  eql threat example: [1, 1]
+  data frame analytics overview: [1, 1]
+  apm errors: [2, 0.6309]
+  synthetics retention: [1, 1]
+  mobile apm overview: [1, 1]
+  observability quickstart: [1, 1]
+  wired streams partition: [1, 1]
+  streams advanced settings: [1, 1]
+  apm server high availability: [1, 1]
+  apm: [2, 0.6309]
+  apm infrastructure tab: [1, 1]
+  apm dependencies: [1, 1]
+  gcp asset discovery: [1, 1]
+  security mcp app: [1, 1]
+  hunt posture: [1, 1]
+  detection rule monitoring: [1, 1]
+  building block rules: [1, 1]
+  attack discovery agent builder: [1, 1]
+  alertzero worker run: [1, 1]
+  security requirements: [1, 1]
+  escalations: [3, 0.5]
+  detections alerts: [~, 0]
+  get elasticsearch running search: [1, 1]
+  rag: [1, 1]
+  multimodal serach: [1, 1]
+  vector search use cases: [1, 1]
+  text analysis search: [1, 1]
+  cohere: [1, 1]
+  search ingest pipelines: [1, 1]
+  async search: [~, 0]
+  kibana internal server error: [1, 1]
+  cluster allocation explain: [4, 0.4307]
+  ilm errors: [1, 1]
+  eck diagnostics: [1, 1]
+  ece deployment health warning: [1, 1]
+  troubleshoot security: [1, 1]
+  kuromoji: [1, 1]
+  point field type: [1, 1]
+  nori readingform: [~, 0]
+  azure classic scaling out: [1, 1]
+  find text structure: [4, 0.4307]
+  semantic_text how to: [1, 1]
+  plugin descriptor classic: [1, 1]
+  logstash plugin documentation: [~, 0]
+  fleet developer workflows: [~, 0]
+  ecs deprecated: [1, 1]
+  observability known issues: [1, 1]
+  observability release notes: [1, 1]

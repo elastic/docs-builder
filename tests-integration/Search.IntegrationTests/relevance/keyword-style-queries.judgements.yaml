@@ -1,0 +1,251 @@
+name: keyword-style-queries
+description: "80 queries an agent wrote as a person who roughly remembers a page title: 1 to 4 words."
+k: 10
+gates:
+  full:
+    success@1: 0.66
+    success@3: 0.83
+  navigation:
+    success@1: 0.73
+    success@3: 0.84
+queries:
+  - q: data stream retention
+    ratings:
+      /docs/manage-data/lifecycle/data-stream/tutorial-data-stream-retention: 3
+  - q: analyzer anatomy
+    ratings:
+      /docs/manage-data/data-store/text-analysis/anatomy-of-an-analyzer: 3
+  - q: mapping
+    ratings:
+      /docs/manage-data/data-store/mapping: 3
+  - q: python ingest
+    ratings:
+      /docs/manage-data/ingest/ingesting-data-from-applications/ingest-data-with-python-on-elasticsearch-service: 3
+  - q: logsdb integrations
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream-integrations: 3
+  - q: logs data stream
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream: 3
+  - q: logstash enrich agent
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-enrich: 3
+  - q: manage data streams kibana
+    ratings:
+      /docs/manage-data/data-store/data-streams/manage-data-stream: 3
+  - q: dynamic mapping
+    ratings:
+      /docs/manage-data/data-store/mapping/dynamic-mapping: 3
+  - q: kafka agent elasticsearch
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es: 3
+  - q: enterprise search settings ECE
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
+  - q: internal users
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
+  - q: create cloud hosted deployment
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: aws privatelink
+    ratings:
+      /docs/deploy-manage/security/private-connectivity-aws: 3
+  - q: upgrade ccr clusters
+    ratings:
+      /docs/deploy-manage/tools/cross-cluster-replication/upgrading-clusters: 3
+  - q: autoops template optimizer
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-template-optimizer: 3
+  - q: cross project search
+    ratings:
+      /docs/deploy-manage/cross-project-search-config: 3
+  - q: access kibana self managed
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/access-kibana: 3
+  - q: audit logging enable
+    ratings:
+      /docs/deploy-manage/monitor/stack-audit-logging/enabling-audit-logs: 3
+  - q: eck rbac permisions
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/required-rbac-permissions: 3
+  - q: ece plugins
+    ratings:
+      /docs/deploy-manage/plugins-and-custom-configuration-files/cloud-enterprise/add-plugins: 3
+  - q: legacy monitoring indices
+    ratings:
+      /docs/deploy-manage/monitor/monitoring-data/config-monitoring-indices-internal-collection: 3
+  - q: dashboard tutorials
+    ratings:
+      /docs/explore-analyze/dashboards/tutorials: 3
+  - q: analyze case ai
+    ratings:
+      /docs/explore-analyze/cases/analyze-cases-with-ai: 3
+  - q: first alerting rule tutorial
+    ratings:
+      /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
+  - q: managed workflows
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: serverless rule api keys
+    ratings:
+      /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
+  - q: nlp limitations
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
+  - q: painless convert types
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: elser
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-elser: 3
+  - q: painless scripts how to
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-using: 3
+  - q: anomaly detection api
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection/ml-api-quickref: 3
+  - q: eql threat example
+    ratings:
+      /docs/explore-analyze/query-filter/languages/example-detect-threats-with-eql: 3
+  - q: data frame analytics overview
+    ratings:
+      /docs/explore-analyze/machine-learning/data-frame-analytics/ml-dfa-overview: 3
+  - q: apm errors
+    ratings:
+      /docs/solutions/observability/apm/errors-ui: 3
+  - q: synthetics retention
+    ratings:
+      /docs/solutions/observability/synthetics/manage-data-retention: 3
+  - q: mobile apm overview
+    ratings:
+      /docs/solutions/observability/apm/mobile-service-overview: 3
+  - q: observability quickstart
+    ratings:
+      /docs/solutions/observability/get-started/quickstarts: 3
+  - q: wired streams partition
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: streams advanced settings
+    ratings:
+      /docs/solutions/observability/streams/advanced: 3
+  - q: apm server high availability
+    ratings:
+      /docs/solutions/observability/apm/apm-server/high-availability: 3
+  - q: apm
+    ratings:
+      /docs/solutions/observability/apm: 3
+  - q: apm infrastructure tab
+    ratings:
+      /docs/solutions/observability/apm/infrastructure: 3
+  - q: apm dependencies
+    ratings:
+      /docs/solutions/observability/apm/dependencies: 3
+  - q: gcp asset discovery
+    ratings:
+      /docs/solutions/security/cloud/asset-disc-gcp: 3
+  - q: security mcp app
+    ratings:
+      /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
+  - q: hunt posture
+    ratings:
+      /docs/solutions/security/hunt-and-assess-posture: 3
+  - q: detection rule monitoring
+    ratings:
+      /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
+  - q: building block rules
+    ratings:
+      /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
+  - q: attack discovery agent builder
+    ratings:
+      /docs/solutions/security/ai/attack-discovery/run-attack-discovery-from-agent-builder: 3
+  - q: alertzero worker run
+    ratings:
+      /docs/solutions/security/alertzero/run-worker-on-demand: 3
+  - q: security requirements
+    ratings:
+      /docs/solutions/security/get-started/elastic-security-requirements: 3
+  - q: escalations
+    ratings:
+      /docs/solutions/security/alertzero/manage-escalations: 3
+  - q: detections alerts
+    ratings:
+      /docs/solutions/security/detect-and-alert: 3
+  - q: get elasticsearch running search
+    ratings:
+      /docs/solutions/search/set-up/get-elasticsearch-running-for-search: 3
+  - q: rag
+    ratings:
+      /docs/solutions/search/rag: 3
+  - q: multimodal serach
+    ratings:
+      /docs/solutions/search/multimodal-search: 3
+  - q: vector search use cases
+    ratings:
+      /docs/solutions/search/vector/vector-search-use-cases: 3
+  - q: text analysis search
+    ratings:
+      /docs/solutions/search/full-text/text-analysis-during-search: 3
+  - q: cohere
+    ratings:
+      /docs/solutions/search/semantic-search/cohere-es: 3
+  - q: search ingest pipelines
+    ratings:
+      /docs/solutions/search/search-pipelines: 3
+  - q: async search
+    ratings:
+      /docs/solutions/search/async-search-api: 3
+  - q: kibana internal server error
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/trb-security-internalserver: 3
+  - q: cluster allocation explain
+    ratings:
+      /docs/troubleshoot/elasticsearch/cluster-allocation-api-examples: 3
+  - q: ilm errors
+    ratings:
+      /docs/troubleshoot/elasticsearch/index-lifecycle-management-errors: 3
+  - q: eck diagnostics
+    ratings:
+      /docs/troubleshoot/deployments/cloud-on-k8s/run-eck-diagnostics: 3
+  - q: ece deployment health warning
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/deployment-health-warnings: 3
+  - q: troubleshoot security
+    ratings:
+      /docs/troubleshoot/security: 3
+  - q: kuromoji
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: point field type
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/point: 3
+  - q: nori readingform
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-nori-readingform: 3
+  - q: azure classic scaling out
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-azure-classic-scale: 3
+  - q: find text structure
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/find-text-structure-examples: 3
+  - q: semantic_text how to
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/semantic-text-how-tos: 3
+  - q: plugin descriptor classic
+    ratings:
+      /docs/extend/elasticsearch/plugin-descriptor-file-classic: 3
+  - q: logstash plugin documentation
+    ratings:
+      /docs/extend/logstash/plugin-doc: 3
+  - q: fleet developer workflows
+    ratings:
+      /docs/extend/integrations/developer-workflows: 3
+  - q: ecs deprecated
+    ratings:
+      /docs/release-notes/ecs/deprecations: 3
+  - q: observability known issues
+    ratings:
+      /docs/release-notes/observability/known-issues: 3
+  - q: observability release notes
+    ratings:
+      /docs/release-notes/observability: 3

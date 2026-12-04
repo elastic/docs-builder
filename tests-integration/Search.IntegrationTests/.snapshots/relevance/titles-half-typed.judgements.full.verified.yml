@@ -1,0 +1,33 @@
+set: titles-half-typed
+target: full
+k: 10
+labels: human
+queries: 12
+scorable: 12
+errors: 0
+scorecard:
+  success@1: 0.9167
+  success@3: 1
+  mrr@10: 0.9583
+  ndcg@10: 0.9692
+  recall@10: 1
+  err@10: 0.8385
+  judged@10: 0.1
+by_tag:
+  "words:2": {success@1: 0.8333, success@3: 1, mrr@10: 0.9167, ndcg@10: 0.9385, recall@10: 1, err@10: 0.8021, judged@10: 0.1}
+  "words:3+": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+  "words:1": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+columns: [first, ndcg@10]
+results:
+  Reverse nested: [1, 1]
+  Remote clusters on self-man: [1, 1]
+  Get started with Elast: [1, 1]
+  Using OpenAI compatible models: [1, 1]
+  Troubleshoot Ob: [2, 0.6309]
+  "Japanese (kuromoji) a": [1, 1]
+  Managed wo: [1, 1]
+  Manage hardwar: [1, 1]
+  Percolate: [1, 1]
+  Migrate index allocation filte: [1, 1]
+  Anonymous auth: [1, 1]
+  Specify an: [1, 1]
