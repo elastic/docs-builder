@@ -1,11 +1,19 @@
 set: api-first-hits
 target: api
 k: 10
-labels: human
+labels: human+llm
 queries: 88
 scorable: 88
 errors: 0
 scorecard:
+  success@1: 0.9886
+  success@3: 1
+  mrr@10: 0.9924
+  ndcg@10: 0.9951
+  recall@10: 1
+  err@10: 0.9055
+  judged@10: 0.1716
+scorecard_human:
   success@1: 0.9773
   success@3: 1
   mrr@10: 0.9848
@@ -14,12 +22,12 @@ scorecard:
   err@10: 0.8978
   judged@10: 0.167
 by_tag:
-  "words:1": {success@1: 0.913, success@3: 1, mrr@10: 0.942, ndcg@10: 0.9627, recall@10: 1, err@10: 0.8695, judged@10: 0.187}
+  "words:1": {success@1: 0.9565, success@3: 1, mrr@10: 0.971, ndcg@10: 0.9813, recall@10: 1, err@10: 0.8988, judged@10: 0.2043}
   "words:2": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.907, judged@10: 0.1585}
   "words:3+": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.9115, judged@10: 0.1667}
 columns: [first, ndcg@10]
 results:
-  search: [3, 0.5706]
+  search: [1, 1]
   _search: [1, 1]
   bulk: [1, 1]
   ml flush: [1, 1]

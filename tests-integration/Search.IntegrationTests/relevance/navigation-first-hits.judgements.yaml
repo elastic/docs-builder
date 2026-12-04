@@ -1,6 +1,7 @@
 name: navigation-first-hits
 description: "Short queries a person types into the search box, each with the page that has to come first. The rows reflect today's results; some were fixed on purpose."
 k: 10
+threshold: 3
 gates:
   navigation:
     success@1: 0.62
