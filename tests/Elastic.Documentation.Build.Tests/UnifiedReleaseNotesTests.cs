@@ -11,6 +11,7 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Isolated;
+using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Versions;
 using Nullean.Snapshots;
 
@@ -771,6 +772,79 @@ public class UnifiedReleaseNotesTests : IDisposable
 	}
 
 	[Test]
+	public void Count_HiddenAndOlderVersions_KeepsVisibleBreakingChangesNewestFirst()
+	{
+		LoadedBundle BundleOf(string version, params ChangelogEntry[] entries) =>
+			new(
+				version,
+				"kibana",
+				"elastic",
+				new Elastic.Documentation.ReleaseNotes.Bundle { HideFeatures = ["Hidden"] },
+				"file.yaml",
+				entries
+			);
+
+		var notices = BreakingChangeNotices.Count(
+			"kibana",
+			[
+				BundleOf(
+					"v9.4.0",
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Shown" },
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Also", FeatureId = "other" },
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Skip", FeatureId = "hidden" },
+					new ChangelogEntry { Type = ChangelogEntryType.Enhancement, Title = "No" }
+				),
+				BundleOf("9.4.0", new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Again" }),
+				BundleOf("9.3.0", new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Older" }),
+				BundleOf("9.5.0", new ChangelogEntry { Type = ChangelogEntryType.Enhancement, Title = "Only" })
+			]
+		);
+
+		notices.Should().Equal(new BreakingChangeNotice("kibana", "9.4.0", 3), new BreakingChangeNotice("kibana", "9.3.0", 1));
+	}
+
+	[Test]
+	public void Generate_WithBreakingChanges_WritesTheAdmonitionAndTheIndexSentence()
+	{
+		BreakingChangeNotice[] notices = [new("kibana", "9.6.0", 2), new("kibana", "9.5.0", 1), new("cloud-serverless", "edge", 4)];
+		var files = UnifiedReleaseNotesDocset.Generate(
+			[new ProductVersions(Products[0], ["9.6.0", "9.5.0"]), new ProductVersions(Serverless, ["edge"])],
+			[],
+			breakingChanges: notices
+		);
+
+		files["diagnostics.md"]
+			.Should()
+			.Contain(
+				"""
+				:::{important}
+				These unreleased versions include breaking changes that are not in the last shipped release.
+
+				- [Kibana 9.6.0 breaking changes](kibana/9.6.0/breaking-changes.md) (2)
+				- [Kibana 9.5.0 breaking changes](kibana/9.5.0/breaking-changes.md) (1)
+				- [Elastic Cloud Serverless Edge breaking changes](cloud-serverless/edge/breaking-changes.md) (4)
+				:::
+				"""
+			);
+		files["index.md"]
+			.Should()
+			.Contain("## Diagnostics")
+			.And
+			.Contain(
+				"Unreleased versions include breaking changes that are not in the last shipped release. [See which versions](diagnostics.md)."
+			);
+	}
+
+	[Test]
+	public void Generate_WithNoBreakingChanges_DoesNotMentionThem()
+	{
+		var files = UnifiedReleaseNotesDocset.Generate([new ProductVersions(Products[0], ["9.5.0"])], [], breakingChanges: []);
+
+		files["diagnostics.md"].Should().NotContain("not in the last shipped release").And.NotContain(":::{important}");
+		files["index.md"].Should().NotContain("not in the last shipped release");
+	}
+
+	[Test]
 	public async Task Build_WithAProblemsFileThatFoundNothing_RendersAPageThatSaysSo()
 	{
 		_ = WriteBundle("kibana", "kibana-kibana-9.5.0.yaml", "9.5.0", "Kibana unified change");
@@ -791,7 +865,71 @@ public class UnifiedReleaseNotesTests : IDisposable
 			.Should()
 			.Contain("No pull request lacks a label right now.")
 			.And
-			.Contain("end up in the wrong place");
+			.Contain("end up in the wrong place")
+			.And
+			.NotContain("not in the last shipped release");
+	}
+
+	[Test]
+	public async Task Build_WithABreakingChange_RendersTheNoticeAndSkipsHiddenEntries()
+	{
+		_ = WriteFile(
+			"kibana",
+			"kibana-kibana-9.5.0.yaml",
+			"""
+			products:
+			- product: kibana
+			  target: 9.5.0
+			  repo: kibana
+			  owner: elastic
+			hide-features:
+			- hidden-feature
+			entries:
+			- title: Visible break
+			  type: breaking-change
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			- title: Hidden break
+			  type: breaking-change
+			  feature-id: hidden-feature
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			- title: An enhancement
+			  type: enhancement
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			"""
+		);
+		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(_temp.FullName, "bundles"), []);
+		var collector = new DiagnosticsCollector([]);
+
+		var succeeded = await Service().Build(
+			collector,
+			Options("9.5.0") with { ShowDiagnostics = true },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		succeeded.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+		_fileSystem
+			.File
+			.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "diagnostics", "index.html"))
+			.Should()
+			.Contain("not in the last shipped release")
+			.And
+			.Contain("kibana/9.5.0/breaking-changes")
+			.And
+			.Contain("(1)")
+			.And
+			.NotContain("(2)");
+		_fileSystem
+			.File
+			.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "index.html"))
+			.Should()
+			.Contain("not in the last shipped release");
 	}
 
 	[Test]

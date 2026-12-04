@@ -68,18 +68,23 @@ public static class UnifiedReleaseNotesDocset
 	public static IReadOnlyDictionary<string, string> Generate(
 		IReadOnlyList<ProductVersions> products,
 		IReadOnlyList<PreviewProblem>? problems = null,
-		DateOnly? previewDate = null
+		DateOnly? previewDate = null,
+		IReadOnlyList<BreakingChangeNotice>? breakingChanges = null
 	)
 	{
 		var files = new Dictionary<string, string>(StringComparer.Ordinal)
 		{
 			["docset.yml"] = "project: unified-release-notes\n" + GenerateToc(products, problems is not null),
-			["index.md"] = GenerateRootIndex(products, problems?.Count)
+			["index.md"] = GenerateRootIndex(products, problems?.Count, breakingChanges)
 		};
 
 		// A page that checked and found nothing is still a page: it says what it is for, and that all is well.
 		if (problems is not null)
-			files[UnifiedReleaseNotesDiagnosticsPage.FileName] = UnifiedReleaseNotesDiagnosticsPage.Generate(products, problems);
+			files[UnifiedReleaseNotesDiagnosticsPage.FileName] = UnifiedReleaseNotesDiagnosticsPage.Generate(
+				products,
+				problems,
+				breakingChanges
+			);
 
 		foreach (var (product, versions) in products)
 		{
@@ -119,7 +124,11 @@ public static class UnifiedReleaseNotesDocset
 		return string.Join('\n', lines) + "\n";
 	}
 
-	private static string GenerateRootIndex(IReadOnlyList<ProductVersions> products, int? problemCount)
+	private static string GenerateRootIndex(
+		IReadOnlyList<ProductVersions> products,
+		int? problemCount,
+		IReadOnlyList<BreakingChangeNotice>? breakingChanges
+	)
 	{
 		var lines = new List<string>
 		{
@@ -147,6 +156,12 @@ public static class UnifiedReleaseNotesDocset
 				count == 0
 					? $"No pull request lacks a label right now. [See what the diagnostics page checks]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
 					: $"Some pull requests lack a label that puts their release note in the right place. [See which and what to add]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
+			]);
+		if (problemCount is not null && breakingChanges is { Count: > 0 })
+			lines.AddRange([
+				"",
+				"Unreleased versions include breaking changes that are not in the last shipped release. " +
+					$"[See which versions]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
 			]);
 		return string.Join('\n', lines) + "\n";
 	}

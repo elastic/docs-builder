@@ -12,6 +12,7 @@ namespace Elastic.Documentation.Isolated;
 /// <summary>
 /// The page of the preview site that lists the pull requests whose labels put their release note in the wrong place, by product,
 /// release and problem, with the labels that fix each. A pull request of a private repository is named by repository and number only.
+/// When the preview contains breaking changes, the page says so first and links to the version pages that list them.
 /// </summary>
 internal static class UnifiedReleaseNotesDiagnosticsPage
 {
@@ -26,7 +27,11 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 		(PreviewProblemKind.MissingTypeLabel, "No type label", "The release note shows under Other changes.", false)
 	];
 
-	public static string Generate(IReadOnlyList<ProductVersions> products, IReadOnlyList<PreviewProblem> problems)
+	public static string Generate(
+		IReadOnlyList<ProductVersions> products,
+		IReadOnlyList<PreviewProblem> problems,
+		IReadOnlyList<BreakingChangeNotice>? breakingChanges = null
+	)
 	{
 		var names = products.ToDictionary(p => p.Product.Id, p => p.Product.DisplayName, StringComparer.Ordinal);
 		var count = problems.Select(p => (p.Owner, p.Repo, p.Number)).Distinct().Count();
@@ -37,7 +42,9 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 			.AppendLine("---")
 			.AppendLine()
 			.AppendLine("# Release notes diagnostics")
-			.AppendLine()
+			.AppendLine();
+		AppendBreakingChanges(sb, names, breakingChanges);
+		_ = sb
 			.AppendLine("This page lists the pull requests whose release notes end up in the wrong place because a label is missing.")
 			.AppendLine("A pull request without a product label may show under the wrong product. One without an area label has no area.")
 			.AppendLine(
@@ -68,6 +75,30 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 		}
 
 		return sb.ToString().ReplaceLineEndings("\n");
+	}
+
+	private static void AppendBreakingChanges(
+		StringBuilder sb,
+		Dictionary<string, string> names,
+		IReadOnlyList<BreakingChangeNotice>? notices
+	)
+	{
+		if (notices is not { Count: > 0 })
+			return;
+
+		_ = sb
+			.AppendLine(":::{important}")
+			.AppendLine("These unreleased versions include breaking changes that are not in the last shipped release.")
+			.AppendLine();
+		foreach (var notice in notices)
+		{
+			var productName = names.GetValueOrDefault(notice.ProductId, notice.ProductId);
+			var title = $"{productName} {UnifiedReleaseNotesDocset.VersionTitle(notice.Version)} breaking changes";
+			var href = $"{notice.ProductId}/{notice.Version}/breaking-changes.md";
+			_ = sb.AppendLine(CultureInfo.InvariantCulture, $"- [{Escape(title)}]({href}) ({notice.Count})");
+		}
+
+		_ = sb.AppendLine(":::").AppendLine();
 	}
 
 	private static void AppendRelease(StringBuilder sb, string productName, string release, List<PreviewProblem> problems)
