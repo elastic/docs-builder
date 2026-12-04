@@ -11,4 +11,8 @@
     <ProjectReference Include="..\..\src\Elastic.Documentation.ServiceDefaults\Elastic.Documentation.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Nullean.Judy.Elasticsearch" />
+  </ItemGroup>
+
 </Project>
