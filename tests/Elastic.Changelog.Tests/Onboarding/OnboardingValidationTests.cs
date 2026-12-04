@@ -207,6 +207,62 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task ProductsFilter_ProbesOnlyTheRequestedProducts()
+	{
+		var added = PrestageProduct("added") with { Features = ProductFeatures.All };
+		var untouched = PrestageProduct("untouched") with { Features = ProductFeatures.All };
+		var handler = RepoWith("added", ".github/workflows/release-notes.yml", "docs/changelog.yml");
+		var service = Service(ContextWith(added, untouched), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["added"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue("'untouched' is missing its files, but this run only validates 'added'");
+		handler.RequestedPaths.Should().NotContain(p => p.Contains("/repos/elastic/untouched/", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task ProductsFilter_UnknownProduct_Fails()
+	{
+		var product = PrestageProduct("widget") with { Features = ProductFeatures.All };
+		var handler = RepoWith("widget", ".github/workflows/release-notes.yml", "docs/changelog.yml");
+		var service = Service(ContextWith(product), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["nonexistent"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("nonexistent"));
+		handler.RequestedPaths.Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task ProductsFilter_ProductWithoutReleaseNotes_PassesWithoutAnyRequest()
+	{
+		var unmanaged = PrestageProduct("widget") with
+		{
+			Features = new ProductFeatures { PublicReference = true, ReleaseNotes = ReleaseNotesPath.None }
+		};
+		var handler = RepoWith("widget");
+		var service = Service(ContextWith(unmanaged), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["widget"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		handler.RequestedPaths.Should().BeEmpty();
+	}
+
+	[Test]
 	public async Task UnreadableRepository_FailsWithCredentialsHint()
 	{
 		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden));
