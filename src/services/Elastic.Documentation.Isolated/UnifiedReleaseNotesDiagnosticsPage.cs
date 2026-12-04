@@ -24,7 +24,9 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 	[
 		(PreviewProblemKind.MissingProductLabel, "No product label", "The release note shows under the product of its bundle, which may not be its product.", true),
 		(PreviewProblemKind.MissingAreaLabel, "No area label", "The release note has no area.", true),
-		(PreviewProblemKind.MissingTypeLabel, "No type label", "The release note shows under Other changes.", false)
+		(PreviewProblemKind.MissingBreakingImpactAction, "No Impact or Action on a breaking change", "The release note will ship without telling readers who is affected or what to do.", true),
+		(PreviewProblemKind.MissingTypeLabel, "No type label", "The release note shows under Other changes.", false),
+		(PreviewProblemKind.MissingDeprecationImpactAction, "No Impact or Action on a deprecation", "The release note will ship without telling readers who is affected or what to do.", false)
 	];
 
 	public static string Generate(
@@ -45,10 +47,12 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 			.AppendLine();
 		AppendBreakingChanges(sb, names, breakingChanges);
 		_ = sb
-			.AppendLine("This page lists the pull requests whose release notes end up in the wrong place because a label is missing.")
+			.AppendLine(
+				"This page lists the pull requests whose release notes need a label, or whose breaking change or deprecation is missing Impact or Action."
+			)
 			.AppendLine("A pull request without a product label may show under the wrong product. One without an area label has no area.")
 			.AppendLine(
-				"One without a type label shows under Other changes. Add the label to the pull request, and the next hourly rebuild of this site picks it up."
+				"One without a type label shows under Other changes. A breaking change or deprecation without Impact or Action will ship without telling readers who is affected or what to do. Add the label or the fields, and the next hourly rebuild of this site picks it up."
 			)
 			.AppendLine();
 
@@ -61,12 +65,12 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 	{
 		if (count == 0)
 		{
-			_ = sb.AppendLine("**No pull request lacks a label right now.** There is nothing to fix.").AppendLine();
+			_ = sb.AppendLine("**No pull request has a problem right now.** There is nothing to fix.").AppendLine();
 			return;
 		}
 
 		_ = sb
-			.AppendLine(CultureInfo.InvariantCulture, $"{Plural(count)} a label. They are listed below, by product and release.")
+			.AppendLine(CultureInfo.InvariantCulture, $"{Plural(count)}. They are listed below, by product and release.")
 			.AppendLine()
 			.AppendLine(":::{note}")
 			.AppendLine("A pull request of a private repository is named by repository and number, without a link or a title.")
@@ -217,7 +221,7 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 		return $"This version has {count} {verb} not in the last shipped release. [See them]({href}).";
 	}
 
-	private static string Plural(int count) => count == 1 ? "1 pull request lacks" : $"{count} pull requests lack";
+	private static string Plural(int count) => count == 1 ? "1 pull request has a problem" : $"{count} pull requests have a problem";
 
 	private sealed class ReleaseKeyComparer : IEqualityComparer<(string Product, string Version)>
 	{
