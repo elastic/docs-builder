@@ -33,14 +33,6 @@ project:
 
 ::::
 
-### PromQL queries
-
-Use a `promql` fence for a standalone Prometheus query.
-
-```promql
-rate(http_requests_total{job="api"}[5m])
-```
-
 ### Code callouts
 
 There are two ways to add callouts to a code block: **automatic** and **explicit**. Automatic callouts are best for single-line descriptions. Numbering is handled for you, so adding or removing a callout does not require renumbering. Each description sits next to the code it annotates, making the source easier to read. Use explicit callouts when a description needs multiple lines, block-level content, or links.
@@ -436,6 +428,6 @@ This `code` is inline.
 ## Supported languages
 
 Refer to [hljs-languages.ts](https://github.com/elastic/docs-builder/blob/main/src/Elastic.Documentation.Site/Assets/hljs-languages.ts)
-for a complete list of supported languages.
+for a complete list of supported languages. For a standalone Prometheus query, use a `promql` fence.
 
 An unknown language is reported as a warning in isolated and assembler builds, and as a hint in codex builds.

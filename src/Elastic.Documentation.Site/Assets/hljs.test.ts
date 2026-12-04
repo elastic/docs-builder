@@ -87,7 +87,7 @@ describe('initHighlight', () => {
         expect(block.textContent).toBe(query)
         expect(
             Array.from(
-                block.querySelectorAll('.hljs-built_in'),
+                block.querySelectorAll('.hljs-title.function_'),
                 (el) => el.textContent
             )
         ).toEqual(['sum', 'rate'])
@@ -95,6 +95,52 @@ describe('initHighlight', () => {
         expect(block.querySelector('.hljs-string')?.textContent).toBe('"api"')
         expect(block.querySelector('.hljs-number')?.textContent).toBe('5m')
     })
+
+    it.each([
+        {
+            query: 'job:rate:sum{on=~"api|worker",offset!="batch"}',
+            scope: 'attr',
+            tokens: ['on', 'offset'],
+        },
+        {
+            query: 'offset:by:rate / on (group_left) group_left (offset) up',
+            scope: 'keyword',
+            tokens: ['on', 'group_left'],
+        },
+        {
+            query: 'rate(requests_total[1h30m:250ms]) offset 5m @ 1.5e3',
+            scope: 'number',
+            tokens: ['1h30m', '250ms', '5m', '1.5e3'],
+        },
+        {
+            query: 'up == bool +Inf or vector(NaN)',
+            scope: 'literal',
+            tokens: ['Inf', 'NaN'],
+        },
+        {
+            query: "up{job=`#raw`,instance='api'} # rate(fake[5m])",
+            scope: 'comment',
+            tokens: ['# rate(fake[5m])'],
+        },
+    ])(
+        'preserves PromQL token boundaries in $query',
+        async ({ query, scope, tokens }) => {
+            const { initHighlight } = await loadModule()
+            setCodeBlocks('promql')
+            const block = document.querySelector('code')!
+            block.textContent = query
+
+            await initHighlight()
+
+            expect(block.textContent).toBe(query)
+            expect(
+                Array.from(
+                    block.querySelectorAll(`.hljs-${scope}`),
+                    (el) => el.textContent
+                )
+            ).toEqual(tokens)
+        }
+    )
 
     it.each([
         ['js', 'javascript'],

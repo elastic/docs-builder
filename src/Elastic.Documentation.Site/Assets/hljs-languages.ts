@@ -1,3 +1,4 @@
+import promql from './hljs-promql'
 import esql from '@elastic/highlightjs-esql'
 import type { LanguageFn } from 'highlight.js'
 import asciidoc from 'highlight.js/lib/languages/asciidoc'
@@ -77,26 +78,7 @@ export const languages: Record<string, LanguageFn> = {
     php: toLanguageFn(php),
     plaintext: toLanguageFn(plaintext),
     powershell: toLanguageFn(powershell),
-    promql: (hljs) => ({
-        name: 'PromQL',
-        disableAutodetect: true,
-        contains: [
-            hljs.HASH_COMMENT_MODE,
-            hljs.QUOTE_STRING_MODE,
-            hljs.APOS_STRING_MODE,
-            { scope: 'string', begin: /`/, end: /`/ },
-            {
-                scope: 'keyword',
-                match: /\b(?:and|or|unless|by|without|on|ignoring|group_left|group_right|bool|offset)\b/i,
-            },
-            {
-                scope: 'built_in',
-                match: /\b[a-z_]\w*(?=\s*\(|\s+(?:by|without)\s*\()/i,
-            },
-            { scope: 'number', match: /\b(?:\d+(?:ms|[smhdwy]))+\b/ },
-            hljs.C_NUMBER_MODE,
-        ],
-    }),
+    promql,
     properties: toLanguageFn(properties),
     python: toLanguageFn(python),
     ruby: toLanguageFn(ruby),
