@@ -58,14 +58,7 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 
-	private static readonly string[] AllScaffolding =
-	[
-		".github/workflows/changelog-validate.yml",
-		".github/workflows/changelog-submit.yml",
-		".github/workflows/changelog-upload.yml",
-		".github/workflows/changelog-bundle-stage.yml",
-		"docs/changelog.yml"
-	];
+	private static readonly string[] AllScaffolding = [".github/workflows/release-notes.yml", "docs/changelog.yml"];
 
 	[Test]
 	public async Task PrestageProductWithAllFiles_Passes()
@@ -81,19 +74,32 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 
 		result.Should().BeTrue();
 		Collector.Errors.Should().Be(0);
-		handler.RequestedPaths.Should().Contain("/repos/elastic/widget/contents/.github/workflows/changelog-bundle-stage.yml");
+		handler.RequestedPaths.Should().Contain("/repos/elastic/widget/contents/.github/workflows/release-notes.yml");
+	}
+
+	[Test]
+	public async Task PrestageProduct_DoesNotRequireOrProbeTheLegacyChangelogWorkflows()
+	{
+		// The shape of the DRA repositories onboarded today (for example kibana): only the shared release-notes.yml caller.
+		var handler = RepoWith("widget", ".github/workflows/release-notes.yml", "docs/changelog.yml");
+		var service = Service(ContextWith(PrestageProduct("widget")), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		handler.RequestedPaths.Should().NotContain(p => p.Contains("/workflows/changelog-", StringComparison.Ordinal));
+		handler.RequestedPaths.Should().NotContain(p => p.EndsWith("release-notes-changelog-file.yml", StringComparison.Ordinal));
 	}
 
 	[Test]
 	public async Task PrestageProductMissingWorkflow_FailsListingTheFile()
 	{
-		var handler = RepoWith(
-			"widget",
-			".github/workflows/changelog-validate.yml",
-			".github/workflows/changelog-submit.yml",
-			".github/workflows/changelog-upload.yml",
-			"docs/changelog.yml"
-		);
+		var handler = RepoWith("widget", "docs/changelog.yml");
 		var service = Service(ContextWith(PrestageProduct("widget")), handler);
 
 		var result = await service.ValidateOnboardingAsync(
@@ -106,20 +112,13 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 		Collector
 			.Diagnostics
 			.Should()
-			.Contain(d => d.Severity == Severity.Error && d.Message.Contains("widget") && d.Message.Contains("changelog-bundle-stage.yml"));
+			.Contain(d => d.Severity == Severity.Error && d.Message.Contains("widget") && d.Message.Contains("release-notes.yml"));
 	}
 
 	[Test]
 	public async Task RootChangelogConfig_IsAcceptedAsFallback()
 	{
-		var handler = RepoWith(
-			"widget",
-			".github/workflows/changelog-validate.yml",
-			".github/workflows/changelog-submit.yml",
-			".github/workflows/changelog-upload.yml",
-			".github/workflows/changelog-bundle-stage.yml",
-			"changelog.yml"
-		);
+		var handler = RepoWith("widget", ".github/workflows/release-notes.yml", "changelog.yml");
 		var service = Service(ContextWith(PrestageProduct("widget")), handler);
 
 		var result = await service.ValidateOnboardingAsync(
@@ -204,6 +203,62 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 			.Diagnostics
 			.Should()
 			.Contain(d => d.Severity == Severity.Error && d.Message.Contains("widget") && d.Message.Contains("release-notes.yml"));
+	}
+
+	[Test]
+	public async Task ProductsFilter_ProbesOnlyTheRequestedProducts()
+	{
+		var added = PrestageProduct("added") with { Features = ProductFeatures.All };
+		var untouched = PrestageProduct("untouched") with { Features = ProductFeatures.All };
+		var handler = RepoWith("added", ".github/workflows/release-notes.yml", "docs/changelog.yml");
+		var service = Service(ContextWith(added, untouched), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["added"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue("'untouched' is missing its files, but this run only validates 'added'");
+		handler.RequestedPaths.Should().NotContain(p => p.Contains("/repos/elastic/untouched/", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task ProductsFilter_UnknownProduct_Fails()
+	{
+		var product = PrestageProduct("widget") with { Features = ProductFeatures.All };
+		var handler = RepoWith("widget", ".github/workflows/release-notes.yml", "docs/changelog.yml");
+		var service = Service(ContextWith(product), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["nonexistent"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("nonexistent"));
+		handler.RequestedPaths.Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task ProductsFilter_ProductWithoutReleaseNotes_PassesWithoutAnyRequest()
+	{
+		var unmanaged = PrestageProduct("widget") with
+		{
+			Features = new ProductFeatures { PublicReference = true, ReleaseNotes = ReleaseNotesPath.None }
+		};
+		var handler = RepoWith("widget");
+		var service = Service(ContextWith(unmanaged), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["widget"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		handler.RequestedPaths.Should().BeEmpty();
 	}
 
 	[Test]

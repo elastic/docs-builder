@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Nullean.Judy.Model;
 using Nullean.Snapshots.Relevance;
@@ -35,18 +36,17 @@ public class SearchRelevanceSetTests
 
 	private static bool IsSearchPath(string path) => path is FullSearch or NavigationSearch or ApiSearch;
 
-	[Test]
-	[MethodDataSource(nameof(SetsAndPaths))]
-	public async Task The_set_holds_its_gates_on_the_search(string set, string path)
+	/// <summary>
+	/// The judy target for one search path: the urls the path returns for a query, in order.
+	/// </summary>
+	public static Nullean.Judy.Running.DelegateTarget TargetFor(
+		string path,
+		NavigationSearchService gateway,
+		ElasticsearchClientAccessor clientAccessor
+	)
 	{
-		var (gateway, clientAccessor) = SearchRelevanceTests.CreateFindPageGateway();
-		var ct = TestContext.Current!.Execution.CancellationToken;
-		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
-		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
-
 		var fullSearch = SearchRelevanceTests.CreateSearchService(clientAccessor);
-		var target = RelevanceSearch.Target(
-			path,
+		Func<string, CancellationToken, Task<IReadOnlyList<string>>> search =
 			async (query, token) =>
 				path switch
 				{
@@ -66,8 +66,20 @@ public class SearchRelevanceSetTests
 							token
 						)).Results.Select(r => r.Url).ToList(),
 					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full, navigation or api.")
-				}
-		);
+				};
+		return RelevanceSearch.Target(path, search);
+	}
+
+	[Test]
+	[MethodDataSource(nameof(SetsAndPaths))]
+	public async Task The_set_holds_its_gates_on_the_search(string set, string path)
+	{
+		var (gateway, clientAccessor) = SearchRelevanceTests.CreateFindPageGateway();
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
+		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
+
+		var target = TargetFor(path, gateway, clientAccessor);
 
 		var setFile = Path.Combine(RelevanceSearch.SetsDirectory(), $"{set}.judgements.yaml");
 		var report = await RelevanceSearch.RunAsync(setFile, clientAccessor, target, ct);

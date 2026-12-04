@@ -62,6 +62,8 @@ public static class RelevanceSearch
 			setFile,
 			target,
 			new RunOptions { Concurrency = 6, Presence = async (urls, token) => await PagesInIndexAsync(accessor, urls, token) },
+			// Grades a model wrote count once a person has approved them (`judy review`); until then the run is human-rated only.
+			labels: RelevanceLabels.Approved,
 			cancellationToken: ct
 		);
 
@@ -79,9 +81,17 @@ public static class RelevanceSearch
 		ElasticsearchClientAccessor accessor,
 		IEnumerable<string> urls,
 		CancellationToken ct
+	) => [.. (await LookupAsync(accessor, urls, SourceFields, ct)).Keys];
+
+	/// <summary>The indexed, visible pages among <paramref name="urls"/>, by url, with the given source fields.</summary>
+	private static async Task<Dictionary<string, DocumentationDocument>> LookupAsync(
+		ElasticsearchClientAccessor accessor,
+		IEnumerable<string> urls,
+		string[] fields,
+		CancellationToken ct
 	)
 	{
-		var found = new HashSet<string>();
+		var found = new Dictionary<string, DocumentationDocument>();
 		foreach (var chunk in urls.Distinct().Chunk(500))
 		{
 			var response = await accessor.Client.SearchAsync<DocumentationDocument>(
@@ -94,7 +104,7 @@ public static class RelevanceSearch
 						// A hidden page is in the index but no search returns it, so it is not a page a query can find.
 						MustNot = [new TermQuery { Field = "hidden", Value = true }]
 					})
-					.Source(sf => sf.Filter(f => f.Includes(SourceFields))),
+					.Source(sf => sf.Filter(f => f.Includes(fields))),
 				ct
 			);
 			// A failed lookup would read as "no page of this set is in the index", so it fails the run instead of hiding.
@@ -108,7 +118,7 @@ public static class RelevanceSearch
 			foreach (var hit in response.Hits)
 			{
 				if (hit.Source?.Url is { } url)
-					_ = found.Add(url);
+					found[url] = hit.Source;
 			}
 		}
 		return found;
