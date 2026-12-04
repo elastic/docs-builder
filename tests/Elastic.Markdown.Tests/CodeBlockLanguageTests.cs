@@ -28,6 +28,7 @@ public class CodeBlockLanguageTests
 	[Arguments("gql")]
 	[Arguments("batch")]
 	[Arguments("fish")]
+	[Arguments("promql")]
 	public void Languages_KnownLanguage_IsSupported(string language) => CodeBlock.Languages.Should().Contain(language);
 
 	[Test]

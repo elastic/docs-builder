@@ -33,6 +33,14 @@ project:
 
 ::::
 
+### PromQL queries
+
+Use a `promql` fence for a standalone Prometheus query.
+
+```promql
+rate(http_requests_total{job="api"}[5m])
+```
+
 ### Code callouts
 
 There are two ways to add callouts to a code block: **automatic** and **explicit**. Automatic callouts are best for single-line descriptions. Numbering is handled for you, so adding or removing a callout does not require renumbering. Each description sits next to the code it annotates, making the source easier to read. Use explicit callouts when a description needs multiple lines, block-level content, or links.

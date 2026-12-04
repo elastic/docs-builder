@@ -75,6 +75,27 @@ describe('initHighlight', () => {
         expect(block?.getAttribute('data-highlighted')).toBe('yes')
     })
 
+    it('highlights a standalone PromQL fence', async () => {
+        const { initHighlight } = await loadModule()
+        setCodeBlocks('promql')
+        const block = document.querySelector('code')!
+        const query = 'sum by (job) (rate(http_requests_total{job="api"}[5m]))'
+        block.textContent = query
+
+        await initHighlight()
+
+        expect(block.textContent).toBe(query)
+        expect(
+            Array.from(
+                block.querySelectorAll('.hljs-built_in'),
+                (el) => el.textContent
+            )
+        ).toEqual(['sum', 'rate'])
+        expect(block.querySelector('.hljs-keyword')?.textContent).toBe('by')
+        expect(block.querySelector('.hljs-string')?.textContent).toBe('"api"')
+        expect(block.querySelector('.hljs-number')?.textContent).toBe('5m')
+    })
+
     it.each([
         ['js', 'javascript'],
         ['ts', 'typescript'],
