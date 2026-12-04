@@ -154,8 +154,8 @@ public static class UnifiedReleaseNotesDocset
 				"## Diagnostics",
 				"",
 				count == 0
-					? $"No pull request lacks a label right now. [See what the diagnostics page checks]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
-					: $"Some pull requests lack a label that puts their release note in the right place. [See which and what to add]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
+					? $"No pull request has a problem right now. [See what the diagnostics page checks]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
+					: $"Some pull requests have a problem that a writer can fix. [See which and what to add]({UnifiedReleaseNotesDiagnosticsPage.FileName})."
 			]);
 		if (problemCount is not null && breakingChanges is { Count: > 0 })
 			lines.AddRange([

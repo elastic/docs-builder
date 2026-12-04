@@ -10,8 +10,9 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 namespace Elastic.Changelog.Bundling;
 
 /// <summary>
-/// Collects the pull requests of a preview run that lack a label, from every product and release, so the preview site can list
-/// them. Handing it to a bundler also makes the bundler tolerate a missing product or area label.
+/// Collects the pull requests of a preview run that lack a label, or whose breaking change or deprecation is missing Impact or
+/// Action, from every product and release, so the preview site can list them. Handing it to a bundler also makes the bundler
+/// tolerate a missing product or area label.
 /// </summary>
 public sealed partial class PreviewProblemLog
 {
