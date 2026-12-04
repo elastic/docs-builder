@@ -5561,6 +5561,13 @@
             },
             {
               "role": "flag",
+              "name": "products",
+              "type": "string",
+              "required": false,
+              "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product. A pull request that registers a product passes the products it adds or changes."
+            },
+            {
+              "role": "flag",
               "name": "log-level",
               "shortName": "l",
               "type": "enum",

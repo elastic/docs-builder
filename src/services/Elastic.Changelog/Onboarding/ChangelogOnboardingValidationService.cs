@@ -17,6 +17,12 @@ public record ValidateOnboardingArguments
 {
 	/// <summary>GitHub owner (org) the product repositories live under.</summary>
 	public string Owner { get; init; } = "elastic";
+
+	/// <summary>
+	/// Product ids to validate. When empty, every <c>dra</c> and <c>on-release</c> product is validated.
+	/// A pull request that registers a product passes only the products it adds or changes.
+	/// </summary>
+	public IReadOnlyCollection<string> Products { get; init; } = [];
 }
 
 /// <summary>
@@ -77,6 +83,28 @@ public class ChangelogOnboardingValidationService(
 			.Where(p => p.Features.ReleaseNotes is ReleaseNotesPath.DailyReleasableArtifacts or ReleaseNotesPath.OnRelease)
 			.OrderBy(p => p.Id, StringComparer.Ordinal)
 			.ToList();
+
+		if (args.Products.Count > 0)
+		{
+			var unknown = args
+				.Products
+				.Where(id => !configurationContext.Catalog.Products.Products.ContainsKey(id))
+				.Order(StringComparer.Ordinal)
+				.ToList();
+			foreach (var id in unknown)
+				collector.EmitError(string.Empty, $"Product '{id}' is not defined in products.yml.");
+			if (unknown.Count > 0)
+				return false;
+
+			managedProducts = managedProducts.Where(p => args.Products.Contains(p.Id, StringComparer.Ordinal)).ToList();
+			if (managedProducts.Count == 0)
+			{
+				_logger.LogInformation(
+					"None of the requested products declares 'features.release-notes: dra' or 'on-release'; nothing to validate."
+				);
+				return true;
+			}
+		}
 
 		if (managedProducts.Count == 0)
 		{

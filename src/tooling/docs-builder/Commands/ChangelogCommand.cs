@@ -2518,14 +2518,16 @@ internal sealed partial class ChangelogCommands(
 	/// gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
 	/// </remarks>
 	/// <param name="owner">GitHub owner (org) the product repositories live under.</param>
+	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product. A pull request that registers a product passes the products it adds or changes.</param>
 	/// <param name="ct">Cancellation token</param>
 	[NoOptionsInjection]
-	public async Task<int> ValidateOnboarding(string owner = "elastic", CancellationToken ct = default)
+	public async Task<int> ValidateOnboarding(string owner = "elastic", string? products = null, CancellationToken ct = default)
 	{
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var service = new ChangelogOnboardingValidationService(logFactory, configurationContext);
-		var args = new ValidateOnboardingArguments { Owner = owner };
+		var ids = (products ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		var args = new ValidateOnboardingArguments { Owner = owner, Products = ids };
 		serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.ValidateOnboardingAsync(c, state, ct));
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
