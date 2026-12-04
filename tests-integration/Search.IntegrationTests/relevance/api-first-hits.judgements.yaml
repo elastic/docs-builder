@@ -1,6 +1,7 @@
 name: api-first-hits
 description: "Queries for the API reference, with the operation that has to come first. The Serverless twin of an operation ties with the stack one, so every copy of the operation is rated."
 k: 10
+threshold: 3
 gates:
   api:
     success@1: 0.97
