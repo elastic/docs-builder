@@ -190,4 +190,45 @@ public class SearchRequestBuilderTests
 		navigation["retries"]!.AsArray().Should().NotBeEmpty();
 		full.ContainsKey("retries").Should().BeFalse();
 	}
+
+	[Test]
+	[Arguments(SearchRequestBuilder.Full)]
+	[Arguments(SearchRequestBuilder.Navigation)]
+	public async Task A_template_holds_the_query_and_size_placeholders_and_no_stand_in_text(string path)
+	{
+		using var builder = NewBuilder();
+
+		var template = await builder.BuildTemplateAsync(path);
+
+		var text = template.ToJsonString();
+		text.Should().Contain("{{query}}");
+		text.Should().NotContain("sentinel");
+		template["size"]!.GetValue<string>().Should().Be("{{size}}");
+	}
+
+	[Test]
+	public async Task A_template_filled_with_a_query_is_the_request_the_product_builds_for_it()
+	{
+		using var builder = NewBuilder();
+		const string query = "alpha beta gamma";
+
+		var template = (await builder.BuildTemplateAsync(SearchRequestBuilder.Full)).ToJsonString();
+		var filled =
+			JsonNode.Parse(
+				template.Replace("{{query}}", query, StringComparison.Ordinal).Replace("\"{{size}}\"", "10", StringComparison.Ordinal)
+			)!;
+		var built = (await builder.BuildAsync(SearchRequestBuilder.Full, query, 10, includeText: false)).Dsl;
+
+		filled.ToJsonString().Should().Be(built.ToJsonString());
+	}
+
+	[Test]
+	public async Task The_api_path_cannot_be_a_template_because_it_rewrites_the_query()
+	{
+		using var builder = NewBuilder();
+
+		var act = async () => await builder.BuildTemplateAsync(SearchRequestBuilder.Api);
+
+		await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*cannot be made a template*");
+	}
 }
