@@ -2513,11 +2513,13 @@ internal sealed partial class ChangelogCommands(
 	/// Probes each DRA or on-release product's repository (resolved from <c>products.yml</c>: the product key
 	/// or its <c>repository:</c> override) via the GitHub contents API for the changelog
 	/// configuration (<c>docs/changelog.yml</c> or <c>changelog.yml</c>) and the
-	/// <c>release-notes.yml</c> workflow. Exits non-zero when anything is missing, so CI can
-	/// gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
+	/// <c>release-notes.yml</c> workflow. A full run checks only the repositories that have a changelog
+	/// configuration, because most registered products have never onboarded. Naming products with
+	/// <c>--products</c> checks them in full, even without a configuration. Exits non-zero when anything
+	/// is missing, so CI can gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
 	/// </remarks>
 	/// <param name="owner">GitHub owner (org) the product repositories live under.</param>
-	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product. A pull request that registers a product passes the products it adds or changes.</param>
+	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product whose repository has a changelog configuration. A named product is checked in full. A pull request that registers a product passes the products it adds or changes.</param>
 	/// <param name="ct">Cancellation token</param>
 	[NoOptionsInjection]
 	public async Task<int> ValidateOnboarding(string owner = "elastic", string? products = null, CancellationToken ct = default)

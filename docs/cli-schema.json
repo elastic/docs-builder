@@ -5547,7 +5547,7 @@
           ],
           "name": "validate-onboarding",
           "summary": "Validate that every product registered with features.release-notes: dra or on-release has the required onboarding files in its repository.",
-          "notes": "Probes each DRA or on-release product's repository (resolved from products.yml: the product key\nor its repository: override) via the GitHub contents API for the changelog\nconfiguration (docs/changelog.yml or changelog.yml) and the\nrelease-notes.yml workflow. Exits non-zero when anything is missing, so CI can\ngate on registration drift. Set GITHUB_TOKEN to probe private repositories.",
+          "notes": "Probes each DRA or on-release product's repository (resolved from products.yml: the product key\nor its repository: override) via the GitHub contents API for the changelog\nconfiguration (docs/changelog.yml or changelog.yml) and the\nrelease-notes.yml workflow. A full run checks only the repositories that have a changelog\nconfiguration, because most registered products have never onboarded. Naming products with\n--products checks them in full, even without a configuration. Exits non-zero when anything\nis missing, so CI can gate on registration drift. Set GITHUB_TOKEN to probe private repositories.",
           "usage": "docs-builder changelog validate-onboarding [options]",
           "examples": [],
           "parameters": [
@@ -5564,7 +5564,7 @@
               "name": "products",
               "type": "string",
               "required": false,
-              "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product. A pull request that registers a product passes the products it adds or changes."
+              "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product whose repository has a changelog configuration. A named product is checked in full. A pull request that registers a product passes the products it adds or changes."
             },
             {
               "role": "flag",
