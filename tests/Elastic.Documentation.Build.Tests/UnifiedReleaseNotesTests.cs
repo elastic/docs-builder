@@ -766,7 +766,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 			.And
 			.Contain("**No pull request lacks a label right now.** There is nothing to fix.")
 			.And
-			.NotContain("## ");
+			.NotContain("## Kibana");
 		files["docset.yml"].Should().Contain("  - file: diagnostics.md");
 		files["index.md"].Should().Contain("## Diagnostics").And.Contain("No pull request lacks a label right now.");
 	}
@@ -833,6 +833,57 @@ public class UnifiedReleaseNotesTests : IDisposable
 			.Contain(
 				"Unreleased versions include breaking changes that are not in the last shipped release. [See which versions](diagnostics.md)."
 			);
+		files["diagnostics.md"]
+			.Should()
+			.Contain("**No pull request lacks a label right now.** There is nothing to fix.")
+			.And
+			.Contain("## Kibana")
+			.And
+			.Contain("### Kibana 9.6.0")
+			.And
+			.Contain(
+				"This version has 2 breaking changes that are not in the last shipped release. [See them](kibana/9.6.0/breaking-changes.md)."
+			)
+			.And
+			.Contain("### Kibana 9.5.0")
+			.And
+			.Contain(
+				"This version has 1 breaking change that is not in the last shipped release. [See them](kibana/9.5.0/breaking-changes.md)."
+			)
+			.And
+			.Contain("## Elastic Cloud Serverless")
+			.And
+			.Contain("### Elastic Cloud Serverless Edge")
+			.And
+			.Contain(
+				"This version has 4 breaking changes that are not in the last shipped release. [See them](cloud-serverless/edge/breaking-changes.md)."
+			)
+			.And
+			.NotContain(":::{dropdown}");
+	}
+
+	[Test]
+	public void Generate_WithBreakingChangesAndALabelProblem_PutsTheCalloutInThatVersionSection()
+	{
+		var files = UnifiedReleaseNotesDocset.Generate(
+			[new ProductVersions(Products[0], ["9.5.0"]), new ProductVersions(Hosted, ["edge"])],
+			DiagnosticsProblems,
+			breakingChanges: [new("kibana", "9.5.0", 2)]
+		);
+
+		files["diagnostics.md"]
+			.Should()
+			.Contain("These unreleased versions include breaking changes that are not in the last shipped release.")
+			.And
+			.Contain("### Kibana 9.5.0")
+			.And
+			.Contain(
+				"This version has 2 breaking changes that are not in the last shipped release. [See them](kibana/9.5.0/breaking-changes.md)."
+			)
+			.And
+			.Contain(":::{dropdown} No type label (1)")
+			.And
+			.NotContain("### Elastic Cloud Hosted Edge\n\nThis version has");
 	}
 
 	[Test]

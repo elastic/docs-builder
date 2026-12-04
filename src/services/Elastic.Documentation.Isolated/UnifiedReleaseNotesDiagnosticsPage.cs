@@ -52,10 +52,17 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 			)
 			.AppendLine();
 
+		AppendLabelStatus(sb, count);
+		AppendSections(sb, names, problems, breakingChanges);
+		return sb.ToString().ReplaceLineEndings("\n");
+	}
+
+	private static void AppendLabelStatus(StringBuilder sb, int count)
+	{
 		if (count == 0)
 		{
-			_ = sb.AppendLine("**No pull request lacks a label right now.** There is nothing to fix.");
-			return sb.ToString().ReplaceLineEndings("\n");
+			_ = sb.AppendLine("**No pull request lacks a label right now.** There is nothing to fix.").AppendLine();
+			return;
 		}
 
 		_ = sb
@@ -65,16 +72,6 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 			.AppendLine("A pull request of a private repository is named by repository and number, without a link or a title.")
 			.AppendLine(":::")
 			.AppendLine();
-
-		foreach (var product in problems.GroupBy(p => p.Product).OrderBy(g => g.Key, StringComparer.Ordinal))
-		{
-			var productName = names.GetValueOrDefault(product.Key, product.Key);
-			_ = sb.AppendLine(CultureInfo.InvariantCulture, $"## {Escape(productName)}").AppendLine();
-			foreach (var release in product.GroupBy(p => p.Release).OrderByDescending(g => VersionOrDate.Parse(g.Key)))
-				AppendRelease(sb, productName, release.Key, release.ToList());
-		}
-
-		return sb.ToString().ReplaceLineEndings("\n");
 	}
 
 	private static void AppendBreakingChanges(
@@ -101,15 +98,57 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 		_ = sb.AppendLine(":::").AppendLine();
 	}
 
-	private static void AppendRelease(StringBuilder sb, string productName, string release, List<PreviewProblem> problems)
+	private static void AppendSections(
+		StringBuilder sb,
+		Dictionary<string, string> names,
+		IReadOnlyList<PreviewProblem> problems,
+		IReadOnlyList<BreakingChangeNotice>? notices
+	)
+	{
+		var byProduct = problems.ToLookup(p => p.Product, StringComparer.OrdinalIgnoreCase);
+		var noticeByRelease = (notices ?? []).ToLookup(n => (Product: n.ProductId, n.Version), n => n, ReleaseKeyComparer.Instance);
+		var productIds = byProduct
+			.Select(g => g.Key)
+			.Concat((notices ?? []).Select(n => n.ProductId))
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.Order(StringComparer.Ordinal)
+			.ToList();
+		foreach (var productId in productIds)
+		{
+			var productName = names.GetValueOrDefault(productId, productId);
+			_ = sb.AppendLine(CultureInfo.InvariantCulture, $"## {Escape(productName)}").AppendLine();
+			var ofProduct = byProduct[productId].ToList();
+			var versions = ofProduct
+				.Select(p => p.Release)
+				.Concat(
+					(notices ?? []).Where(n => n.ProductId.Equals(productId, StringComparison.OrdinalIgnoreCase)).Select(n => n.Version)
+				)
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.OrderByDescending(VersionOrDate.Parse);
+			foreach (var version in versions)
+			{
+				var ofRelease = ofProduct.Where(p => p.Release.Equals(version, StringComparison.OrdinalIgnoreCase)).ToList();
+				AppendRelease(
+					sb,
+					new ReleaseSection(productName, version, ofRelease, noticeByRelease[(productId, version)].FirstOrDefault())
+				);
+			}
+		}
+	}
+
+	private sealed record ReleaseSection(string ProductName, string Version, List<PreviewProblem> Problems, BreakingChangeNotice? Notice);
+
+	private static void AppendRelease(StringBuilder sb, ReleaseSection section)
 	{
 		_ = sb.AppendLine(
 			CultureInfo.InvariantCulture,
-			$"### {Escape(productName)} {Escape(UnifiedReleaseNotesDocset.VersionTitle(release))}"
+			$"### {Escape(section.ProductName)} {Escape(UnifiedReleaseNotesDocset.VersionTitle(section.Version))}"
 		).AppendLine();
+		if (section.Notice is not null)
+			_ = sb.AppendLine(Callout(section.Notice)).AppendLine();
 		foreach (var (kind, title, effect, open) in Kinds)
 		{
-			var ofKind = problems.Where(p => p.Kind == kind).ToList();
+			var ofKind = section.Problems.Where(p => p.Kind == kind).ToList();
 			if (ofKind.Count == 0)
 				continue;
 
@@ -170,7 +209,30 @@ internal static class UnifiedReleaseNotesDiagnosticsPage
 		return $"- [{Escape(name)}]({problem.Url}) {Escape(problem.Title ?? string.Empty)}".TrimEnd();
 	}
 
+	private static string Callout(BreakingChangeNotice notice)
+	{
+		var href = $"{notice.ProductId}/{notice.Version}/breaking-changes.md";
+		var count = notice.Count == 1 ? "1 breaking change" : $"{notice.Count} breaking changes";
+		var verb = notice.Count == 1 ? "that is" : "that are";
+		return $"This version has {count} {verb} not in the last shipped release. [See them]({href}).";
+	}
+
 	private static string Plural(int count) => count == 1 ? "1 pull request lacks" : $"{count} pull requests lack";
+
+	private sealed class ReleaseKeyComparer : IEqualityComparer<(string Product, string Version)>
+	{
+		public static readonly ReleaseKeyComparer Instance = new();
+
+		public bool Equals((string Product, string Version) x, (string Product, string Version) y) =>
+			x.Product.Equals(y.Product, StringComparison.OrdinalIgnoreCase)
+				&& x.Version.Equals(y.Version, StringComparison.OrdinalIgnoreCase);
+
+		public int GetHashCode((string Product, string Version) obj) =>
+			HashCode.Combine(
+				StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Product),
+				StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Version)
+			);
+	}
 
 	/// <summary>
 	/// Backslash-escapes the characters that change the structure of a line of Markdown, and the colon and at sign that make a URL or an
