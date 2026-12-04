@@ -1,0 +1,16 @@
+# judy's configuration for the docs search. The three search paths are builder targets: essc builds the request the product sends,
+# judy runs it. Build essc first: dotnet build src/tooling/essc -c release
+clusters:
+  docs: {url: "env:DOCUMENTATION_ELASTIC_URL", api_key: "env:DOCUMENTATION_ELASTIC_APIKEY"}
+
+# A hit's id is the page's path, as in the judgement sets.
+docs: {id: path, title: title, text: [description, body]}
+
+# The model that grades pages and diagnoses misses runs on EIS, on the cluster the searches use.
+# GET _inference/_all lists the chat_completion endpoints.
+judge: {provider: eis, cluster: docs, inference_id: ".anthropic-claude-5.5-haiku-chat_completion"}
+
+targets:
+  full:       {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, full], lifetime: process}}
+  navigation: {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, navigation], lifetime: process}}
+  api:        {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, api], lifetime: process}}
