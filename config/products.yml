@@ -225,6 +225,10 @@ products:
     versioning: 'stack'
     features:
       release-notes: dra
+  # The Serverless release of a product. The serverless-<project> keys below are project types.
+  elasticsearch-serverless:
+    display: 'Elasticsearch Serverless'
+    versioning: 'all'
   elasticsearch-client:
     display: 'Elasticsearch Client'
     versioning: 'stack'
@@ -296,6 +300,10 @@ products:
     versioning: 'stack'
     features:
       release-notes: dra
+  # The Serverless release of a product. The serverless-<project> keys below are project types.
+  kibana-serverless:
+    display: 'Kibana Serverless'
+    versioning: 'all'
   logstash:
     display: 'Logstash'
     versioning: 'stack'
@@ -325,6 +333,7 @@ products:
   self:
     display: 'Self-managed Elastic'
     versioning: 'stack'
+  # Serverless project types, not the Serverless release of a product (see elasticsearch-serverless, kibana-serverless).
   serverless-elasticsearch:
     display: 'Elasticsearch Serverless'
     versioning: 'all'
