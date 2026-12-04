@@ -50,9 +50,8 @@ internal static class ProductExtensions
 	}
 
 	private static VersioningSystem? ResolveVersioningSystem(VersioningSystemCatalog versionsConfiguration, string id) =>
-		VersioningSystemIdExtensions.TryParse(id, out var versioningSystemId, ignoreCase: true, allowMatchingMetadataAttribute: true)
-			? versionsConfiguration.GetVersioningSystem(versioningSystemId)
-			: null;
+		VersioningSystemId.TryParse(id, out var versioningSystemId)
+			&& versionsConfiguration.VersioningSystems.TryGetValue(versioningSystemId, out var versioningSystem) ? versioningSystem : null;
 
 	private static ProductFeatures ResolveFeatures(string productId, Dictionary<string, string>? featuresDto)
 	{

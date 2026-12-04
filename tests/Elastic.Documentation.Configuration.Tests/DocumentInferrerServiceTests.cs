@@ -13,15 +13,25 @@ namespace Elastic.Documentation.Configuration.Tests;
 
 public class DocumentInferrerServiceTests
 {
+	private static readonly HashSet<VersioningSystemId> VersionlessIds =
+	[
+		VersioningSystemId.All,
+		VersioningSystemId.Serverless,
+		VersioningSystemId.Ess,
+		VersioningSystemId.Ech,
+		VersioningSystemId.ElasticsearchProject,
+		VersioningSystemId.ObservabilityProject,
+		VersioningSystemId.SecurityProject
+	];
+
 	private static VersioningSystemCatalog CreateVersionsConfiguration()
 	{
 		var versioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>();
 
-		foreach (var id in Enum.GetValues<VersioningSystemId>())
+		foreach (var id in VersioningSystemId.GetWellKnown())
 		{
 			// Create a versionless system for "All" type IDs
-			var isVersionless =
-				id is VersioningSystemId.All or VersioningSystemId.Serverless or VersioningSystemId.Ess or VersioningSystemId.Ech or VersioningSystemId.ElasticsearchProject or VersioningSystemId.ObservabilityProject or VersioningSystemId.SecurityProject;
+			var isVersionless = VersionlessIds.Contains(id);
 
 			var version = isVersionless ? new SemVersion(VersioningSystem.VersionlessSentinel, 0, 0) : new SemVersion(9, 2, 0);
 

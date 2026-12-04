@@ -54,7 +54,7 @@ public class VersioningSystemConstraintsAutoTests
 	{
 		var backwards = new VersioningSystem
 		{
-			Id = (VersioningSystemId)12345,
+			Id = new VersioningSystemId("unknown-system"),
 			Base = new SemVersion(9, 0, 0),
 			Current = new SemVersion(1, 0, 0)
 		};

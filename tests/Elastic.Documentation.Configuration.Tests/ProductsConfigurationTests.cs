@@ -7,6 +7,7 @@ using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Versions;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Configuration.Tests;
@@ -181,6 +182,33 @@ public class ProductsConfigurationTests
 
 		results.Should().HaveCount(3, "elastic/cloud hosts cloud-hosted, cloud-serverless, and cloud-enterprise");
 		results.Select(p => p.Id).Should().Contain(["cloud-hosted", "cloud-serverless", "cloud-enterprise"]);
+	}
+
+	[Test]
+	public void CreateProducts_VersioningSystemUnknownToTheCode_ResolvesFromVersionsYml()
+	{
+		var system = new VersioningSystem
+		{
+			Id = new VersioningSystemId("my-library"),
+			Base = new SemVersion(1, 0, 0),
+			Current = new SemVersion(1, 4, 0)
+		};
+		var versions = new VersioningSystemCatalog
+		{
+			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem> { [system.Id] = system }
+		};
+		using var reader = new StringReader(
+			"""
+			products:
+			  my-library:
+			    display: My Library
+			    versioning: My-Library
+			"""
+		);
+
+		var config = ProductExtensions.CreateProducts(reader, versions);
+
+		config.Products["my-library"].VersioningSystem.Should().BeSameAs(system);
 	}
 
 	private static ProductCatalog ParseProducts(string yaml)
