@@ -46,16 +46,19 @@ public record GitRangeEntryResolutionOptions
 	/// </summary>
 	public bool TolerateMissingLabels { get; init; }
 
-	/// <summary>Called for each pull request that lacks a product, area or type label.</summary>
+	/// <summary>Called for each pull request that lacks a product, area or type label, or Impact and Action on a breaking change or deprecation.</summary>
 	public Action<GitRangePrProblem>? OnProblem { get; init; }
+
+	/// <summary>Feature ids hidden by the bundle. Entries with a matching feature id are not listed for missing Impact or Action.</summary>
+	public IReadOnlyList<string> HideFeatures { get; init; } = [];
 }
 
-/// <summary>A pull request of a commit range whose labels leave its release note in the wrong place.</summary>
+/// <summary>A pull request of a commit range whose labels leave its release note in the wrong place, or whose breaking change or deprecation is missing Impact or Action.</summary>
 /// <param name="Number">Pull request number.</param>
 /// <param name="Url">Pull request URL.</param>
 /// <param name="Title">Pull request title.</param>
 /// <param name="Kind">What is missing.</param>
-/// <param name="Labels">The labels that would fix it, comma separated.</param>
+/// <param name="Labels">The labels that would fix it, comma separated. Empty for missing Impact or Action.</param>
 public record GitRangePrProblem(int Number, string Url, string Title, PreviewProblemKind Kind, string Labels);
 
 /// <summary>How a pull request's changelog entry was sourced for a commit-range bundle.</summary>
@@ -227,6 +230,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 					}
 
 					entries.Add(match.Entry);
+					ReportIfIncompleteImpactAction(options, pr, match.Entry.Data.Title, match.Entry.Data);
 				}
 
 				rows.Add(new GitRangePrReportRow
@@ -507,10 +511,37 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			FileName = fileName,
 			Checksum = ChangelogBundlingService.ComputeSha1(yaml)
 		};
+		ReportIfIncompleteImpactAction(options, pr, title, entryData);
 
 		var kind = description != null ? GitRangePrSourceKind.InferredPrBody : GitRangePrSourceKind.InferredTitle;
 		decisions.Record("entries", "inferred", $"#{pr.Number}", kind == GitRangePrSourceKind.InferredPrBody ? "PR body" : "title");
 		return (Row(pr, kind, fileName), entry, false);
+	}
+
+	private static void ReportIfIncompleteImpactAction(
+		GitRangeEntryResolutionOptions options,
+		CommitRangePullRequest pr,
+		string title,
+		ChangelogEntry entry
+	)
+	{
+		if (options.OnProblem is null)
+			return;
+		if (!string.IsNullOrWhiteSpace(entry.FeatureId) && options.HideFeatures.Contains(entry.FeatureId, StringComparer.OrdinalIgnoreCase))
+			return;
+		if (!string.IsNullOrWhiteSpace(entry.Impact) && !string.IsNullOrWhiteSpace(entry.Action))
+			return;
+
+		var kind = entry.Type switch
+		{
+			ChangelogEntryType.BreakingChange => PreviewProblemKind.MissingBreakingImpactAction,
+			ChangelogEntryType.Deprecation => PreviewProblemKind.MissingDeprecationImpactAction,
+			_ => (PreviewProblemKind?)null
+		};
+		if (kind is null)
+			return;
+
+		options.OnProblem(new GitRangePrProblem(pr.Number, pr.Url, title, kind.Value, string.Empty));
 	}
 
 	/// <summary>

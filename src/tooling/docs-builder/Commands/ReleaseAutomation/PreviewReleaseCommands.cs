@@ -51,7 +51,8 @@ internal sealed class PreviewReleaseCommands(
 	/// <para>
 	/// A pull request that lacks a product or area label that the repository requires is bundled anyway, under the product of the bundle
 	/// profile, and not an error. It is listed, with the labels to add, in <c>_diagnostics/preview-problems.json</c> in the output
-	/// folder, which <c>release preview build</c> turns into a diagnostics page. So is a pull request without a type label.
+	/// folder, which <c>release preview build</c> turns into a diagnostics page. So is a pull request without a type label, and a
+	/// breaking change or deprecation that is missing Impact or Action.
 	/// A pull request of a private repository is listed by repository and number only.
 	/// A run limited by <c>--products</c> or <c>--services</c> replaces the problems of the bundles it refreshed, and keeps the rest.
 	/// </para>
