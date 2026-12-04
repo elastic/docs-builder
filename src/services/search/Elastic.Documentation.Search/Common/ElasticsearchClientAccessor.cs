@@ -34,7 +34,17 @@ public class ElasticsearchClientAccessor : IDisposable
 	public IReadOnlyDictionary<string, string[]> SynonymBiDirectional { get; }
 	public IReadOnlyCollection<string> DiminishTerms { get; }
 
-	public ElasticsearchClientAccessor(DocumentationEndpoints endpoints, SearchTuning searchConfiguration)
+	/// <param name="endpoints">The cluster and index to search.</param>
+	/// <param name="searchConfiguration">The search tuning: synonyms, rules and the semantic switch.</param>
+	/// <param name="requestInvoker">
+	/// Sends the requests in place of the transport's HTTP invoker. Tools that need the request a service would send, without a
+	/// cluster, pass an invoker that records it. Defaults to the transport's own, so a service behaves as before.
+	/// </param>
+	public ElasticsearchClientAccessor(
+		DocumentationEndpoints endpoints,
+		SearchTuning searchConfiguration,
+		IRequestInvoker? requestInvoker = null
+	)
 	{
 		var endpoint = endpoints.Elasticsearch;
 		Endpoint = endpoint;
@@ -56,10 +66,12 @@ public class ElasticsearchClientAccessor : IDisposable
 			? (AuthorizationHeader)new ApiKey(apiKey)
 			: endpoint is { Username: { } username, Password: { } password } ? new BasicAuthentication(username, password) : null!;
 
-		_clientSettings = new ElasticsearchClientSettings(
-			_nodePool,
-			sourceSerializer: (_, settings) => new DefaultSourceSerializer(settings, ElasticsearchClientJsonResolver.Default)
-		)
+		static Serializer SourceSerializer(Serializer _, IElasticsearchClientSettings settings) =>
+			new DefaultSourceSerializer(settings, ElasticsearchClientJsonResolver.Default);
+
+		_clientSettings = (requestInvoker is null
+			? new ElasticsearchClientSettings(_nodePool, SourceSerializer)
+			: new ElasticsearchClientSettings(_nodePool, requestInvoker, SourceSerializer))
 			.DefaultIndex(SearchIndex)
 			.Authentication(auth)
 			// Unlimited connections so a load surge actually reaches the (serverless) cluster and lets it
