@@ -40,4 +40,4 @@ The grades go to `{set}.llm.yaml` next to the set, each with the model's reason.
 
 Read the grades before you approve them. In a first run on `api-first-hits`, the model gave 2s to other products' bulk operations for the query `bulk`, and a 3 to the ML reset API for `flush ML job`. For a set that names the one page that must come first, a grade of 1 or 2 should not count as a hit: either reject it, or set `threshold: 3` in the set so only a 3 counts for `success@k` (nDCG still uses every grade).
 
-`essc` returns the first request of a search path and, as `retries`, the requests the product sends when a page comes back empty (the navigation path's typo retry). Until judy follows `retries`, a `judy run` of a navigation typo set scores lower than the snapshot; the tests here do not use the builder, so the gates are unaffected.
+`essc` returns the first request of a search path and, as `retries`, the requests the product sends when a page comes back empty (the navigation path's typo retry). judy runs the retries in order until a page has hits, so a `judy run` of a navigation typo set scores what the snapshot holds.
