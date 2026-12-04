@@ -92,16 +92,58 @@ public class ChangelogOnboardingValidationService(
 
 		_logger.LogInformation("Validating release-notes onboarding for {Count} product(s)", managedProducts.Count);
 
+		// A full run checks only the repositories that have a changelog config: most registered products have never
+		// onboarded, and a probe of each of them reports noise. Naming products with --products checks them in full,
+		// so a pull request that registers a product still fails when its repository has no config.
+		var onlyWithConfig = args.Products.Count == 0;
+
 		var valid = true;
 		foreach (var product in managedProducts)
 		{
 			ctx.ThrowIfCancellationRequested();
 			var repo = product.Repository ?? product.Id;
+
+			if (onlyWithConfig)
+			{
+				var hasConfig = await HasChangelogConfigAsync(collector, args.Owner, repo, ctx);
+				if (hasConfig == null)
+				{
+					valid = false;
+					continue;
+				}
+
+				if (hasConfig == false)
+				{
+					_logger.LogInformation(
+						"Product '{ProductId}' ({Owner}/{Repo}): no changelog config, skipped. Name it with --products to check it anyway",
+						product.Id,
+						args.Owner,
+						repo
+					);
+					continue;
+				}
+			}
+
 			if (!await ValidateProduct(collector, product.Id, product.Features.ReleaseNotes, args.Owner, repo, ctx))
 				valid = false;
 		}
 
 		return valid;
+	}
+
+	/// <summary>Whether the repository holds a changelog config. Returns null after emitting an error when the probe fails.</summary>
+	private async Task<bool?> HasChangelogConfigAsync(IDiagnosticsCollector collector, string owner, string repo, Cancel ctx)
+	{
+		foreach (var candidate in ChangelogConfigCandidates)
+		{
+			var exists = await FileExistsAsync(collector, owner, repo, candidate, ctx);
+			if (exists == null)
+				return null;
+			if (exists == true)
+				return true;
+		}
+
+		return false;
 	}
 
 	private async Task<bool> ValidateProduct(
@@ -124,20 +166,11 @@ public class ChangelogOnboardingValidationService(
 				missing.Add(workflow);
 		}
 
-		var hasConfig = false;
-		foreach (var candidate in ChangelogConfigCandidates)
-		{
-			var exists = await FileExistsAsync(collector, owner, repo, candidate, ctx);
-			if (exists == null)
-				return false;
-			if (exists == true)
-			{
-				hasConfig = true;
-				break;
-			}
-		}
+		var hasConfig = await HasChangelogConfigAsync(collector, owner, repo, ctx);
+		if (hasConfig == null)
+			return false;
 
-		if (!hasConfig)
+		if (hasConfig == false)
 			missing.Add(string.Join(" or ", ChangelogConfigCandidates));
 
 		if (missing.Count > 0)
