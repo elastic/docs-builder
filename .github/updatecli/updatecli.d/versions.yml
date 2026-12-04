@@ -464,6 +464,19 @@ sources:
         kind: semver
         pattern: ">=9.0.0-0 <10.0.0"
 
+  latest-elastic-transport-net-version:
+    name: Get latest release version for the elastic-transport-net
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: elastic-transport-net
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: latest
+
 targets:
   update-docs-docset-android:
     name: 'Update config/versions.yml edot-android {{ source "latest-edot-android-version" }}'
@@ -761,3 +774,12 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.elasticsearch-client-rust.current
+
+  update-docs-docset-elastic-transport-net:
+    name: 'Update config/versions.yml elastic-transport-net {{ source "latest-elastic-transport-net-version" }}'
+    scmid: githubConfig
+    sourceid: latest-elastic-transport-net-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.elastic-transport-net.current

@@ -220,6 +220,10 @@ products:
   elastic-stack:
     display: 'Elastic Stack'
     versioning: 'stack'
+  elastic-transport-net:
+    display: 'Elastic Transport .NET'
+    features:
+      release-notes: on-release
   elasticsearch:
     display: 'Elasticsearch'
     versioning: 'stack'
