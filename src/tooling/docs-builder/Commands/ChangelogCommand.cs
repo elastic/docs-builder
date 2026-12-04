@@ -2513,8 +2513,7 @@ internal sealed partial class ChangelogCommands(
 	/// Probes each DRA or on-release product's repository (resolved from <c>products.yml</c>: the product key
 	/// or its <c>repository:</c> override) via the GitHub contents API for the changelog
 	/// configuration (<c>docs/changelog.yml</c> or <c>changelog.yml</c>) and the
-	/// <c>changelog-validate</c>, <c>changelog-submit</c>, <c>changelog-upload</c>, and
-	/// <c>changelog-bundle-stage</c> workflows. Exits non-zero when anything is missing, so CI can
+	/// <c>release-notes.yml</c> workflow. Exits non-zero when anything is missing, so CI can
 	/// gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
 	/// </remarks>
 	/// <param name="owner">GitHub owner (org) the product repositories live under.</param>
