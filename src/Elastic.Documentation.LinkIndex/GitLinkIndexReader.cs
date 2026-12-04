@@ -6,6 +6,8 @@ using System.IO.Abstractions;
 using System.Text.RegularExpressions;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ExternalCommands;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Links;
@@ -91,11 +93,11 @@ public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 			);
 
 		var json = await _fileSystem.File.ReadAllTextAsync(registryPath, cancellationToken);
-		return LinkRegistry.Deserialize(json);
+		return LinkLoader.ReadRegistry(json, registryPath);
 	}
 
 	/// <inheritdoc />
-	public async Task<RepositoryLinks> GetRepositoryLinks(string key, Cancel cancellationToken = default)
+	public async Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
 	{
 		await EnsureCloneAsync(cancellationToken);
 		EnsureSafeRelativePath(key, nameof(key));
@@ -104,7 +106,7 @@ public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 			throw new FileNotFoundException($"Repository links not found at {linksPath}.");
 
 		var json = await _fileSystem.File.ReadAllTextAsync(linksPath, cancellationToken);
-		return RepositoryLinks.Deserialize(json);
+		return LinkLoader.ReadManifest(json, linksPath);
 	}
 
 	private async Task EnsureCloneAsync(Cancel cancellationToken)
