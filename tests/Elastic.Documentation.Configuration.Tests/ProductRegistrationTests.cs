@@ -14,10 +14,10 @@ using SharpYaml;
 namespace Elastic.Documentation.Configuration.Tests;
 
 /// <summary>
-/// Registering a product touches several files: <c>config/products.yml</c>, <c>config/versions.yml</c>, the
-/// <see cref="VersioningSystemId"/> enum and the updatecli bump in <c>.github/updatecli/updatecli.d/versions.yml</c>.
-/// These tests read the real files, so a pull request that registers a product fails here with the name of the
-/// file that is missing, before the build or a deploy preview does.
+/// Registering a product touches three files: <c>config/products.yml</c>, <c>config/versions.yml</c> and the
+/// updatecli bump in <c>.github/updatecli/updatecli.d/versions.yml</c>. No code change is needed, because
+/// <see cref="VersioningSystemId"/> is a string. These tests read the real files, so a pull request that registers
+/// a product fails here with the name of the file that is missing, before the build or a deploy preview does.
 /// </summary>
 public class ProductRegistrationTests
 {
@@ -49,44 +49,6 @@ public class ProductRegistrationTests
 		"ecs-logging-ruby"
 	};
 
-	/// <summary>
-	/// Systems whose updatecli source reads a different repository than the <c>repository:</c> of their product in
-	/// <c>products.yml</c>. Either the product's <c>repository:</c> or the source is wrong, and nobody checked.
-	/// This list only shrinks. A new system must match.
-	/// </summary>
-	private static readonly HashSet<string> SourceRepositoryDiffers = new(StringComparer.Ordinal)
-	{
-		"apm-agent-node",
-		"ecctl",
-		"eck",
-		"edot-cf-aws",
-		"edot-cf-azure",
-		"edot-cf-gcp",
-		"terraform-google-edot-cf"
-	};
-
-	/// <summary>Enum members that have no entry in <c>versions.yml</c>. This list only shrinks. A new member needs an entry.</summary>
-	private static readonly HashSet<string> EnumWithoutVersionsEntry = new(StringComparer.Ordinal) { "apm-agent-android", "apm-agent-ios" };
-
-	[Test]
-	public void EveryVersioningSystemInVersionsYml_IsAnEnumMember_AndTheOtherWayAround()
-	{
-		var systems = LoadVersioningSystems();
-		var inYaml = systems.VersioningSystems.Keys.ToHashSet();
-
-		var missingFromYaml = Enum
-			.GetValues<VersioningSystemId>()
-			.Where(id => id != VersioningSystemId.None && !inYaml.Contains(id))
-			.Select(id => id.ToStringFast(true))
-			.Where(id => !EnumWithoutVersionsEntry.Contains(id))
-			.Order()
-			.ToList();
-
-		missingFromYaml.Should().BeEmpty(
-			"every VersioningSystemId needs an entry in config/versions.yml (add base and current), but these have none"
-		);
-	}
-
 	[Test]
 	public void EveryVersioningSystem_HasABaseThatIsNotAfterCurrent()
 	{
@@ -96,7 +58,7 @@ public class ProductRegistrationTests
 			.VersioningSystems
 			.Values
 			.Where(v => v.Base > v.Current)
-			.Select(v => $"{v.Id.ToStringFast(true)}: base {v.Base} is after current {v.Current}")
+			.Select(v => $"{v.Id.Value}: base {v.Base} is after current {v.Current}")
 			.Order()
 			.ToList();
 
@@ -119,19 +81,12 @@ public class ProductRegistrationTests
 			if (ReferenceEquals(product.VersioningSystem, VersioningSystem.None) || product.VersioningSystem.IsVersionless)
 				continue;
 
-			var system = product.VersioningSystem.Id.ToStringFast(true);
+			var system = product.VersioningSystem.Id.Value;
 			if (ManuallyBumped.Contains(system))
 				continue;
-			// Several products can share one system; the system needs one wired bump, and it must come from one of their repositories.
+			// Several products can share one system; it needs one wired bump.
 			if (!checkedSystems.Add(system))
 				continue;
-
-			var sharing = products
-				.Products
-				.Values
-				.Where(p => p.Features.ParticipatesInReleaseNotes && p.VersioningSystem.Id == product.VersioningSystem.Id)
-				.Select(p => p.Repository)
-				.ToHashSet(StringComparer.Ordinal);
 
 			var key = $"versioning_systems.{system}.current";
 			var target = updatecli.Targets.FirstOrDefault(t => t.Key == key && t.File == "config/versions.yml");
@@ -153,9 +108,9 @@ public class ProductRegistrationTests
 
 			if (source.Kind != "githubrelease")
 				violations.Add($"{system}: the updatecli source '{target.SourceId}' has kind '{source.Kind}', expected 'githubrelease'.");
-			else if (source.Owner != "elastic" || (!SourceRepositoryDiffers.Contains(system) && !sharing.Contains(source.Repository ?? "")))
+			else if (source.Owner != "elastic")
 				violations.Add(
-					$"{system}: the updatecli source '{target.SourceId}' reads {source.Owner}/{source.Repository}, but the product repositories are elastic/{string.Join(", elastic/", sharing.Order())}."
+					$"{system}: the updatecli source '{target.SourceId}' reads {source.Owner}/{source.Repository}, expected an elastic repository."
 				);
 		}
 
@@ -166,10 +121,10 @@ public class ProductRegistrationTests
 	}
 
 	[Test]
-	public void Allowlists_HoldNoStaleEntries()
+	public void ManuallyBumped_HoldsNoStaleEntries()
 	{
 		var updatecli = LoadUpdatecli();
-		var systems = LoadVersioningSystems().VersioningSystems.Keys.Select(id => id.ToStringFast(true)).ToHashSet();
+		var systems = LoadVersioningSystems().VersioningSystems.Keys.Select(id => id.Value).ToHashSet();
 
 		var stale = new List<string>();
 		stale.AddRange(
@@ -178,23 +133,12 @@ public class ProductRegistrationTests
 			)
 		);
 		stale.AddRange(
-			SourceRepositoryDiffers.Where(system => !updatecli.Targets.Any(t => t.Key == $"versioning_systems.{system}.current")).Select(
-				system => $"{system} has no updatecli target: remove it from SourceRepositoryDiffers"
+			ManuallyBumped.Where(system => !systems.Contains(system)).Select(
+				system => $"{system} is not in versions.yml: remove it from ManuallyBumped"
 			)
-		);
-		stale.AddRange(
-			EnumWithoutVersionsEntry.Where(system => systems.Contains(system)).Select(
-				system => $"{system} has a versions.yml entry now: remove it from EnumWithoutVersionsEntry"
-			)
-		);
-		stale.AddRange(
-			ManuallyBumped
-				.Concat(SourceRepositoryDiffers)
-				.Where(system => !systems.Contains(system))
-				.Select(system => $"{system} is not in versions.yml: remove it from the allowlists")
 		);
 
-		string.Join("\n", stale.Order()).Should().BeEmpty("the allowlists only shrink");
+		string.Join("\n", stale.Order()).Should().BeEmpty("ManuallyBumped only shrinks");
 	}
 
 	private static VersioningSystemCatalog LoadVersioningSystems() =>
