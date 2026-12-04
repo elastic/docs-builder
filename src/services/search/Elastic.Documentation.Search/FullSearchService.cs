@@ -103,7 +103,7 @@ public partial class FullSearchService(
 			AiShortSummary = item.Document.AiShortSummary,
 			AiRagOptimizedSummary = item.Document.AiRagOptimizedSummary,
 			NavigationSection = item.Document.Section,
-			LastUpdated = item.Document.LastUpdated,
+			LastUpdated = item.Document.ContentLastUpdated == default ? item.Document.LastUpdated : item.Document.ContentLastUpdated,
 			Product = MapProduct(item.Document.Product),
 			RelatedProducts = (item.Document.RelatedProducts?.Where(p => p.Id is not null).Select(p => MapProduct(p.Id)!).ToArray()) ?? []
 		};
