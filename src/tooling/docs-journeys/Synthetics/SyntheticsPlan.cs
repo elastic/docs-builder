@@ -15,10 +15,10 @@ namespace Elastic.Documentation.Journeys.Cli.Synthetics;
 internal static partial class SyntheticsPlan
 {
 	/// <summary>The package the generated files import. Pinned so a monitor never changes with a release of it.</summary>
-	public const string JourneysPackage = "@nullean/journeys@0.9.0";
+	public const string JourneysPackage = "@nullean/journeys@0.14.0";
 
 	/// <summary>The same <c>@elastic/synthetics</c> version <c>@nullean/journeys</c> tests its generated files against.</summary>
-	public const string SyntheticsPackage = "@elastic/synthetics@1.27.0";
+	public const string SyntheticsPackage = "@elastic/synthetics@1.30.0";
 
 	public const string DefaultKibanaUrl = "https://elastic-docs-v3-prod-e6053a.kb.us-east-1.aws.elastic.cloud/";
 	public const string DefaultSpace = "default";
@@ -52,6 +52,10 @@ internal static partial class SyntheticsPlan
 			+ "  \"dependencies\": {\n"
 			+ $"    \"{PackageName(JourneysPackage)}\": \"{PackageVersion(JourneysPackage)}\",\n"
 			+ $"    \"{PackageName(SyntheticsPackage)}\": \"{PackageVersion(SyntheticsPackage)}\"\n"
+			+ "  },\n"
+			// archiver-utils (through @elastic/synthetics) asks for glob ^10, which has no fix for GHSA-3g3m-2fjr-6pw4.
+			+ "  \"overrides\": {\n"
+			+ "    \"glob\": \"^14.0.7\"\n"
 			+ "  }\n"
 			+ "}\n";
 

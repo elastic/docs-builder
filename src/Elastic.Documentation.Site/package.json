@@ -56,7 +56,7 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
-    "@trivago/prettier-plugin-sort-imports": "6.0.2",
+    "@trivago/prettier-plugin-sort-imports": "6.0.3",
     "@types/katex": "^0.16.8",
     "@types/lodash": "^4.17.27",
     "@types/node": "26.6.6",
@@ -111,5 +111,9 @@
     "uuid": "14.0.3",
     "zod": "4.6.7",
     "zustand": "5.1.0"
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "prismjs": "^1.30.0"
   }
 }

@@ -16,7 +16,7 @@ namespace Elastic.Documentation.Journeys.Tests;
 /// </summary>
 public class DocsJourneysExportConformanceTests
 {
-	private const string Package = "@nullean/journeys@0.9.0";
+	private const string Package = "@nullean/journeys@0.14.0";
 
 	[Test]
 	public async Task Export_WritesTheSameFilesAsTheNpmExporter()
