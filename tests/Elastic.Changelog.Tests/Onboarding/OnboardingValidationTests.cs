@@ -277,6 +277,84 @@ public class OnboardingValidationTests() : ChangelogTestBase()
 		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("GITHUB_TOKEN"));
 	}
 
+	[Test]
+	public async Task FullRun_SkipsAProductWhoseRepositoryHasNoChangelogConfig()
+	{
+		// Most registered products have never onboarded. A full run does not report them.
+		var handler = RepoWith("widget");
+		var service = Service(ContextWith(PrestageProduct("widget")), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		handler.RequestedPaths.Should().NotContain(p => p.Contains("/workflows/", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task FullRun_ValidatesOnlyTheProductsThatHaveAChangelogConfig()
+	{
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			var found =
+				path is "/repos/elastic/onboarded/contents/docs/changelog.yml" or "/repos/elastic/onboarded/contents/.github/workflows/release-notes.yml";
+			return new HttpResponseMessage(found ? HttpStatusCode.OK : HttpStatusCode.NotFound) { Content = new StringContent("{}") };
+		});
+		var service = Service(ContextWith(PrestageProduct("onboarded"), PrestageProduct("never")), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		handler.RequestedPaths.Should().Contain("/repos/elastic/onboarded/contents/.github/workflows/release-notes.yml");
+		handler.RequestedPaths.Should().NotContain(p => p.Contains("/repos/elastic/never/contents/.github/", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task FullRun_StillFailsAProductWithAConfigAndNoWorkflow()
+	{
+		var handler = RepoWith("widget", "docs/changelog.yml");
+		var service = Service(ContextWith(PrestageProduct("widget")), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector.Diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("release-notes.yml"));
+	}
+
+	[Test]
+	public async Task ProductsFilter_StillFailsAProductWhoseRepositoryHasNoChangelogConfig()
+	{
+		// A pull request that registers a product names it, so a missing config fails the pull request.
+		var handler = RepoWith("widget");
+		var service = Service(ContextWith(PrestageProduct("widget")), handler);
+
+		var result = await service.ValidateOnboardingAsync(
+			Collector,
+			new ValidateOnboardingArguments { Products = ["widget"] },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Should()
+			.Contain(d => d.Severity == Severity.Error && d.Message.Contains("widget") && d.Message.Contains("changelog.yml"));
+	}
+
 	internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
 	{
 		public List<string> RequestedPaths { get; } = [];
