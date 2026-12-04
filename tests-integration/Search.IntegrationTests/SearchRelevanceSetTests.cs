@@ -37,14 +37,12 @@ public class SearchRelevanceSetTests
 	private static bool IsSearchPath(string path) => path is FullSearch or NavigationSearch or ApiSearch;
 
 	/// <summary>
-	/// The judy target for one search path: the urls the path returns for a query, in order. With <paramref name="withText"/> each hit also
-	/// carries the page's title and text, for the LLM judge; the ranking is the same either way.
+	/// The judy target for one search path: the urls the path returns for a query, in order.
 	/// </summary>
 	public static Nullean.Judy.Running.DelegateTarget TargetFor(
 		string path,
 		NavigationSearchService gateway,
-		ElasticsearchClientAccessor clientAccessor,
-		bool withText
+		ElasticsearchClientAccessor clientAccessor
 	)
 	{
 		var fullSearch = SearchRelevanceTests.CreateSearchService(clientAccessor);
@@ -69,7 +67,7 @@ public class SearchRelevanceSetTests
 						)).Results.Select(r => r.Url).ToList(),
 					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full, navigation or api.")
 				};
-		return withText ? RelevanceSearch.TargetWithText(path, clientAccessor, search) : RelevanceSearch.Target(path, search);
+		return RelevanceSearch.Target(path, search);
 	}
 
 	[Test]
@@ -81,7 +79,7 @@ public class SearchRelevanceSetTests
 		Skip.Unless(gateway is not null, "Elasticsearch is not connected");
 		Skip.Unless(await gateway.CanConnect(ct), "Elasticsearch is not connected");
 
-		var target = TargetFor(path, gateway, clientAccessor, withText: false);
+		var target = TargetFor(path, gateway, clientAccessor);
 
 		var setFile = Path.Combine(RelevanceSearch.SetsDirectory(), $"{set}.judgements.yaml");
 		var report = await RelevanceSearch.RunAsync(setFile, clientAccessor, target, ct);
