@@ -1,7 +1,6 @@
 @inherits RazorSlice<Elastic.Documentation.Site.GlobalLayoutViewModel>
 @using Elastic.Documentation
 @using Elastic.Documentation.Extensions
-@using FontPreloader = Elastic.Documentation.Site.FileProviders.FontPreloader
 	<meta charset="utf-8">
 	<title>@Model.Title</title>
 	@if (!string.IsNullOrEmpty(Model.Description))
@@ -11,10 +10,6 @@
 	@if (Model.Optimizely.Enabled && !string.IsNullOrEmpty(Model.Optimizely.Id))
 	{
 		<script src="https://cdn.optimizely.com/js/@(Model.Optimizely.Id).js"></script>
-	}
-	@foreach (var fontFile in await FontPreloader.GetFontUrisAsync(@Model.StaticPathPrefix))
-	{
-		<link rel="preload" href="@fontFile" as="font" type="font/woff2" crossorigin>
 	}
 	@if (Model.Features.NavigationPreviewEnabled)
 	{
