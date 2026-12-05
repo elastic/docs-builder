@@ -78,7 +78,7 @@ export const languages: Record<string, LanguageFn> = {
     php: toLanguageFn(php),
     plaintext: toLanguageFn(plaintext),
     powershell: toLanguageFn(powershell),
-    promql,
+    promql: toLanguageFn(promql),
     properties: toLanguageFn(properties),
     python: toLanguageFn(python),
     ruby: toLanguageFn(ruby),
