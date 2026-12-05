@@ -1,3 +1,4 @@
+import promql from './hljs-promql'
 import esql from '@elastic/highlightjs-esql'
 import type { LanguageFn } from 'highlight.js'
 import asciidoc from 'highlight.js/lib/languages/asciidoc'
@@ -77,6 +78,7 @@ export const languages: Record<string, LanguageFn> = {
     php: toLanguageFn(php),
     plaintext: toLanguageFn(plaintext),
     powershell: toLanguageFn(powershell),
+    promql: toLanguageFn(promql),
     properties: toLanguageFn(properties),
     python: toLanguageFn(python),
     ruby: toLanguageFn(ruby),

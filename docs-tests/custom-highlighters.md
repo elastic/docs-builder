@@ -181,3 +181,8 @@ if (doc.containsKey('start') && doc.containsKey('end')) {
     // handle index with missing fields
 }
 ```
+## PromQL
+
+```promql
+sum by (job) (rate(http_requests_total{status=~"5.."}[5m]))
+```

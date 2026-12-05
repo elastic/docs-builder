@@ -56,7 +56,8 @@ public static class CodeBlock
 		{ "esql", "" },
 		{ "kuery", "kql" },
 		{ "mermaid", "" },
-		{ "painless", "" }
+		{ "painless", "" },
+		{ "promql", "" }
 	};
 
 	public static HashSet<string> Languages { get; } = new(
