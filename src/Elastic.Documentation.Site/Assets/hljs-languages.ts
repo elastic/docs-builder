@@ -1,5 +1,5 @@
-import promql from './hljs-promql'
 import esql from '@elastic/highlightjs-esql'
+import promql from '@elastic/highlightjs-promql'
 import type { LanguageFn } from 'highlight.js'
 import asciidoc from 'highlight.js/lib/languages/asciidoc'
 import bash from 'highlight.js/lib/languages/bash'

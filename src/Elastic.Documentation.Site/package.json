@@ -83,7 +83,8 @@
   ],
   "dependencies": {
     "@elastic/eui": "117.0.0",
-    "@elastic/highlightjs-esql": "4.38.0",
+    "@elastic/highlightjs-esql": "4.47.0",
+    "@elastic/highlightjs-promql": "4.47.0",
     "@elastic/opentelemetry-browser": "0.5.0",
     "@emotion/css": "11.13.5",
     "@emotion/react": "11.14.0",
