@@ -10,11 +10,18 @@ The sets, the snapshots and `judy.yaml` live in `tests-integration/Search.Integr
 ## The loop
 
 1. **Measure.** Run the gate tests, or `judy run` for one set and path. Know the baseline before you change anything.
-2. **Judge.** `judy judge` grades pages no set rates. Always `--dry-run` first, then `--max-calls` with a small number.
-3. **Review.** Decide which grades count (see the rules below).
-4. **Diagnose.** `judy diagnose --query "<query>" --max-queries 1` for the queries that miss.
-5. **Suggest.** `judy suggest --target full` for variants of the full search request.
-6. **Change the code, then measure again.** The product builds its request in `HybridSearchQueryBuilder` and `DocsSearchWeights`, not in the template `suggest` derives.
+2. **Triage.** `judy triage SET --target PATH --config ...` sorts every miss (stale, pending review, unjudged above, not
+   retrieved, ranked low) and prints what to run next. It calls no model. Read the unjudged share first: above 25% the misses
+   are suspect, so judge before you tune. `--format json` prints the same as data. Follow its `next:` lines.
+3. **Judge.** `judy judge` grades pages no set rates. Always `--dry-run` first, then `--max-calls` with a small number.
+4. **Review.** Decide which grades count (see the rules below). Then triage again.
+5. **Diagnose** the real misses (not retrieved, ranked low): `judy diagnose --query "<query>" --max-queries 1`.
+6. **Suggest.** `judy suggest --target full` for variants of the full search request. `navigation` and `api` are refused with a
+   reason; use `diagnose` and `compare` for them.
+7. **Change the code, then compare.** The product builds its request in `HybridSearchQueryBuilder` and `DocsSearchWeights`, not
+   in the template `suggest` derives. Rebuild essc, then `judy compare BASELINE.results.yaml PATH --set SET` on every set and
+   path, then the gate tests. Tune on `author-written-questions`; confirm on `blind-questions`, which was never used to choose a
+   weight.
 
 ## Before any command that calls the model
 
