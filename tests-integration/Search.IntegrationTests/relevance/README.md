@@ -164,6 +164,7 @@ approve grades, treat a diagnosis as a lead. `judy triage --format json` prints 
 | `*.judgements.yaml` | A judged set: the queries, the pages that answer each, and the gates a search path must hold. |
 | `*.llm.yaml` | Grades a model wrote for pages nobody rated. Pending until a person approves them. |
 | `judy.yaml` | judy's configuration: the cluster, the model (`eis`, a chat-completion endpoint on the docs cluster) and the three builder targets. |
+| `*.results.yaml`, `*.requests.jsonl`, `*.diagnosis.md` | What judy writes when you run it by hand: the scores, the requests it sent, a diagnosis. Git ignores them. |
 | `../.snapshots/relevance/` | The verified rank of each query's first good page, per set and search path. |
 
 A **gate** is the lowest score a search path may have on a set. `GET _inference/_all` lists the chat-completion endpoints; set

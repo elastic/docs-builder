@@ -1,0 +1,5 @@
+# What judy writes when you run it by hand. The sets (*.judgements.yaml) and the approved grades (*.llm.yaml) are the files to commit.
+*.results.yaml
+*.requests.jsonl
+*.diagnosis.md
+*.answer.txt
