@@ -57,6 +57,6 @@ Run the gate tests. Only the snapshots of sets whose labels changed should fail.
 |---|---|
 | `judy` reports no hits for every query | `DOCUMENTATION_ELASTIC_*` unset, or the builder was not built: `dotnet build src/tooling/essc -c release`. |
 | A navigation typo set scores far below its snapshot in `judy run` | judy older than 0.5.0 does not follow `retries`. |
-| `suggest` stops with "The answer is not valid JSON" | A judy that reads the model's answer too strictly. Take a judy with nullean/judy#37. The model call is spent; run again. |
+| `suggest` stops with "The answer is not valid JSON" | A judy older than 0.5.1 reads the model's answer too strictly. Run `dotnet tool restore`. The model call is spent; run again. |
 | `judy judge` labels nothing | The target did not return page text. Use `--target <path>:text=true`. |
 | `path.keyword` finds nothing in a read-only query | The field is `path`. Filter in code, or match on `title`. |
