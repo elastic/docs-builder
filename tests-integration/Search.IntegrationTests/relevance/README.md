@@ -42,6 +42,16 @@ would send, and judy sends it. So the numbers match the tests, and a change to t
 
 ### Find out what is wrong
 
+Not sure which set to look at? `status` runs all of them, each against the paths its gates name, and prints one matrix with
+health lines (a set whose results are mostly unjudged, a failed gate, grades waiting for review), each with the command that
+fixes it. It calls no model.
+
+```bash
+dotnet judy status $R --config $R/judy.yaml
+```
+
+Then pick a set:
+
 ```bash
 dotnet judy run $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
 dotnet judy triage $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
