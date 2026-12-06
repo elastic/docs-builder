@@ -49,3 +49,13 @@ public class RawMarkdownCodeBlockTests() : CodeBlockTests("javascript")
 	[Test]
 	public void SetsLanguage() => Block!.Language.Should().Be("javascript");
 }
+
+public class PromqlFenceTests() : BlockTest<EnhancedCodeBlock>("""
+	```promql
+	rate(http_requests_total[5m])
+	```
+	""")
+{
+	[Test]
+	public void RendersQueryWithPromqlLanguage() => Html.Should().Contain("<code class=\"language-promql\">rate(http_requests_total[5m])");
+}
