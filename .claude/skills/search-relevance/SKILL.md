@@ -13,8 +13,8 @@ The sets, the snapshots and `judy.yaml` live in `tests-integration/Search.Integr
 2. **Judge.** `judy judge` grades pages no set rates. Always `--dry-run` first, then `--max-calls` with a small number.
 3. **Review.** Decide which grades count (see the rules below).
 4. **Diagnose.** `judy diagnose --query "<query>" --max-queries 1` for the queries that miss.
-5. **Suggest.** `judy suggest --target full-dsl` for variants of the full search request.
-6. **Change the code, then measure again.** The product builds its request in `HybridSearchQueryBuilder` and `DocsSearchWeights`, not in a template.
+5. **Suggest.** `judy suggest --target full` for variants of the full search request.
+6. **Change the code, then measure again.** The product builds its request in `HybridSearchQueryBuilder` and `DocsSearchWeights`, not in the template `suggest` derives.
 
 ## Before any command that calls the model
 
@@ -41,14 +41,14 @@ Run the gate tests. Only the snapshots of sets whose labels changed should fail.
 ## Reading `suggest`
 
 - *Better on both* is worth trying in the product code. *Better on holdout only* or a mixed win-loss count is not a result.
-- A template tunes the shape the product gives a three-word query. A variant that wins on `full-dsl` can still lose on another set or on long questions, so run the gate tests and `judy run` on every set before you keep a change.
+- A derived template tunes the shape the product gives a three-word query. A variant that wins on `full` can still lose on another set or on long questions, so run the gate tests and `judy run` on every set before you keep a change.
 - Do not commit the variant files `suggest` writes next to the set.
 
 ## Do not
 
 - Commit `*.llm.yaml` grades you have not reviewed, or synthetic sets from `judy synthesize`, as gates. A synthetic set flatters search: use it to find queries worth a look.
 - Lower a gate to make a test pass. Fix the search, or say that the set is wrong.
-- Run the navigation or api paths through `suggest`. They have no template. Use `diagnose` for them.
+- Run the navigation or api paths through `suggest`. judy refuses them, because their request is not a faithful template. Use `diagnose` for them.
 - Change a snapshot by hand. Accept it through the test run or `snap review`.
 
 ## When something fails

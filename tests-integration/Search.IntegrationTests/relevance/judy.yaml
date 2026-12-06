@@ -14,9 +14,3 @@ targets:
   full:       {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, full], lifetime: process}}
   navigation: {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, navigation], lifetime: process}}
   api:        {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, api], lifetime: process}}
-  # A static copy of the full request, for `judy suggest`, which rewrites a template and cannot rewrite a builder. It holds the
-  # request the product builds for a query of three words, so it tunes that shape only. It scores exactly what `full` scores. The
-  # navigation path builds a different request per query, so a template of it scores lower and is not provided. Regenerate after a change to the search code:
-  #   dotnet .artifacts/bin/essc/release/essc.dll search template --path full > tests-integration/Search.IntegrationTests/relevance/templates/full.json
-  # The index is the dev docs index; judy sends the template there.
-  full-dsl:       {dsl: {cluster: docs, index: docs-assembler.semantic-dev-latest, file: templates/full.json}}
