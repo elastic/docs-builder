@@ -110,36 +110,6 @@ internal sealed class SearchRequestBuilder : IDisposable
 		return new BuiltSearchRequest(_accessor.SearchIndex, searches[0], searches[1..]);
 	}
 
-	/// <summary>A query of three plain words that no analyzer or builder changes: it stands in for the query text in a template.</summary>
-	/// <summary>The page size the stand-in request is built for. The rank window follows it, so it is a real size, and only the request's own <c>size</c> becomes a placeholder.</summary>
-	private const int TemplateSize = 10;
-
-	private const string TemplateQuery = "judyquerysentinel secondsentinelword thirdsentinelword";
-
-	/// <summary>
-	/// The request of <paramref name="path"/> as a judy Query DSL template: the request built for a stand-in query, with the query text
-	/// replaced by <c>{{query}}</c> and the page size by <c>{{size}}</c>. It has the shape the product gives a query of three words, so a
-	/// template tunes that shape only, and holds the first request of the path, never its retries. The api path cannot be a template.
-	/// </summary>
-	public async Task<JsonNode> BuildTemplateAsync(string path, Cancel ct = default)
-	{
-		var built = await BuildAsync(path, TemplateQuery, TemplateSize, includeText: false, ct);
-		var text = built.Dsl.ToJsonString();
-		if (!text.Contains(TemplateQuery, StringComparison.Ordinal))
-			throw new InvalidOperationException(
-				$"The {path} request does not carry the query text unchanged, so it cannot be made a template."
-			);
-		var filled = text.Replace(TemplateQuery, "{{query}}", StringComparison.Ordinal);
-		// A path that splits or rewrites the query (the api path matches its words one by one) leaves pieces of the stand-in behind.
-		if (filled.Contains("sentinel", StringComparison.Ordinal))
-			throw new InvalidOperationException(
-				$"The {path} request rewrites the query text, so it cannot be made a template. Use the full or navigation path."
-			);
-		var template = JsonNode.Parse(filled)!.AsObject();
-		template["size"] = "{{size}}";
-		return template;
-	}
-
 	/// <summary>Adds the text fields to the request's <c>_source</c>, whichever of its three forms it has.</summary>
 	internal static void AddTextFields(JsonNode dsl)
 	{

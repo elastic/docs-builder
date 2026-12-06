@@ -53,26 +53,6 @@ internal sealed class SearchCommands
 		).ConfigureAwait(false);
 	}
 
-	/// <summary>
-	/// Prints the documentation search's request as a judy Query DSL template, for a <c>dsl</c> target that <c>judy suggest</c> can rewrite.
-	/// </summary>
-	/// <remarks>
-	/// The request is built for a three-word stand-in query and its text is replaced by <c>{{query}}</c>, the page size by <c>{{size}}</c>.
-	/// A template has one shape, the one the product gives a query of three words. Use the <c>full</c> path: the navigation paths shape their request by the
-	/// query and retry a typo as a second request, so a template of them scores lower than the product. Regenerate it whenever the search code changes.
-	/// </remarks>
-	/// <param name="path">The search path: <c>full</c>, <c>navigation</c> or <c>api</c>.</param>
-	/// <param name="ct">Cancellation token.</param>
-	public async Task Template(string path = SearchRequestBuilder.Full, Cancel ct = default)
-	{
-		using var builder = SearchRequestBuilder.FromEnvironment();
-		var template = await builder.BuildTemplateAsync(path, ct).ConfigureAwait(false);
-		await Console
-			.Out
-			.WriteLineAsync(template.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).AsMemory(), ct)
-			.ConfigureAwait(false);
-	}
-
 	/// <summary>The output line for one input line. A failure is an <c>error</c> line, so one bad query does not end a long-lived process.</summary>
 	internal static async Task<string> AnswerAsync(SearchRequestBuilder builder, string line, string path, bool text, Cancel ct)
 	{
