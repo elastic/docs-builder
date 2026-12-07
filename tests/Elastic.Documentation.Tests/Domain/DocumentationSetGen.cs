@@ -252,28 +252,24 @@ internal static class DocumentationSetGen
 		Gen<string?> spec,
 		Gen<string?> product,
 		Gen<string?> repository,
-		Gen<IReadOnlyList<string?>> children,
-		Gen<IReadOnlyList<string>> categories
+		Gen<IReadOnlyList<string?>> children
 	) =>
 		Gen.Select(
 			spec,
 			product,
 			repository,
 			children,
-			categories,
 			Gen.Bool,
-			(s, p, r, c, k, located) => new ApiDeclarationEntry
+			(s, p, r, c, located) => new ApiDeclarationEntry
 			{
 				Spec = s,
 				Product = p,
 				Repository = r,
 				Children = c,
-				CatalogCategories = k,
 				Location = located ? new SourceLocation(3, 5) : null,
 				ProductLocation = located ? new SourceLocation(4, 7) : null,
 				SpecLocation = new SourceLocation(5, 7),
-				RepositoryLocation = null,
-				CatalogLocation = located ? new SourceLocation(6, 7) : null
+				RepositoryLocation = null
 			}
 		);
 
@@ -301,11 +297,7 @@ internal static class DocumentationSetGen
 			),
 			OrNull(Gen.OneOf("widgets", "wid_gets", "Widgets", "nope", "", "  ", "wid-gets", " widgets ")),
 			OrNull(Gen.OneOf("elastic/x", "x", "/x", "x/", "a/b/c", " elastic/x ", "", "  ")),
-			Children(null, "", "  ", "a.md", "sub/b.md", "op-1.md", "sub/op-2.md", "../x.md", "missing.md", "a\0.md", "A.MD"),
-			Gen
-				.OneOf("self", "ech", "ess", "ece", "serverless", "SERVERLESS", "  ece  ", "nope", "", "  ", "self_managed", "stack")
-				.List[0, 4]
-				.Select(l => (IReadOnlyList<string>)l)
+			Children(null, "", "  ", "a.md", "sub/b.md", "op-1.md", "sub/op-2.md", "../x.md", "missing.md", "a\0.md", "A.MD")
 		).List[0, 3],
 		(key, entries) => new ApiDeclaration { ProductKey = key, Entries = entries }
 	);
@@ -317,23 +309,13 @@ internal static class DocumentationSetGen
 				Gen.OneOf<string?>("spec.json", "sub/spec.json", "missing.json"),
 				Gen.OneOf("widgets", "wid_gets", " widgets ").Select(p => (string?)p),
 				OrNull(Gen.OneOf("elastic/x", " elastic/x ", "a/b/c", "", "  ")),
-				Children("a.md", "sub/b.md", "sub/op-2.md"),
-				Gen
-					.OneOf("self", "ech", "ess", "ece", "serverless", "SERVERLESS", "  ece  ")
-					.List[0, 4]
-					.Select(l => (IReadOnlyList<string>)l)
+				Children("a.md", "sub/b.md", "sub/op-2.md")
 			).List[1, 1],
 			(key, entries) => new ApiDeclaration { ProductKey = key, Entries = entries }
 		),
 		Gen.Select(
 			Gen.OneOf("other", "ES", "Es"),
-			ApiEntry(
-				Just<string?>("spec.json"),
-				Just<string?>("widgets"),
-				Just<string?>(null),
-				Children(),
-				Just<IReadOnlyList<string>>([])
-			).List[1, 1],
+			ApiEntry(Just<string?>("spec.json"), Just<string?>("widgets"), Just<string?>(null), Children()).List[1, 1],
 			(key, entries) => new ApiDeclaration { ProductKey = key, Entries = entries }
 		)
 	);
