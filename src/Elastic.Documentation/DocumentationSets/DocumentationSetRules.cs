@@ -4,7 +4,6 @@
 
 using System.IO.Abstractions;
 using System.Runtime.ExceptionServices;
-using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Suggestions;
@@ -337,8 +336,7 @@ public static class DocumentationSetRules
 				LocalSpecFile = localSpecFile,
 				Repository = repository,
 				Children = children,
-				ApiContentDirectory = apiContentDirectory,
-				CatalogCategories = ResolveCatalogCategories(productKey, entry, problems)
+				ApiContentDirectory = apiContentDirectory
 			},
 			problems
 		);
@@ -357,33 +355,6 @@ public static class DocumentationSetRules
 
 	private static Violation At(string message, SourceLocation? location, object? evidence) =>
 		Violation.Error(message) with { Line = location?.Line, Column = location?.Column, Evidence = evidence };
-
-	private static IReadOnlyList<string> ResolveCatalogCategories(string productKey, ApiDeclarationEntry entry, List<Violation> problems)
-	{
-		var raw = entry.CatalogCategories;
-		if (raw.Count == 0)
-			return [];
-
-		var seen = new HashSet<string>(StringComparer.Ordinal);
-		foreach (var item in raw)
-		{
-			if (ApiCatalogCategory.Normalize(item) is { } canonical)
-			{
-				_ = seen.Add(canonical);
-				continue;
-			}
-
-			problems.Add(
-				At(
-					$"Unknown catalog category '{item}' for API '{productKey}'. Valid categories: {string.Join(", ", ApiCatalogCategory.DisplayOrder)} (or {ApplicabilityKeys.Ech} for {ApplicabilityKeys.Ess}).",
-					entry.CatalogLocation ?? entry.Location,
-					null
-				)
-			);
-		}
-
-		return ApiCatalogCategory.DisplayOrder.Where(seen.Contains).ToArray();
-	}
 
 	// Children resolve only under 'api/<key>/'; escaping paths and symlinks are rejected the same way branding image paths are.
 	private static List<IFileInfo> ResolveApiChildren(
