@@ -1,7 +1,7 @@
 name: required-labels
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - labeled
@@ -15,14 +15,16 @@ jobs:
   check-labels:
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # read the label list from main, not from the PR
+          ref: ${{ github.event.pull_request.base.sha }}
       - name: Wait for PR to be ready (if just opened)
-        if: github.event_name == 'pull_request_target' && github.event.action == 'opened'
+        if: github.event.action == 'opened'
         run: sleep 30
       - id: get-labels
         run: |
