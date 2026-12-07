@@ -25,6 +25,7 @@ public static partial class GeneratedCodeSamples
 	public static SampleTarget SampleTargetFor(string? productId) => productId switch
 	{
 		null => new SampleTarget("", "${API_URL}"),
+		// shortcut: serverless-elasticsearch until the docs-content and elasticsearch-specification docsets declare elasticsearch-serverless, then remove.
 		"elasticsearch" or "elasticsearch-serverless" or "serverless-elasticsearch" => new SampleTarget("", "${ELASTICSEARCH_URL}"),
 		"kibana" or "kibana-serverless" => new SampleTarget("kbn:", "${KIBANA_URL}"),
 		"logstash" => new SampleTarget(null, "${LOGSTASH_URL}"),

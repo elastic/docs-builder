@@ -63,6 +63,7 @@ public record CodeSample(string Language, string Source, string HighlightClass)
 			return null;
 		if (known.Name == "Console")
 			return ConsoleDocsUrl;
+		// shortcut: serverless-elasticsearch until the docs-content and elasticsearch-specification docsets declare elasticsearch-serverless, then remove.
 		return productId is "elasticsearch" or "elasticsearch-serverless" or "serverless-elasticsearch"
 			? ClientDocsRoot + known.Docs
 			: null;
