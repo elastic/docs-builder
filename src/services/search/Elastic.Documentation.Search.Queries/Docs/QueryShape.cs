@@ -4,8 +4,7 @@
 
 using System.Text.RegularExpressions;
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>Tells a question or a sentence apart from the start of a page title, so the search box can pick the query that fits.</summary>
 public static partial class QueryShape

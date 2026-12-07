@@ -4,8 +4,7 @@
 
 using Elastic.Documentation.Search.Contract;
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>Canonical Elasticsearch field names used by the shared query builder.</summary>
 public static class QueryFieldNames

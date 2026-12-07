@@ -6,6 +6,7 @@ using System.Globalization;
 using Elastic.Clients.Elasticsearch.Core.Explain;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 
 namespace Elastic.Documentation.Search.Diagnostics;
 

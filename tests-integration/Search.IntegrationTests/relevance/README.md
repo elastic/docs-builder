@@ -114,7 +114,7 @@ dotnet judy diagnose $R/navigation-first-hits.judgements.yaml --target navigatio
 Drop `--dry-run` to send it (one model call). The model sees the request, what came back and the judged pages that did not,
 and writes `{set}.{target}.diagnosis.md`. It names clauses that likely decide the order. **Treat it as a lead:** check each
 claim against the request (`{set}.{target}.requests.jsonl` has the one judy sent) and the code (`HybridSearchQueryBuilder`,
-`DocsSearchWeights`) before you act.
+`DocsSearchWeights`, both in `src/services/search/Elastic.Documentation.Search.Queries`) before you act.
 
 ### I changed the search. Did it help everywhere?
 
@@ -170,7 +170,7 @@ A variant is a proposal. Make the change in the product code, then follow the st
 dotnet judy tune $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
 ```
 
-The weights of the hybrid search (`SearchWeights`, defaults in `DocsSearchWeights`) are the `knobs:` of the `full` target in
+The weights of the hybrid search (`SearchWeights`, defaults in `DocsSearchWeights`; the project `Elastic.Documentation.Search.Queries` holds all the query-building code and its weights) are the `knobs:` of the `full` target in
 `judy.yaml`: `lexical`, `title_boost`, `title_prefix` and `tie_breaker` have values listed, and `title_semantic`,
 `summary_semantic`, `exact_title` and `title_typo` can be added the same way. `tune` tries each listed value, one knob at a time,
 on 70% of the queries, and takes one only when its gain is clearly more than noise (paired test p below 0.10) and it also holds on
