@@ -174,6 +174,19 @@ dotnet judy synthesize corpus.ndjson --id path --title title --text text --max-d
 words, so a synthetic set flatters the search. Use it to smoke-test an area and to find queries worth a closer look, and add
 people's judgement before you gate on it.
 
+### A set from real searches
+
+If you have a log of what people searched (one query per line, or `query<TAB>count`), start from that. Real queries beat
+synthetic ones.
+
+```bash
+dotnet judy import queries search-log.txt --name site-searches --max 200 --min-count 2 \
+  --output $R/site-searches.judgements.yaml
+```
+
+The set has the queries and no judgements, so nothing scores yet. Run `judy judge` with `--dry-run` for each path, then
+`judy review`, as in [the score looks wrong](#the-score-looks-wrong). Look through the log first: queries can hold personal data.
+
 ## For an agent
 
 The `search-relevance` skill (`.claude/skills/search-relevance`) carries these steps and the rules: count before you spend, never
