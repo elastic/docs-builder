@@ -28,7 +28,7 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 	private const string UnknownTagGroupName = "unknown";
 
 	private readonly ILogger _logger = logger;
-	private readonly ApiTopicsNavigationBuilder _topics = new(logger, context);
+	private readonly ApiTopicsNavigationBuilder _topics = new(context);
 
 	public LandingNavigationItem CreateNavigation(
 		string apiUrlSuffix,
@@ -204,12 +204,15 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 				tagNavigationItem,
 				takenMonikers
 			);
-			tagNavigationItem.ApplyIntroHeadings(ApiMarkdown.ReadIntroHeadings(
-				markdownRenderer,
-				tag.Description,
-				rootNavigation.Url,
-				postSections: []
-			));
+			tagNavigationItem.ApplyIntroHeadings(
+				ApiMarkdown.ReadIntroHeadings(
+					markdownRenderer,
+					tag.Description,
+					rootNavigation.Url,
+					postSections: [],
+					reserved: EndpointsSection.ReservedAnchors
+				)
+			);
 		}
 	}
 
@@ -258,8 +261,8 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 				}
 			}
 		}
-		// Spec order looks arbitrary in a long group; readers scan by the route and method each row shows, current operations first.
-		return [.. operationItems.InListOrder(static item => item.Endpoint.Rows[0], static item => item.Model.Deprecated)];
+		// Spec order looks arbitrary in a long group; readers scan by the route and method each row shows.
+		return [.. operationItems.InListOrder(static item => item.Endpoint.Rows[0])];
 	}
 
 	/// <summary>

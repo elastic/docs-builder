@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Serialization;
@@ -23,9 +24,7 @@ namespace Elastic.Markdown.Tests.AppliesTo;
 /// </summary>
 public class ApplicableToYamlSnapshotTests
 {
-	private static readonly ProductsConfiguration Products = TestHelpers.CreateConfigurationContext(
-		new MockFileSystem()
-	).ProductsConfiguration;
+	private static readonly ProductCatalog Products = TestHelpers.CreateConfigurationContext(new MockFileSystem()).Catalog.Products;
 
 	internal static string Describe(string yaml)
 	{
@@ -303,6 +302,19 @@ public class ApplicableToYamlSnapshotTests
 			"- serverless: ga\n- serverless:\n    elasticsearch: beta",
 			"- product:\n    ecctl: ga\n- product:\n    curator: beta",
 			"- 'deployment: ga'\n- 'deployment: beta'"
+		]).Should().MatchSnapshot();
+
+	[Test]
+	public void Read_FlowMappings_KeysWithoutAValue() =>
+		Table([
+			"{ self:, ece: ga 4.2 }",
+			"{ ess:, ece: }",
+			"{ self:, eck: }",
+			"{ eck:, self: }",
+			"{ self:, ece:, eck: }",
+			"{ stack:, serverless: }",
+			"{ deployment: { self:, ece: ga 4.2 } }",
+			"{ serverless: { elasticsearch:, security: ga } }"
 		]).Should().MatchSnapshot();
 
 	[Test]

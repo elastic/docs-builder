@@ -24,7 +24,7 @@ jobs:
             echo "This workflow is only allowed to run on the main branch."
             exit 1
           fi
-      - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7.10.0
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         id: release-drafter
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -431,60 +431,24 @@ jobs:
 
   # Build and publish the release-notes bundle for this tag.
   #
-  # These two jobs live here rather than in the `release-notes.yml` caller (which gates its
-  # bundle job on `on: release`) because the release above is published with GITHUB_TOKEN,
-  # and GitHub does not start workflow runs from GITHUB_TOKEN-created events. Running them
-  # inside the release workflow keeps the bundle tied to the tag that was just cut.
-  #
-  # The split into create + publish mirrors elastic/docs-actions: the create job holds no
-  # AWS credentials and hands the bundle over as an artifact, and only the publish job
-  # assumes the OIDC upload role.
-  create-release-notes-bundle:
+  # This job lives here rather than in the `release-notes.yml` caller (which gates its bundle job on `on: release`)
+  # because the release above is published with GITHUB_TOKEN, and GitHub does not start workflow runs from
+  # GITHUB_TOKEN-created events. Calling the shared workflow from the release workflow keeps the bundle tied to the
+  # tag that was just cut. The shared workflow creates the bundle without AWS credentials and publishes it in a second
+  # job that assumes the OIDC upload role.
+  release-notes-bundle:
     needs:
       - release-drafter
       - publish-release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-      pull-requests: read
-    outputs:
-      bundle-path: ${{ steps.create.outputs.bundle-path }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-
-      - name: Create bundle
-        id: create
-        uses: elastic/docs-actions/changelog/bundle-create-version@v1
-        with:
-          config: docs/changelog.yml
-          version: ${{ needs.release-drafter.outputs.tag_name }}
-          repo: ${{ github.event.repository.name }}
-          owner: ${{ github.repository_owner }}
-
-  publish-release-notes-bundle:
-    needs:
-      - release-drafter
-      - create-release-notes-bundle
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
       packages: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-
-      - name: Publish bundle to S3
-        uses: elastic/docs-actions/changelog/bundle-publish@v1
-        with:
-          config: docs/changelog.yml
-          bundle-path: ${{ needs.create-release-notes-bundle.outputs.bundle-path }}
+      pull-requests: read
+    uses: elastic/docs-actions/.github/workflows/release-notes-bundle.yml@v1
+    with:
+      version: ${{ needs.release-drafter.outputs.tag_name }}
+      config: docs/changelog.yml
 
   # A release that fails or is cancelled leaves a tag and attached assets that the next dispatch would
   # trip over. Remove both from a draft and keep the draft: release-drafter reuses it and its notes.
@@ -553,8 +517,7 @@ jobs:
       - release
       - publish-release
       - notify-docs-internal-workflows
-      - create-release-notes-bundle
-      - publish-release-notes-bundle
+      - release-notes-bundle
       - cleanup-failed-release
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim

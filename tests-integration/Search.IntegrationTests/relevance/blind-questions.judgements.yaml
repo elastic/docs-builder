@@ -1,0 +1,191 @@
+name: blind-questions
+description: "60 questions an agent wrote for random pages no other set used. Never used to choose a weight."
+k: 10
+gates:
+  full:
+    success@1: 0.31
+    success@3: 0.53
+  navigation:
+    success@1: 0.3
+    success@3: 0.55
+queries:
+  - q: "how can I send Agent data to different Elasticsearch clusters and other destinations?"
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-multi: 3
+  - q: "how does Elasticsearch handle content versus time series data over time?"
+    ratings:
+      /docs/manage-data/lifecycle: 3
+  - q: send OpenTelemetry metrics straight to Elasticsearch time series data stream
+    ratings:
+      /docs/manage-data/data-store/data-streams/tsds-ingest-otlp: 3
+  - q: "what can't I do when searching rolled-up data?"
+    ratings:
+      /docs/manage-data/lifecycle/rollup/rollup-search-limitations: 3
+  - q: "how do I copy a time series data stream into a new one with different mappings?"
+    ratings:
+      /docs/manage-data/data-store/data-streams/reindex-tsds: 3
+  - q: "what are the ways to get data into Elastic?"
+    ratings:
+      /docs/manage-data/ingest: 3
+  - q: change mappings or settings on an existing data stream
+    ratings:
+      /docs/manage-data/data-store/data-streams/modify-data-stream: 3
+  - q: walkthrough adding postal codes to documents from coordinates using an ingest pipeline
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-geolocation: 3
+  - q: "how does Elasticsearch turn raw text into searchable terms?"
+    ratings:
+      /docs/manage-data/data-store/text-analysis: 3
+  - q: "what routine upkeep do I need for my Elasticsearch deployments?"
+    ratings:
+      /docs/deploy-manage/maintenance: 3
+  - q: "how do I check that my orchestrator is healthy?"
+    ratings:
+      /docs/deploy-manage/monitor/orchestrators: 3
+  - q: temporarily stop ECK from applying changes while draining Kubernetes nodes
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/k8s-pause-orchestration: 3
+  - q: "what should I consider before running Elasticsearch for critical production workloads?"
+    ratings:
+      /docs/deploy-manage/production-guidance/elasticsearch-in-production-environments: 3
+  - q: manage settings across many clusters on Kubernetes with one policy resource
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/elastic-stack-configuration-policies: 3
+  - q: "how do I relocate deployments to a different ECE allocator?"
+    ratings:
+      /docs/deploy-manage/maintenance/ece/move-nodes-instances-from-allocators: 3
+  - q: "where can I see which shards sit on each node in AutoOps?"
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
+  - q: "where is kibana.yml and how do I change its location?"
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/configure-kibana: 3
+  - q: "how do I install the Elastic operator on my Kubernetes cluster?"
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/install: 3
+  - q: "how do rules and connectors work in the older Kibana alerting system?"
+    ratings:
+      /docs/explore-analyze/alerting/alerts: 3
+  - q: "can I chat with an AI in Kibana about my data?"
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences: 3
+  - q: configure a Watcher action that creates incidents in PagerDuty
+    ratings:
+      /docs/explore-analyze/alerting/watcher/actions-pagerduty: 3
+  - q: make one rule raise separate alerts per host
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
+  - q: "how to write my own ES|QL query for an alerting rule"
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/create-esql-rule: 3
+  - q: "my Discover query is slow, can I let it run while I keep working?"
+    ratings:
+      /docs/explore-analyze/discover/background-search: 3
+  - q: use my own OpenAI or Bedrock API key for inference in Kibana
+    ratings:
+      /docs/explore-analyze/elastic-inference/external: 3
+  - q: "what permissions and node roles do I need before creating a transform?"
+    ratings:
+      /docs/explore-analyze/transforms/transform-setup: 3
+  - q: "how do I run a watch every day at a certain time?"
+    ratings:
+      /docs/explore-analyze/alerting/watcher/schedule-types: 3
+  - q: first steps for setting up Elastic Observability Serverless
+    ratings:
+      /docs/solutions/observability/get-started: 3
+  - q: "where do I look at the default APM index templates in Kibana?"
+    ratings:
+      /docs/solutions/observability/apm/view-elasticsearch-index-template: 3
+  - q: see application logs for a slow or failing APM transaction
+    ratings:
+      /docs/solutions/observability/apm/logs: 3
+  - q: calculate a value from fields and store it in another field in Streams
+    ratings:
+      /docs/solutions/observability/streams/processors/math: 3
+  - q: "which LLMs work best with the Observability AI Assistant?"
+    ratings:
+      /docs/solutions/observability/ai/llm-performance-matrix: 3
+  - q: "what endpoints does APM Server expose?"
+    ratings:
+      /docs/solutions/observability/apm/apm-server/api: 3
+  - q: "how long are my logs kept and how can I change that?"
+    ratings:
+      /docs/solutions/observability/logs/logs-data-retention: 3
+  - q: "why does APM Server reject events without a token?"
+    ratings:
+      /docs/solutions/observability/apm/anonymous-authentication: 3
+  - q: "how often are cloud accounts evaluated for posture management?"
+    ratings:
+      /docs/solutions/security/cloud/kspm-frequently-asked-questions: 3
+  - q: fastest guided path to try Elastic Security for a specific use case
+    ratings:
+      /docs/solutions/security/get-started/quickstarts: 3
+  - q: "what do the KPI charts and tables on the security Users page show?"
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/users-page: 3
+  - q: "how does machine learning help spot behavioral threats in Elastic Security?"
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/advanced-behavioral-detections: 3
+  - q: moving my serverless security project off EASE to a bigger tier
+    ratings:
+      /docs/solutions/security/ai/ease/ease-upgrade: 3
+  - q: "open the flyout with details about a host, user or service"
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
+  - q: "which AI tools can help analysts triage alerts faster?"
+    ratings:
+      /docs/solutions/security/ai: 3
+  - q: enable entity risk scores and preview the riskiest hosts first
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/turn-on-risk-scoring-engine: 3
+  - q: build multi-stage retrieval in one _search call
+    ratings:
+      /docs/solutions/search/retrievers-overview: 3
+  - q: quick list of key APIs for building a search app
+    ratings:
+      /docs/solutions/search/apis-and-tools: 3
+  - q: "how do queries, hits and responses work with Query DSL search?"
+    ratings:
+      /docs/solutions/search/the-search-api: 3
+  - q: "what is lexical search and how does Elasticsearch do it?"
+    ratings:
+      /docs/solutions/search/full-text: 3
+  - q: semantic similarity search with embeddings stored as dense vectors
+    ratings:
+      /docs/solutions/search/vector/dense-vector: 3
+  - q: best way to load product catalog or website content for search
+    ratings:
+      /docs/solutions/search/ingest-for-search: 3
+  - q: "my Elasticsearch nodes are running out of disk, where do I start?"
+    ratings:
+      /docs/troubleshoot/elasticsearch/capacity: 3
+  - q: "IPv6 traffic isn't reaching my ECE deployments on AWS"
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/troubleshoot-ipv6-aws-integration: 3
+  - q: "where do I begin diagnosing problems in Observability apps?"
+    ratings:
+      /docs/troubleshoot/observability: 3
+  - q: "stack traces suddenly missing in the Universal Profiling UI, what now?"
+    ratings:
+      /docs/troubleshoot/observability/troubleshoot-your-universal-profiling-agent-deployment/troubleshoot-universal-profiling-backend: 3
+  - q: "how do I verify Firehose is delivering records to Elastic?"
+    ratings:
+      /docs/troubleshoot/observability/amazon-data-firehose: 3
+  - q: "getting \"Unable to parse response body\" error, how to fix?"
+    ratings:
+      /docs/troubleshoot/elasticsearch/unable-to-parse-response-body: 3
+  - q: list of per-index configuration options and which work on Serverless
+    ratings:
+      /docs/reference/elasticsearch/index-settings: 3
+  - q: options for controlling highlight snippet size and boundaries
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/highlighting-settings: 3
+  - q: convert Japanese tokens to romaji or katakana in an analyzer
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji-readingform: 3
+  - q: "what happens to searchable snapshots when the ILM delete action runs?"
+    ratings:
+      /docs/reference/elasticsearch/index-lifecycle-actions/ilm-delete: 3
+  - q: "how does a highlighter pick the best fragments of a field?"
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3

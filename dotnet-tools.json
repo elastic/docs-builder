@@ -45,11 +45,18 @@
       "rollForward": false
     },
     "nullean.snapshots.cli": {
-      "version": "0.18.0",
+      "version": "0.25.0",
       "commands": [
         "snap"
       ],
       "rollForward": true
+    },
+    "nullean.judy.cli": {
+      "version": "0.14.0",
+      "commands": [
+        "judy"
+      ],
+      "rollForward": false
     }
   }
 }

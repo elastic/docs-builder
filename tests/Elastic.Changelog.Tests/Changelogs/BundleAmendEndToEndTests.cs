@@ -87,7 +87,15 @@ public class BundleAmendEndToEndTests() : ChangelogTestBase()
 		);
 
 		// -- 1. bundle-amend materializes a self-contained amend -----------------------------
-		var amendService = new ChangelogBundleAmendService(LoggerFactory, FileSystem);
+		var amendService = new ChangelogBundleAmendService(
+			LoggerFactory,
+			FileSystem,
+			bundleFetcher: new CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 		var amendResult = await amendService.AmendBundle(
 			Collector,
 			new AmendBundleArguments { BundlePath = parentPath, AddFiles = [addedFile], RemoveFiles = [retractedFile], ForceLocal = true },

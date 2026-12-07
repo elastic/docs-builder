@@ -82,9 +82,9 @@ public partial class DocumentationGenerator
 		// Use the provided inferrer or create a default one
 		_documentInferrer = documentInferrer
 			?? new DocumentInferrerService(
-				DocumentationSet.Context.ProductsConfiguration,
-				DocumentationSet.Context.VersionsConfiguration,
-				DocumentationSet.Context.LegacyUrlMappings,
+				DocumentationSet.Context.Catalog.Products,
+				DocumentationSet.Context.Catalog.VersioningSystems,
+				DocumentationSet.Context.Catalog.LegacyUrlMappings,
 				DocumentationSet.Configuration,
 				DocumentationSet.Context.Git
 			);
@@ -510,6 +510,15 @@ public partial class DocumentationGenerator
 			return CompilationMode.Full;
 		}
 
+		// A skipped page never reaches the resolver, so neither build may skip pages while links are unvalidated.
+		if (generationState.CrossLinksIncomplete || !DocumentationSet.CrossLinkResolver.IsComplete)
+		{
+			_logger.LogInformation(
+				"Full compilation: this or the previous build could not fetch every cross-link index, so its links were not validated"
+			);
+			return CompilationMode.Full;
+		}
+
 		if (offendingFiles.Count > 0)
 		{
 			_logger.LogInformation("Incremental compilation. since: {LastWrite}", DocumentationSet.LastWrite);
@@ -533,7 +542,7 @@ public partial class DocumentationGenerator
 		return CompilationMode.Full;
 	}
 
-	private async Task<RepositoryLinks> GenerateLinkReference(bool writeToDisk, Cancel ctx)
+	private async Task<LinkManifest> GenerateLinkReference(bool writeToDisk, Cancel ctx)
 	{
 		var file = DocumentationSet.LinkReferenceFile;
 		var state = DocumentationSet.CreateLinkReference();
@@ -541,7 +550,7 @@ public partial class DocumentationGenerator
 		{
 			if (!file.Directory!.Exists)
 				file.Directory.Create();
-			var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.RepositoryLinks);
+			var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.LinkManifest);
 			await DocumentationSet.OutputDirectory.FileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
 		}
 		return state;
@@ -562,6 +571,7 @@ public partial class DocumentationGenerator
 			InvalidFiles = badFiles,
 			Git = Context.Git,
 			SkipOpenApi = Context.SkipOpenApi,
+			CrossLinksIncomplete = !DocumentationSet.CrossLinkResolver.IsComplete,
 			Exporter = _documentationFileExporter.Name
 		};
 		var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.GenerationState);

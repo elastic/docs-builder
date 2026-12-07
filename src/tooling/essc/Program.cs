@@ -71,14 +71,16 @@ builder.Services.AddSingleton<ContentTypesCommand>();
 builder.Services.AddSingleton<DumpSamplesCommand>();
 builder.Services.AddSingleton<FindUrlCommand>();
 builder.Services.AddSingleton<IndicesCommands>();
+builder.Services.AddSingleton<SearchCommands>();
 
 builder.Services.AddArgh(args, argh =>
 {
 	_ = argh.UseCliDescription(
-		"Elastic Site Search CLI — tooling to ingest and enrich data published on elastic.co (not the Elastic documentation site)."
+		"Elastic Site Search CLI — tooling to ingest and enrich data published on elastic.co, and to build the documentation search's requests for relevance tests."
 	);
 	_ = argh.MapNamespace<ContentStackCommands>("contentstack");
 	_ = argh.MapNamespace<IndicesCommands>("indices");
+	_ = argh.MapNamespace<SearchCommands>("search");
 });
 
 using var host = builder.Build();

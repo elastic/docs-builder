@@ -15,8 +15,7 @@
 # Generated with `docs-builder changelog init`, then edited for this repo.
 
 # Map docs-builder's PR labels to changelog types.
-# The label set is the same one enforced by `.github/workflows/required-labels.yml`,
-# which derives it from `.github/release-drafter.yml` (every PR carries exactly one).
+# The label set is the one in `.github/release-drafter.yml`.
 # Keep this in sync with release-drafter.yml if labels ever change.
 pivot:
   types:
@@ -31,8 +30,8 @@ pivot:
 rules:
   # Controls which PRs get a changelog entry. `changelog validate-labels` (the PR gate in
   # release-notes.yml) reads this too: a PR carrying one of these labels resolves to
-  # "skipped" instead of failing for a missing type label. Every label that
-  # required-labels.yml allows is therefore either mapped in pivot.types or listed here.
+  # "skipped" instead of failing for a missing type label. Every label in
+  # release-drafter.yml is therefore either mapped in pivot.types or listed here.
   create:
     exclude: "changelog:skip, chore, dependencies, automation, ci, redesign"
 

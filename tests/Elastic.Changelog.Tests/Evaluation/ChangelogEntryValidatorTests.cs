@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.ReleaseNotes;
@@ -96,7 +97,8 @@ public class ChangelogEntryValidatorTests
 		var entry = ParseYaml("type: feature\ntitle: Test\nproducts:\n  - product: elasticsearch\n    versions: [\"9.2.0\"]");
 		var findings = Validate(entry);
 		findings.Should().ContainSingle(
-			f => f.Severity == FindingSeverity.Error && f.Message.Contains("versions is only valid in changelog note files")
+			f => f.Severity == FindingSeverity.Error && f.Message ==
+				"versions is only used in notes. Remove it, or rename the file to start with note- if it is a note."
 		);
 	}
 

@@ -16,21 +16,19 @@ namespace Elastic.ApiExplorer.Landing;
 
 public class ApiLanding : IApiGroupingModel
 {
-	public object? CreatePageModel(ApiRenderContext context) =>
+	public object? CreatePageModel(ApiRenderContext context) => OverviewRows(context);
+
+	private static IReadOnlyList<ApiOverviewRow> OverviewRows(ApiRenderContext context) =>
 		ApiOverviewBuilder.Build(
 			context.CurrentNavigation.NavigationRoot,
-			context.BuildContext.VersionsConfiguration,
-			context.BuildContext.Configuration.Features.NavigationPreviewEnabled
+			context.BuildContext.Catalog.VersioningSystems,
+			context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
+			tag => ApiMarkdownFrontMatter.TagSummary(tag, context)
 		);
 
 	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default)
 	{
-		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow>
-			?? ApiOverviewBuilder.Build(
-				context.CurrentNavigation.NavigationRoot,
-				context.BuildContext.VersionsConfiguration,
-				context.BuildContext.Configuration.Features.NavigationPreviewEnabled
-			);
+		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow> ?? OverviewRows(context);
 		var viewModel = new LandingViewModel(context) { Landing = this, ApiInfo = context.Model.Info, OverviewRows = overviewRows };
 		var slice = LandingView.Create(viewModel);
 		await slice.RenderAsync(stream, cancellationToken: ctx);
@@ -41,12 +39,7 @@ public class ApiLanding : IApiGroupingModel
 
 	public Task<string?> RenderCommonMarkAsync(ApiRenderContext context, object? pageModel, Cancel ctx = default)
 	{
-		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow>
-			?? ApiOverviewBuilder.Build(
-				context.CurrentNavigation.NavigationRoot,
-				context.BuildContext.VersionsConfiguration,
-				context.BuildContext.Configuration.Features.NavigationPreviewEnabled
-			);
+		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow> ?? OverviewRows(context);
 		return Task.FromResult<string?>(
 			LandingCommonMark.Product(
 				context.Model.Info,
@@ -87,6 +80,9 @@ public class LandingNavigationItem : IApiGroupingNavigationItem<ApiLanding, INav
 
 	/// <summary>Whether the sitemap lists the pages of this tree. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
 	public bool InSitemap { get; set; } = true;
+
+	/// <summary>The landing of a tree hidden from navigation is still a page to index. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
+	public bool ExcludeFromIndexing => false;
 
 	public Uri Identifier { get; } = new Uri("todo://");
 
@@ -190,25 +186,9 @@ public class TagNavigationItem(
 	string apiUrlSuffix,
 	IRootNavigationItem<IApiGroupingModel, INavigationItem> rootNavigation,
 	INodeNavigationItem<INavigationModel, INavigationItem> parent
-) : ApiGroupingNavigationItem<ApiTag, INavigationItem>(tag, rootNavigation, parent), IDeprecatableNavigationItem
+) : ApiGroupingNavigationItem<ApiTag, INavigationItem>(tag, rootNavigation, parent)
 {
 	private readonly string _url = $"{ApiUrlBuilder.ProductRoot(urlPathPrefix, apiUrlSuffix)}/group/{tag.TagUrlSegment}";
-
-	/// <summary>True when the group has operations and every one is deprecated; one current operation keeps the group current.</summary>
-	public bool Deprecated
-	{
-		get
-		{
-			var any = false;
-			foreach (var operation in NavigationItems.OfType<OperationNavigationItem>())
-			{
-				if (!operation.Model.Deprecated)
-					return false;
-				any = true;
-			}
-			return any;
-		}
-	}
 
 	internal void ApplyIntroHeadings(IReadOnlyList<TocItem> introHeadings)
 	{
