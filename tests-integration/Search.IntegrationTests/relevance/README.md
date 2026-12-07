@@ -79,6 +79,10 @@ dotnet judy review $R/api-first-hits.judgements.yaml                            
 dotnet judy triage $R/api-first-hits.judgements.yaml --target api --config $R/judy.yaml
 ```
 
+To judge several paths at once, pool them: `--target full --target api` (or `--pool` for every path in `judy.yaml`) labels the union of their
+results once, so no path is scored only on pages it found itself. Pooling `full` and `api` on `author-written-questions` needs 896 labels, where
+judging them separately needs 887 and 795 (`--dry-run` counts, no model call).
+
 `:text=true` makes the builder return each page's description and body, which the model needs. Grades go to `{set}.llm.yaml`
 with the model's reason, kept by query, page text, model and prompt version, so a second run asks only about what changed.
 
