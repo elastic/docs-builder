@@ -6,6 +6,7 @@ using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Search.ApiReference;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

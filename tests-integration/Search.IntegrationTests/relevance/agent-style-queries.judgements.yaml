@@ -1,0 +1,254 @@
+name: agent-style-queries
+description: "80 queries an agent wrote for the public search_docs tool, knowing only its description."
+k: 10
+gates:
+  full:
+    success@1: 0.43
+    success@3: 0.70
+  navigation:
+    success@1: 0.43
+    success@3: 0.68
+  mcp:
+    success@1: 0.43
+    success@3: 0.70
+queries:
+  - q: how to set data retention on a data stream so old data gets deleted
+    ratings:
+      /docs/manage-data/lifecycle/data-stream/tutorial-data-stream-retention: 3
+  - q: analyzer components character filter tokenizer token filter
+    ratings:
+      /docs/manage-data/data-store/text-analysis/anatomy-of-an-analyzer: 3
+  - q: "what is mapping in Elasticsearch, defining field types"
+    ratings:
+      /docs/manage-data/data-store/mapping: 3
+  - q: python client connect to Elastic Cloud and ingest documents
+    ratings:
+      /docs/manage-data/ingest/ingesting-data-from-applications/ingest-data-with-python-on-elasticsearch-service: 3
+  - q: enable logsdb index mode for integrations installed before 9.x
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream-integrations: 3
+  - q: logsdb storage savings for log data streams
+    ratings:
+      /docs/manage-data/data-store/data-streams/logs-data-stream: 3
+  - q: Logstash enrichment between Elastic Agent and Elasticsearch architecture
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/ls-enrich: 3
+  - q: view data streams and backing indices in Kibana
+    ratings:
+      /docs/manage-data/data-store/data-streams/manage-data-stream: 3
+  - q: how does Elasticsearch dynamic mapping infer field types
+    ratings:
+      /docs/manage-data/data-store/mapping/dynamic-mapping: 3
+  - q: Kafka as message queue buffer with Elastic Agent and Logstash
+    ratings:
+      /docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es: 3
+  - q: change ent-search.yml settings on Elastic Cloud Enterprise
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3
+  - q: "which internal users does Elasticsearch use, like _system and _xpack"
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/internal-users: 3
+  - q: create a new hosted deployment on Elastic Cloud
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: set up AWS PrivateLink for Elastic Cloud deployment
+    ratings:
+      /docs/deploy-manage/security/private-connectivity-aws: 3
+  - q: rolling upgrade order for clusters using cross-cluster replication
+    ratings:
+      /docs/deploy-manage/tools/cross-cluster-replication/upgrading-clusters: 3
+  - q: AutoOps recommendations for index templates
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-template-optimizer: 3
+  - q: search across multiple serverless projects cross-project search setup
+    ratings:
+      /docs/deploy-manage/cross-project-search-config: 3
+  - q: open Kibana port 5601 self-managed remote access server.host
+    ratings:
+      /docs/deploy-manage/deploy/self-managed/access-kibana: 3
+  - q: turn on audit logging for security events in Elasticsearch
+    ratings:
+      /docs/deploy-manage/monitor/stack-audit-logging/enabling-audit-logs: 3
+  - q: Kubernetes RBAC permissions needed to install ECK operator and CRDs
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/required-rbac-permissions: 3
+  - q: install custom plugins or bundles on ECE
+    ratings:
+      /docs/deploy-manage/plugins-and-custom-configuration-files/cloud-enterprise/add-plugins: 3
+  - q: legacy monitoring collection index settings deprecated
+    ratings:
+      /docs/deploy-manage/monitor/monitoring-data/config-monitoring-indices-internal-collection: 3
+  - q: Kibana dashboard tutorials with sample data
+    ratings:
+      /docs/explore-analyze/dashboards/tutorials: 3
+  - q: send a case to AI agent chat for summary
+    ratings:
+      /docs/explore-analyze/cases/analyze-cases-with-ai: 3
+  - q: walkthrough creating first alerting rule and alert lifecycle
+    ratings:
+      /docs/explore-analyze/alerting/esql/get-started/create-your-first-rule: 3
+  - q: workflows that Elastic installs automatically vs ones I write
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: serverless rules use Elastic Cloud API key instead of Elasticsearch API key
+    ratings:
+      /docs/explore-analyze/alerting/alerts/rules-and-elastic-cloud-api-keys: 3
+  - q: limits of semantic_text chunking and NLP models
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-limitations: 3
+  - q: painless convert string to double or boolean example
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: ELSER sparse embeddings semantic search
+    ratings:
+      /docs/explore-analyze/machine-learning/nlp/ml-nlp-elser: 3
+  - q: beginner guide writing painless scripts
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-using: 3
+  - q: ML anomaly detection REST endpoints overview
+    ratings:
+      /docs/explore-analyze/machine-learning/anomaly-detection/ml-api-quickref: 3
+  - q: EQL example detecting regsvr32 misuse windows
+    ratings:
+      /docs/explore-analyze/query-filter/languages/example-detect-threats-with-eql: 3
+  - q: data frame analytics outlier detection regression classification
+    ratings:
+      /docs/explore-analyze/machine-learning/data-frame-analytics/ml-dfa-overview: 3
+  - q: APM errors page group exceptions by frequency
+    ratings:
+      /docs/solutions/observability/apm/errors-ui: 3
+  - q: how long synthetics monitor data is retained
+    ratings:
+      /docs/solutions/observability/synthetics/manage-data-retention: 3
+  - q: mobile app service overview in APM latency crashes charts
+    ratings:
+      /docs/solutions/observability/apm/mobile-service-overview: 3
+  - q: fastest way to start sending data to Observability
+    ratings:
+      /docs/solutions/observability/get-started/quickstarts: 3
+  - q: partition wired stream into child streams
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: streams advanced tab index settings
+    ratings:
+      /docs/solutions/observability/streams/advanced: 3
+  - q: APM Server load balancer HA health check endpoint
+    ratings:
+      /docs/solutions/observability/apm/apm-server/high-availability: 3
+  - q: what is Elastic APM
+    ratings:
+      /docs/solutions/observability/apm: 3
+  - q: APM service infrastructure tab pods and hosts
+    ratings:
+      /docs/solutions/observability/apm/infrastructure: 3
+  - q: APM dependencies downstream external calls
+    ratings:
+      /docs/solutions/observability/apm/dependencies: 3
+  - q: GCP cloud asset discovery integration setup permissions
+    ratings:
+      /docs/solutions/security/cloud/asset-disc-gcp: 3
+  - q: use Elastic Security from Claude or Cursor via MCP app
+    ratings:
+      /docs/solutions/security/mcp-app/elastic-security-mcp-app: 3
+  - q: threat hunting and cloud posture dashboards in security
+    ratings:
+      /docs/solutions/security/hunt-and-assess-posture: 3
+  - q: monitor health and execution time of detection rules dashboard
+    ratings:
+      /docs/solutions/security/dashboards/detection-rule-monitoring-dashboard: 3
+  - q: building block rules hidden alerts
+    ratings:
+      /docs/solutions/security/detect-and-alert/about-building-block-rules: 3
+  - q: run Attack Discovery in Agent Builder chat
+    ratings:
+      /docs/solutions/security/ai/attack-discovery/run-attack-discovery-from-agent-builder: 3
+  - q: start a Worker manually from Workflows page
+    ratings:
+      /docs/solutions/security/alertzero/run-worker-on-demand: 3
+  - q: supported platforms and requirements for Elastic Security
+    ratings:
+      /docs/solutions/security/get-started/elastic-security-requirements: 3
+  - q: assign and close escalations
+    ratings:
+      /docs/solutions/security/alertzero/manage-escalations: 3
+  - q: overview of detection engine rules and alerts
+    ratings:
+      /docs/solutions/security/detect-and-alert: 3
+  - q: ways to get Elasticsearch running for search use cases
+    ratings:
+      /docs/solutions/search/set-up/get-elasticsearch-running-for-search: 3
+  - q: retrieval augmented generation with Elasticsearch
+    ratings:
+      /docs/solutions/search/rag: 3
+  - q: "search images by text, multimodal"
+    ratings:
+      /docs/solutions/search/multimodal-search: 3
+  - q: use cases for vector search
+    ratings:
+      /docs/solutions/search/vector/vector-search-use-cases: 3
+  - q: how text analysis applies at search time vs index time
+    ratings:
+      /docs/solutions/search/full-text/text-analysis-during-search: 3
+  - q: compute Cohere embeddings with inference API hybrid search tutorial
+    ratings:
+      /docs/solutions/search/semantic-search/cohere-es: 3
+  - q: ingest pipelines for connectors search
+    ratings:
+      /docs/solutions/search/search-pipelines: 3
+  - q: run long searches asynchronously and fetch results later
+    ratings:
+      /docs/solutions/search/async-search-api: 3
+  - q: Kibana internal server error when security disabled in Kibana but enabled in Elasticsearch
+    ratings:
+      /docs/troubleshoot/elasticsearch/security/trb-security-internalserver: 3
+  - q: unassigned shards debugging with allocation explain
+    ratings:
+      /docs/troubleshoot/elasticsearch/cluster-allocation-api-examples: 3
+  - q: ILM policy stuck in error step how to fix
+    ratings:
+      /docs/troubleshoot/elasticsearch/index-lifecycle-management-errors: 3
+  - q: collect ECK diagnostics for support
+    ratings:
+      /docs/troubleshoot/deployments/cloud-on-k8s/run-eck-diagnostics: 3
+  - q: ECE deployment health warning meaning
+    ratings:
+      /docs/troubleshoot/deployments/cloud-enterprise/deployment-health-warnings: 3
+  - q: troubleshooting security detection rules and Elastic Defend issues
+    ratings:
+      /docs/troubleshoot/security: 3
+  - q: install kuromoji plugin Japanese text analysis
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: point field type x y coordinates non-geographic
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/point: 3
+  - q: Korean nori readingform Hanja to Hangul filter
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-nori-readingform: 3
+  - q: scale out Azure classic discovery nodes
+    ratings:
+      /docs/reference/elasticsearch/plugins/discovery-azure-classic-scale: 3
+  - q: find text structure API examples with CSV data
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/find-text-structure-examples: 3
+  - q: semantic_text how-to configure inference endpoint
+    ratings:
+      /docs/reference/elasticsearch/mapping-reference/semantic-text-how-tos: 3
+  - q: plugin-descriptor.properties required fields classic plugin
+    ratings:
+      /docs/extend/elasticsearch/plugin-descriptor-file-classic: 3
+  - q: how to write docs for a Logstash plugin
+    ratings:
+      /docs/extend/logstash/plugin-doc: 3
+  - q: Fleet integrations developer workflow release bug fix older package
+    ratings:
+      /docs/extend/integrations/developer-workflows: 3
+  - q: deprecated ECS fields
+    ratings:
+      /docs/release-notes/ecs/deprecations: 3
+  - q: known issues in Observability current release
+    ratings:
+      /docs/release-notes/observability/known-issues: 3
+  - q: what changed in latest Observability release
+    ratings:
+      /docs/release-notes/observability: 3

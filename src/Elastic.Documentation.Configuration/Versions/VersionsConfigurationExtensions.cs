@@ -35,8 +35,10 @@ internal static class VersionsConfigurationExtensions
 
 	internal static VersioningSystemId ToVersioningSystemId(string id)
 	{
-		if (!VersioningSystemIdExtensions.TryParse(id, out var versioningSystemId, true, true))
-			throw new InvalidOperationException($"Could not parse versioning system id {id}");
+		if (!VersioningSystemId.TryParse(id, out var versioningSystemId))
+			throw new InvalidOperationException(
+				$"Could not parse versioning system id '{id}': the key of a versioning system in versions.yml must not be empty."
+			);
 		return versioningSystemId;
 	}
 

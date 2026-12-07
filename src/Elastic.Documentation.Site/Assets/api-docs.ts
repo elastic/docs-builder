@@ -110,7 +110,7 @@ const DISCLOSURES: Disclosure[] = [
 ]
 
 // Only clicks within these count; the path list sits in the header, outside them.
-// #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
+// #elastic-docs-v3 holds the structural and Markdown pages, such as the shared Authentication section.
 const API_ROOTS =
     '#elastic-api-v3, #elastic-docs-v3, #schema-definition, #paths'
 
@@ -378,7 +378,7 @@ function initGlobalClickHandlers(): void {
         const target = e.target as HTMLElement
 
         // Only handle clicks within API doc sections; the path list sits in the header, outside them.
-        // #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
+        // #elastic-docs-v3 holds the structural and Markdown pages, such as the shared Authentication section.
         const apiSection = target.closest<HTMLElement>(API_ROOTS)
         if (!apiSection) return
 

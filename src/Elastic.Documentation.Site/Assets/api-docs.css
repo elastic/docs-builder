@@ -138,7 +138,7 @@
 	gap: 16px;
 }
 
-/* Topic and Authentication pages put their title in the same header, with the content below it. */
+/* Authentication and Servers pages put their title in the same header, with the content below it. */
 .api-page-intro + #elastic-docs-v3 {
 	margin-top: 16px;
 }

@@ -2,10 +2,9 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using Elastic.Documentation.Versions;
 using Generator.Equals;
-using NetEscapades.EnumGenerators;
 using Nullean.Entities;
 using SharpYaml.Serialization;
 
@@ -30,132 +29,171 @@ public sealed partial record VersioningSystemCatalog : IHaveConstraints<Versioni
 	}
 }
 
-[EnumExtensions]
-public enum VersioningSystemId
+/// <summary>
+/// The id of a versioning system: a key of <c>versions.yml</c>, such as <c>stack</c> or <c>edot-dotnet</c>.
+/// Any key is valid. A new product registers its system in <c>versions.yml</c> and needs no code.
+/// The static members name the systems that code refers to, for example for <c>applies_to</c> badges.
+/// </summary>
+/// <remarks>Ids compare ignoring case, and always hold their lower case form.</remarks>
+[DebuggerDisplay("{Value}")]
+public readonly record struct VersioningSystemId
 {
-	[Display(Name = "stack")]
-	Stack,
-	[Display(Name = "all")]
-	All,
-	[Display(Name = "ece")]
-	Ece,
-	[Display(Name = "ech")]
-	Ech,
-	[Display(Name = "eck")]
-	Eck,
-	[Display(Name = "ess")]
-	Ess,
-	[Display(Name = "ecs")]
-	Ecs,
-	[Display(Name = "self")]
-	Self,
-	[Display(Name = "ecctl")]
-	Ecctl,
-	[Display(Name = "curator")]
-	Curator,
-	[Display(Name = "serverless")]
-	Serverless,
-	[Display(Name = "elasticsearch")]
-	ElasticsearchProject,
-	[Display(Name = "observability")]
-	ObservabilityProject,
-	[Display(Name = "security")]
-	SecurityProject,
-	[Display(Name = "apm-agent-android")]
-	ApmAgentAndroid,
-	[Display(Name = "apm-agent-ios")]
-	ApmAgentIos,
-	[Display(Name = "apm-agent-dotnet")]
-	ApmAgentDotnet,
-	[Display(Name = "apm-agent-go")]
-	ApmAgentGo,
-	[Display(Name = "apm-agent-java")]
-	ApmAgentJava,
-	[Display(Name = "apm-agent-node")]
-	ApmAgentNode,
-	[Display(Name = "apm-agent-php")]
-	ApmAgentPhp,
-	[Display(Name = "apm-agent-python")]
-	ApmAgentPython,
-	[Display(Name = "apm-agent-ruby")]
-	ApmAgentRuby,
-	[Display(Name = "apm-agent-rum-js")]
-	ApmAgentRumJs,
-	[Display(Name = "apm-attacher")]
-	ApmAttacher,
-	[Display(Name = "apm-lambda")]
-	ApmLambda,
-	[Display(Name = "ecs-logging-dotnet")]
-	EcsLoggingDotnet,
-	[Display(Name = "ecs-logging-go-logrus")]
-	EcsLoggingGoLogrus,
-	[Display(Name = "ecs-logging-go-zap")]
-	EcsLoggingGoZap,
-	[Display(Name = "ecs-logging-go-zerolog")]
-	EcsLoggingGoZerolog,
-	[Display(Name = "ecs-logging-java")]
-	EcsLoggingJava,
-	[Display(Name = "ecs-logging-nodejs")]
-	EcsLoggingNodeJs,
-	[Display(Name = "ecs-logging-php")]
-	EcsLoggingPhp,
-	[Display(Name = "ecs-logging-python")]
-	EcsLoggingPython,
-	[Display(Name = "ecs-logging-ruby")]
-	EcsLoggingRuby,
-	[Display(Name = "esf")]
-	Esf,
-	[Display(Name = "edot-ios")]
-	EdotIos,
-	[Display(Name = "edot-android")]
-	EdotAndroid,
-	[Display(Name = "edot-dotnet")]
-	EdotDotnet,
-	[Display(Name = "edot-java")]
-	EdotJava,
-	[Display(Name = "edot-node")]
-	EdotNode,
-	[Display(Name = "edot-browser")]
-	EdotBrowser,
-	[Display(Name = "edot-react-native")]
-	EdotReactNative,
-	[Display(Name = "edot-php")]
-	EdotPhp,
-	[Display(Name = "edot-python")]
-	EdotPython,
-	[Display(Name = "edot-cf-aws")]
-	EdotCfAws,
-	[Display(Name = "edot-cf-azure")]
-	EdotCfAzure,
-	[Display(Name = "edot-cf-gcp")]
-	EdotCfGcp,
-	[Display(Name = "terraform-google-edot-cf")]
-	TerraformGoogleEdotCf,
-	[Display(Name = "edot-collector")]
-	EdotCollector,
-	[Display(Name = "search-ui")]
-	SearchUI,
-	[Display(Name = "cloud-terraform")]
-	CloudTerraform,
-	[Display(Name = "elasticsearch-client-go")]
-	ElasticsearchClientGo,
-	[Display(Name = "elasticsearch-client-java")]
-	ElasticsearchClientJava,
-	[Display(Name = "elasticsearch-client-javascript")]
-	ElasticsearchClientJavascript,
-	[Display(Name = "elasticsearch-client-dotnet")]
-	ElasticsearchClientDotnet,
-	[Display(Name = "elasticsearch-client-php")]
-	ElasticsearchClientPhp,
-	[Display(Name = "elasticsearch-client-python")]
-	ElasticsearchClientPython,
-	[Display(Name = "elasticsearch-client-ruby")]
-	ElasticsearchClientRuby,
-	[Display(Name = "elasticsearch-client-rust")]
-	ElasticsearchClientRust,
+	public static readonly VersioningSystemId Stack = new("stack");
+	public static readonly VersioningSystemId All = new("all");
+	public static readonly VersioningSystemId Ece = new("ece");
+	public static readonly VersioningSystemId Ech = new("ech");
+	public static readonly VersioningSystemId Eck = new("eck");
+	public static readonly VersioningSystemId Ess = new("ess");
+	public static readonly VersioningSystemId Ecs = new("ecs");
+	public static readonly VersioningSystemId Self = new("self");
+	public static readonly VersioningSystemId Ecctl = new("ecctl");
+	public static readonly VersioningSystemId Curator = new("curator");
+	public static readonly VersioningSystemId Serverless = new("serverless");
+	public static readonly VersioningSystemId ElasticsearchProject = new("elasticsearch");
+	public static readonly VersioningSystemId ObservabilityProject = new("observability");
+	public static readonly VersioningSystemId SecurityProject = new("security");
+	public static readonly VersioningSystemId ApmAgentAndroid = new("apm-agent-android");
+	public static readonly VersioningSystemId ApmAgentIos = new("apm-agent-ios");
+	public static readonly VersioningSystemId ApmAgentDotnet = new("apm-agent-dotnet");
+	public static readonly VersioningSystemId ApmAgentGo = new("apm-agent-go");
+	public static readonly VersioningSystemId ApmAgentJava = new("apm-agent-java");
+	public static readonly VersioningSystemId ApmAgentNode = new("apm-agent-node");
+	public static readonly VersioningSystemId ApmAgentPhp = new("apm-agent-php");
+	public static readonly VersioningSystemId ApmAgentPython = new("apm-agent-python");
+	public static readonly VersioningSystemId ApmAgentRuby = new("apm-agent-ruby");
+	public static readonly VersioningSystemId ApmAgentRumJs = new("apm-agent-rum-js");
+	public static readonly VersioningSystemId ApmAttacher = new("apm-attacher");
+	public static readonly VersioningSystemId ApmLambda = new("apm-lambda");
+	public static readonly VersioningSystemId EcsLoggingDotnet = new("ecs-logging-dotnet");
+	public static readonly VersioningSystemId EcsLoggingGoLogrus = new("ecs-logging-go-logrus");
+	public static readonly VersioningSystemId EcsLoggingGoZap = new("ecs-logging-go-zap");
+	public static readonly VersioningSystemId EcsLoggingGoZerolog = new("ecs-logging-go-zerolog");
+	public static readonly VersioningSystemId EcsLoggingJava = new("ecs-logging-java");
+	public static readonly VersioningSystemId EcsLoggingNodeJs = new("ecs-logging-nodejs");
+	public static readonly VersioningSystemId EcsLoggingPhp = new("ecs-logging-php");
+	public static readonly VersioningSystemId EcsLoggingPython = new("ecs-logging-python");
+	public static readonly VersioningSystemId EcsLoggingRuby = new("ecs-logging-ruby");
+	public static readonly VersioningSystemId Esf = new("esf");
+	public static readonly VersioningSystemId EdotIos = new("edot-ios");
+	public static readonly VersioningSystemId EdotAndroid = new("edot-android");
+	public static readonly VersioningSystemId EdotDotnet = new("edot-dotnet");
+	public static readonly VersioningSystemId EdotJava = new("edot-java");
+	public static readonly VersioningSystemId EdotNode = new("edot-node");
+	public static readonly VersioningSystemId EdotBrowser = new("edot-browser");
+	public static readonly VersioningSystemId EdotReactNative = new("edot-react-native");
+	public static readonly VersioningSystemId EdotPhp = new("edot-php");
+	public static readonly VersioningSystemId EdotPython = new("edot-python");
+	public static readonly VersioningSystemId EdotCfAws = new("edot-cf-aws");
+	public static readonly VersioningSystemId EdotCfAzure = new("edot-cf-azure");
+	public static readonly VersioningSystemId EdotCfGcp = new("edot-cf-gcp");
+	public static readonly VersioningSystemId TerraformGoogleEdotCf = new("terraform-google-edot-cf");
+	public static readonly VersioningSystemId EdotCollector = new("edot-collector");
+	public static readonly VersioningSystemId SearchUI = new("search-ui");
+	public static readonly VersioningSystemId CloudTerraform = new("cloud-terraform");
+	public static readonly VersioningSystemId ElasticsearchClientGo = new("elasticsearch-client-go");
+	public static readonly VersioningSystemId ElasticsearchClientJava = new("elasticsearch-client-java");
+	public static readonly VersioningSystemId ElasticsearchClientJavascript = new("elasticsearch-client-javascript");
+	public static readonly VersioningSystemId ElasticsearchClientDotnet = new("elasticsearch-client-dotnet");
+	public static readonly VersioningSystemId ElasticsearchClientPhp = new("elasticsearch-client-php");
+	public static readonly VersioningSystemId ElasticsearchClientPython = new("elasticsearch-client-python");
+	public static readonly VersioningSystemId ElasticsearchClientRuby = new("elasticsearch-client-ruby");
+	public static readonly VersioningSystemId ElasticsearchClientRust = new("elasticsearch-client-rust");
 
-	[Display(Name = "none")]
-	None = -1,
+	/// <summary>The id of a product that has no versioning system.</summary>
+	public static readonly VersioningSystemId None = new("none");
+
+	/// <summary>The ids that have a static member, for tests and tools that need every one of them.</summary>
+	public static IReadOnlyList<VersioningSystemId> GetWellKnown() =>
+		[
+			Stack,
+			All,
+			Ece,
+			Ech,
+			Eck,
+			Ess,
+			Ecs,
+			Self,
+			Ecctl,
+			Curator,
+			Serverless,
+			ElasticsearchProject,
+			ObservabilityProject,
+			SecurityProject,
+			ApmAgentAndroid,
+			ApmAgentIos,
+			ApmAgentDotnet,
+			ApmAgentGo,
+			ApmAgentJava,
+			ApmAgentNode,
+			ApmAgentPhp,
+			ApmAgentPython,
+			ApmAgentRuby,
+			ApmAgentRumJs,
+			ApmAttacher,
+			ApmLambda,
+			EcsLoggingDotnet,
+			EcsLoggingGoLogrus,
+			EcsLoggingGoZap,
+			EcsLoggingGoZerolog,
+			EcsLoggingJava,
+			EcsLoggingNodeJs,
+			EcsLoggingPhp,
+			EcsLoggingPython,
+			EcsLoggingRuby,
+			Esf,
+			EdotIos,
+			EdotAndroid,
+			EdotDotnet,
+			EdotJava,
+			EdotNode,
+			EdotBrowser,
+			EdotReactNative,
+			EdotPhp,
+			EdotPython,
+			EdotCfAws,
+			EdotCfAzure,
+			EdotCfGcp,
+			TerraformGoogleEdotCf,
+			EdotCollector,
+			SearchUI,
+			CloudTerraform,
+			ElasticsearchClientGo,
+			ElasticsearchClientJava,
+			ElasticsearchClientJavascript,
+			ElasticsearchClientDotnet,
+			ElasticsearchClientPhp,
+			ElasticsearchClientPython,
+			ElasticsearchClientRuby,
+			ElasticsearchClientRust,
+			None
+		];
+
+	/// <summary>The lower case key of the system in <c>versions.yml</c>.</summary>
+	public string Value { get; }
+
+	/// <summary>Creates an id from a key of <c>versions.yml</c>. The key must not be empty.</summary>
+	public VersioningSystemId(string value)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(value);
+		Value = value.Trim().ToLowerInvariant();
+	}
+
+	/// <summary>Reads an id from a key of <c>versions.yml</c> or from <c>versioning:</c> in <c>products.yml</c>.</summary>
+	/// <returns><see langword="false"/> when <paramref name="value"/> is empty.</returns>
+	public static bool TryParse(string? value, out VersioningSystemId id)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			id = default;
+			return false;
+		}
+
+		id = new VersioningSystemId(value);
+		return true;
+	}
+
+	/// <inheritdoc />
+	public override string ToString() => Value ?? string.Empty;
 }
 
 /// <summary>A version line with a <c>base</c> (first version the docs cover) and a <c>current</c> (latest release).</summary>

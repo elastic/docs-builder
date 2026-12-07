@@ -23,6 +23,8 @@
     <InternalsVisibleTo Include="Elastic.Documentation.Configuration" />
     <InternalsVisibleTo Include="Elastic.Documentation.Configuration.Tests" />
     <InternalsVisibleTo Include="Elastic.Documentation.Indexing.Tests" />
+    <InternalsVisibleTo Include="Elastic.Authoring.Tests" />
+    <InternalsVisibleTo Include="Elastic.Markdown.Tests" />
     <InternalsVisibleTo Include="Elastic.Documentation.Tests" />
   </ItemGroup>
 

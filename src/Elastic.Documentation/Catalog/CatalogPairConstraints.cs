@@ -39,8 +39,7 @@ public static partial class ProductCatalogInVersioningSystemCatalogConstraints
 		) ?? [],
 		product => Enumerable.Repeat(product.VersioningSystem!.Id, 1),
 		p => p.VersioningSystems?.VersioningSystems?.Keys ?? [],
-		describe: (product, id) =>
-			$"Product '{product.Id}' uses versioning system '{id.ToStringFast(true)}', which is not defined in versions.yml."
+		describe: (product, id) => $"Product '{product.Id}' uses versioning system '{id}', which is not defined in versions.yml."
 	).Describe("G80: A product's versioning system is defined in versions.yml.");
 }
 
