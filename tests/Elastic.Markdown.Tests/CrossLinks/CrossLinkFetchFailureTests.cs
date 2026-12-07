@@ -56,10 +56,7 @@ public class CrossLinkFetchFailureTests
 		var crossLinks = failed with
 		{
 			DeclaredRepositories = ["elasticsearch", "synthetics-service"],
-			LinkReferences = new Dictionary<string, RepositoryLinks>(failed.LinkReferences)
-			{
-				["elasticsearch"] = loaded
-			}.ToFrozenDictionary()
+			LinkReferences = new Dictionary<string, LinkManifest>(failed.LinkReferences) { ["elasticsearch"] = loaded }.ToFrozenDictionary()
 		};
 		var resolver = new CrossLinkResolver(crossLinks);
 
@@ -194,7 +191,7 @@ public class CrossLinkFetchFailureTests
 			);
 	}
 
-	private static RepositoryLinks EmptyRepositoryLinks(string repository) =>
+	private static LinkManifest EmptyRepositoryLinks(string repository) =>
 		new()
 		{
 			Links = [],
@@ -217,10 +214,7 @@ public class CrossLinkFetchFailureTests
 		new FetchedCrossLinks
 		{
 			DeclaredRepositories = [repository],
-			LinkReferences = new Dictionary<string, RepositoryLinks>
-			{
-				[repository] = EmptyRepositoryLinks(repository)
-			}.ToFrozenDictionary(),
+			LinkReferences = new Dictionary<string, LinkManifest> { [repository] = EmptyRepositoryLinks(repository) }.ToFrozenDictionary(),
 			LinkIndexEntries = new Dictionary<string, LinkRegistryEntry>().ToFrozenDictionary(),
 			RegistryUrlsByRepository = new Dictionary<string, string>
 			{

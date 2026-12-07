@@ -6,6 +6,7 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
@@ -20,13 +21,13 @@ namespace Elastic.Markdown.Tests.CrossLinks;
 /// </summary>
 public class DocSetConfigurationCrossLinkFetcherTests
 {
-	private sealed class FakeReader(Func<LinkRegistry> registry, Func<string, RepositoryLinks> links) : ILinkIndexReader
+	private sealed class FakeReader(Func<LinkRegistry> registry, Func<string, LinkManifest> links) : ILinkIndexReader
 	{
 		public string RegistryUrl => "https://registry.example.test";
 
 		public Task<LinkRegistry> GetRegistry(Cancel cancellationToken = default) => Task.FromResult(registry());
 
-		public Task<RepositoryLinks> GetRepositoryLinks(string key, Cancel cancellationToken = default) => Task.FromResult(links(key));
+		public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default) => Task.FromResult(links(key));
 	}
 
 	private static LinkRegistry RegistryOf(params string[] repositories) =>
@@ -48,8 +49,8 @@ public class DocSetConfigurationCrossLinkFetcherTests
 			)
 		};
 
-	private static RepositoryLinks LinksOf(string repository) =>
-		RepositoryLinks.Deserialize(
+	private static LinkManifest LinksOf(string repository) =>
+		LinkLoader.ReadManifest(
 			$$"""
 		{
 		  "origin": { "branch": "main", "remote": "https://github.com/example-org/{{repository}}", "ref": "abc" },
@@ -57,7 +58,8 @@ public class DocSetConfigurationCrossLinkFetcherTests
 		  "cross_links": [],
 		  "links": { "index.md": {} }
 		}
-		"""
+		""",
+			"links.json"
 		);
 
 	private static ConfigurationFile Configuration(params string[] crossLinks)
