@@ -168,7 +168,6 @@ public class SyntheticCodeSamplesTests
 	[Test]
 	[Arguments("elasticsearch", "${ELASTICSEARCH_URL}")]
 	[Arguments("elasticsearch-serverless", "${ELASTICSEARCH_URL}")]
-	[Arguments("serverless-elasticsearch", "${ELASTICSEARCH_URL}")]
 	[Arguments("kibana", "${KIBANA_URL}")]
 	[Arguments("kibana-serverless", "${KIBANA_URL}")]
 	[Arguments("logstash", "${LOGSTASH_URL}")]
@@ -827,7 +826,7 @@ public class SyntheticCodeSamplesTests
 	[Arguments(null, "")]
 	[Arguments("elasticsearch", "")]
 	[Arguments("elasticsearch-serverless", "")]
-	[Arguments("serverless-elasticsearch", "")]
+	[Arguments("serverless-elasticsearch", null)] // a project type, not an API product
 	[Arguments("kibana", "kbn:")]
 	[Arguments("kibana-serverless", "kbn:")]
 	[Arguments("ess", null)]
