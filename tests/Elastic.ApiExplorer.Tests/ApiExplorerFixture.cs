@@ -38,7 +38,7 @@ public sealed class PassthroughMarkdownRenderer : IMarkdownStringRenderer
 	/// Reads ATX headings line by line, enough for tests that check which heading ids a page keeps. A trailing
 	/// <c>[anchor]</c> sets the slug, as in the docs parser.
 	/// </summary>
-	public IReadOnlyList<TocItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) =>
+	public IReadOnlyList<HeadingItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) =>
 		[
 			.. markdown
 				.ReplaceLineEndings("\n")
@@ -48,12 +48,12 @@ public sealed class PassthroughMarkdownRenderer : IMarkdownStringRenderer
 				.Select(h => Heading(h.Line[h.Level..].Trim(), h.Level))
 		];
 
-	private static TocItem Heading(string text, int level)
+	private static HeadingItem Heading(string text, int level)
 	{
 		var open = text.LastIndexOf('[');
 		return open > 0 && text.EndsWith(']')
-			? new TocItem(text[..open].Trim(), text[(open + 1)..^1], level)
-			: new TocItem(text, text.Slugify(), level);
+			? new HeadingItem(text[..open].Trim(), text[(open + 1)..^1], level)
+			: new HeadingItem(text, text.Slugify(), level);
 	}
 }
 
