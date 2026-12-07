@@ -18,7 +18,8 @@ flowchart LR
     Compare -->|"nothing worse"| Run
 ```
 
-Every judy command ends with a `next:` line that says what to run after it. Follow them.
+Every judy command ends with a `next:` line that says what to run after it. Follow them. If you do not know where to start, run
+`judy improve`: it reads every set and prints the steps in order, marking the ones that spend model calls or need a person.
 
 ## Set up
 
@@ -50,7 +51,9 @@ fixes it. It calls no model.
 dotnet judy status $R --config $R/judy.yaml
 ```
 
-Then pick a set:
+`judy improve` goes one step further and prints the order to work in. `judy issues` groups the real misses of every set and
+path by cause and by the kind of query (names, questions, one word...), costliest first, with the `diagnose` command for each.
+Both run every set and take about two minutes. Neither calls a model. Then pick a set:
 
 ```bash
 dotnet judy run $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
@@ -98,7 +101,21 @@ and writes `{set}.{target}.diagnosis.md`. It names clauses that likely decide th
 claim against the request (`{set}.{target}.requests.jsonl` has the one judy sent) and the code (`HybridSearchQueryBuilder`,
 `DocsSearchWeights`) before you act.
 
-### I changed the search. Did it help?
+### I changed the search. Did it help everywhere?
+
+`judy experiment` does the steps below for every set and path at once and keeps the reasons in a journal:
+
+```bash
+dotnet judy experiment start "what you are about to change" $R --config $R/judy.yaml
+# change src/services/search, then: dotnet build src/tooling/essc -c release
+dotnet judy experiment check $R --config $R/judy.yaml
+dotnet judy experiment adopt $R --config $R/judy.yaml --note "why"     # or reject --note "why it failed"
+```
+
+`check` pairs every query with itself and blocks on a significant drop (p < 0.05), a gate that now fails, or a search that
+failed. `adopt` makes the new results the baselines. Both write `$R/.judy/journal.md`, the record of what was tried: read it
+before you try an idea. `.judy/experiment/` holds the runs while one is open, and git ignores it. The manual way, set by set:
+
 
 1. Before the change: `dotnet judy run $R/<set>.judgements.yaml --target <path> --config $R/judy.yaml`. The results file it
    writes is the baseline.
@@ -131,6 +148,10 @@ with a reason: `navigation` builds a different request for a one-word query, and
 use `diagnose` and `compare`.
 
 A variant is a proposal. Make the change in the product code, then follow the steps above.
+
+`judy tune` tries values for numbers such as a boost, with no model call. It needs `knobs:` under a target in `judy.yaml`, and the
+search weights are constants in `DocsSearchWeights`, so nothing is declared yet. Moving them into parameters that essc reads would
+let `tune` work on all three paths; that is a change to the search code, not done here.
 
 ### A first set for a thin area
 

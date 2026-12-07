@@ -3,3 +3,4 @@
 *.requests.jsonl
 *.diagnosis.md
 *.answer.txt
+.judy/experiment/
