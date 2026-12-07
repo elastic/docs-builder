@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Elastic.Documentation.Search;
 using Nullean.Argh;
 
 namespace Elastic.SiteSearch.Cli.Commands;
@@ -17,7 +18,7 @@ internal sealed class SearchCommands
 	/// <remarks>
 	/// Reads one JSON line per query on stdin, <c>{"v":1,"id":1,"query":"…","size":10,"params":{…}}</c>, and prints one line per query,
 	/// <c>{"id":1,"index":"…","dsl":{…},"retries":[{…}]}</c>, or <c>{"id":1,"error":"…"}</c>. Without stdin it reads <c>JUDY_QUERY</c> and <c>JUDY_SIZE</c>. <c>retries</c> lists the requests the product sends after the first when a page comes back empty; judy reads only <c>dsl</c>. The request is built
-	/// by the product's own search code, against no cluster: nothing is sent. A line's <c>params</c> override the options: <c>path</c> and <c>text</c>.
+	/// by the product's own search code, against no cluster: nothing is sent. A line's <c>params</c> override the options: <c>path</c> and <c>text</c>. Any other param is a weight of the full search (<c>lexical</c>, <c>title_semantic</c>, <c>summary_semantic</c>, <c>exact_title</c>, <c>title_prefix</c>, <c>title_typo</c>, <c>tie_breaker</c>, <c>title_boost</c>); a name that is not one answers an error line.
 	/// In judy.yaml: <c>command: essc search build-request --path full</c>, <c>lifetime: process</c>.
 	/// </remarks>
 	/// <param name="path">The search path: <c>full</c>, <c>navigation</c> or <c>api</c>.</param>
@@ -67,7 +68,15 @@ internal sealed class SearchCommands
 			path = parameters?["path"]?.GetValue<string>() ?? path;
 			if (parameters?["text"] is { } t)
 				text = bool.TryParse(t.ToString(), out var parsed) && parsed;
-			var built = await builder.BuildAsync(path, query, size, text, ct).ConfigureAwait(false);
+			// every other parameter is a weight of the full search: judy tune sends them, and a name that is not one is an error line
+			var weights = parameters is null
+				? null
+				: SearchWeights.From(
+					parameters.Where(p => p.Key is not ("path" or "text") && p.Value is not null).Select(
+						p => KeyValuePair.Create(p.Key, p.Value!.ToString())
+					)
+				);
+			var built = await builder.BuildAsync(path, query, size, text, weights, ct).ConfigureAwait(false);
 			var result = new JsonObject();
 			if (id is not null)
 				result["id"] = id;

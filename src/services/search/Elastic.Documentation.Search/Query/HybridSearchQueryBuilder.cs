@@ -23,15 +23,15 @@ public static class HybridSearchQueryBuilder
 		var window = DocsSearchWeights.RankWindowFor(resultWindow);
 		List<InnerRetriever> children =
 		[
-			Child(BuildDiminishedLexicalChild(searchQuery, config.DiminishTerms), DocsSearchWeights.Lexical),
-			Child(new SemanticQuery(QueryFieldNames.TitleSemanticText, searchQuery), DocsSearchWeights.TitleSemantic),
-			Child(new SemanticQuery(QueryFieldNames.SummarySemanticText, searchQuery), DocsSearchWeights.SummarySemantic),
-			Child(SearchQueryBuilder.BuildTitlePrefixQuery(searchQuery), DocsSearchWeights.TitlePrefix)
+			Child(BuildDiminishedLexicalChild(searchQuery, config.DiminishTerms, config.Weights), config.Weights.Lexical),
+			Child(new SemanticQuery(QueryFieldNames.TitleSemanticText, searchQuery), config.Weights.TitleSemantic),
+			Child(new SemanticQuery(QueryFieldNames.SummarySemanticText, searchQuery), config.Weights.SummarySemantic),
+			Child(SearchQueryBuilder.BuildTitlePrefixQuery(searchQuery), config.Weights.TitlePrefix)
 		];
 		if (SearchQueryBuilder.GenerateTitleKeywordQuery(searchQuery, config.SynonymBiDirectional) is { } exactTitle)
-			children.Add(Child(exactTitle, DocsSearchWeights.ExactTitle));
+			children.Add(Child(exactTitle, config.Weights.ExactTitle));
 		if (SearchQueryBuilder.HasWordLongEnoughForATypo(searchQuery))
-			children.Add(Child(SearchQueryBuilder.BuildTitleTypoQuery(searchQuery), DocsSearchWeights.TitleTypo));
+			children.Add(Child(SearchQueryBuilder.BuildTitleTypoQuery(searchQuery), config.Weights.TitleTypo));
 
 		Retriever fused = new LinearRetriever
 		{
@@ -56,22 +56,26 @@ public static class HybridSearchQueryBuilder
 	/// The lexical child with the configured diminish terms demoting the pages that match them, as the summed query does. The demotion
 	/// only reaches this child's score: a page a semantic child ranks high keeps that part of its fused score.
 	/// </summary>
-	private static Query BuildDiminishedLexicalChild(string searchQuery, IReadOnlyCollection<string> diminishTerms) =>
-		SearchQueryBuilder.ApplyDiminishBoost(BuildLexicalChild(searchQuery), SearchQueryBuilder.BuildDiminishQuery(diminishTerms));
+	private static Query BuildDiminishedLexicalChild(
+		string searchQuery,
+		IReadOnlyCollection<string> diminishTerms,
+		SearchWeights weights
+	) =>
+		SearchQueryBuilder.ApplyDiminishBoost(BuildLexicalChild(searchQuery, weights), SearchQueryBuilder.BuildDiminishQuery(diminishTerms));
 
 	/// <summary>
 	/// The best of the title, headings, AI and body fields, each weighted, plus the endpoint match, an exact-term filter on the whole query that matches only a typed route.
 	/// </summary>
-	internal static Query BuildLexicalChild(string searchQuery)
+	internal static Query BuildLexicalChild(string searchQuery, SearchWeights? weights = null)
 	{
 		var fields = new MultiMatchQuery
 		{
 			Query = searchQuery,
 			Type = TextQueryType.BestFields,
-			TieBreaker = DocsSearchWeights.TieBreaker,
+			TieBreaker = (weights ?? SearchWeights.Default).TieBreaker,
 			MinimumShouldMatch = DocsSearchWeights.MinimumShouldMatch,
 			Analyzer = "synonyms_analyzer",
-			Fields = DocsSearchWeights.LexicalFields
+			Fields = (weights ?? SearchWeights.Default).LexicalFields
 		};
 
 		return SearchQueryBuilder.BuildApiEndpointQuery(searchQuery) is { } endpoint

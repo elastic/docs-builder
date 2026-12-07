@@ -24,6 +24,51 @@ public class SearchRequestBuilderTests
 		);
 
 	[Test]
+	public async Task Weights_change_the_full_search_and_leave_the_other_paths_alone()
+	{
+		using var builder = NewBuilder();
+		var weights = SearchWeights.From([new("title_boost", "5")]);
+
+		var tunedFull = await builder.BuildAsync(SearchRequestBuilder.Full, "bulk", 10, includeText: false, weights);
+		var productFull = await builder.BuildAsync(SearchRequestBuilder.Full, "bulk", 10, includeText: false);
+		var tunedNavigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "bulk", 10, includeText: false, weights);
+		var productNavigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "bulk", 10, includeText: false);
+
+		tunedFull.Dsl.ToJsonString().Should().Contain("title^5");
+		productFull.Dsl.ToJsonString().Should().Contain("title^3").And.NotContain("title^5");
+		tunedNavigation.Dsl.ToJsonString().Should().Be(productNavigation.Dsl.ToJsonString());
+	}
+
+	[Test]
+	public async Task A_judy_request_line_passes_every_param_but_path_and_text_to_the_weights()
+	{
+		using var builder = NewBuilder();
+
+		var tuned = JsonNode.Parse(
+			await SearchCommands.AnswerAsync(
+				builder,
+				"""{"id":1,"query":"bulk","size":5,"params":{"title_boost":"5","text":"false"}}""",
+				"full",
+				text: false,
+				default
+			)
+		)!.AsObject();
+		var wrong = JsonNode.Parse(
+			await SearchCommands.AnswerAsync(
+				builder,
+				"""{"id":2,"query":"bulk","size":5,"params":{"title_bost":"5"}}""",
+				"full",
+				text: false,
+				default
+			)
+		)!.AsObject();
+
+		tuned["dsl"]!.ToJsonString().Should().Contain("title^5");
+		wrong.ContainsKey("dsl").Should().BeFalse();
+		wrong["error"]!.GetValue<string>().Should().Contain("not a search weight");
+	}
+
+	[Test]
 	public async Task Full_search_builds_a_retriever_request_for_the_query()
 	{
 		using var builder = NewBuilder();
