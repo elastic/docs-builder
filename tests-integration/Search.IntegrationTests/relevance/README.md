@@ -89,6 +89,15 @@ for: in a first run the model gave 2s to other products' bulk operations for the
 and adds `scorecard_human`, the human-only scores. The snapshot then fails until you accept it (`snap review`, or
 `SNAPSHOT_ACCEPT=1` for the run); read the diff, which shows which queries moved.
 
+With hundreds of grades, find out where the model can be trusted before you read them all:
+
+```bash
+dotnet judy review $R/api-first-hits.judgements.yaml --calibrate       # review a sample, see agreement per grade
+dotnet judy review $R/api-first-hits.judgements.yaml --approve-grade 0 # only once judy says that grade is safe
+```
+
+A grade is safe once you reviewed 10 of it and agreed with 95%. Expect 0s to qualify first and 2s and 3s not to: read those.
+
 ### One query ranks the right page too low, or misses it
 
 ```bash
