@@ -149,9 +149,19 @@ use `diagnose` and `compare`.
 
 A variant is a proposal. Make the change in the product code, then follow the steps above.
 
-`judy tune` tries values for numbers such as a boost, with no model call. It needs `knobs:` under a target in `judy.yaml`, and the
-search weights are constants in `DocsSearchWeights`, so nothing is declared yet. Moving them into parameters that essc reads would
-let `tune` work on all three paths; that is a change to the search code, not done here.
+### Try other weights
+
+```bash
+dotnet judy tune $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
+```
+
+The weights of the hybrid search (`SearchWeights`, defaults in `DocsSearchWeights`) are the `knobs:` of the `full` target in
+`judy.yaml`: `lexical`, `title_boost`, `title_prefix` and `tie_breaker` have values listed, and `title_semantic`,
+`summary_semantic`, `exact_title` and `title_typo` can be added the same way. `tune` tries each listed value, one knob at a time,
+on 70% of the queries, and takes one only when its gain is clearly more than noise (paired test p below 0.10) and it also holds on
+the 30% it did not see. No model call, and it changes nothing: the output is a proposal, to be tried with `judy experiment`.
+Tune on `author-written-questions`, confirm on `blind-questions`. Only the `full` path reads these weights; `navigation` and
+`api` have none yet.
 
 ### A first set for a thin area
 

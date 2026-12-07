@@ -276,6 +276,49 @@ public class HybridSearchQueryBuilderTests
 	}
 
 	[Test]
+	public void Weights_TheDefaultsAreTheConstantsOfTheProduct()
+	{
+		var weights = SearchWeights.Default;
+
+		weights.Lexical.Should().Be(DocsSearchWeights.Lexical);
+		weights.TitleSemantic.Should().Be(DocsSearchWeights.TitleSemantic);
+		weights.SummarySemantic.Should().Be(DocsSearchWeights.SummarySemantic);
+		weights.ExactTitle.Should().Be(DocsSearchWeights.ExactTitle);
+		weights.TitlePrefix.Should().Be(DocsSearchWeights.TitlePrefix);
+		weights.TitleTypo.Should().Be(DocsSearchWeights.TitleTypo);
+		weights.TieBreaker.Should().Be(DocsSearchWeights.TieBreaker);
+		weights.LexicalFields.Should().Equal(DocsSearchWeights.LexicalFields);
+		DocsSearchWeights.LexicalFields[0].Should().Be("title^" + DocsSearchWeights.TitleBoost);
+	}
+
+	[Test]
+	public void Weights_AnExplicitDefaultBuildsTheSameRequestAsNoWeights() =>
+		Serialize(
+			HybridSearchQueryBuilder.Build("rollover", NoFilters, new SearchQueryConfiguration { Weights = SearchWeights.From([]) }, 10)
+		).Should().Be(Serialize(HybridSearchQueryBuilder.Build("rollover", NoFilters, new SearchQueryConfiguration(), 10)));
+
+	[Test]
+	public void Weights_TunedValuesReachTheRequest()
+	{
+		var weights = SearchWeights.From([new("title_boost", "5"), new("tie_breaker", "0.5"), new("lexical", "2.5")]);
+		var tuned = Serialize(
+			HybridSearchQueryBuilder.Build("rollover", NoFilters, new SearchQueryConfiguration { Weights = weights }, 10)
+		);
+		var product = Serialize(HybridSearchQueryBuilder.Build("rollover", NoFilters, new SearchQueryConfiguration(), 10));
+
+		tuned.Should().Contain("title^5").And.NotContain("title^3");
+		tuned.Should().Contain("\"tie_breaker\":0.5").And.Contain("2.5");
+		product.Should().Contain("title^3");
+	}
+
+	[Test]
+	[Arguments("title_bost", "5", "not a search weight")]
+	[Arguments("lexical", "-1", "not a number of at least zero")]
+	[Arguments("lexical", "heavy", "not a number of at least zero")]
+	public void Weights_AnUnknownNameOrABadValueIsRefusedSoATypoShows(string name, string value, string message) =>
+		FluentActions.Invoking(() => SearchWeights.From([new(name, value)])).Should().Throw<ArgumentException>().WithMessage($"*{message}*");
+
+	[Test]
 	public void Weights_LexicalChildOutweighsBothSemanticChildrenTogether() =>
 		DocsSearchWeights.Lexical.Should().BeGreaterThan(DocsSearchWeights.TitleSemantic + DocsSearchWeights.SummarySemantic);
 

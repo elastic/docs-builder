@@ -52,6 +52,9 @@ public static class DocsSearchWeights
 	/// <summary>One or two words must all match; from three words on, three quarters of them must, so a sentence still finds pages.</summary>
 	public const string MinimumShouldMatch = "2<75%";
 
+	/// <summary>The boost of the title among the lexical fields: the first entry of <see cref="LexicalFields"/>.</summary>
+	public const double TitleBoost = 3;
+
 	/// <summary>The lexical fields with their boosts. Written out, so a decimal-comma locale cannot reformat them.</summary>
 	public static readonly string[] LexicalFields =
 	[

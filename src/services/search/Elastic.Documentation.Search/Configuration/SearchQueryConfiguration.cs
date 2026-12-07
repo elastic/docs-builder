@@ -18,4 +18,7 @@ public sealed record SearchQueryConfiguration
 	public string? RulesetName { get; init; }
 
 	public bool SemanticEnabled { get; init; } = true;
+
+	/// <summary>The weights of the hybrid search. The default is the product's; a tool may set others to try them.</summary>
+	public SearchWeights Weights { get; init; } = SearchWeights.Default;
 }

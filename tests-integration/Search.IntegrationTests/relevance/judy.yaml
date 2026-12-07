@@ -11,6 +11,13 @@ docs: {id: path, title: title, text: [description, body]}
 judge: {provider: eis, cluster: docs, inference_id: ".anthropic-claude-5.5-haiku-chat_completion"}
 
 targets:
-  full:       {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, full], lifetime: process}}
+  full:
+    builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, full], lifetime: process}
+    # The weights of the hybrid search (SearchWeights); judy tune tries these values, one knob at a time. The defaults are the product's.
+    knobs:
+      lexical: [0.8, 1.2, 1.6, 2.0]
+      title_boost: [2, 3, 4, 6]
+      title_prefix: [0.5, 1.0, 1.5]
+      tie_breaker: [0.1, 0.3, 0.5]
   navigation: {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, navigation], lifetime: process}}
   api:        {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, api], lifetime: process}}
