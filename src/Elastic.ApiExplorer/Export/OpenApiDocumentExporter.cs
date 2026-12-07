@@ -71,7 +71,7 @@ public partial class OpenApiDocumentExporter(
 
 	/// <summary>
 	/// Dates the documents of one tree by the pages they stand for. A search document of a page takes the page's content hash. A page
-	/// with search text of its own, such as a group, type or topic page, gets a search document; every other page gets a hidden
+	/// with search text of its own, such as a group or type page, gets a search document; every other page gets a hidden
 	/// sitemap-only document, so each page in the sitemap has one document with a content date.
 	/// </summary>
 	internal IEnumerable<DocumentationDocument> DatedByPage(

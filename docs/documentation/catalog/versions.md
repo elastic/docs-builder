@@ -13,6 +13,21 @@ versioning_systems:
 
 Versions set in this file are surfaced to the user via `applies_to` tags.
 
+## Add a versioning system
+
+A versioning system is a key under `versioning_systems:`. Any key works, and no code change is needed. A product points at it with `versioning:` in [`products.yml`](./products.md).
+
+```yml
+versioning_systems:
+  my-library:
+    base: 1.0
+    current: 1.4.0
+```
+
+To keep `current` at the latest GitHub release, add a `githubrelease` source and a `yaml` target for `versioning_systems.my-library.current` to `.github/updatecli/updatecli.d/versions.yml`.
+
+Only `applies_to` badges need code. A product that appears as a key in an `applies_to` block needs an entry in `ProductApplicability` and in the badge definitions.
+
 :::{include} /documentation/catalog/_snippets/tag-processing.md
 :::
 

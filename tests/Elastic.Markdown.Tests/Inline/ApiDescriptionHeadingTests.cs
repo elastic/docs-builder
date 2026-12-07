@@ -24,7 +24,7 @@ Placeholder.
 		var writer = new HtmlWriter(Set, FileSystem, new DescriptionGenerator());
 
 		writer
-			.RenderApiDescription(Sections, null)
+			.RenderApiDescription(Sections, null, null)
 			.Should()
 			.MatchInlineSnapshot(
 				"""

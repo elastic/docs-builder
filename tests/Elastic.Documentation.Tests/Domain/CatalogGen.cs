@@ -94,8 +94,8 @@ internal static class CatalogGen
 		VersioningSystemId.Serverless,
 		VersioningSystemId.ApmAgentJava,
 		VersioningSystemId.None,
-		(VersioningSystemId)12345,
-		(VersioningSystemId)(-5)
+		new VersioningSystemId("unknown-system"),
+		new VersioningSystemId("another-unknown-system")
 	);
 
 	/// <summary>A versioning system; base and current are independent, so half of them are out of order.</summary>

@@ -287,7 +287,7 @@ public record ConfigurationFile
 			// Add version substitutions
 			foreach (var (id, system) in versionsConfig.VersioningSystems)
 			{
-				var name = id.ToStringFast(true);
+				var name = id.Value;
 				var alternativeName = name.Replace('-', '_');
 				_substitutions[$"version.{name}"] = system.Current;
 				_substitutions[$"version.{alternativeName}"] = system.Current;

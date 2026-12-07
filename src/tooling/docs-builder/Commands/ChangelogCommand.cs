@@ -2513,19 +2513,20 @@ internal sealed partial class ChangelogCommands(
 	/// Probes each DRA or on-release product's repository (resolved from <c>products.yml</c>: the product key
 	/// or its <c>repository:</c> override) via the GitHub contents API for the changelog
 	/// configuration (<c>docs/changelog.yml</c> or <c>changelog.yml</c>) and the
-	/// <c>changelog-validate</c>, <c>changelog-submit</c>, <c>changelog-upload</c>, and
-	/// <c>changelog-bundle-stage</c> workflows. Exits non-zero when anything is missing, so CI can
+	/// <c>release-notes.yml</c> workflow. Exits non-zero when anything is missing, so CI can
 	/// gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
 	/// </remarks>
 	/// <param name="owner">GitHub owner (org) the product repositories live under.</param>
+	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product. A pull request that registers a product passes the products it adds or changes.</param>
 	/// <param name="ct">Cancellation token</param>
 	[NoOptionsInjection]
-	public async Task<int> ValidateOnboarding(string owner = "elastic", CancellationToken ct = default)
+	public async Task<int> ValidateOnboarding(string owner = "elastic", string? products = null, CancellationToken ct = default)
 	{
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var service = new ChangelogOnboardingValidationService(logFactory, configurationContext);
-		var args = new ValidateOnboardingArguments { Owner = owner };
+		var ids = (products ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		var args = new ValidateOnboardingArguments { Owner = owner, Products = ids };
 		serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.ValidateOnboardingAsync(c, state, ct));
 		return await serviceInvoker.InvokeAsync(ctx);
 	}

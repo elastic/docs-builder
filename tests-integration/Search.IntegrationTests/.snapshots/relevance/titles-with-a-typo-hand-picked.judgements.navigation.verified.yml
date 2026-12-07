@@ -1,0 +1,32 @@
+set: titles-with-a-typo-hand-picked
+target: navigation
+k: 10
+labels: human
+queries: 12
+scorable: 12
+errors: 0
+scorecard:
+  success@1: 1
+  success@3: 1
+  mrr@10: 1
+  ndcg@10: 1
+  recall@10: 1
+  err@10: 0.875
+  judged@10: 0.1
+by_tag:
+  "words:3+": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+  "words:2": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+columns: [first, ndcg@10]
+results:
+  Simple patten split tokenizer: [1, 1]
+  Elastic Security quicktsarts: [1, 1]
+  Configure Elastic Clodu SAML single sign-on: [1, 1]
+  Reglar expression syntax: [1, 1]
+  Span within quey: [1, 1]
+  Paues orchestration on ECK: [1, 1]
+  Advanced behavioral detctions: [1, 1]
+  Get started with Elastic Obsrvability: [1, 1]
+  Connect to Elasticsearch clusters in a different Elastic Cloud on Kubernetes environent: [1, 1]
+  Extrenal inference: [1, 1]
+  Run Discvoer and Dashboards queries in the background: [1, 1]
+  Configure an Azure Blob Storage snapsoht repository in ECH and ECE: [1, 1]

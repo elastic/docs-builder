@@ -7,7 +7,7 @@
 // the test flushes the provider because the Node batch processor doesn't flush on pagehide.
 import { config } from '../config'
 import { initializeOtel } from './instrumentation'
-import { logs } from '@opentelemetry/api-logs'
+import { logs } from '@opentelemetry/api'
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 
 const collector = {

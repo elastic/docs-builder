@@ -385,7 +385,7 @@ public class DocsSyncTests
 
 	[Test]
 	[NotInParallel(nameof(AwsS3SyncApplyStrategy))]
-	public async Task Apply_SetsContentTypeOnSpecUploads()
+	public async Task Apply_SetsContentTypeOnTypedUploads()
 	{
 		// Arrange
 		IReadOnlyCollection<IDiagnosticsOutput> diagnosticsOutputs = [];
@@ -397,6 +397,7 @@ public class DocsSyncTests
 				{ "docs/api/es.yaml", new MockFileData("openapi: 3.1.0") },
 				{ "docs/api/es.json", new MockFileData("{}") },
 				{ "docs/index.md", new MockFileData("# Index") },
+				{ "docs/index.html", new MockFileData("<h1>Index</h1>") },
 			},
 			new MockFileSystemOptions { CurrentDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly"), }
 		);
@@ -415,13 +416,14 @@ public class DocsSyncTests
 			DeleteThresholdDefault = null,
 			ExcludePatterns = [],
 			TotalRemoteFiles = 0,
-			TotalSourceFiles = 3,
-			TotalSyncRequests = 3,
+			TotalSourceFiles = 4,
+			TotalSyncRequests = 4,
 			AddRequests =
 			[
 				new AddRequest { LocalPath = "docs/api/es.yaml", DestinationPath = "docs/api/es.yaml" },
 				new AddRequest { LocalPath = "docs/api/es.json", DestinationPath = "docs/api/es.json" },
-				new AddRequest { LocalPath = "docs/index.md", DestinationPath = "docs/index.md" }
+				new AddRequest { LocalPath = "docs/index.md", DestinationPath = "docs/index.md" },
+				new AddRequest { LocalPath = "docs/index.html", DestinationPath = "docs/index.html" }
 			],
 			UpdateRequests = [],
 			SkipRequests = [],
@@ -441,10 +443,11 @@ public class DocsSyncTests
 		await applier.Apply(plan, Cancel.None);
 
 		// Assert
-		uploads.Should().HaveCount(3);
+		uploads.Should().HaveCount(4);
 		var byType = uploads.ToDictionary(u => u.ContentType ?? "", u => u.Files.Select(f => Path.GetFileName(f)).ToArray());
 		byType["text/plain; charset=utf-8"].Should().BeEquivalentTo(["es.yaml"]);
 		byType["application/json"].Should().BeEquivalentTo(["es.json"]);
-		byType[""].Should().BeEquivalentTo(["index.md"]);
+		byType["text/markdown; charset=utf-8"].Should().BeEquivalentTo(["index.md"]);
+		byType[""].Should().BeEquivalentTo(["index.html"]);
 	}
 }

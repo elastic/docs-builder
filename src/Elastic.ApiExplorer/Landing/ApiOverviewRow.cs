@@ -193,7 +193,7 @@ public static class ApiOverviewBuilder
 					case OperationsNavigationItem:
 						AddProductRows(navigationItem, rows);
 						break;
-					case TopicNavigationItem or SimpleMarkdownNavigationItem or StructuralNavigationItem:
+					case SimpleMarkdownNavigationItem or StructuralNavigationItem:
 						rows.Add(new ApiOverviewRow
 						{
 							Kind = OverviewRowKind.MarkdownPage,
