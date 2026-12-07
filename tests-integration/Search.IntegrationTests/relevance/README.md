@@ -20,6 +20,8 @@ flowchart LR
 
 Every judy command ends with a `next:` line that says what to run after it. Follow them. If you do not know where to start, run
 `judy improve`: it reads every set and prints the steps in order, marking the ones that spend model calls or need a person.
+Add `--run` to run the free steps at the start of that plan (searches only, no model call): it stops at the first step that spends
+model calls or needs a person, so it runs nothing while the plan starts with a `judy review` of waiting grades.
 
 ## Set up
 
