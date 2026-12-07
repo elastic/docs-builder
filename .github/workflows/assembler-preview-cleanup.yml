@@ -1,14 +1,15 @@
 name: assembler-preview-cleanup
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions: {}
 
 jobs:
   destroy:
-    if: github.event.repository.fork == false # Skip running the job on the fork itself (It still runs on PRs on the upstream from forks)
+    # Fork PRs never get a preview, and on pull_request their token cannot delete one.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: none
       deployments: write
