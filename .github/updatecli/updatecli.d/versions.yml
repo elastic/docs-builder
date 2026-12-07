@@ -222,6 +222,20 @@ sources:
       versionfilter:
         kind: latest
 
+  latest-ecs-version:
+    name: Get latest release version for Elastic Common Schema
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: ecs
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: regex
+        pattern: "^v(\\d*).(\\d*).(\\d*)$"
+
   latest-ecctl-version:
     name: Get latest release version for ecctl
     kind: githubrelease
@@ -612,6 +626,15 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.eck.current
+
+  update-docs-docset-ecs:
+    name: 'Update config/versions.yml ecs {{ source "latest-ecs-version" }}'
+    scmid: githubConfig
+    sourceid: latest-ecs-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.ecs.current
 
   update-docs-docset-ecctl:
     name: 'Update config/versions.yml ecctl {{ source "latest-ecctl-version" }}'
