@@ -8,6 +8,7 @@ using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Highlighting;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Transport;
 using Microsoft.Extensions.Logging;
 using EsSearchResponse = Elastic.Clients.Elasticsearch.SearchResponse<Elastic.Documentation.Search.Contract.DocumentationDocument>;

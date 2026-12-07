@@ -2,8 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>
 /// The weight of each role a word of an API lookup can play, measured on the dev index. The order between them matters

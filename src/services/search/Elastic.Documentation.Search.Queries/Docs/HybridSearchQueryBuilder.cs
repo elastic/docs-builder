@@ -5,8 +5,7 @@
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>
 /// The docs-wide full search as a retriever: a lexical child, two semantic children and three title children (prefix, exact, within one typo) fused by min-max normalised linear

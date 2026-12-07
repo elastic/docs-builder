@@ -2,8 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-#pragma warning disable IDE0130 // Namespace kept at root for consumer convenience
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>
 /// Query-time search configuration, derived from the docs-builder search config and the

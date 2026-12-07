@@ -7,6 +7,7 @@ using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Highlighting;
+using Elastic.Documentation.Search.Queries;
 using Microsoft.Extensions.Logging;
 using Contract = Elastic.Documentation.Search.Contract;
 using SearchRequest = Elastic.Documentation.Search.Contract.SearchRequest;

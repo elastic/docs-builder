@@ -5,8 +5,7 @@
 using System.Collections.Frozen;
 using System.Globalization;
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>What a word of an API lookup names about an operation.</summary>
 public enum ApiLookupRole

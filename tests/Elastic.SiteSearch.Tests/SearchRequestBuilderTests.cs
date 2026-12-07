@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Search.Queries;
 using Elastic.SiteSearch.Cli.Commands;
 
 namespace Elastic.SiteSearch.Tests;

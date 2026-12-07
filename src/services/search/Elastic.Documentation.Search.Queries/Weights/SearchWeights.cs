@@ -4,8 +4,7 @@
 
 using System.Globalization;
 
-#pragma warning disable IDE0130 // 'Query' subfolder would shadow the ES client's Query type
-namespace Elastic.Documentation.Search;
+namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>
 /// The numbers of the hybrid docs-wide search that can be tuned: the weight of each fused child, the tie breaker and the boost of the

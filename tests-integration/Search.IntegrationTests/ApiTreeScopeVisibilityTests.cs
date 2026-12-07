@@ -10,6 +10,7 @@ using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Contract.Mapping;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Mapping;
 using Elastic.Transport;
 using Microsoft.Extensions.Logging.Abstractions;

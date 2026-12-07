@@ -5,6 +5,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Search.Queries;
 using Nullean.Argh;
 
 namespace Elastic.SiteSearch.Cli.Commands;
