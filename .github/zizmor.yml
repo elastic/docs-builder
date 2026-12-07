@@ -18,6 +18,5 @@ rules:
     ignore:
       - assembler-preview-cleanup.yml
       - docs-preview-cleanup-local.yml
-      - required-labels.yml
       - release-notes-comments.yml
       - release-notes-changelog-file.yml
