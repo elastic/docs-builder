@@ -17,8 +17,12 @@ namespace Elastic.Documentation.Search.Queries;
 /// method; it is not a word of any title. The best role counts per word and word order does not matter. Every role option is named
 /// <c>&lt;role&gt;_&lt;index&gt;</c> so the result processor can tell, from the named query scores, which role won each word.
 /// </summary>
-public static class ApiLookupQueryBuilder
+public sealed class ApiLookupQueryBuilder
 {
+	private readonly ApiWeights _weights;
+
+	private ApiLookupQueryBuilder(ApiWeights weights) => _weights = weights;
+
 	private const string SynonymsAnalyzer = "synonyms_analyzer";
 	private const string FieldHitsPrefix = SearchQueryBuilder.ApiPropertyHits + "_";
 	private const string WholeTitleQueryName = "title_all";
@@ -65,7 +69,11 @@ public static class ApiLookupQueryBuilder
 		QueryFieldNames.ApiWordsCompletion3Gram
 	];
 
-	public static Query Build(string query)
+	/// <summary>The query that finds the operations and pages a typed lookup names, scored by <paramref name="weights"/> (the product's when null).</summary>
+	public static Query Build(string query, ApiWeights? weights = null) =>
+		new ApiLookupQueryBuilder(weights ?? ApiWeights.Default).BuildQuery(query);
+
+	private Query BuildQuery(string query)
 	{
 		var tokens = Tokenize(query);
 		var tokenWords = tokens.Select(t => t.Kind == ApiLookupTokenKind.Plain ? ApiPropertyPath.IdentifierWords(t.Text) : []).ToArray();
@@ -183,7 +191,7 @@ public static class ApiLookupQueryBuilder
 	}
 
 	/// <summary>The roles a word may play, best one wins. A path that names no endpoint explains nothing, so it drops out.</summary>
-	private static Query? TokenClause(ApiLookupToken token, int index, IReadOnlyList<string> otherWords)
+	private Query? TokenClause(ApiLookupToken token, int index, IReadOnlyList<string> otherWords)
 	{
 		var key = KeyOption(token.Text, index);
 		if (token.Kind == ApiLookupTokenKind.Path)
@@ -195,19 +203,19 @@ public static class ApiLookupQueryBuilder
 			OperationWordOption(token.Text, index),
 			Constant(
 				SynonymsMatch(QueryFieldNames.ApiGroup, token.Text),
-				ApiLookupWeights.GroupWord,
+				_weights.GroupWord,
 				ApiLookupRoles.QueryName(ApiLookupRole.Group, index)
 			),
 			Constant(
 				WordNamesTitleOrParents(token.Text, completes: true),
-				ApiLookupWeights.TitleWord,
+				_weights.TitleWord,
 				ApiLookupRoles.QueryName(ApiLookupRole.Title, index)
 			),
 			MethodOption(token.Text, index),
 			FieldOption(token, index, otherWords),
 			Constant(
 				SynonymsMatch(QueryFieldNames.Body, token.Text),
-				ApiLookupWeights.BodyWord,
+				_weights.BodyWord,
 				ApiLookupRoles.QueryName(ApiLookupRole.Body, index)
 			)
 		];
@@ -222,11 +230,11 @@ public static class ApiLookupQueryBuilder
 	/// A typed route that stops inside a segment completes it just below the full keys, so <c>/_sear</c> finds <c>_search</c>;
 	/// a trailing slash asks for the routes under it instead. The root route names only its own operations.
 	/// </summary>
-	private static Query? KeyOption(string text, int index)
+	private Query? KeyOption(string text, int index)
 	{
 		var name = ApiLookupRoles.QueryName(ApiLookupRole.Key, index);
 		var route = ApiEndpointPath.NormalizeQuery(text);
-		if (SearchQueryBuilder.BuildApiEndpointQuery(route, ApiLookupWeights.EndpointKey, QueryFieldNames.ApiEndpoints) is not { } exact)
+		if (SearchQueryBuilder.BuildApiEndpointQuery(route, _weights.EndpointKey, QueryFieldNames.ApiEndpoints) is not { } exact)
 			return null;
 		// A lone slash is the first keystroke of every route, so it names the root operations rather than listing every route.
 		if (route == ApiEndpointPath.Root)
@@ -235,7 +243,7 @@ public static class ApiLookupQueryBuilder
 		var typedRoute = text.Contains('/');
 		var completes = typedRoute && !text.EndsWith('/');
 		var bare = ApiEndpointPath.StripRouteUnderscores(route);
-		var bareExact = SearchQueryBuilder.BuildApiEndpointQuery(bare, ApiLookupWeights.EndpointKey, QueryFieldNames.ApiEndpointsBare);
+		var bareExact = SearchQueryBuilder.BuildApiEndpointQuery(bare, _weights.EndpointKey, QueryFieldNames.ApiEndpointsBare);
 		Query?[] options =
 		[
 			exact,
@@ -253,9 +261,9 @@ public static class ApiLookupQueryBuilder
 	/// An index written before the bare keys exist has no <c>api.endpoints_bare</c> and the service deploys on its own, so a
 	/// bare word keeps its underscore alias on the exact field until every index carries the bare keys.
 	/// </summary>
-	private static IEnumerable<Query> UnderscoreAliasOptions(string route, bool typedRoute)
+	private IEnumerable<Query> UnderscoreAliasOptions(string route, bool typedRoute)
 	{
-		if (SearchQueryBuilder.BuildBareWordEndpointQuery(route, ApiLookupWeights.EndpointKey) is { } alias)
+		if (SearchQueryBuilder.BuildBareWordEndpointQuery(route, _weights.EndpointKey) is { } alias)
 			yield return alias;
 		if (SearchQueryBuilder.EndpointName(route) is not { } name || (typedRoute && name == route))
 			yield break;
@@ -263,20 +271,19 @@ public static class ApiLookupQueryBuilder
 			yield return nameRoutes;
 	}
 
-	private static Query? RoutesUnder(string route, Field field) =>
-		RoutesMatching(ApiEndpointPath.QueryCandidates(route), field, RouteTier.Under);
+	private Query? RoutesUnder(string route, Field field) => RoutesMatching(ApiEndpointPath.QueryCandidates(route), field, UnderTier);
 
 	/// <summary>
 	/// The keys that finish the last typed segment and the routes under them. A <c>*</c> is a complete parameter value, so
 	/// templates ending in one complete nothing, while the full-literal group still sets the weights.
 	/// </summary>
-	private static IEnumerable<Query> Completions(string route, Field field)
+	private IEnumerable<Query> Completions(string route, Field field)
 	{
 		var groups = ApiEndpointPath
 			.QueryCandidates(route)
 			.Select(g => g with { Terms = g.Terms.Where(t => t.Split('/')[^1] != "*").ToList() })
 			.ToList();
-		return new[] { RouteTier.Completion, RouteTier.Deeper }.Select(tier => RoutesMatching(groups, field, tier)).OfType<Query>();
+		return new[] { CompletionTier, DeeperTier }.Select(tier => RoutesMatching(groups, field, tier)).OfType<Query>();
 	}
 
 	/// <summary>
@@ -284,7 +291,7 @@ public static class ApiLookupQueryBuilder
 	/// <paramref name="tier"/> says, so <c>/_security/user/alice</c> covers <c>_security/user/*/_password</c>. Like the exact
 	/// lookup, a template scores by the literal segments it keeps.
 	/// </summary>
-	private static Query? RoutesMatching(IReadOnlyList<EndpointCandidateGroup> groups, Field field, RouteTier tier)
+	private Query? RoutesMatching(IReadOnlyList<EndpointCandidateGroup> groups, Field field, RouteTier tier)
 	{
 		var total = groups[0].LiteralSegments;
 		var queries = groups.SelectMany(
@@ -303,12 +310,11 @@ public static class ApiLookupQueryBuilder
 	}
 
 	/// <summary>How a key relates to a typed route R: under it (R/…), finishing its last segment (Rx), or under that (Rx/…).</summary>
-	private sealed record RouteTier(string Suffix, float Weight)
-	{
-		public static readonly RouteTier Under = new("/.+", ApiLookupWeights.NamespaceKey);
-		public static readonly RouteTier Completion = new("[^/]+", ApiLookupWeights.EndpointCompletion);
-		public static readonly RouteTier Deeper = new("[^/]+/.+", ApiLookupWeights.NamespaceCompletion);
-	}
+	private sealed record RouteTier(string Suffix, float Weight);
+
+	private RouteTier UnderTier => new("/.+", _weights.NamespaceKey);
+	private RouteTier CompletionTier => new("[^/]+", _weights.EndpointCompletion);
+	private RouteTier DeeperTier => new("[^/]+/.+", _weights.NamespaceCompletion);
 
 	// A route segment that long names nothing, and one oversized pattern would fail the whole request.
 	private static IEnumerable<string> RegexpBatches(IReadOnlyList<string> terms)
@@ -328,48 +334,48 @@ public static class ApiLookupQueryBuilder
 	}
 
 	/// <summary>A method word, such as <c>get</c>, also stays an operation, title and description word.</summary>
-	private static Query? MethodOption(string text, int index) =>
+	private Query? MethodOption(string text, int index) =>
 		HttpMethods.Contains(text)
 			? Constant(
 				new TermQuery { Field = QueryFieldNames.ApiMethod, Value = text.ToUpperInvariant() },
-				ApiLookupWeights.Method,
+				_weights.Method,
 				ApiLookupRoles.QueryName(ApiLookupRole.Method, index)
 			)
 			: null;
 
-	private static Query FieldOption(ApiLookupToken token, int index, IReadOnlyList<string> otherWords) =>
+	private Query FieldOption(ApiLookupToken token, int index, IReadOnlyList<string> otherWords) =>
 		SearchQueryBuilder.BuildNestedPropertyQuery(
 			token.Text,
 			FieldHitsName(index),
-			new SearchQueryBuilder.PropertyLookup(AllowPrefix: true, token.ExpandChildren, otherWords),
+			new SearchQueryBuilder.PropertyLookup(AllowPrefix: true, token.ExpandChildren, otherWords, _weights),
 			ApiLookupRoles.QueryName(ApiLookupRole.Field, index)
 		);
 
-	private static List<Query> Lifts(string typed, IReadOnlyList<ApiLookupToken> tokens)
+	private List<Query> Lifts(string typed, IReadOnlyList<ApiLookupToken> tokens)
 	{
 		List<Query> lifts =
 		[
-			Constant(EveryWordNamesTitleOrParents(typed), ApiLookupWeights.WholeTitle, WholeTitleQueryName),
+			Constant(EveryWordNamesTitleOrParents(typed), _weights.WholeTitle, WholeTitleQueryName),
 			TitleNamedLift(typed)
 		];
 		if (SearchQueryBuilder.BuildTitleStartsWithQuery(typed) is { } startsWith)
 			lifts.Add(startsWith);
-		lifts.Add(Constant(LandingNamed(typed), ApiLookupWeights.LandingName, LandingNameQueryName));
+		lifts.Add(Constant(LandingNamed(typed), _weights.LandingName, LandingNameQueryName));
 		lifts.AddRange(
 			tokens.Where(t => t.Kind == ApiLookupTokenKind.Plain).Select(
-				t => SearchQueryBuilder.BuildListsFieldsUnderTypedPathBoost(t.Text)
+				t => SearchQueryBuilder.BuildListsFieldsUnderTypedPathBoost(t.Text, _weights)
 			)
 		);
 		// The spec gives one canonical verb, so a typed method before a path lifts its operation rather than requiring it.
 		lifts.AddRange(tokens.Select(t => t.Method).OfType<string>().Select(MethodLift));
 		lifts.AddRange(SearchQueryBuilder.ScoringQueries);
 		// An operation id of fewer words is more specific, so `esql query` prefers `esql-query` over `esql-async-query-stop`.
-		lifts.Add(new RankFeatureQuery { Field = QueryFieldNames.ApiIdWords, Boost = ApiLookupWeights.Specificity });
+		lifts.Add(new RankFeatureQuery { Field = QueryFieldNames.ApiIdWords, Boost = _weights.Specificity });
 		// Current operations carry no flag or an explicit false, so the lift tests that the flag is not true.
 		lifts.Add(
 			Constant(
 				new BoolQuery { MustNot = [new TermQuery { Field = QueryFieldNames.ApiDeprecated, Value = true }] },
-				ApiLookupWeights.NotDeprecated,
+				_weights.NotDeprecated,
 				NotDeprecatedQueryName
 			)
 		);
@@ -394,38 +400,35 @@ public static class ApiLookupQueryBuilder
 	/// The fingerprint is one token, so the edit distance spans the whole title. The larger of the two applies, so an exact title
 	/// never scores less than before and a typo only lifts what the exact match misses.
 	/// </summary>
-	private static Query TitleNamedLift(string typed) =>
+	private Query TitleNamedLift(string typed) =>
 		new DisMaxQuery
 		{
 			QueryName = TitleNamedQueryName,
 			Queries =
 			[
-				Constant(TitleNamed(typed), ApiLookupWeights.TitleNamed),
-				Constant(SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiTitleFingerprint, typed), ApiLookupWeights.TitleNamedTypo)
+				Constant(TitleNamed(typed), _weights.TitleNamed),
+				Constant(SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiTitleFingerprint, typed), _weights.TitleNamedTypo)
 			]
 		};
 
-	private static Query MethodLift(string method) =>
-		new TermQuery { Field = QueryFieldNames.ApiMethod, Value = method.ToUpperInvariant(), Boost = ApiLookupWeights.Method };
+	private Query MethodLift(string method) =>
+		new TermQuery { Field = QueryFieldNames.ApiMethod, Value = method.ToUpperInvariant(), Boost = _weights.Method };
 
 	/// <summary>
 	/// A word of the operation id typed whole, as its beginning, or one edit away. The three options share the role name. The
 	/// beginning scores below the whole word because stemming makes <c>stats</c> the beginning of <c>state</c>, and a word too
 	/// short for an edit has no typo option.
 	/// </summary>
-	private static Query OperationWordOption(string text, int index)
+	private Query OperationWordOption(string text, int index)
 	{
 		List<Query> options =
 		[
-			Constant(SynonymsMatch(QueryFieldNames.ApiWords, text), ApiLookupWeights.OperationWord),
-			Constant(BoolPrefix(text, OperationWordFields), ApiLookupWeights.OperationWordPrefix)
+			Constant(SynonymsMatch(QueryFieldNames.ApiWords, text), _weights.OperationWord),
+			Constant(BoolPrefix(text, OperationWordFields), _weights.OperationWordPrefix)
 		];
 		if (text.Length >= SearchQueryBuilder.FuzzyMinimumLength)
 			options.Add(
-				Constant(
-					SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiWords, text, SynonymsAnalyzer),
-					ApiLookupWeights.OperationWordTypo
-				)
+				Constant(SearchQueryBuilder.FuzzyWordMatch(QueryFieldNames.ApiWords, text, SynonymsAnalyzer), _weights.OperationWordTypo)
 			);
 		return new DisMaxQuery { QueryName = ApiLookupRoles.QueryName(ApiLookupRole.Id, index), Queries = options };
 	}

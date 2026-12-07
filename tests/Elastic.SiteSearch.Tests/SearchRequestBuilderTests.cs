@@ -41,6 +41,87 @@ public class SearchRequestBuilderTests
 	}
 
 	[Test]
+	public async Task Api_weights_change_the_api_search_and_leave_the_full_and_navigation_searches_alone()
+	{
+		using var builder = NewBuilder();
+		var api = ApiWeights.From([new("operation_word", "2.2")]);
+
+		var tunedApi = await builder.BuildAsync(SearchRequestBuilder.Api, "cluster health", 10, includeText: false, api: api);
+		var productApi = await builder.BuildAsync(SearchRequestBuilder.Api, "cluster health", 10, includeText: false);
+		var tunedFull = await builder.BuildAsync(SearchRequestBuilder.Full, "cluster health", 10, includeText: false, api: api);
+		var productFull = await builder.BuildAsync(SearchRequestBuilder.Full, "cluster health", 10, includeText: false);
+		var tunedNavigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "cluster health", 10, includeText: false, api: api);
+		var productNavigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "cluster health", 10, includeText: false);
+
+		tunedApi.Dsl.ToJsonString().Should().NotBe(productApi.Dsl.ToJsonString()).And.Contain("\"boost\":2.2");
+		tunedFull.Dsl.ToJsonString().Should().Be(productFull.Dsl.ToJsonString());
+		tunedNavigation.Dsl.ToJsonString().Should().Be(productNavigation.Dsl.ToJsonString());
+	}
+
+	[Test]
+	public async Task Navigation_weights_change_the_navigation_search_and_leave_the_full_and_api_searches_alone()
+	{
+		using var builder = NewBuilder();
+		var navigation = NavigationWeights.From([new("title_prefix", "4"), new("body_best_fields", "0.7")]);
+
+		var tunedNavigation = await builder.BuildAsync(
+			SearchRequestBuilder.Navigation,
+			"snapshot",
+			10,
+			includeText: false,
+			navigation: navigation
+		);
+		var productNavigation = await builder.BuildAsync(SearchRequestBuilder.Navigation, "snapshot", 10, includeText: false);
+		var tunedFull = await builder.BuildAsync(SearchRequestBuilder.Full, "snapshot", 10, includeText: false, navigation: navigation);
+		var productFull = await builder.BuildAsync(SearchRequestBuilder.Full, "snapshot", 10, includeText: false);
+		var tunedApi = await builder.BuildAsync(SearchRequestBuilder.Api, "snapshot", 10, includeText: false, navigation: navigation);
+		var productApi = await builder.BuildAsync(SearchRequestBuilder.Api, "snapshot", 10, includeText: false);
+
+		tunedNavigation
+			.Dsl
+			.ToJsonString()
+			.Should()
+			.NotBe(productNavigation.Dsl.ToJsonString())
+			.And
+			.Contain("\"boost\":4")
+			.And
+			.Contain("\"boost\":0.7");
+		tunedFull.Dsl.ToJsonString().Should().Be(productFull.Dsl.ToJsonString());
+		tunedApi.Dsl.ToJsonString().Should().Be(productApi.Dsl.ToJsonString());
+	}
+
+	[Test]
+	public async Task A_judy_request_line_sends_its_params_to_the_weights_of_the_path_it_asks_for()
+	{
+		using var builder = NewBuilder();
+
+		async Task<JsonObject> Ask(string path, string query, string param)
+		{
+			var line = new JsonObject
+			{
+				["id"] = 1,
+				["query"] = query,
+				["size"] = 5,
+				["params"] = JsonNode.Parse("{" + param + "}")
+			}.ToJsonString();
+			return JsonNode.Parse(await SearchCommands.AnswerAsync(builder, line, path, text: false, default))!.AsObject();
+		}
+
+		var api = await Ask("api", "cluster health", "\"operation_word\":\"2.2\"");
+		var navigation = await Ask("navigation", "snapshot", "\"title_prefix\":\"4\"");
+		var apiNameOnFull = await Ask("full", "cluster health", "\"operation_word\":\"2.2\"");
+		var fullNameOnApi = await Ask("api", "cluster health", "\"title_boost\":\"5\"");
+		var brokenOrder = await Ask("api", "cluster health", "\"group_word\":\"2\"");
+
+		api["dsl"]!.ToJsonString().Should().Contain("\"boost\":2.2");
+		navigation["dsl"]!.ToJsonString().Should().Contain("\"boost\":4");
+		apiNameOnFull["error"]!.GetValue<string>().Should().Contain("not a search weight");
+		fullNameOnApi["error"]!.GetValue<string>().Should().Contain("not an api weight");
+		brokenOrder.ContainsKey("dsl").Should().BeFalse();
+		brokenOrder["error"]!.GetValue<string>().Should().Contain("operation_word must beat group_word");
+	}
+
+	[Test]
 	public async Task A_judy_request_line_passes_every_param_but_path_and_text_to_the_weights()
 	{
 		using var builder = NewBuilder();

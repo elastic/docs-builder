@@ -134,7 +134,7 @@ public partial class DefaultSearchService<TDocument>(
 			&& !apiLookup
 			&& request.ApiPage is null
 			&& QueryShape.ReadsAsASentence(request.Query)
-			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter) is null;
+			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter, searchConfig.Api) is null;
 		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 		// The fused children rank a limited window each, so the type filters them too: a page of another type would take a place
 		// in the window and then be dropped from the hits.
@@ -145,10 +145,13 @@ public partial class DefaultSearchService<TDocument>(
 		Query BuildQuery(bool allowTypos) =>
 			SearchQueryBuilder.LiftApi(
 				SearchQueryBuilder.FilterDocuments(
-					apiLookup ? ApiLookupQueryBuilder.Build(request.Query) : BuildDocsWideAutocompleteQuery(request, allowTypos),
+					apiLookup
+						? ApiLookupQueryBuilder.Build(request.Query, searchConfig.Api)
+						: BuildDocsWideAutocompleteQuery(request, allowTypos),
 					request.ApiPage
 				),
-				request.ApiPage?.Key
+				request.ApiPage?.Key,
+				searchConfig.Api
 			);
 
 		Task<Elastic.Clients.Elasticsearch.SearchResponse<TDocument>> SendAsync(Query? query) =>
@@ -239,7 +242,7 @@ public partial class DefaultSearchService<TDocument>(
 	private Query BuildDocsWideAutocompleteQuery(AutocompleteRequest request, bool allowTypos)
 	{
 		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(request.Query, searchConfig, allowTypos);
-		return SearchQueryBuilder.ApplyApiPropertyQuery(lexicalQuery, request.Query, request.TypeFilter);
+		return SearchQueryBuilder.ApplyApiPropertyQuery(lexicalQuery, request.Query, request.TypeFilter, searchConfig.Api);
 	}
 
 	// NOTE: probe-mode SearchAsync branch (request.Components bitmask path) uses SearchQueryComponents,

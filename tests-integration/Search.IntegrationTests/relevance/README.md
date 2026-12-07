@@ -170,13 +170,30 @@ A variant is a proposal. Make the change in the product code, then follow the st
 dotnet judy tune $R/author-written-questions.judgements.yaml --target full --config $R/judy.yaml
 ```
 
-The weights of the hybrid search (`SearchWeights`, defaults in `DocsSearchWeights`; the project `Elastic.Documentation.Search.Queries` holds all the query-building code and its weights) are the `knobs:` of the `full` target in
-`judy.yaml`: `lexical`, `title_boost`, `title_prefix` and `tie_breaker` have values listed, and `title_semantic`,
-`summary_semantic`, `exact_title` and `title_typo` can be added the same way. `tune` tries each listed value, one knob at a time,
-on 70% of the queries, and takes one only when its gain is clearly more than noise (paired test p below 0.10) and it also holds on
-the 30% it did not see. No model call, and it changes nothing: the output is a proposal, to be tried with `judy experiment`.
-Tune on `author-written-questions`, confirm on `blind-questions`. Only the `full` path reads these weights; `navigation` and
-`api` have none yet.
+Each path declares the weights of its own query as `knobs:` in `judy.yaml`, and the code that reads them is in the project
+`Elastic.Documentation.Search.Queries` (`src/services/search/`). `tune` tries each listed value, one knob at a time, on 70% of the
+queries, and takes one only when its gain is clearly more than noise (paired test p below 0.10) and it also holds on the 30% it did
+not see. No model call, and it changes nothing: the output is a proposal, to be tried with `judy experiment`. Tune on
+`author-written-questions`, confirm on `blind-questions`.
+
+| Target | Weights (record, defaults) | Knobs listed | Also settable |
+|---|---|---|---|
+| `full` | `SearchWeights`, `DocsSearchWeights` | `lexical`, `title_boost`, `title_prefix`, `tie_breaker` | `title_semantic`, `summary_semantic`, `exact_title`, `title_typo` |
+| `navigation` | `NavigationWeights`, `LexicalWeights` | `title_prefix`, `body_best_fields`, `url_match`, `phrase_in_body`, `endpoint`, `navigation_depth`, `section_reference` | `navigation_toc`, `section_getting_started` |
+| `api` | `ApiWeights`, `ApiLookupWeights` | `operation_word`, `whole_title`, `title_named`, `group_word`, `field_name`, `body_word`, `specificity` | the other 16 names in `ApiWeights.Names` |
+
+Each path reads its own weights, and the names are checked per path: `title_prefix` is a weight of `full` and of `navigation`, and
+`essc` answers an error line for a name the path does not have, so a typo shows. Two things to know:
+
+- A query that reads as a sentence is fused on `navigation` too, and takes the weights of `full`. The `navigation` weights move the
+  keyword-style queries.
+- The order between the `api` weights matters more than their values (see the comments of `ApiLookupWeights`). `essc` refuses a set
+  that breaks one, naming the rule, and `tune` skips that value. Tuning `not_deprecated` or `field_name_prefix` alone always breaks
+  the rule that keeps them level, so they are not listed, and `same_api` only counts on an API page, which no judgement set has.
+
+Tried on 2026-12-07 (`api-first-hits` on `api`, `keyword-style-queries` on `navigation`): no value was clearly better on both the
+training and the held-out queries, so the weights are at a local optimum for those sets. That is a measurement of those sets, which
+judge few pages (see `judy status`), not a claim that no better weights exist.
 
 ### A first set for a thin area
 
