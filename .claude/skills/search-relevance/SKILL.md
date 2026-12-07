@@ -18,7 +18,7 @@ The sets, the snapshots and `judy.yaml` live in `tests-integration/Search.Integr
 5. **Diagnose** the real misses (not retrieved, ranked low): `judy diagnose --query "<query>" --max-queries 1`.
 6. **Suggest.** `judy suggest --target full` for variants of the full search request. `navigation` and `api` are refused with a
    reason; use `diagnose` and `compare` for them.
-7. **Change the code, then compare.** The product builds its request in `HybridSearchQueryBuilder` and `DocsSearchWeights`, not
+7. **Change the code, then compare.** The product builds its request in `Elastic.Documentation.Search.Queries` (`Docs/HybridSearchQueryBuilder`, `Weights/DocsSearchWeights`), not
    in the template `suggest` derives. Rebuild essc, then `judy compare BASELINE.results.yaml PATH --set SET` on every set and
    path, then the gate tests. Tune on `author-written-questions`; confirm on `blind-questions`, which was never used to choose a
    weight.

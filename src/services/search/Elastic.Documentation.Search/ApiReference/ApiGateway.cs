@@ -18,8 +18,6 @@ namespace Elastic.Documentation.Search.ApiReference;
 /// <summary>Queries the <c>api.*</c> fields API Explorer pages carry in the docs search index.</summary>
 public class ApiGateway(ElasticsearchClientAccessor clientAccessor, ILogger<ApiGateway> logger) : IApiGateway
 {
-	private const string ApiContentType = "api";
-
 	// Enough for every operation of the largest API in one version tree.
 	private const int MaxOperations = 2000;
 	// Every API's landing page, once per version tree whose landing content differs.
@@ -49,20 +47,10 @@ public class ApiGateway(ElasticsearchClientAccessor clientAccessor, ILogger<ApiG
 
 	private static readonly string[] DetailSource = [.. SummarySource, "api.properties", "ai_short_summary", "body"];
 
-	private static readonly Query ApiDocuments = new TermQuery { Field = QueryFieldNames.ContentType, Value = ApiContentType };
-	private static readonly Query LandingPages = new TermQuery { Field = QueryFieldNames.ApiLanding, Value = true };
-	private static readonly Query OtherPages = new TermQuery { Field = QueryFieldNames.ApiPage, Value = true };
-	private static readonly Query DeprecatedOperations = new TermQuery { Field = QueryFieldNames.ApiDeprecated, Value = true };
-
 	/// <inheritdoc />
 	public async Task<ApiOperationPage> SearchOperationsAsync(ApiOperationSearch search, CancellationToken ct = default)
 	{
-		var query = new BoolQuery
-		{
-			Must = [ApiLookupQueryBuilder.Build(search.Query)],
-			Filter = [OperationFilter(search.Scope)],
-			MustNot = search.IncludeDeprecated ? [] : [DeprecatedOperations]
-		};
+		var query = ApiFilters.SearchOperations(search.Query, OperationFilter(search.Scope), search.IncludeDeprecated);
 		var response = await Search(
 			s => s
 				.Query(query)
@@ -121,7 +109,7 @@ public class ApiGateway(ElasticsearchClientAccessor clientAccessor, ILogger<ApiG
 	public async Task<IReadOnlyList<ApiSummary>> ListApisAsync(CancellationToken ct = default)
 	{
 		// Hidden renderings included: each lists only the trees that share its content, so an API's versions are their union.
-		var query = new BoolQuery { Filter = [ApiDocuments, LandingPages] };
+		var query = new BoolQuery { Filter = [ApiFilters.ApiDocuments, ApiFilters.LandingPages] };
 		var renderings = await SearchDocuments(query, MaxLandingRenderings, [.. SummarySource, "hidden"], ct);
 		return [.. renderings.GroupBy(d => d.Api!.Key).OrderBy(g => g.Key, StringComparer.Ordinal).Select(ToApiSummary)];
 	}
@@ -221,14 +209,7 @@ public class ApiGateway(ElasticsearchClientAccessor clientAccessor, ILogger<ApiG
 	/// Operation pages, never landing pages, of one API when <paramref name="scope"/> is set. Without a version the
 	/// default tree applies, because only its documents are not hidden.
 	/// </summary>
-	private static Query OperationFilter(ApiScope? scope)
-	{
-		var page = scope is { Version: { } version } ? new ApiPageContext(scope.Key, version) : null;
-		List<Query> filters = [SearchQueryBuilder.DocumentFilterFor(page), ApiDocuments];
-		if (scope is not null)
-			filters.Add(new TermQuery { Field = QueryFieldNames.ApiKey, Value = scope.Key });
-		return new BoolQuery { Filter = filters, MustNot = [LandingPages, OtherPages] };
-	}
+	private static Query OperationFilter(ApiScope? scope) => ApiFilters.OperationFilter(scope?.Key, scope?.Version);
 
 	private static Query Terms(string field, IEnumerable<string> values) =>
 		new TermsQuery(field, new TermsQueryField([.. values.Select(v => (FieldValue)v)]));

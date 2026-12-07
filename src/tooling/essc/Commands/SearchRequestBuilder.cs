@@ -83,7 +83,7 @@ internal sealed class SearchRequestBuilder : IDisposable
 	/// <param name="query">What the person typed.</param>
 	/// <param name="size">How many results the page holds.</param>
 	/// <param name="includeText">Also return each page's description and body, for a judge.</param>
-	/// <param name="weights">Weights of the hybrid search to try instead of the product's. Only the <c>full</c> path reads them.</param>
+	/// <param name="weights">Weights of the hybrid search to try instead of the product's. The <c>full</c> path reads them, and so does <c>navigation</c> for a query that reads as a sentence, which it fuses the same way. The <c>api</c> path never does.</param>
 	public async Task<BuiltSearchRequest> BuildAsync(
 		string path,
 		string query,

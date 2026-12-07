@@ -33,7 +33,7 @@ public static class SearchQueryBuilder
 	private const float ChildOptionBoost = ApiLookupWeights.ChildOption;
 
 	/// <summary>The docs-wide search weighs an endpoint match a little lower than the API lookup does.</summary>
-	private const float EndpointBoost = 5.0f;
+	private const float EndpointBoost = LexicalWeights.Endpoint;
 
 	/// <summary>Elasticsearch needs one inner-hits name per nested query, so each reading of a query gets its own.</summary>
 	public static bool IsApiPropertyHits(string innerHitsName) =>
@@ -59,10 +59,10 @@ public static class SearchQueryBuilder
 	/// </summary>
 	public static Query[] ScoringQueries { get; } =
 	[
-		new RankFeatureQuery { Field = QueryFieldNames.NavigationDepth, Boost = 0.8f },
-		new RankFeatureQuery { Field = QueryFieldNames.NavigationTableOfContents, Boost = 0.8f },
-		new TermQuery { Field = QueryFieldNames.Section, Value = "reference", Boost = 0.15f },
-		new TermQuery { Field = QueryFieldNames.Section, Value = "getting-started", Boost = 0.1f }
+		new RankFeatureQuery { Field = QueryFieldNames.NavigationDepth, Boost = LexicalWeights.NavigationDepth },
+		new RankFeatureQuery { Field = QueryFieldNames.NavigationTableOfContents, Boost = LexicalWeights.NavigationTableOfContents },
+		new TermQuery { Field = QueryFieldNames.Section, Value = "reference", Boost = LexicalWeights.SectionReference },
+		new TermQuery { Field = QueryFieldNames.Section, Value = "getting-started", Boost = LexicalWeights.SectionGettingStarted }
 	];
 
 	private static readonly Query RootUrlPlaceholders = new TermsQuery(
@@ -476,16 +476,20 @@ public static class SearchQueryBuilder
 	}
 
 	public static Query BuildSemanticQuery(string searchQuery) =>
-		(Query)new SemanticQuery(QueryFieldNames.TitleSemanticText, searchQuery) { Boost = 5.0f }
-			|| new SemanticQuery(QueryFieldNames.SummarySemanticText, searchQuery) { Boost = 3.0f }
-			|| new SemanticQuery(QueryFieldNames.AiRagSummarySemanticText, searchQuery) { Boost = 4.0f }
-			|| new SemanticQuery(QueryFieldNames.AiQuestionsSemanticText, searchQuery) { Boost = 2.0f };
+		(Query)new SemanticQuery(QueryFieldNames.TitleSemanticText, searchQuery) { Boost = LexicalWeights.SemanticTitle }
+			|| new SemanticQuery(QueryFieldNames.SummarySemanticText, searchQuery) { Boost = LexicalWeights.SemanticSummary }
+			|| new SemanticQuery(QueryFieldNames.AiRagSummarySemanticText, searchQuery) { Boost = LexicalWeights.SemanticAiRagSummary }
+			|| new SemanticQuery(QueryFieldNames.AiQuestionsSemanticText, searchQuery) { Boost = LexicalWeights.SemanticAiQuestions };
 
 	// NOTE: BuildSemanticQueryProbe / BuildLexicalQueryProbe use SearchQueryComponents, now available
 	// from the in-repo contract — restore these in a follow-up.
 
 	public static Query BuildUrlMatchQuery(string searchQuery) =>
-		new ConstantScoreQuery { Filter = new MatchQuery { Field = QueryFieldNames.PathMatch, Query = searchQuery }, Boost = 0.3f };
+		new ConstantScoreQuery
+		{
+			Filter = new MatchQuery { Field = QueryFieldNames.PathMatch, Query = searchQuery },
+			Boost = LexicalWeights.UrlMatch
+		};
 
 	public static Query? BuildTitleStartsWithQuery(string searchQuery)
 	{
@@ -494,8 +498,8 @@ public static class SearchQueryBuilder
 
 		float? boost = searchQuery.Length switch
 		{
-			1 => 100.0f,
-			2 => 4.0f,
+			1 => LexicalWeights.TitleStartsWithOneLetter,
+			2 => LexicalWeights.TitleStartsWithTwoLetters,
 			_ => null
 		};
 
@@ -536,7 +540,7 @@ public static class SearchQueryBuilder
 		// No fixed first letter: this only runs after the strict query found nothing, and a typo is as likely in a word's first letter as anywhere.
 		var match = FuzzyWordMatch(QueryFieldNames.SearchTitle, searchQuery, prefixLength: 0);
 		match.Operator = Operator.And;
-		match.MaxExpansions = 50;
+		match.MaxExpansions = LexicalWeights.TitleTypoMaxExpansions;
 		return new ConstantScoreQuery { Filter = match };
 	}
 
@@ -547,7 +551,7 @@ public static class SearchQueryBuilder
 			Operator = Operator.And,
 			Type = TextQueryType.Phrase,
 			Analyzer = "synonyms_analyzer",
-			Boost = 0.2f,
+			Boost = LexicalWeights.PhraseInBody,
 			Fields = new[] { QueryFieldNames.Body }
 		};
 
@@ -561,14 +565,14 @@ public static class SearchQueryBuilder
 	{
 		var tokens = searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = 3.0f }
+		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = LexicalWeights.TitlePrefix }
 			|| new MultiMatchQuery
 			{
 				Query = searchQuery,
 				Operator = Operator.And,
 				Type = TextQueryType.BestFields,
 				Analyzer = "synonyms_analyzer",
-				Boost = 0.1f,
+				Boost = LexicalWeights.BodyBestFields,
 				Fields = new[] { QueryFieldNames.Body }
 			};
 
@@ -606,7 +610,7 @@ public static class SearchQueryBuilder
 		if (diminishQuery is null)
 			return positiveQuery;
 
-		return new BoostingQuery { Positive = positiveQuery, NegativeBoost = 0.8, Negative = diminishQuery };
+		return new BoostingQuery { Positive = positiveQuery, NegativeBoost = LexicalWeights.DiminishNegative, Negative = diminishQuery };
 	}
 }
 
