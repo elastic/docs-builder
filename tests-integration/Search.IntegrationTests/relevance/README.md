@@ -1,7 +1,7 @@
 # Docs search relevance
 
 This folder answers two questions about the documentation search: **is it any good?** and **what would make it better?** It
-holds 18 judged query sets and the configuration for [judy](https://judy.nullean.net/), the tool that scores them and puts a
+holds 19 judged query sets and the configuration for [judy](https://judy.nullean.net/), the tool that scores them and puts a
 model to work on the misses.
 
 The tests hold the search to its numbers. The judy commands help you find out why a query misses and whether a change helped.
@@ -206,6 +206,38 @@ dotnet judy synthesize corpus.ndjson --id path --title title --text text --max-d
 words, so a synthetic set flatters the search. Use it to smoke-test an area and to find queries worth a closer look, and add
 people's judgement before you gate on it.
 
+### Add a query
+
+A search went wrong and you want that query held from now on. Add it to `contributed-queries`, a set with no gates: adding a
+query there changes no other set and no snapshot. Name the page that should answer it by its path, which is the page's URL on
+elastic.co from `/docs` on, for example `/docs/api/doc/elasticsearch/operation/operation-bulk`.
+
+**You know the page.** judy looks the path up in the index first, and refuses one that is not there (a page added since the last
+index build is not there yet):
+
+```bash
+dotnet judy add "bulk api" --set $R/contributed-queries --match /docs/reference/elasticsearch/rest-apis/bulk --config $R/judy.yaml
+```
+
+**You do not know the page.** Leave `--match` out. judy writes the query, runs it on the paths and lists the pages they return, with
+the rank each path gave. Pick the right page and run the command again with `--match`:
+
+```bash
+dotnet judy add "how do I rotate an api key" --set $R/contributed-queries --target full --target navigation --config $R/judy.yaml
+```
+
+The list holds only what the paths return, so a right page that none of them retrieves is not in it. That is itself a finding:
+the search does not find the page. To have a model grade the pages instead, count first, then ask a person to review:
+
+```bash
+dotnet judy judge $R/contributed-queries.judgements.yaml --pool --query "how do I rotate an api key" --config $R/judy.yaml --dry-run
+```
+
+Then see where the page ranks with `dotnet judy run $R/contributed-queries.judgements.yaml --target full --config $R/judy.yaml`. The
+tests run only the sets that have gates. To hold this set in them, add a `gates:` block to the file (see `page-titles-as-written`),
+run the tests, and accept the new snapshot (`snap review`, or `SNAPSHOT_ACCEPT=1` for the run). Keep the gate loose: a query added
+later must not fail it.
+
 ### A set from real searches
 
 If you have a log of what people searched (one query per line, or `query<TAB>count`), start from that. Real queries beat
@@ -242,6 +274,7 @@ approve grades, treat a diagnosis as a lead. `judy triage --format json` prints 
 | `titles-with-a-typo-hand-picked` | 12 | typos the search box finds nothing for until it retries |
 | `navigation-first-hits` | 43 | short queries typed in the search box, with the page that must come first |
 | `api-first-hits` | 88 | API reference queries, with the operation that must come first |
+| `contributed-queries` | 0 | queries added with `judy add` when a search went wrong; no gates yet |
 
 ## Files
 
