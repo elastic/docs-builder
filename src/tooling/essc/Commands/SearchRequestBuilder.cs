@@ -34,7 +34,7 @@ internal sealed class SearchRequestBuilder : IDisposable
 
 	private readonly SearchRequestRecorder _recorder = new();
 	private readonly ElasticsearchClientAccessor _accessor;
-	private readonly Dictionary<SearchWeights, (DefaultSearchService<DocumentationDocument> Search, NavigationSearchService Navigation)> _services = [];
+	private readonly Dictionary<(SearchWeights Search, ApiWeights Api, NavigationWeights Navigation), (DefaultSearchService<DocumentationDocument> Search, NavigationSearchService Navigation)> _services = [];
 
 	public SearchRequestBuilder(DocumentationEndpoints endpoints, SearchTuning tuning)
 	{
@@ -43,9 +43,14 @@ internal sealed class SearchRequestBuilder : IDisposable
 	}
 
 	/// <summary>The services that build a request with these weights. One set per distinct weights, made when first asked for.</summary>
-	private (DefaultSearchService<DocumentationDocument> Search, NavigationSearchService Navigation) ServicesFor(SearchWeights weights)
+	private (DefaultSearchService<DocumentationDocument> Search, NavigationSearchService Navigation) ServicesFor(
+		SearchWeights weights,
+		ApiWeights api,
+		NavigationWeights navigation
+	)
 	{
-		if (_services.TryGetValue(weights, out var existing))
+		var key = (weights, api, navigation);
+		if (_services.TryGetValue(key, out var existing))
 			return existing;
 		var search = new DefaultSearchService<DocumentationDocument>(
 			_accessor.Client,
@@ -56,11 +61,13 @@ internal sealed class SearchRequestBuilder : IDisposable
 				DiminishTerms = _accessor.DiminishTerms,
 				RulesetName = _accessor.RulesetName,
 				SemanticEnabled = true,
-				Weights = weights
+				Weights = weights,
+				Api = api,
+				Navigation = navigation
 			},
 			NullLogger<DefaultSearchService<DocumentationDocument>>.Instance
 		);
-		return _services[weights] = (search, new NavigationSearchService(search, _accessor, NullLogger<NavigationSearchService>.Instance));
+		return _services[key] = (search, new NavigationSearchService(search, _accessor, NullLogger<NavigationSearchService>.Instance));
 	}
 
 	/// <summary>Creates a builder from the configured documentation cluster (user-secrets or <c>DOCUMENTATION_ELASTIC_*</c>) and the embedded search tuning.</summary>
@@ -84,16 +91,24 @@ internal sealed class SearchRequestBuilder : IDisposable
 	/// <param name="size">How many results the page holds.</param>
 	/// <param name="includeText">Also return each page's description and body, for a judge.</param>
 	/// <param name="weights">Weights of the hybrid search to try instead of the product's. The <c>full</c> path reads them, and so does <c>navigation</c> for a query that reads as a sentence, which it fuses the same way. The <c>api</c> path never does.</param>
+	/// <param name="api">Weights of the API lookup to try instead of the product's. The <c>api</c> path reads them, and so does <c>navigation</c> for a query that names an API field or is typed on an API page.</param>
+	/// <param name="navigation">Boosts of the lexical query to try instead of the product's. The <c>navigation</c> path reads them.</param>
 	public async Task<BuiltSearchRequest> BuildAsync(
 		string path,
 		string query,
 		int size,
 		bool includeText,
 		SearchWeights? weights = null,
+		ApiWeights? api = null,
+		NavigationWeights? navigation = null,
 		Cancel ct = default
 	)
 	{
-		var (searchService, navigationService) = ServicesFor(weights ?? SearchWeights.Default);
+		var (searchService, navigationService) = ServicesFor(
+			weights ?? SearchWeights.Default,
+			api ?? ApiWeights.Default,
+			navigation ?? NavigationWeights.Default
+		);
 		var before = _recorder.Requests.Count;
 		Task searching = path switch
 		{

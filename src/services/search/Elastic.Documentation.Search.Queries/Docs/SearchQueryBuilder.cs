@@ -27,10 +27,6 @@ public static class SearchQueryBuilder
 	private const int InnerHitsSize = 20;
 
 	// A child row must score below every name match, exact or prefix, and the lift only breaks ties between operations.
-	private const float NameMatchBoost = ApiLookupWeights.FieldName;
-	private const float PrefixNameMatchBoost = ApiLookupWeights.FieldNamePrefix;
-	private const float ListsFieldsUnderTypedPathBoost = ApiLookupWeights.ListsChildren;
-	private const float ChildOptionBoost = ApiLookupWeights.ChildOption;
 
 	/// <summary>The docs-wide search weighs an endpoint match a little lower than the API lookup does.</summary>
 	private const float EndpointBoost = LexicalWeights.Endpoint;
@@ -57,13 +53,16 @@ public static class SearchQueryBuilder
 	/// <summary>
 	/// Rank-feature and term boosts applied as <c>should</c> clauses on top of the base query.
 	/// </summary>
-	public static Query[] ScoringQueries { get; } =
-	[
-		new RankFeatureQuery { Field = QueryFieldNames.NavigationDepth, Boost = LexicalWeights.NavigationDepth },
-		new RankFeatureQuery { Field = QueryFieldNames.NavigationTableOfContents, Boost = LexicalWeights.NavigationTableOfContents },
-		new TermQuery { Field = QueryFieldNames.Section, Value = "reference", Boost = LexicalWeights.SectionReference },
-		new TermQuery { Field = QueryFieldNames.Section, Value = "getting-started", Boost = LexicalWeights.SectionGettingStarted }
-	];
+	public static Query[] ScoringQueries { get; } = ScoringQueriesFor(NavigationWeights.Default);
+
+	/// <summary><see cref="ScoringQueries"/> with the boosts of <paramref name="weights"/>.</summary>
+	public static Query[] ScoringQueriesFor(NavigationWeights weights) =>
+		[
+			new RankFeatureQuery { Field = QueryFieldNames.NavigationDepth, Boost = weights.NavigationDepth },
+			new RankFeatureQuery { Field = QueryFieldNames.NavigationTableOfContents, Boost = weights.NavigationTableOfContents },
+			new TermQuery { Field = QueryFieldNames.Section, Value = "reference", Boost = weights.SectionReference },
+			new TermQuery { Field = QueryFieldNames.Section, Value = "getting-started", Boost = weights.SectionGettingStarted }
+		];
 
 	private static readonly Query RootUrlPlaceholders = new TermsQuery(
 		QueryFieldNames.PathKeyword,
@@ -108,10 +107,10 @@ public static class SearchQueryBuilder
 		new BoolQuery { Must = [query], Filter = [DocumentFilterFor(page)] };
 
 	/// <summary>
-	/// Adds <see cref="ApiLookupWeights.SameApi"/> to the hits of API <paramref name="apiKey"/>. The lift is unnamed, so the
+	/// Adds <see cref="ApiWeights.SameApi"/> to the hits of API <paramref name="apiKey"/>. The lift is unnamed, so the
 	/// named query scores that pick each word's role and inner hits stay as they were.
 	/// </summary>
-	public static Query LiftApi(Query query, string? apiKey) =>
+	public static Query LiftApi(Query query, string? apiKey, ApiWeights? weights = null) =>
 		apiKey is null
 			? query
 			: new BoolQuery
@@ -122,23 +121,26 @@ public static class SearchQueryBuilder
 					new ConstantScoreQuery
 					{
 						Filter = new TermQuery { Field = QueryFieldNames.ApiKey, Value = apiKey },
-						Boost = ApiLookupWeights.SameApi
+						Boost = (weights ?? ApiWeights.Default).SameApi
 					}
 				]
 			};
 
 	/// <summary>The nested field query for the query's first reading, see <see cref="ParseApiPropertyQuery"/>.</summary>
-	public static Query? BuildApiPropertyQuery(string searchQuery, string? typeFilter) =>
+	public static Query? BuildApiPropertyQuery(string searchQuery, string? typeFilter, ApiWeights? weights = null) =>
 		ParseApiPropertyQuery(searchQuery, typeFilter) is { Readings: [var first, ..] }
-			? BuildNestedPropertyQuery(first.Property, ApiPropertyHits, DocsWideLookup)
+			? BuildNestedPropertyQuery(first.Property, ApiPropertyHits, DocsWideLookupWith(weights))
 			: null;
 
-	public static Query ApplyApiPropertyQuery(Query query, string searchQuery, string? typeFilter)
+	private static PropertyLookup DocsWideLookupWith(ApiWeights? weights) =>
+		weights is null ? DocsWideLookup : DocsWideLookup with { Weights = weights };
+
+	public static Query ApplyApiPropertyQuery(Query query, string searchQuery, string? typeFilter, ApiWeights? weights = null)
 	{
 		var parsed = ParseApiPropertyQuery(searchQuery, typeFilter);
 		var branches = parsed
 			.Readings
-			.Select((r, i) => BuildReadingQuery(r, InnerHitsName(i), parsed.EndpointRequired))
+			.Select((r, i) => BuildReadingQuery(r, InnerHitsName(i), parsed.EndpointRequired, DocsWideLookupWith(weights)))
 			.OfType<Query>()
 			.ToList();
 		if (branches.Count == 0)
@@ -148,9 +150,14 @@ public static class SearchQueryBuilder
 		return new BoolQuery { Should = [query, properties], MinimumShouldMatch = 1 };
 	}
 
-	private static Query? BuildReadingQuery((string Operation, string Property) reading, string innerHitsName, bool endpointRequired)
+	private static Query? BuildReadingQuery(
+		(string Operation, string Property) reading,
+		string innerHitsName,
+		bool endpointRequired,
+		PropertyLookup lookup
+	)
 	{
-		var properties = BuildNestedPropertyQuery(reading.Property, innerHitsName, DocsWideLookup);
+		var properties = BuildNestedPropertyQuery(reading.Property, innerHitsName, lookup);
 		var endpoint = reading.Operation.Length == 0 ? null : BuildEndpointHalfQuery(reading.Operation);
 		if (endpoint is null && endpointRequired)
 			return null;
@@ -167,13 +174,17 @@ public static class SearchQueryBuilder
 	/// Exact name matches all score alike, so Elasticsearch breaks their ties arbitrarily; a reader typing a path wants
 	/// the operation that lists what comes next.
 	/// </summary>
-	internal static Query BuildListsFieldsUnderTypedPathBoost(string property) =>
+	internal static Query BuildListsFieldsUnderTypedPathBoost(string property, ApiWeights? weights = null) =>
 		new NestedQuery
 		{
 			Path = QueryFieldNames.ApiProperties,
 			IgnoreUnmapped = true,
 			ScoreMode = ChildScoreMode.Max,
-			Query = new ConstantScoreQuery { Filter = BuildParentTermQuery(property), Boost = ListsFieldsUnderTypedPathBoost }
+			Query = new ConstantScoreQuery
+			{
+				Filter = BuildParentTermQuery(property),
+				Boost = (weights ?? ApiWeights.Default).ListsChildren
+			}
 		};
 
 	/// <summary>The index stores a row's parent as its <see cref="ApiPropertyPath.ParentKey"/>, so a typed <c>pets[].owner</c> names <c>pets.owner</c>.</summary>
@@ -251,7 +262,16 @@ public static class SearchQueryBuilder
 	/// typed path's children. <paramref name="OtherWords"/> are the words of the lookup's other plain words, so a row that also
 	/// names one of them scores as a name match.
 	/// </summary>
-	internal sealed record PropertyLookup(bool AllowPrefix, bool ExpandChildren, IReadOnlyList<string>? OtherWords = null);
+	internal sealed record PropertyLookup(
+		bool AllowPrefix,
+		bool ExpandChildren,
+		IReadOnlyList<string>? OtherWords = null,
+		ApiWeights? Weights = null
+	)
+	{
+		/// <summary>The weights to score with: the ones given, else the product's.</summary>
+		public ApiWeights Api => Weights ?? ApiWeights.Default;
+	}
 
 	/// <summary>A document that lists a field the name or path names. Without <paramref name="innerHitsName"/> it only tests for one, since two inner hits of one name fail the request.</summary>
 	internal static Query BuildNestedPropertyQuery(
@@ -292,7 +312,12 @@ public static class SearchQueryBuilder
 				Filter = [new MatchPhrasePrefixQuery { Field = QueryFieldNames.ApiPropertiesPathWords, Query = string.Join(' ', words) }]
 			};
 		var children = lookup.ExpandChildren
-			? (Query)new ConstantScoreQuery { Filter = BuildParentTermQuery(input), Boost = ChildOptionBoost, QueryName = ApiChildrenHits }
+			? (Query)new ConstantScoreQuery
+			{
+				Filter = BuildParentTermQuery(input),
+				Boost = lookup.Api.ChildOption,
+				QueryName = ApiChildrenHits
+			}
 			: null;
 		// A qualified path keeps its raw text here so a field whose own name holds dots still matches it exactly.
 		var name = words.Length == 1 ? words[0] : input;
@@ -310,7 +335,7 @@ public static class SearchQueryBuilder
 		var exact = new ConstantScoreQuery
 		{
 			Filter = new TermQuery { Field = QueryFieldNames.ApiPropertiesName, Value = name, CaseInsensitive = true },
-			Boost = NameMatchBoost,
+			Boost = lookup.Api.FieldName,
 			QueryName = lookup.AllowPrefix ? ApiNameHits : null
 		};
 		if (!lookup.AllowPrefix)
@@ -320,10 +345,10 @@ public static class SearchQueryBuilder
 		var prefix = new ConstantScoreQuery
 		{
 			Filter = new PrefixQuery { Field = QueryFieldNames.ApiPropertiesName, Value = name, CaseInsensitive = true },
-			Boost = PrefixNameMatchBoost,
+			Boost = lookup.Api.FieldNamePrefix,
 			QueryName = ApiNameHits
 		};
-		Query?[] options = [exact, prefix, BuildPropertyWordOption(name, lookup.OtherWords ?? [])];
+		Query?[] options = [exact, prefix, BuildPropertyWordOption(name, lookup)];
 		return new DisMaxQuery { Queries = options.OfType<Query>().ToList() };
 	}
 
@@ -332,8 +357,9 @@ public static class SearchQueryBuilder
 	/// and <c>_uri</c> finds <c>last_uri</c>. A row that also names another typed word scores as a name match, which lists it above
 	/// rows naming only one. A dotted path is matched by its segments instead, so it has no word option.
 	/// </summary>
-	private static Query? BuildPropertyWordOption(string name, IReadOnlyList<string> otherWords)
+	private static Query? BuildPropertyWordOption(string name, PropertyLookup lookup)
 	{
+		var otherWords = lookup.OtherWords ?? [];
 		var parts = ApiPropertyPath.IdentifierWords(name);
 		if (parts.Length == 0 || name.Contains('.'))
 			return null;
@@ -348,12 +374,12 @@ public static class SearchQueryBuilder
 					(part, i) => NameWordQuery(part, completes: part.Length >= MinFieldWordPrefixLength || (i > 0 && i == last))
 				).ToList()
 			},
-			Boost = ApiLookupWeights.FieldWord
+			Boost = lookup.Api.FieldWord
 		};
 		// The typed name's own words are already the word match, so only the other typed words lift the row.
 		List<Query>? namesSeveral = otherWords.Count == 0
 			? null
-			: [new ConstantScoreQuery { Filter = NameWordsMatch(string.Join(' ', otherWords)), Boost = ApiLookupWeights.FieldSeveralWords }];
+			: [new ConstantScoreQuery { Filter = NameWordsMatch(string.Join(' ', otherWords)), Boost = lookup.Api.FieldSeveralWords }];
 		return new BoolQuery { Must = [wordMatch], Should = namesSeveral, QueryName = ApiNameHits };
 	}
 
@@ -484,12 +510,8 @@ public static class SearchQueryBuilder
 	// NOTE: BuildSemanticQueryProbe / BuildLexicalQueryProbe use SearchQueryComponents, now available
 	// from the in-repo contract — restore these in a follow-up.
 
-	public static Query BuildUrlMatchQuery(string searchQuery) =>
-		new ConstantScoreQuery
-		{
-			Filter = new MatchQuery { Field = QueryFieldNames.PathMatch, Query = searchQuery },
-			Boost = LexicalWeights.UrlMatch
-		};
+	public static Query BuildUrlMatchQuery(string searchQuery, float boost = LexicalWeights.UrlMatch) =>
+		new ConstantScoreQuery { Filter = new MatchQuery { Field = QueryFieldNames.PathMatch, Query = searchQuery }, Boost = boost };
 
 	public static Query? BuildTitleStartsWithQuery(string searchQuery)
 	{
@@ -544,14 +566,14 @@ public static class SearchQueryBuilder
 		return new ConstantScoreQuery { Filter = match };
 	}
 
-	public static Query BuildPhraseMatchQuery(string searchQuery) =>
+	public static Query BuildPhraseMatchQuery(string searchQuery, float boost = LexicalWeights.PhraseInBody) =>
 		new MultiMatchQuery
 		{
 			Query = searchQuery,
 			Operator = Operator.And,
 			Type = TextQueryType.Phrase,
 			Analyzer = "synonyms_analyzer",
-			Boost = LexicalWeights.PhraseInBody,
+			Boost = boost,
 			Fields = new[] { QueryFieldNames.Body }
 		};
 
@@ -564,15 +586,16 @@ public static class SearchQueryBuilder
 	public static Query BuildLexicalQuery(string searchQuery, SearchQueryConfiguration config, bool allowTypos = false)
 	{
 		var tokens = searchQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		var nav = config.Navigation;
 
-		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = LexicalWeights.TitlePrefix }
+		var query = (Query)new ConstantScoreQuery { Filter = BuildTitlePrefixQuery(searchQuery), Boost = nav.TitlePrefix }
 			|| new MultiMatchQuery
 			{
 				Query = searchQuery,
 				Operator = Operator.And,
 				Type = TextQueryType.BestFields,
 				Analyzer = "synonyms_analyzer",
-				Boost = LexicalWeights.BodyBestFields,
+				Boost = nav.BodyBestFields,
 				Fields = new[] { QueryFieldNames.Body }
 			};
 
@@ -580,7 +603,7 @@ public static class SearchQueryBuilder
 		if (titleKeywordQuery is not null)
 			query |= titleKeywordQuery;
 
-		var apiEndpointQuery = BuildApiEndpointQuery(searchQuery);
+		var apiEndpointQuery = BuildApiEndpointQuery(searchQuery, nav.Endpoint);
 		if (apiEndpointQuery is not null)
 			query |= apiEndpointQuery;
 
@@ -592,12 +615,12 @@ public static class SearchQueryBuilder
 			query |= startsWithQuery;
 
 		if (tokens.Length == 1)
-			query |= BuildUrlMatchQuery(searchQuery);
+			query |= BuildUrlMatchQuery(searchQuery, nav.UrlMatch);
 
 		if (tokens.Length > 2)
-			query |= BuildPhraseMatchQuery(searchQuery);
+			query |= BuildPhraseMatchQuery(searchQuery, nav.PhraseInBody);
 
-		var positiveQuery = new BoolQuery { Must = [query], Should = ScoringQueries };
+		var positiveQuery = new BoolQuery { Must = [query], Should = ScoringQueriesFor(nav) };
 
 		var diminishQuery = BuildDiminishQuery(config.DiminishTerms);
 		var baseQuery = ApplyDiminishBoost(positiveQuery, diminishQuery);

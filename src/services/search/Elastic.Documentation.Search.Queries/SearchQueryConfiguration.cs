@@ -6,7 +6,7 @@ namespace Elastic.Documentation.Search.Queries;
 
 /// <summary>
 /// Query-time search configuration, derived from the docs-builder search config and the
-/// Elasticsearch environment. Carries only the four values the query path actually reads.
+/// Elasticsearch environment. Carries only the values the query path actually reads.
 /// </summary>
 public sealed record SearchQueryConfiguration
 {
@@ -20,4 +20,10 @@ public sealed record SearchQueryConfiguration
 
 	/// <summary>The weights of the hybrid search. The default is the product's; a tool may set others to try them.</summary>
 	public SearchWeights Weights { get; init; } = SearchWeights.Default;
+
+	/// <summary>The weights of the API lookup, and of the API field queries and lift of the typeahead. The default is the product's.</summary>
+	public ApiWeights Api { get; init; } = ApiWeights.Default;
+
+	/// <summary>The boosts of the lexical query of the typeahead. The default is the product's.</summary>
+	public NavigationWeights Navigation { get; init; } = NavigationWeights.Default;
 }

@@ -19,5 +19,28 @@ targets:
       title_boost: [2, 3, 4, 6]
       title_prefix: [0.5, 1.0, 1.5]
       tie_breaker: [0.1, 0.3, 0.5]
-  navigation: {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, navigation], lifetime: process}}
-  api:        {builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, api], lifetime: process}}
+  navigation:
+    builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, navigation], lifetime: process}
+    # The boosts of the typeahead's lexical query (NavigationWeights). A query that reads as a sentence is fused instead and takes the
+    # weights of `full`, so these move the keyword-style queries.
+    knobs:
+      title_prefix: [2, 3, 4, 6]
+      body_best_fields: [0.05, 0.1, 0.3]
+      url_match: [0.1, 0.3, 0.6]
+      phrase_in_body: [0.1, 0.2, 0.5]
+      endpoint: [3, 5, 8]
+      navigation_depth: [0.4, 0.8, 1.2]
+      section_reference: [0.05, 0.15, 0.3]
+  api:
+    builder: {cluster: docs, command: [dotnet, ../../../.artifacts/bin/essc/release/essc.dll, search, build-request, --path, api], lifetime: process}
+    # The weights of the API lookup (ApiWeights). The order between them matters more than the values: essc refuses a value that breaks
+    # one (see ApiLookupWeights), so each value listed keeps them all when it is the only one changed. Not exposed: not_deprecated and
+    # field_name_prefix, which must stay level; same_api, which only counts on an API page.
+    knobs:
+      operation_word: [1.9, 2.0, 2.5]
+      whole_title: [2, 3, 3.5]
+      title_named: [4, 6, 8]
+      group_word: [0.5, 1.0, 1.4]
+      field_name: [0.8, 1.0, 1.4]
+      body_word: [0.05, 0.1, 0.3]
+      specificity: [0.25, 0.5]
