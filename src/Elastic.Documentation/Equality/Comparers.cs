@@ -46,7 +46,7 @@ public sealed class StringListEntryComparer : IEqualityComparer<KeyValuePair<str
 
 /// <summary>
 /// Entries of <see cref="LinkRegistry.Repositories"/> (repository to branch to entry): equal when the keys match and the inner dictionaries hold equal values
-/// under the same keys, in any order.
+/// under the same keys, in any order. Keys are compared ordinally whatever comparer a dictionary was built with, as <see cref="GetHashCode"/> hashes them.
 /// </summary>
 public sealed class LinkRegistryEntriesComparer : IEqualityComparer<Dictionary<string, Dictionary<string, LinkRegistryEntry>>>
 {
@@ -55,22 +55,30 @@ public sealed class LinkRegistryEntriesComparer : IEqualityComparer<Dictionary<s
 	public bool Equals(
 		Dictionary<string, Dictionary<string, LinkRegistryEntry>>? x,
 		Dictionary<string, Dictionary<string, LinkRegistryEntry>>? y
-	) =>
-		ReferenceEquals(x, y)
-			|| (x is not null
-				&& y is not null
-				&& x.Count == y.Count
-				&& x.All(
-					repository => y.TryGetValue(repository.Key, out var other) &&
-						(ReferenceEquals(repository.Value, other) ||
-							(repository.Value is not null &&
-								other is not null && repository.Value.Count == other.Count && repository.Value.All(
-								branch => other.TryGetValue(
-									branch.Key,
-									out var entry
-								) && EqualityComparer<LinkRegistryEntry>.Default.Equals(branch.Value, entry)
-							)))
-				));
+	)
+	{
+		if (ReferenceEquals(x, y))
+			return true;
+		if (x is null || y is null || x.Count != y.Count)
+			return false;
+		var lookup = OrdinalKeys.Of(y);
+		return x.All(repository => lookup.TryGetValue(repository.Key, out var other) && BranchesEqual(repository.Value, other));
+	}
+
+	private static bool BranchesEqual(Dictionary<string, LinkRegistryEntry>? x, Dictionary<string, LinkRegistryEntry>? y)
+	{
+		if (ReferenceEquals(x, y))
+			return true;
+		if (x is null || y is null || x.Count != y.Count)
+			return false;
+		var lookup = OrdinalKeys.Of(y);
+		return x.All(
+			branch => lookup.TryGetValue(branch.Key, out var entry) && EqualityComparer<LinkRegistryEntry>.Default.Equals(
+				branch.Value,
+				entry
+			)
+		);
+	}
 
 	// Order-independent: the repositories and their branch counts identify the registry; Equals settles the rest.
 	public int GetHashCode(Dictionary<string, Dictionary<string, LinkRegistryEntry>> obj)
@@ -84,25 +92,31 @@ public sealed class LinkRegistryEntriesComparer : IEqualityComparer<Dictionary<s
 
 /// <summary>
 /// <see cref="FloatingLinkSection.Aliases"/> (version to canonical page to aliases): equal when the versions and the canonical pages match and each
-/// holds the same aliases in the same order, with the versions and pages in any order.
+/// holds the same aliases in the same order, with the versions and pages in any order. Keys are compared ordinally, as <see cref="GetHashCode"/> hashes them.
 /// </summary>
 public sealed class FloatingAliasesComparer : IEqualityComparer<Dictionary<string, Dictionary<string, string[]>>>
 {
 	public static FloatingAliasesComparer Default { get; } = new();
 
-	public bool Equals(Dictionary<string, Dictionary<string, string[]>>? x, Dictionary<string, Dictionary<string, string[]>>? y) =>
-		ReferenceEquals(x, y)
-			|| (x is not null
-				&& y is not null
-				&& x.Count == y.Count
-				&& x.All(version => y.TryGetValue(version.Key, out var other) && PagesEqual(version.Value, other)));
+	public bool Equals(Dictionary<string, Dictionary<string, string[]>>? x, Dictionary<string, Dictionary<string, string[]>>? y)
+	{
+		if (ReferenceEquals(x, y))
+			return true;
+		if (x is null || y is null || x.Count != y.Count)
+			return false;
+		var lookup = OrdinalKeys.Of(y);
+		return x.All(version => lookup.TryGetValue(version.Key, out var other) && PagesEqual(version.Value, other));
+	}
 
-	private static bool PagesEqual(Dictionary<string, string[]>? x, Dictionary<string, string[]>? y) =>
-		ReferenceEquals(x, y)
-			|| (x is not null
-				&& y is not null
-				&& x.Count == y.Count
-				&& x.All(page => y.TryGetValue(page.Key, out var aliases) && page.Value.AsSpan().SequenceEqual(aliases)));
+	private static bool PagesEqual(Dictionary<string, string[]>? x, Dictionary<string, string[]>? y)
+	{
+		if (ReferenceEquals(x, y))
+			return true;
+		if (x is null || y is null || x.Count != y.Count)
+			return false;
+		var lookup = OrdinalKeys.Of(y);
+		return x.All(page => lookup.TryGetValue(page.Key, out var aliases) && page.Value.AsSpan().SequenceEqual(aliases));
+	}
 
 	public int GetHashCode(Dictionary<string, Dictionary<string, string[]>> obj)
 	{
@@ -111,4 +125,13 @@ public sealed class FloatingAliasesComparer : IEqualityComparer<Dictionary<strin
 			hash ^= HashCode.Combine(StringComparer.Ordinal.GetHashCode(version), pages?.Count ?? 0);
 		return hash;
 	}
+}
+
+internal static class OrdinalKeys
+{
+	/// <summary>The dictionary itself when it looks keys up ordinally (the default), otherwise an ordinal copy; a lookup then never matches a key that hashes differently.</summary>
+	public static Dictionary<string, TValue> Of<TValue>(Dictionary<string, TValue> dictionary) =>
+		ReferenceEquals(dictionary.Comparer, EqualityComparer<string>.Default) || dictionary.Comparer.Equals(StringComparer.Ordinal)
+			? dictionary
+			: new Dictionary<string, TValue>(dictionary, StringComparer.Ordinal);
 }

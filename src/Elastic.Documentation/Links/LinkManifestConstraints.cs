@@ -61,14 +61,14 @@ public static partial class LinkManifestConstraints
 
 	public static readonly Constraint<LinkManifest> RedirectSourceIsNotAPage = Constraints<LinkManifest>
 		.Disjoint(
-			m => Redirects(m).Select(r => r.Key),
+			m => Redirects(m).Where(r => !string.IsNullOrEmpty(r.Value.To)).Select(r => r.Key),
 			Pages,
 			StringComparer.OrdinalIgnoreCase,
 			describe: source => $"Redirect '{source}' shadows an existing page of the same path; the redirect wins."
 		)
 		.WithSeverity(Severity.Warning)
 		.Describe(
-			"A redirect source is not also a page, because a redirect is checked before the page and wins even when the page still exists."
+			"A redirect source is not also a page, because a redirect is checked before the page and wins even when the page still exists; a redirect without a 'to' remaps the anchors of a page that exists, so it is left out."
 		);
 
 	public static readonly Constraint<LinkManifest> RedirectCatchAllAfterExact = Constraints<LinkManifest>
@@ -172,23 +172,31 @@ public static partial class LinkManifestConstraints
 	private static IEnumerable<Violation> RedirectAnchorsThatTargetsLack(LinkManifest manifest, KeyValuePair<string, LinkRedirect> entry)
 	{
 		var (source, redirect) = entry;
-		LinkSingleRedirect[] rules = [redirect, .. Rules(redirect)];
-		foreach (var rule in rules)
+		// a redirect without a 'to' maps the anchors of its own page; a rule of 'many' without one is skipped by the resolver
+		IEnumerable<(string? Target, LinkSingleRedirect Rule)> targets =
+		[
+			(string.IsNullOrEmpty(redirect.To) ? source : redirect.To, redirect),
+			.. Rules(redirect).Select(r => (r.To, r))
+		];
+		foreach (var (to, rule) in targets)
 		{
-			if (string.IsNullOrEmpty(rule.To) || rule.To.Contains("://", StringComparison.Ordinal) || rule.Anchors is null)
+			if (string.IsNullOrEmpty(to) || to.Contains("://", StringComparison.Ordinal) || rule.Anchors is null)
 				continue;
-			if (manifest.Links?.TryGetValue(rule.To, out var target) is not true || target is null)
+			if (manifest.Links?.TryGetValue(to, out var target) is not true || target is null)
 				continue;
 			foreach (var mapped in rule.Anchors.Values.Where(a => !string.IsNullOrEmpty(a) && a != "!").OfType<string>())
 			{
 				if (!(target.Anchors ?? []).Contains(mapped, StringComparer.OrdinalIgnoreCase))
-					yield return Violation.Warning($"Redirect '{source}' maps an anchor to '#{mapped}', which '{rule.To}' does not have.");
+					yield return Violation.Warning($"Redirect '{source}' maps an anchor to '#{mapped}', which '{to}' does not have.");
 			}
 		}
 	}
 
-	private static IEnumerable<(string Source, string Target)> RedirectTargetsOutsideNavigation(LinkManifest manifest) =>
-		LocalRedirects(manifest).Where(
-			r => manifest.Links?.ContainsKey(r.Target) is not true && !Redirects(manifest).Any(x => x.Key == r.Target)
+	private static IEnumerable<(string Source, string Target)> RedirectTargetsOutsideNavigation(LinkManifest manifest)
+	{
+		var redirectSources = Redirects(manifest).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+		return LocalRedirects(manifest).Where(
+			r => manifest.Links?.ContainsKey(r.Target) is not true && !redirectSources.Contains(r.Target)
 		);
+	}
 }

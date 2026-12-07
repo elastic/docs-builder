@@ -238,6 +238,85 @@ public class LinkManifestConstraintsTests
 		}
 	}
 
+	[Test]
+	public void FloatingValueEquality_AliasDictionariesWithCaseInsensitiveKeys_StillCompareKeysOrdinally()
+	{
+		FloatingLinkSection Insensitive(string version, string page) =>
+			Section() with
+			{
+				Aliases = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.OrdinalIgnoreCase)
+				{
+					[version] = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [page] = ["old"] }
+				}
+			};
+
+		var lower = Insensitive("8", "op/a");
+		var upperPage = Insensitive("8", "OP/A");
+		var ordinal = Section() with
+		{
+			Aliases = new Dictionary<string, Dictionary<string, string[]>> { ["8"] = new() { ["op/a"] = ["old"] } }
+		};
+
+		lower.Should().Be(Insensitive("8", "op/a"));
+		lower.Should().NotBe(upperPage);
+		upperPage.Should().NotBe(lower);
+		upperPage.Equals(ordinal).Should().BeFalse();
+		ordinal.Equals(upperPage).Should().BeFalse();
+		lower.Should().Be(ordinal);
+		ordinal.Should().Be(lower);
+		ordinal.GetHashCode().Should().Be(lower.GetHashCode());
+	}
+
+	// Law: a redirect without a 'to' remaps the anchors of a page that still exists (the resolver uses the source page), so it is no shadow.
+	[Test]
+	public void ASamePageAnchorRedirect_OnAnExistingPage_BreaksNoRule()
+	{
+		var manifest = WithRedirect(
+			WithPage(Valid(), "renamed.md", new LinkMetadata { Anchors = ["new-name"] }),
+			"renamed.md",
+			new LinkRedirect { Anchors = new Dictionary<string, string?> { ["old-name"] = "new-name" } }
+		);
+
+		LinkManifest.Constraints.Report(manifest).Violations.Should().BeEmpty();
+	}
+
+	[Test]
+	public void ASamePageAnchorRedirect_ToAnAnchorTheSourcePageLacks_IsNamed()
+	{
+		var manifest = WithRedirect(
+			WithPage(Valid(), "renamed.md", new LinkMetadata { Anchors = ["new-name"] }),
+			"renamed.md",
+			new LinkRedirect { Anchors = new Dictionary<string, string?> { ["old-name"] = "typo" } }
+		);
+
+		LinkManifest
+			.Constraints
+			.Report(manifest)
+			.Violations
+			.Should()
+			.ContainSingle()
+			.Which
+			.Message
+			.Should()
+			.Be("Redirect 'renamed.md' maps an anchor to '#typo', which 'renamed.md' does not have.");
+	}
+
+	// Law: finding the redirects that target a missing page costs one lookup each, so a manifest with many of them reads in linear time.
+	[Test]
+	public void ManyRedirectsToMissingPages_AreReportedInLinearTime()
+	{
+		const int count = 40_000;
+		var redirects = Enumerable.Range(0, count).ToDictionary(i => $"old-{i}.md", i => new LinkRedirect { To = $"missing-{i}.md" });
+		var manifest = Valid() with { Redirects = redirects };
+
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+		var violations = LinkManifest.Constraints.Report(manifest).Violations;
+		clock.Stop();
+
+		violations.Count(v => v.Message.Contains("is not a page in the manifest", StringComparison.Ordinal)).Should().Be(count);
+		clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+	}
+
 	private static LinkManifest Valid() =>
 		new()
 		{

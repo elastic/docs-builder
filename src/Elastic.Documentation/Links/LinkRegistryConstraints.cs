@@ -64,9 +64,11 @@ public static partial class LinkRegistryConstraints
 
 	public static readonly Constraint<LinkRegistry> RegistryRepositoryNameSingleSegment = Constraints<LinkRegistry>.Each(
 		r => (IEnumerable<string>?)r.Repositories?.Keys ?? [],
-		k => !IsRootedOrParent(k),
-		k => $"Repository name '{k}' is rooted or contains a '..' segment."
-	).Describe("A repository name is neither rooted nor contains a '..' segment, because it is used as a directory name when cloning.");
+		IsOneDirectoryName,
+		k => $"Repository name '{k}' is not one directory name: it is empty, rooted, or contains a separator or a '..' segment."
+	).Describe(
+		"A repository name is one nonempty directory name (no separator, not rooted, not '.' or '..'), because it is the checkout folder when cloning and only the folders directly under the checkout are discovered."
+	);
 
 	// a file can hold a null repository or entry; the reader accepts it, so the rules skip it instead of failing the load
 	private static IEnumerable<KeyValuePair<string, Dictionary<string, LinkRegistryEntry>>> Repositories(LinkRegistry registry) =>
@@ -94,6 +96,6 @@ public static partial class LinkRegistryConstraints
 	private static bool IsEnvironmentDirectory(string name) =>
 		!string.IsNullOrWhiteSpace(name) && name is not ("." or "..") && name.IndexOfAny(['\\', ':']) < 0;
 
-	private static bool IsRootedOrParent(string name) =>
-		Path.IsPathRooted(name) || name.StartsWith('/') || name.StartsWith('\\') || name.Split('/', '\\').Contains("..");
+	private static bool IsOneDirectoryName(string name) =>
+		!string.IsNullOrWhiteSpace(name) && name is not ("." or "..") && name.IndexOfAny(['/', '\\']) < 0 && !Path.IsPathRooted(name);
 }

@@ -60,7 +60,8 @@ public static class LinkLoader
 	// the S3 reader always wrote the ETag with `with`, which throws on the null the raw reader returned for a literal null; the other readers returned the null
 	private static LinkRegistry NullRegistry(string? eTag) => eTag is null ? null! : ((LinkRegistry)null!) with { ETag = eTag };
 
-	private static bool IsNullLiteral(string json) => json.AsSpan().Trim().SequenceEqual("null");
+	// only what the JSON parser skips: string.Trim also removes Unicode whitespace (a no-break space before `null` is a parse error, not a null)
+	private static bool IsNullLiteral(string json) => json.AsSpan().Trim(" \t\r\n").SequenceEqual("null");
 
 	private static T OrThrowAsJsonException<T>(this LoadResult<T> result) where T : class =>
 		result.ValueOrNull() ?? throw new JsonException(result.Findings().Last(d => d.Severity == Severity.Error).Message);

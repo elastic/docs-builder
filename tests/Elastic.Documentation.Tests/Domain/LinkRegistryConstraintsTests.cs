@@ -151,7 +151,12 @@ public class LinkRegistryConstraintsTests
 	[Arguments("../evil")]
 	[Arguments("a/../b")]
 	[Arguments("/rooted")]
-	public void ARepositoryNameThatEscapesTheCheckoutFolder_IsAnError(string name) =>
+	[Arguments("nested/checkout")]
+	[Arguments("nested\\checkout")]
+	[Arguments("trailing/")]
+	[Arguments(".")]
+	[Arguments(" ")]
+	public void ARepositoryNameThatIsNotOneDirectoryName_IsAnError(string name) =>
 		LinkRegistry
 			.Constraints
 			.Report(Registry((name, "main", Entry(name, "main", Published, "abc123"))))
@@ -209,6 +214,38 @@ public class LinkRegistryConstraintsTests
 		a.Should().Be(b);
 		a.Should().NotBe(a.WithLinkRegistryEntry(Entry("c", "main", Published, "x")));
 		a.Equals(b with { ETag = "other" }).Should().BeFalse("the ETag is part of the registry a publisher writes back");
+	}
+
+	// Law: equal registries hash equal, and equality never depends on which operand's key comparer does the lookup.
+	[Test]
+	public void ValueEquality_DictionariesWithCaseInsensitiveKeys_StillCompareKeysOrdinally()
+	{
+		LinkRegistry Insensitive(string repository, string branch) =>
+			new()
+			{
+				Repositories = new Dictionary<string, Dictionary<string, LinkRegistryEntry>>(StringComparer.OrdinalIgnoreCase)
+				{
+					[repository] = new Dictionary<string, LinkRegistryEntry>(StringComparer.OrdinalIgnoreCase)
+					{
+						[branch] = Entry("r", "main", Published, "x")
+					}
+				}
+			};
+
+		var lower = Insensitive("kibana", "main");
+		var upper = Insensitive("KIBANA", "main");
+		var upperBranch = Insensitive("kibana", "MAIN");
+		var ordinal = Registry(("kibana", "main", Entry("r", "main", Published, "x")));
+
+		lower.Should().Be(Insensitive("kibana", "main"));
+		lower.Should().NotBe(upper);
+		lower.Should().NotBe(upperBranch);
+		upper.Should().NotBe(lower);
+		ordinal.Equals(upper).Should().BeFalse();
+		upper.Equals(ordinal).Should().BeFalse();
+		lower.Should().Be(ordinal);
+		ordinal.Should().Be(lower);
+		ordinal.GetHashCode().Should().Be(lower.GetHashCode());
 	}
 
 	private static LinkRegistry Copy(LinkRegistry registry) =>

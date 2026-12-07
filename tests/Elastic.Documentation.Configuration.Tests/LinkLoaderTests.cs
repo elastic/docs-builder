@@ -183,6 +183,20 @@ public class LinkLoaderTests
 		LinkLoader.ReadRegistry("null", "link-index.json").Should().BeNull();
 	}
 
+	// Law: only the whitespace the JSON parser skips surrounds a null; anything else is the parser's error, as it always was.
+	[Test]
+	[Arguments("\u00a0null")]
+	[Arguments("null\u2003")]
+	[Arguments("\u0085null")]
+	public void Read_ANullPaddedWithUnicodeWhitespace_ThrowsTheParsersJsonException(string text)
+	{
+		var manifest = () => LinkLoader.ReadManifest(text, "links.json");
+		var registry = () => LinkLoader.ReadRegistry(text, "link-index.json");
+
+		manifest.Should().Throw<System.Text.Json.JsonException>();
+		registry.Should().Throw<System.Text.Json.JsonException>();
+	}
+
 	// Recorded as it was: the S3 reader set the ETag with `with` on the null the raw reader returned, which threw.
 	[Test]
 	public void ReadRegistry_ALiteralNullWithAnETag_ThrowsANullReferenceException()

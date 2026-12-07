@@ -2,6 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Text;
+using System.Text.Json;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -44,10 +46,22 @@ public class Aws3LinkIndexReader(
 		return LinkLoader.ReadManifest(await ReadTextAsync(stream, cancellationToken), key);
 	}
 
+	// UTF-8 only, as the stream parser read it: no UTF-16/UTF-32 BOM sniffing, and bytes that are not UTF-8 fail as malformed JSON
 	private static async Task<string> ReadTextAsync(Stream stream, Cancel cancellationToken)
 	{
-		using var reader = new StreamReader(stream);
-		return await reader.ReadToEndAsync(cancellationToken);
+		using var reader = new StreamReader(
+			stream,
+			new UTF8Encoding(true, throwOnInvalidBytes: true),
+			detectEncodingFromByteOrderMarks: false
+		);
+		try
+		{
+			return await reader.ReadToEndAsync(cancellationToken);
+		}
+		catch (DecoderFallbackException e)
+		{
+			throw new JsonException("The JSON is not valid UTF-8.", e);
+		}
 	}
 
 	public string RegistryUrl { get; } = $"https://{bucketName}.s3.{s3Client.Config.RegionEndpoint.SystemName}.amazonaws.com/{registryKey}";
