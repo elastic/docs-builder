@@ -15,11 +15,11 @@ versioning_systems:
   # Ece version updates are manual
   ece:
     base: 4.0
-    current: 4.2.2
+    current: 4.2.3
   ech: *all
   eck:
     base: 3.0
-    current: 3.5.0
+    current: 3.6.0
   ess: *all
   ecs:
     base: 9.0
@@ -47,10 +47,10 @@ versioning_systems:
     current: 2.7.12
   apm-agent-java:
     base: 1.0
-    current: 1.57.1
+    current: 1.57.2
   apm-agent-node:
     base: 4.0
-    current: 4.18.0
+    current: 4.19.0
   apm-agent-php:
     base: 1.0
     current: 1.17.1
@@ -59,7 +59,7 @@ versioning_systems:
     current: 6.26.3
   apm-agent-ruby:
     base: 4.0
-    current: 4.9.0
+    current: 4.10.0
   apm-agent-rum-js:
     base: 5.0
     current: 5.17.5
@@ -73,7 +73,7 @@ versioning_systems:
   # EDOTs
   edot-collector:
     base: 9.0
-    current: 9.5.7
+    current: 9.6.0
   edot-ios:
     base: 1.0
     current: 2.3.0
@@ -88,7 +88,7 @@ versioning_systems:
     current: 0.2.0
   edot-dotnet:
     base: 1.0
-    current: 1.7.0
+    current: 1.8.0
   edot-java:
     base: 1.0
     current: 1.14.0
@@ -97,7 +97,7 @@ versioning_systems:
     current: 1.20.2
   edot-php:
     base: 1.0
-    current: 1.9.1
+    current: 1.10.0
   edot-python:
     base: 1.0
     current: 1.19.1
@@ -152,25 +152,25 @@ versioning_systems:
   # Elasticsearch clients (separate from Elasticsearch)
   elasticsearch-client-go:
     base: 9.0
-    current: 9.5.3
+    current: 9.6.0
   elasticsearch-client-java:
     base: 9.0
-    current: 9.5.6
+    current: 9.6.0
   elasticsearch-client-javascript:
     base: 9.0
-    current: 9.5.1
+    current: 9.6.0
   elastic-transport-net:
     base: 1.0
-    current: 1.1.0
+    current: 2.0.1
   elasticsearch-client-dotnet:
     base: 9.0
-    current: 9.5.3
+    current: 9.6.0
   elasticsearch-client-php:
     base: 9.0
-    current: 9.5.0
+    current: 9.6.0
   elasticsearch-client-python:
     base: 9.0
-    current: 9.5.1
+    current: 9.6.0
   elasticsearch-client-ruby:
     base: 9.0
     current: 9.5.0
