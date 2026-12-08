@@ -238,6 +238,8 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 			  - preview
 			  - beta
 			  - ga
+			bundle:
+			  description: "Configured introduction for {version}."
 			rules:
 			  create:
 			    products:
@@ -265,6 +267,11 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 		Collector.Errors.Should().Be(0);
 		FileSystem.Directory.GetFiles(outputDir, "*.yaml").Should().BeEmpty();
 		AssertEmptyBundle(result, outputDir);
+		FileSystem
+			.File
+			.ReadAllText(result.BundlePath!)
+			.Should()
+			.Contain("Configured introduction for 9.2.0.", "bundle.description applies to an empty bundle");
 	}
 
 	private void AssertEmptyBundle(GitHubReleaseResult result, string outputDir)

@@ -566,7 +566,9 @@ public partial class ChangelogBundlingService(
 
 		try
 		{
-			return await BuildAndWriteBundle(collector, input with { WriteEmptyRange = true }, config, [], input.Output, ctx);
+			// The same defaults a populated bundle gets, so a configured bundle.description is not lost.
+			var withDefaults = ApplyConfigDefaults(input, config) with { WriteEmptyRange = true };
+			return await BuildAndWriteBundle(collector, withDefaults, config, [], input.Output, ctx);
 		}
 		catch (IOException ioEx)
 		{
