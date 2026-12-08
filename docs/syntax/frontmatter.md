@@ -20,6 +20,7 @@ sub: <6>
   key: value 
 cta: <7>
   id: beta
+type: how-to <8>
 ---
 ```
 
@@ -33,6 +34,7 @@ valid key when there is one, for example `Unknown key 'navigaton_title'. Did you
 5. [`products`](#products)
 6. [`sub`](#subs)
 7. [`cta`](#cta)
+8. [`type`](#type)
 
 ## Navigation Title
 
@@ -118,3 +120,25 @@ Use the `sub` field to define local substitutions. Refer to [Substitutions](subs
 ## CTA
 
 See [CTA](../documentation/isolated/cta.md).
+
+## Type
+
+Use `type` to declare the content type of a page, such as a how-to or a reference page.
+The value is one of the following:
+
+| Value             | Use it for                                          |
+|-------------------|-----------------------------------------------------|
+| `overview`        | What a feature is and why you would use it          |
+| `how-to`          | Steps to complete a specific task                   |
+| `tutorial`        | A guided lesson that teaches by building something  |
+| `troubleshooting` | Symptoms of a problem and how to fix them           |
+| `reference`       | Lookup material such as settings, options, or APIs  |
+
+```yaml
+---
+type: reference
+---
+```
+
+Any other value fails the build. The error names the value and lists the accepted ones, and suggests the closest match when a value looks like a typo, for example `Did you mean "reference"?`.
+Values are lowercase, and the key is optional.
