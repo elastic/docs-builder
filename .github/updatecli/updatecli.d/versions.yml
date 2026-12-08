@@ -12,7 +12,9 @@ scms:
       token: '{{ requiredEnv "GITHUB_TOKEN" }}'
       commitusingapi: true
       branch: '{{ .scm.branch }}'
-      force: false
+      # Recreates the working branch when it falls behind main. With false, a stale
+      # branch is reused, and a target for a newer key fails on its old file.
+      force: true
 
 actions:
   docs-builder:
