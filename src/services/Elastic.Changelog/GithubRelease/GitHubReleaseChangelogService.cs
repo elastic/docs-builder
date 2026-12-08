@@ -190,8 +190,14 @@ public class GitHubReleaseChangelogService(
 
 			if (pullRequests.Count == 0)
 			{
-				collector.EmitWarning(string.Empty, "No PRs found in commit range for this release. No changelogs will be created.");
-				return GitHubReleaseResult.SucceededWithoutBundle;
+				collector.EmitWarning(
+					string.Empty,
+					input.CreateBundle
+						? "No PRs found in commit range for this release. An empty bundle will be written."
+						: "No PRs found in commit range for this release. No changelogs will be created."
+				);
+				if (!input.CreateBundle)
+					return GitHubReleaseResult.SucceededWithoutBundle;
 			}
 
 			_logger.LogInformation("Processing {Count} PR(s) from commit range for release {Tag}", pullRequests.Count, release.TagName);
@@ -254,11 +260,13 @@ public class GitHubReleaseChangelogService(
 					$"All {pullRequests.Count} PR(s) in the commit range for {release.TagName} were excluded by label rules; no changelog files created."
 				);
 
-			// 9. Optionally create bundle file if changelogs were created
-			if (input.CreateBundle && createdFiles.Count > 0)
+			// 9. Optionally create the bundle file. A release with nothing to publish still gets an empty bundle,
+			// so it stays on record. Only a clean run counts as empty: an error must not be recorded as a release with no notes.
+			if (input.CreateBundle && (createdFiles.Count > 0 || collector.Errors == 0))
 			{
 				var bundlePath = await CreateBundleViaService(
 					collector,
+					config,
 					outputDir,
 					createdFiles,
 					productInfo,
@@ -581,6 +589,7 @@ public class GitHubReleaseChangelogService(
 
 	private async Task<string?> CreateBundleViaService(
 		IDiagnosticsCollector collector,
+		ChangelogConfiguration config,
 		string outputDir,
 		List<string> createdFileNames,
 		ProductArgument productInfo,
@@ -627,7 +636,9 @@ public class GitHubReleaseChangelogService(
 			ReleaseDate = releaseDate
 		};
 
-		var success = await _bundlingService.BundleChangelogs(collector, bundleArgs, ctx);
+		var success = files.Length == 0
+			? await _bundlingService.WriteEmptyBundle(collector, bundleArgs, config, ctx)
+			: await _bundlingService.BundleChangelogs(collector, bundleArgs, ctx);
 		return success ? bundlePath : null;
 	}
 
