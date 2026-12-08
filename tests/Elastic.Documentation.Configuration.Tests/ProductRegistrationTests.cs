@@ -36,7 +36,6 @@ public class ProductRegistrationTests
 		"apm-lambda",
 		"cloud-terraform",
 		"ece",
-		"ecs",
 		"esf",
 		"ecs-logging-dotnet",
 		"ecs-logging-go-logrus",
