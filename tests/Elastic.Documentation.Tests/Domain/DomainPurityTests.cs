@@ -29,7 +29,8 @@ public class DomainPurityTests
 		"Elastic.Documentation.Search",
 		"Elastic.Documentation.Sync",
 		"Elastic.Documentation.AppliesTo",
-		"Elastic.Documentation.Publishing"
+		"Elastic.Documentation.Publishing",
+		"Elastic.Documentation.Codex"
 	];
 
 	private static readonly string[] ForbiddenNamespacePrefixes =
