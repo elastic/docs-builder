@@ -30,7 +30,8 @@ public class DomainPurityTests
 		"Elastic.Documentation.Sync",
 		"Elastic.Documentation.AppliesTo",
 		"Elastic.Documentation.Publishing",
-		"Elastic.Documentation.Codex"
+		"Elastic.Documentation.Codex",
+		"Elastic.Documentation.ReleaseNotes"
 	];
 
 	private static readonly string[] ForbiddenNamespacePrefixes =
