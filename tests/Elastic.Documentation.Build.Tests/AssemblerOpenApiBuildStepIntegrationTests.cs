@@ -147,7 +147,7 @@ public class AssemblerOpenApiBuildStepIntegrationTests
 	private static (AssemblerApiSections Sections, SiteNavigation Navigation) ApisSiteNavigation(Workspace workspace)
 	{
 		var apiSections = AssemblerApiSections.Create(workspace.Context, workspace.Sources);
-		var siteNavFile = SiteNavigationFile.Deserialize(
+		var siteNavFile = SiteNavigationLoader.Deserialize(
 			// language=yaml
 			"""
 			toc:
