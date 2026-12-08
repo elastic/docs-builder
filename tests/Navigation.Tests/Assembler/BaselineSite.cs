@@ -165,7 +165,7 @@ internal static class BaselineSite
 		foreach (var repository in stubRepositories)
 		{
 			var context = SiteNavigationTestFixture.CreateAssemblerContext(fileSystem, $"/checkouts/current/{repository}");
-			var docset = DocumentationSetFile.LoadAndResolve(
+			var docset = DocumentationSetLoader.LoadAndResolve(
 				context.Collector,
 				fileSystem.FileInfo.New($"/checkouts/current/{repository}/docs/docset.yml"),
 				new CheckoutsFileSystem(fileSystem.DirectoryInfo.New("/checkouts"), inner: fileSystem)

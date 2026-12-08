@@ -8,6 +8,7 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -19,7 +20,7 @@ public class ConfigurationFileExcludeTests
 	[Test]
 	public void IsExcluded_DocsetGlob_MatchesNestedKibanaDocsPath()
 	{
-		var docSet = new DocumentationSetFile
+		var docSet = new DocumentationSetDto
 		{
 			Project = "test",
 			TableOfContents = [],
@@ -33,7 +34,7 @@ public class ConfigurationFileExcludeTests
 	[Test]
 	public void IsExcluded_DocsetGlob_DoesNotMatchOutsideTree()
 	{
-		var docSet = new DocumentationSetFile
+		var docSet = new DocumentationSetDto
 		{
 			Project = "test",
 			TableOfContents = [],
@@ -44,7 +45,7 @@ public class ConfigurationFileExcludeTests
 		config.IsExcluded("reference/query-languages/esql/guide.md").Should().BeFalse();
 	}
 
-	private static ConfigurationFile CreateConfiguration(DocumentationSetFile docSet)
+	private static ConfigurationFile CreateConfiguration(DocumentationSetDto docSet)
 	{
 		var collector = new DiagnosticsCollector([]);
 		var root = Paths.WorkingDirectoryRoot.FullName;
@@ -58,7 +59,12 @@ public class ConfigurationFileExcludeTests
 		var versionsConfig = new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
 		var productsConfig = new ProductCatalog { Products = new Dictionary<string, Product>().ToFrozenDictionary() };
 
-		return new ConfigurationFile(docSet, context, versionsConfig, productsConfig);
+		return new ConfigurationFile(
+			DocumentationSetLoader.ToDefinition(docSet, configPath, docsDir),
+			context,
+			versionsConfig,
+			productsConfig
+		);
 	}
 
 	private sealed class MockDocumentationSetContext(

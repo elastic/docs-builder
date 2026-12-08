@@ -58,7 +58,7 @@ public class LandingViewModel(ApiRenderContext context) : ApiViewModel(context)
 		ApiFallbackDescription.For(Landing, RenderContext, CurrentNavigationItem.NavigationTitle);
 
 	/// <summary>On this page, in page order: the description's headings, then the endpoint groups.</summary>
-	protected override IReadOnlyList<TocItem> GetTocItems() => EndpointsSection.Toc(Intro.Headings, IndexBlocks.Count > 0);
+	protected override IReadOnlyList<HeadingItem> GetTocItems() => EndpointsSection.Toc(Intro.Headings, IndexBlocks.Count > 0);
 
 	private RenderedIntro RenderIntro()
 	{
@@ -66,7 +66,7 @@ public class LandingViewModel(ApiRenderContext context) : ApiViewModel(context)
 		return new RenderedIntro(html, headings);
 	}
 
-	private sealed record RenderedIntro(HtmlString Html, IReadOnlyList<TocItem> Headings);
+	private sealed record RenderedIntro(HtmlString Html, IReadOnlyList<HeadingItem> Headings);
 }
 
 /// <summary>A classification heading (null before the first) and the endpoint groups listed under it.</summary>
