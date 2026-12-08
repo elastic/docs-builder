@@ -236,6 +236,23 @@ sources:
         kind: regex
         pattern: "^v(\\d*).(\\d*).(\\d*)$"
 
+  latest-ecs-branch:
+    name: Get the latest release branch for Elastic Common Schema
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+      - findsubmatch:
+          pattern: '^(\d+\.\d+)\.\d+$'
+          captureindex: 1
+    spec:
+      owner: elastic
+      repository: ecs
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: regex
+        pattern: "^v(\\d*).(\\d*).(\\d*)$"
+
   latest-ecctl-version:
     name: Get latest release version for ecctl
     kind: githubrelease
@@ -635,6 +652,18 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.ecs.current
+
+  # A file target with a pattern edits only the version, so the trailing comment
+  # and the blank lines in assembler.yml survive. A yaml target rewrites the file.
+  update-assembler-ecs:
+    name: 'Update config/assembler.yml ecs {{ source "latest-ecs-branch" }}'
+    scmid: githubConfig
+    sourceid: latest-ecs-branch
+    kind: file
+    spec:
+      file: config/assembler.yml
+      matchpattern: '(?m)^(  ecs:\n    current: )\d+\.\d+'
+      replacepattern: '${1}{{ source "latest-ecs-branch" }}'
 
   update-docs-docset-ecctl:
     name: 'Update config/versions.yml ecctl {{ source "latest-ecctl-version" }}'
