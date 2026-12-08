@@ -1,2 +1,6 @@
 * @elastic/docs-engineering
 /config/versions.yml @elastic/docs @elastic/docs-engineering
+/config/products.yml @elastic/docs @elastic/docs-engineering
+/config/assembler.yml @elastic/docs @elastic/docs-engineering
+/config/navigation.yml @elastic/docs @elastic/docs-engineering
+/config/navigation_preview.yml @elastic/docs @elastic/docs-engineering
