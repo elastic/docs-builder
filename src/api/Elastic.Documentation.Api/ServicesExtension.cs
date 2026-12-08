@@ -9,7 +9,6 @@ using Elastic.Documentation.Api.Adapters.AskAi;
 using Elastic.Documentation.Api.Adapters.PageFeedback;
 using Elastic.Documentation.Api.AskAi;
 using Elastic.Documentation.Api.Caching;
-using Elastic.Documentation.Api.Gcp;
 using Elastic.Documentation.Api.PageFeedback;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Search;
@@ -134,33 +133,9 @@ public static class ServicesExtension
 
 	private static void AddAskAiServices(IServiceCollection services)
 	{
-		_ = services.AddSingleton<IGcpIdTokenProvider, GcpIdTokenProvider>();
-		_ = services.AddSingleton<LlmGatewayOptions>();
 		_ = services.AddSingleton<KibanaOptions>();
-		_ = services.AddSingleton<AskAiProviderOptions>();
-
-		_ = services.AddScoped<LlmGatewayAskAiGateway>();
-		_ = services.AddScoped<AgentBuilderAskAiGateway>();
-		_ = services.AddScoped<LlmGatewayStreamTransformer>();
-		_ = services.AddScoped<AgentBuilderStreamTransformer>();
-
-		// The provider comes from AskAiProviderOptions.ConfigurationKey and is fixed per deployment.
-		_ = services.AddScoped<IAskAiService>(
-			sp =>
-				sp.GetRequiredService<AskAiProviderOptions>().Provider switch
-				{
-					AskAiProvider.AgentBuilder => sp.GetRequiredService<AgentBuilderAskAiGateway>(),
-					_ => sp.GetRequiredService<LlmGatewayAskAiGateway>()
-				}
-		);
-		_ = services.AddScoped<IStreamTransformer>(
-			sp =>
-				sp.GetRequiredService<AskAiProviderOptions>().Provider switch
-				{
-					AskAiProvider.AgentBuilder => sp.GetRequiredService<AgentBuilderStreamTransformer>(),
-					_ => sp.GetRequiredService<LlmGatewayStreamTransformer>()
-				}
-		);
+		_ = services.AddScoped<IAskAiService, AgentBuilderAskAiGateway>();
+		_ = services.AddScoped<IStreamTransformer, AgentBuilderStreamTransformer>();
 
 		// Singleton for connection reuse
 		_ = services.AddSingleton<IAskAiMessageFeedbackService, ElasticsearchAskAiMessageFeedbackGateway>();

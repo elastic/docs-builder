@@ -4,16 +4,9 @@
 
 namespace Elastic.Documentation.Api.AskAi;
 
-/// <summary>
-/// Response from an AI gateway containing the stream and conversation metadata
-/// </summary>
-/// <param name="Stream">The SSE response stream</param>
-/// <param name="GeneratedConversationId">
-/// Non-null ONLY if the gateway generated a new conversation ID for this request.
-/// When set, the transformer should emit a ConversationStart event with this ID.
-/// Null means either: (1) user provided an ID (continuing conversation), or (2) gateway doesn't generate IDs (e.g., Agent Builder).
-/// </param>
-public record AskAiGatewayResponse(Stream Stream, Guid? GeneratedConversationId);
+/// <summary>Response from the AI gateway.</summary>
+/// <param name="Stream">The SSE response stream. Agent Builder reports the conversation ID in the stream.</param>
+public record AskAiGatewayResponse(Stream Stream);
 
 /// <summary>A question for Ask AI.</summary>
 /// <param name="Message">The question, in plain language.</param>
