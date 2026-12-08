@@ -133,7 +133,7 @@ The value is one of the following:
 | `tutorial`        | A guided lesson that teaches by building something  |
 | `troubleshooting` | Symptoms of a problem and how to fix them           |
 | `reference`       | Lookup material such as settings, options, or APIs  |
-| `mixed`           | A page that combines more than one content type     |
+| `mixed`           | A page that combines more than one content type by design    |
 
 ```yaml
 ---
