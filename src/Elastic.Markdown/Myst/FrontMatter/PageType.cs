@@ -17,7 +17,8 @@ public enum PageType
 	HowTo,
 	Tutorial,
 	Troubleshooting,
-	Reference
+	Reference,
+	Mixed
 }
 
 public static class PageTypes
@@ -28,7 +29,8 @@ public static class PageTypes
 		("how-to", PageType.HowTo),
 		("tutorial", PageType.Tutorial),
 		("troubleshooting", PageType.Troubleshooting),
-		("reference", PageType.Reference)
+		("reference", PageType.Reference),
+		("mixed", PageType.Mixed)
 	];
 
 	public static IReadOnlyList<string> Names { get; } = Known.Select(k => k.Name).ToArray();

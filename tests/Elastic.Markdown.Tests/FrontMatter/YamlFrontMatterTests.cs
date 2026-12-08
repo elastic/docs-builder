@@ -117,7 +117,7 @@ public class LayoutOmitted() : DirectiveTest("""
 	}
 }
 
-// Coverage for the `type:` front matter key. It accepts the five content types and rejects anything else
+// Coverage for the `type:` front matter key. It accepts the six content types and rejects anything else
 // as an error, so a typo fails the build the way an unknown `products` id does.
 public class TypeOverview() : DirectiveTest("""
 	---
@@ -204,6 +204,23 @@ public class TypeReference() : DirectiveTest("""
 	}
 }
 
+public class TypeMixed() : DirectiveTest("""
+	---
+	type: mixed
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Mixed);
+	}
+}
+
 public class TypeOmitted() : DirectiveTest("""
 	# Test Page
 	""")
@@ -230,7 +247,12 @@ public class TypeUnknownValueIsAnError() : DirectiveTest("""
 	{
 		var diagnostic = Collector.Diagnostics.Should().ContainSingle().Subject;
 		diagnostic.Severity.Should().Be(Severity.Error);
-		diagnostic.Message.Should().Contain("Invalid type 'guide'").And.Contain("overview, how-to, tutorial, troubleshooting, reference");
+		diagnostic
+			.Message
+			.Should()
+			.Contain("Invalid type 'guide'")
+			.And
+			.Contain("overview, how-to, tutorial, troubleshooting, reference, mixed");
 	}
 }
 
