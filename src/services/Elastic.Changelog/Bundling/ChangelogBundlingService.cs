@@ -548,6 +548,41 @@ public partial class ChangelogBundlingService(
 	}
 
 	/// <summary>
+	/// Writes a bundle with the output products, the release date and no entries, for a release that shipped without notes.
+	/// The caller has read the whole release and found nothing to publish; <paramref name="input"/> must set <see cref="BundleChangelogsArguments.Output"/>.
+	/// </summary>
+	public async Task<bool> WriteEmptyBundle(
+		IDiagnosticsCollector collector,
+		BundleChangelogsArguments input,
+		ChangelogConfiguration? config,
+		Cancel ctx
+	)
+	{
+		if (string.IsNullOrWhiteSpace(input.Output))
+		{
+			collector.EmitError(string.Empty, "An output path is required to write an empty bundle.");
+			return false;
+		}
+
+		try
+		{
+			// The same defaults a populated bundle gets, so a configured bundle.description is not lost.
+			var withDefaults = ApplyConfigDefaults(input, config) with { WriteEmptyRange = true };
+			return await BuildAndWriteBundle(collector, withDefaults, config, [], input.Output, ctx);
+		}
+		catch (IOException ioEx)
+		{
+			collector.EmitError(string.Empty, $"IO error bundling changelogs: {ioEx.Message}", ioEx);
+			return false;
+		}
+		catch (UnauthorizedAccessException uaEx)
+		{
+			collector.EmitError(string.Empty, $"Access denied bundling changelogs: {uaEx.Message}", uaEx);
+			return false;
+		}
+	}
+
+	/// <summary>
 	/// Shared bundle tail: applies the <c>rules.bundle</c> secondary filter, builds the bundle,
 	/// applies link allowlist/description/release-date/git-ref metadata, and writes the output file.
 	/// </summary>
