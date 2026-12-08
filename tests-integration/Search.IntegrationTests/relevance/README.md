@@ -18,6 +18,10 @@ flowchart LR
     Compare -->|"nothing worse"| Run
 ```
 
+New to judy, or want to be walked through it? Run `judy guide $R` from the repository root, after the set up below. It asks one
+question at a time, says what the answer buys you, asks before every model call, and can be run again at any time because it reads the files
+to see where you are.
+
 Every judy command ends with a `next:` line that says what to run after it. Follow them. If you do not know where to start, run
 `judy improve`: it reads every set and prints the steps in order, marking the ones that spend model calls or need a person.
 Add `--run` to run the free steps at the start of that plan (searches only, no model call): it stops at the first step that spends
@@ -254,7 +258,7 @@ The set has the queries and no judgements, so nothing scores yet. Run `judy judg
 ## For an agent
 
 The `search-relevance` skill (`.claude/skills/search-relevance`) carries these steps and the rules: count before you spend, never
-approve grades, treat a diagnosis as a lead. `judy triage --format json` prints the misses and the next commands as data.
+approve grades, treat a diagnosis as a lead. `judy triage --format json` prints the misses and the next commands as data. An agent never runs `judy guide`, which needs a person; if one must, `judy guide --no-input` never reads stdin, takes the defaults and stops where a person is needed.
 
 ## The sets
 
