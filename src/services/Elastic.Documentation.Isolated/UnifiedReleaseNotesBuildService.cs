@@ -80,7 +80,11 @@ public class UnifiedReleaseNotesBuildService(
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<UnifiedReleaseNotesBuildService>();
 
-	private sealed record ProductBundles(ProductVersions Versions, IReadOnlyList<(string FileName, string Content)> Files)
+	private sealed record ProductBundles(
+		ProductVersions Versions,
+		IReadOnlyList<(string FileName, string Content)> Files,
+		IReadOnlyList<BreakingChangeNotice> BreakingChanges
+	)
 	{
 		public Product Product => Versions.Product;
 	}
@@ -202,7 +206,11 @@ public class UnifiedReleaseNotesBuildService(
 			}
 
 			result.Add(
-				new ProductBundles(new ProductVersions(product, NewestFirst(loaded.Select(b => NormalizeVersion(b.Version)))), files)
+				new ProductBundles(
+					new ProductVersions(product, NewestFirst(loaded.Select(b => NormalizeVersion(b.Version)))),
+					files,
+					BreakingChangeNotices.Count(product.Id, loaded)
+				)
 			);
 		}
 
@@ -229,14 +237,17 @@ public class UnifiedReleaseNotesBuildService(
 	{
 		var mockFs = new MockFileSystem(new MockFileSystemOptions { CurrentDirectory = docsRoot, CreateDefaultTempDir = false });
 
+		// The notice names versions. It belongs on the diagnostics page, which exists only when the problems file was read.
+		var breakingChanges = problems is null ? null : bundles.SelectMany(bundle => bundle.BreakingChanges).ToArray();
 		foreach (var (relativePath, content) in UnifiedReleaseNotesDocset.Generate(
 			[.. bundles.Select(b => b.Versions)],
 			problems,
-			previewDate
+			previewDate,
+			breakingChanges
 		))
 			mockFs.AddFile(mockFs.Path.Join(docsRoot, relativePath), new MockFileData(content));
 
-		foreach (var (productVersions, files) in bundles)
+		foreach (var (productVersions, files, _) in bundles)
 		{
 			foreach (var (fileName, content) in files)
 			{
