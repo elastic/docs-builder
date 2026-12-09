@@ -302,6 +302,20 @@ jobs:
             -f event_type=docs-builder-prereleased \
             -F client_payload[sha]="$SHA"
 
+      # The long-lived preview environments pin the docs-builder image by digest and bump it from this event.
+      # A failure must not fail the pre-release, so a token policy that lags behind this step cannot page anyone.
+      - name: Notify docs-environments
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
+          SHA: ${{ github.sha }}
+          DIGEST: ${{ steps.digests.outputs.docs-builder }}
+        run: |
+          gh api repos/elastic/docs-environments/dispatches \
+            -f event_type=docs-builder-prereleased \
+            -f client_payload[sha]="$SHA" \
+            -f client_payload[digest]="$DIGEST"
+
   notify-failure:
     needs: [fresh, build, deploy]
     if: always() && contains(needs.*.result, 'failure')
