@@ -308,12 +308,10 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
-          SHA: ${{ github.sha }}
           DIGEST: ${{ steps.digests.outputs.docs-builder }}
         run: |
           gh api repos/elastic/docs-environments/dispatches \
             -f event_type=docs-builder-prereleased \
-            -f client_payload[sha]="$SHA" \
             -f client_payload[digest]="$DIGEST"
 
   notify-failure:
