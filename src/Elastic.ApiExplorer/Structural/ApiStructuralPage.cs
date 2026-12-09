@@ -97,7 +97,7 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 
 	/// <summary>The Authentication page's sections, one for each alternative.</summary>
 	public HtmlString? BodyHtml { get; init; }
-	public IReadOnlyList<TocItem> BodyHeadings { get; init; } = [];
+	public IReadOnlyList<HeadingItem> BodyHeadings { get; init; } = [];
 
 	/// <summary>The empty message only shows when the page has nothing else to say.</summary>
 	public bool ShowEmptyMessage => Page.Kind == ApiStructuralKind.Authentication ? BodyHtml is null : Servers.Count == 0;
@@ -107,7 +107,7 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 	protected override string? FallbackPageDescription =>
 		ApiFallbackDescription.For(Page, RenderContext, CurrentNavigationItem.NavigationTitle);
 
-	protected override IReadOnlyList<TocItem> GetTocItems() => BodyHeadings;
+	protected override IReadOnlyList<HeadingItem> GetTocItems() => BodyHeadings;
 
 	public static StructuralViewModel Create(ApiStructuralPage page, ApiRenderContext context)
 	{
@@ -137,7 +137,7 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 	/// document-level alternative. The sections come from the spec, so they render as API description Markdown and their
 	/// headings are docs headings: anchored, linkable and listed in On this page.
 	/// </summary>
-	internal static (HtmlString? Html, IReadOnlyList<TocItem> Headings) RenderAuthentication(ApiRenderContext context) =>
+	internal static (HtmlString? Html, IReadOnlyList<HeadingItem> Headings) RenderAuthentication(ApiRenderContext context) =>
 		ApiMarkdown.RenderFragmentsWithHeadings(context, [.. OperationCommonMark.AuthenticationFragments(context.Model, anchors: true)]);
 
 	internal static bool HasSchemes(OpenApiDocument document) => document.Components?.SecuritySchemes is { Count: > 0 };
