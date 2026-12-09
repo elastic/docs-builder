@@ -31,6 +31,12 @@ public class YamlFrontMatter
 	[YamlPropertyName("layout")]
 	public MarkdownPageLayout? Layout { get; set; }
 
+	/// <summary>
+	/// The content type of the page: overview, how-to, tutorial, troubleshooting, or reference.
+	/// </summary>
+	[YamlPropertyName("type")]
+	public PageType? Type { get; set; }
+
 	[YamlPropertyName("applies_to")]
 	public ApplicableTo? AppliesTo { get; set; }
 
