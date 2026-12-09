@@ -15,6 +15,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Navigation;
@@ -127,7 +128,7 @@ public class KibanaApiMarkdownNavigationTests
 	private static async Task<string> RenderIntroAsync(bool navigationPreview)
 	{
 		var (_, introNav, context, document) = SetupKibanaRendering();
-		context.Configuration.Features.NavigationPreviewEnabled = navigationPreview;
+		context.OverrideFeatures(f => f.With("navigation-preview", navigationPreview));
 		var renderContext = new ApiRenderContext(
 			context,
 			document,

@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -263,7 +264,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void ResolvesLocalSpecProductAndChildren()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -302,7 +303,7 @@ public class ConfigurationFileApiTests
 		// A declared 'spec:' that does not exist on disk is expected, not an error: it means
 		// the current version resolves remotely through the version index instead of a local
 		// override. The basename is still captured for that remote lookup.
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -324,7 +325,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void ResolvesSpecFileName_FromBasenameOfNestedPath()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -346,7 +347,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenSpecMissing()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -369,7 +370,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenSpecEscapesDocumentationSourceDirectory()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -392,7 +393,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenProductMissing()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -415,7 +416,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenProductUnknown()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -441,7 +442,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void NormalizesUnderscoreProductId()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -461,7 +462,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void ResolvesRepositoryOverride()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -489,7 +490,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void Repository_DefaultsToNull_WhenOmitted()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -512,7 +513,7 @@ public class ConfigurationFileApiTests
 	[Arguments("trailing-slash/")]
 	public void EmitsError_WhenRepositoryNotInOrgSlashRepoForm(string repository)
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -539,7 +540,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenMultipleEntries()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -565,7 +566,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenChildFileMissing()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -599,7 +600,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenChildPathEscapesApiKeyDirectory()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -633,7 +634,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void EmitsError_WhenChildFileUsesSupplementalName()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -667,7 +668,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void AcceptsNestedChildWhoseBasenameLooksSupplemental()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -695,7 +696,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void GetMarkdownPathsToExclude_IncludesChildrenAndSupplementalFiles()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -732,7 +733,7 @@ public class ConfigurationFileApiTests
 	[Test]
 	public void ApiContentDirectory_IsSetToApiKeyFolder()
 	{
-		var docSetFile = new DocumentationSetFile
+		var docSetFile = new DocumentationSetDto
 		{
 			Api = new Dictionary<string, ApiProductSequence>
 			{
@@ -753,7 +754,7 @@ public class ConfigurationFileApiTests
 	private static readonly string[] DefaultProductIds = ["elasticsearch", "kibana"];
 
 	private static (ConfigurationFile Config, CapturingDiagnosticsCollector Collector) CreateConfiguration(
-		DocumentationSetFile docSet,
+		DocumentationSetDto docSet,
 		string[]? extraProducts = null,
 		bool withLocalSpecFile = true,
 		string[]? extraMarkdownFiles = null
@@ -784,7 +785,12 @@ public class ConfigurationFileApiTests
 		var products = productIds.ToDictionary(id => id, id => new Product { Id = id, DisplayName = id }, StringComparer.OrdinalIgnoreCase);
 		var productsConfig = new ProductCatalog { Products = products.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase) };
 
-		var config = new ConfigurationFile(docSet, context, versionsConfig, productsConfig);
+		var config = new ConfigurationFile(
+			DocumentationSetLoader.ToDefinition(docSet, configPath, docsDir),
+			context,
+			versionsConfig,
+			productsConfig
+		);
 		return (config, collector);
 	}
 

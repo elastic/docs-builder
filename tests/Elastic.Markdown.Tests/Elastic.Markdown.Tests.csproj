@@ -4,6 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FakeItEasy" />
     <PackageReference Include="Nullean.ScopedFileSystem" />
     <PackageReference Include="SharpYaml" />
   </ItemGroup>

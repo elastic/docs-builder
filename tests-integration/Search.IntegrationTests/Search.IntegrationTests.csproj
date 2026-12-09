@@ -12,7 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="RelevanceSets\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

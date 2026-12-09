@@ -7,6 +7,7 @@ using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Toc.CliReference;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Markdown.Exporters;
 using Elastic.Markdown.IO;
@@ -218,7 +219,7 @@ public class CliReferenceDocsBuilderExtension(BuildContext build) : IDocsBuilder
 
 	private List<IFileInfo> BuildSyntheticFiles()
 	{
-		var cliRefs = FindCliReferenceRefs(Build.ConfigurationYaml.TableOfContents);
+		var cliRefs = FindCliReferenceRefs(Build.Definition.TableOfContents);
 		var fileInfos = new List<IFileInfo>();
 
 		foreach (var cliRef in cliRefs)

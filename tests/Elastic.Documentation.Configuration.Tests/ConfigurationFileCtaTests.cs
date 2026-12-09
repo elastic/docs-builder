@@ -8,8 +8,10 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Nullean.ScopedFileSystem;
 
@@ -47,6 +49,31 @@ public class ConfigurationFileCtaTests
 		var cta = config.ResolveCta("monitor-kubernetes", "solutions/observability/get-started/quickstart.md", out var warning);
 
 		cta.Name.Should().Be("monitor-kubernetes");
+		warning.Should().BeNull();
+	}
+
+	// no docset.yml: the built-in template is still found whatever the casing, as main's case-insensitive map did
+	[Test]
+	[Arguments("trial")]
+	[Arguments("Trial")]
+	[Arguments("TRIAL")]
+	public void ResolveCta_NoDocsetFile_FindsTheBuiltInTemplateIgnoringCase(string id)
+	{
+		var collector = new DiagnosticsCollector([]);
+		var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>(), "/docs");
+		var configPath = fileSystem.FileInfo.New("/docs/docset.yml");
+		var docsDir = fileSystem.DirectoryInfo.New("/docs");
+		var context = new MockDocumentationSetContext(collector, fileSystem, configPath, docsDir);
+		var config = new ConfigurationFile(
+			DocumentationSetLoader.ToDefinition(new DocumentationSetDto(), configPath, docsDir),
+			context,
+			new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() },
+			new ProductCatalog { Products = new Dictionary<string, Product>().ToFrozenDictionary() }
+		);
+
+		var cta = config.ResolveCta(id, "index.md", out var warning);
+
+		cta.Name.Should().Be("trial");
 		warning.Should().BeNull();
 	}
 
@@ -364,13 +391,13 @@ public class ConfigurationFileCtaTests
 		config.ResolveCta(null, "solutions/observability/get-started/quickstart.md", out _).Name.Should().Be("monitor-kubernetes");
 	}
 
-	private static DocumentationSetFile LoadDocSet(string docsetYaml, params (string Content, string Path)[] files)
+	private static DocumentationSetDto LoadDocSet(string docsetYaml, params (string Content, string Path)[] files)
 	{
 		var collector = new DiagnosticsCollector([]);
 		return LoadDocSet(collector, docsetYaml, files);
 	}
 
-	private static DocumentationSetFile LoadDocSet(
+	private static DocumentationSetDto LoadDocSet(
 		DiagnosticsCollector collector,
 		string docsetYaml,
 		params (string Content, string Path)[] files
@@ -383,17 +410,17 @@ public class ConfigurationFileCtaTests
 			fileSystem.AddFile($"/docs/{path}", new MockFileData(content));
 
 		var docsetPath = fileSystem.FileInfo.New("/docs/docset.yml");
-		return DocumentationSetFile.LoadAndResolve(collector, docsetPath, new ScopedFileSystem(fileSystem, "/docs"));
+		return DocumentationSetDto.LoadAndResolve(collector, docsetPath, new ScopedFileSystem(fileSystem, "/docs"));
 	}
 
-	private static ConfigurationFile CreateConfiguration(DocumentationSetFile docSet)
+	private static ConfigurationFile CreateConfiguration(DocumentationSetDto docSet)
 	{
 		var collector = new DiagnosticsCollector([]);
 		return CreateConfiguration(docSet, collector);
 	}
 
 	private static async Task<(ConfigurationFile Config, IReadOnlyList<Diagnostic> Diagnostics)> CreateConfigurationWithDiagnostics(
-		DocumentationSetFile docSet
+		DocumentationSetDto docSet
 	)
 	{
 		var recorder = new RecordingDiagnosticsOutput();
@@ -404,7 +431,7 @@ public class ConfigurationFileCtaTests
 		return (config, recorder.Diagnostics);
 	}
 
-	private static ConfigurationFile CreateConfiguration(DocumentationSetFile docSet, DiagnosticsCollector collector)
+	private static ConfigurationFile CreateConfiguration(DocumentationSetDto docSet, DiagnosticsCollector collector)
 	{
 		var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData> { { "/docs/docset.yml", new MockFileData("") } }, "/docs");
 
@@ -415,7 +442,12 @@ public class ConfigurationFileCtaTests
 		var versionsConfig = new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
 		var productsConfig = new ProductCatalog { Products = new Dictionary<string, Product>().ToFrozenDictionary() };
 
-		return new ConfigurationFile(docSet, context, versionsConfig, productsConfig);
+		return new ConfigurationFile(
+			DocumentationSetLoader.ToDefinition(docSet, configPath, docsDir),
+			context,
+			versionsConfig,
+			productsConfig
+		);
 	}
 
 	private sealed class RecordingDiagnosticsOutput : IDiagnosticsOutput

@@ -16,6 +16,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Site.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,77 +37,29 @@ public partial class TopicPageTests
 	);
 
 	[Test]
-	public async Task ParseXTopics_TopicsInSpec_ReturnsTitledTopicsInSpecOrder()
-	{
-		var document = await TestSpecs.LoadValidSpecAsync(Spec([
-			"""{ "title": "Rate limiting", "content": "Calls are limited." }""",
-			"""{ "content": "no title" }""",
-			"""{ "title": "Principles", "content": "REST." }"""
-		]));
-
-		var topics = OpenApiExtensionReader.ParseXTopics(document);
-
-		topics.Should().Equal(new ApiTopicPage("Rate limiting", "Calls are limited."), new ApiTopicPage("Principles", "REST."));
-	}
-
-	[Test]
-	public async Task ParseXTopics_NoExtension_ReturnsEmpty()
-	{
-		var document = await TestSpecs.LoadValidSpecAsync(Spec(topics: null));
-
-		OpenApiExtensionReader.ParseXTopics(document).Should().BeEmpty();
-	}
-
-	[Test]
-	[Arguments("Kibana spaces", "topic-kibana-spaces")]
-	[Arguments("Rate limiting", "topic-rate-limiting")]
-	[Arguments("Principles", "topic-principles")]
-	public void TopicMoniker_Title_MatchesBumpShSlug(string title, string expected) =>
-		ApiUrlBuilder.TopicMoniker(title).Should().Be(expected);
-
-	[Test]
 	public void ValidateSlugForCollisions_TopicSlug_Throws()
 	{
+		// elastic/docs-infra redirects the old .../topic/... URLs, so no child page may take that segment.
 		var act = () => SimpleMarkdownNavigationItem.ValidateSlugForCollisions("topic", "kibana", "/docs/topic.md");
 
 		act.Should().Throw<InvalidOperationException>();
 	}
 
 	[Test]
-	public async Task CreateNavigation_XTopics_ListsTopicsAboveEndpoints()
+	public async Task CreateNavigation_SpecWithXTopics_BuildsNoTopicPages()
 	{
 		var navigation = await Navigation(Spec([
 			"""{ "title": "Principles", "content": "REST." }""",
-			"""{ "title": "Rate limiting", "content": "Calls are limited." }"""
+			"""{ "title": "Authentication", "content": "Use an API key." }"""
 		]));
 
-		var items = navigation.NavigationItems.ToList();
-		ApiExplorerFixture
-			.GuidePages(navigation)
-			.Cast<TopicNavigationItem>()
-			.Select(t => (t.NavigationTitle, t.Url))
-			.Should()
-			.Equal(("Rate limiting", "/api/cloud/topic/topic-rate-limiting"), ("Principles", "/api/cloud/topic/topic-principles"));
-		items.FindIndex(item => item is OperationsNavigationItem).Should().BeGreaterThan(0, "Operations follows the topics");
+		ApiExplorerFixture.GuidePages(navigation).Should().BeEmpty();
+		ApiExplorerFixture.Walk(navigation).Should().NotContain(item => item.Url.Contains("/topic/"));
+		ApiExplorerFixture.Walk(navigation).OfType<StructuralNavigationItem>().Should().BeEmpty("the spec declares no security schemes");
 	}
 
 	[Test]
-	public async Task CreateNavigation_XTopics_PinsAuthenticationAndRateLimitingThenSortsByTitle()
-	{
-		var navigation = await Navigation(Spec([
-			"""{ "title": "Principles", "content": "REST." }""",
-			"""{ "title": "Errors", "content": "Codes." }""",
-			"""{ "title": "Rate limiting", "content": "Calls are limited." }""",
-			"""{ "title": "authentication", "content": "Use an API key." }"""
-		]));
-
-		var titles = ApiExplorerFixture.GuidePages(navigation).Select(item => item.NavigationTitle);
-
-		titles.Should().Equal("Authentication", "Rate limiting", "Errors", "Principles");
-	}
-
-	[Test]
-	public async Task CreateNavigation_Children_KeepDeclaredOrder()
+	public async Task CreateNavigation_Children_ListsThemAboveEndpointsInDeclaredOrder()
 	{
 		var folder = Path.Combine(Paths.WorkingDirectoryRoot.FullName, "api", "cloud");
 		var navigation = await Navigation(Spec(topics: null), [Path.Combine(folder, "z-first.md"), Path.Combine(folder, "a-second.md")]);
@@ -114,24 +67,12 @@ public partial class TopicPageTests
 		var topics = ApiExplorerFixture.GuidePages(navigation);
 
 		topics.Cast<SimpleMarkdownNavigationItem>().Select(child => child.Slug).Should().Equal("z-first", "a-second");
-	}
-
-	[Test]
-	public async Task CreateNavigation_ChildrenAndTopics_ListsAuthenticationAndRateLimitingFirst()
-	{
-		var navigation = await NavigationWithChild(
-			Spec([
-				"""{ "title": "Principles", "content": "REST." }""",
-				"""{ "title": "Rate limiting", "content": "Calls are limited." }""",
-				"""{ "title": "Authentication", "content": "Use an API key." }"""
-			]),
-			"overview.md",
-			"# Overview\n\nHow the API works.\n"
-		);
-
-		var topics = ApiExplorerFixture.GuidePages(navigation);
-
-		topics.Select(item => item.NavigationTitle).Should().Equal("Authentication", "Rate limiting", "Overview", "Principles");
+		navigation
+			.NavigationItems
+			.ToList()
+			.FindIndex(item => item is OperationsNavigationItem)
+			.Should()
+			.BeGreaterThan(0, "Operations follows the guide pages");
 	}
 
 	[Test]
@@ -148,65 +89,10 @@ public partial class TopicPageTests
 	}
 
 	[Test]
-	public async Task CreateNavigation_XTopicsNoChildCovers_HintsOnceOnTheDocsetListingEachBuiltPage()
-	{
-		var collector = new RecordingDiagnosticsCollector();
-		var context = TestHelpers.CreateBuildContext(collector);
-
-		_ = await NavigationWithChild(
-			Spec([
-				"""{ "title": "Kibana spaces", "content": "Spaces." }""",
-				"""{ "title": "Principles", "content": "REST." }""",
-				"""{ "title": "Rate limiting", "content": "Limits." }""",
-				"""{ "title": "Rate Limiting", "content": "Same page." }"""
-			]),
-			"spaces.md",
-			"# Kibana spaces\n\nSpaces.\n",
-			context
-		);
-
-		var hint = XTopicsHints(collector).Should().ContainSingle().Which;
-		hint.Severity.Should().Be(Severity.Hint);
-		hint.File.Should().Be(context.ConfigurationPath.FullName);
-		hint
-			.Message
-			.Should()
-			.Be(
-				"API 'cloud' builds pages from the deprecated x-topics extension: 'Principles', 'Rate limiting'. Write each one as a children: page under api/<key>/ whose first heading matches the topic title, and redirect its topic URL in elastic/docs-infra."
-			);
-	}
-
-	[Test]
-	public async Task CreateNavigation_EveryXTopicCovered_DoesNotHint()
-	{
-		var collector = new RecordingDiagnosticsCollector();
-
-		_ = await NavigationWithChild(
-			Spec(["""{ "title": "Kibana spaces", "content": "Spaces." }"""]),
-			"spaces.md",
-			"# Kibana spaces\n\nSpaces.\n",
-			TestHelpers.CreateBuildContext(collector)
-		);
-
-		XTopicsHints(collector).Should().BeEmpty();
-	}
-
-	[Test]
-	public async Task CreateNavigation_MirrorOfTheDefaultMajor_DoesNotHintAgain()
-	{
-		var collector = new RecordingDiagnosticsCollector();
-		var document = await TestSpecs.LoadValidSpecAsync(Spec(["""{ "title": "Principles", "content": "REST." }"""]));
-
-		_ = CreateGenerator(TestHelpers.CreateBuildContext(collector)).CreateNavigation("cloud/v9", document, isMirror: true);
-
-		XTopicsHints(collector).Should().BeEmpty();
-	}
-
-	[Test]
-	public async Task CreateNavigation_ChildTitledRateLimiting_StandsForThePinnedTopicWhateverItsNavigationTitle()
+	public async Task CreateNavigation_ChildTitledRateLimiting_PinsItAfterAuthenticationWhateverItsNavigationTitle()
 	{
 		var navigation = await NavigationWithChild(
-			Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""]),
+			Spec(topics: null, withSchemes: true),
 			"limits.md",
 			"# Rate limiting\n\nCalls are limited.\n"
 		);
@@ -228,7 +114,7 @@ public partial class TopicPageTests
 	}
 
 	[Test]
-	public async Task CreateNavigation_SchemesWithoutTopics_ListsTheGeneratedAuthenticationPage()
+	public async Task CreateNavigation_SchemesWithoutChildren_ListsTheGeneratedAuthenticationPage()
 	{
 		var navigation = await Navigation(Spec(topics: null, withSchemes: true));
 
@@ -252,6 +138,18 @@ public partial class TopicPageTests
 		child.ShowsAuthentication.Should().BeTrue();
 		navigation.AuthenticationUrl.Should().Be(child.Url);
 		all.OfType<StructuralNavigationItem>().Single().Hidden.Should().BeTrue("the generated page stays only for old links");
+	}
+
+	[Test]
+	public async Task CreateNavigation_ChildTitledAuthenticationWithoutSchemes_BuildsNoGeneratedPage()
+	{
+		var navigation = await NavigationWithChild(Spec(topics: null), "auth-intro.md", "# Authentication\n\nUse an API key.\n");
+
+		var all = ApiExplorerFixture.Walk(navigation).ToList();
+		all.OfType<StructuralNavigationItem>().Should().BeEmpty();
+		var child = all.OfType<SimpleMarkdownNavigationItem>().Single();
+		child.Url.Should().Be("/api/cloud/auth-intro");
+		navigation.AuthenticationUrl.Should().Be(child.Url);
 	}
 
 	[Test]
@@ -305,21 +203,7 @@ public partial class TopicPageTests
 	}
 
 	[Test]
-	public async Task CreateNavigation_ChildrenAndAuthenticationTopic_ChildReplacesTopic()
-	{
-		var navigation = await NavigationWithChild(
-			Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""]),
-			"auth-intro.md",
-			"# Authentication\n\nUse an API key.\n"
-		);
-
-		var all = ApiExplorerFixture.Walk(navigation).ToList();
-		all.OfType<StructuralNavigationItem>().Should().BeEmpty("the child page replaces the Authentication topic");
-		all.OfType<SimpleMarkdownNavigationItem>().Single().Url.Should().Be("/api/cloud/auth-intro");
-	}
-
-	[Test]
-	public async Task Generate_XTopics_WritesTopicPagesWithoutRedirects()
+	public async Task Generate_SpecWithXTopics_WritesTheGeneratedAuthenticationPageAndNoTopicPages()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-topics-{Guid.NewGuid():N}");
@@ -350,13 +234,11 @@ public partial class TopicPageTests
 
 		var files = context.WriteFileSystem.File;
 		var root = Path.Join(outputRoot, "api", "elasticsearch");
-		var topic = await files.ReadAllTextAsync(Path.Join(root, "topic", "topic-rate-limiting", "index.html"), ct);
-		topic.Should().Contain("<h1>Rate limiting</h1>").And.Contain("Calls are limited.");
-		// The title sits in the same header as on an operation page, which sets its size and the space above it.
-		topic.Should().Contain("<header class=\"api-page-intro\">");
+		files.Exists(Path.Join(root, "topic", "topic-rate-limiting", "index.html")).Should().BeFalse();
+		files.Exists(Path.Join(root, "topic", "topic-authentication", "index.html")).Should().BeFalse();
 		var authentication = await files.ReadAllTextAsync(Path.Join(root, "authentication", "index.html"), ct);
-		// The prose, then a section per alternative. The test renderer passes Markdown through, so the heading shows as written.
-		authentication.Should().Contain("Use an API key.").And.Contain("## Api key [doc-authentication-api-key]");
+		// A section per alternative, and nothing from x-topics. The test renderer passes Markdown through, so the heading shows as written.
+		authentication.Should().Contain("## Api key [doc-authentication-api-key]").And.NotContain("Use an API key.");
 		// The sections are open under the page's own title: no tabs and no collapsible Authentication heading.
 		authentication.Should().NotContain("tabs-label").And.NotContain("api-param-section-toggle");
 		// The sidebar opens with an Overview row and the guide pages, with no group label above them, then the Operations label.
@@ -367,27 +249,10 @@ public partial class TopicPageTests
 		landing.Should().Contain("<ul class=\"block px-4 nav-tree--overview-row\" id=\"nav-tree-");
 		// Every folder stays collapsed there.
 		CheckedToggleRegex().Matches(landing).Should().BeEmpty();
-		// elastic/docs-infra redirects the bump.sh topic URL; the build writes no page there.
-		files.Exists(Path.Join(root, "topic", "topic-authentication", "index.html")).Should().BeFalse();
 	}
 
 	[Test]
-	public async Task CreateNavigation_TopicsWithTheSameUrl_KeepsTheFirst()
-	{
-		var navigation = await Navigation(Spec([
-			"""{ "title": "Rate limiting", "content": "First." }""",
-			"""{ "title": "Rate Limiting", "content": "Second." }""",
-			"""{ "title": "Authentication", "content": "Use an API key." }""",
-			"""{ "title": "authentication", "content": "Duplicate." }"""
-		]));
-
-		var all = ApiExplorerFixture.Walk(navigation).ToList();
-		all.OfType<TopicNavigationItem>().Should().ContainSingle().Which.Model.Content.Should().Be("First.");
-		all.OfType<StructuralNavigationItem>().Should().ContainSingle().Which.Model.Intro.Should().Be("Use an API key.");
-	}
-
-	[Test]
-	public async Task CreateNavigation_NoTopicsOrChildren_ListsNoGuidePages()
+	public async Task CreateNavigation_NoChildrenOrSchemes_ListsNoGuidePages()
 	{
 		var navigation = await Navigation(Spec(topics: null));
 
@@ -395,86 +260,10 @@ public partial class TopicPageTests
 	}
 
 	[Test]
-	public async Task CreateNavigation_ChildrenAndXTopics_ChildWithSameTitleReplacesTopic()
-	{
-		var navigation = await Navigation(Spec(["""{ "title": "Kibana spaces", "content": "Spaces." }"""]), [KibanaOverview]);
-
-		var topics = ApiExplorerFixture.GuidePages(navigation);
-		var child = topics.Should().ContainSingle().Which.Should().BeOfType<SimpleMarkdownNavigationItem>().Subject;
-		child.Url.Should().Be("/api/cloud/kibana-api-overview");
-		child.ReplacedTopicUrls.Should().Equal("/api/cloud/topic/topic-kibana-spaces");
-		ApiExplorerFixture.Walk(navigation).OfType<TopicNavigationItem>().Should().BeEmpty();
-	}
-
-	[Test]
-	public async Task CreateNavigation_ChildrenAndUnmatchedTopics_ListsAuthenticationThenChildrenThenTopics()
-	{
-		var navigation = await Navigation(
-			Spec(["""{ "title": "Principles", "content": "REST." }""", """{ "title": "Authentication", "content": "Use an API key." }"""]),
-			[KibanaOverview]
-		);
-
-		var topics = ApiExplorerFixture.GuidePages(navigation);
-
-		topics
-			.Select(item => (item.GetType().Name, item.Url))
-			.Should()
-			.Equal(
-				(nameof(StructuralNavigationItem), "/api/cloud/authentication"),
-				(nameof(SimpleMarkdownNavigationItem), "/api/cloud/kibana-api-overview"),
-				(nameof(TopicNavigationItem), "/api/cloud/topic/topic-principles")
-			);
-	}
-
-	[Test]
-	public async Task CreateNavigation_ChildWithSameContentAsTopic_ReplacesTopic()
-	{
-		var navigation = await NavigationWithChild(
-			Spec(["""{ "title": "Kibana spaces", "content": "Spaces organize your saved objects." }"""]),
-			"spaces.md",
-			"# Spaces\n\nSpaces organize\nyour saved objects.\n"
-		);
-
-		var all = ApiExplorerFixture.Walk(navigation).ToList();
-		all.OfType<TopicNavigationItem>().Should().BeEmpty();
-		all.OfType<SimpleMarkdownNavigationItem>().Should().ContainSingle();
-	}
-
-	[Test]
-	public async Task CreateNavigation_AuthenticationTopicWithoutSchemes_ListsAuthenticationPage()
-	{
-		var navigation = await Navigation(Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""]));
-
-		var all = ApiExplorerFixture.Walk(navigation).ToList();
-		all.OfType<TopicNavigationItem>().Should().BeEmpty();
-		var authentication = all.OfType<StructuralNavigationItem>().Should().ContainSingle().Subject;
-		authentication.Url.Should().Be("/api/cloud/authentication");
-		authentication.Hidden.Should().BeFalse();
-		authentication.Parent.Should().Be(navigation);
-		authentication.Model.Intro.Should().Be("Use an API key.");
-	}
-
-	[Test]
-	public async Task CreateNavigation_AuthenticationTopicWithSchemes_ReplacesGeneratedAuthenticationPage()
-	{
-		var navigation = await Navigation(Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""], withSchemes: true));
-
-		var pages = ApiExplorerFixture
-			.Walk(navigation)
-			.OfType<StructuralNavigationItem>()
-			.Where(item => item.Model.Kind == ApiStructuralKind.Authentication)
-			.ToList();
-		pages.Should().ContainSingle().Which.Hidden.Should().BeFalse();
-	}
-
-	[Test]
-	public async Task Overview_XTopics_KeepsTopicsOutOfTheEndpointIndex()
+	public async Task Overview_GuidePages_StayOutOfTheEndpointIndex()
 	{
 		var context = TestHelpers.CreateBuildContext();
-		var navigation = await Navigation(
-			Spec(["""{ "title": "Principles", "content": "REST." }""", """{ "title": "Authentication", "content": "Use an API key." }"""]),
-			context: context
-		);
+		var navigation = await Navigation(Spec(topics: null, withSchemes: true), [KibanaOverview], context);
 
 		var groups = ApiOverviewBuilder.WithoutGuidePages(
 			ApiOverviewBuilder.Sections(ApiOverviewBuilder.Build(navigation, context.Catalog.VersioningSystems))
@@ -484,33 +273,14 @@ public partial class TopicPageTests
 			.SelectMany(group => group.Items)
 			.Select(row => row.Url)
 			.Should()
-			.NotContain(url => url.Contains("/topic/") || url.EndsWith("/authentication"));
+			.NotContain(url => url.EndsWith("/kibana-api-overview") || url.EndsWith("/authentication"));
 	}
 
 	[Test]
-	public async Task TopicPage_WritesCommonMarkWithTitleAndContent()
+	public async Task AuthenticationPage_WritesSchemes()
 	{
 		var context = TestHelpers.CreateBuildContext();
-		var document = await TestSpecs.LoadValidSpecAsync(Spec(["""{ "title": "Rate limiting", "content": "Calls are limited." }"""]));
-		var navigation = CreateGenerator(context).CreateNavigation("cloud", document);
-		var topic = ApiExplorerFixture.Walk(navigation).OfType<TopicNavigationItem>().Single();
-
-		var markdown = await topic.Model.RenderCommonMarkAsync(
-			RenderContext(context, document, topic),
-			null,
-			TestContext.Current!.Execution.CancellationToken
-		);
-
-		markdown.Should().Be("# Rate limiting\n\nCalls are limited.\n\n".ReplaceLineEndings());
-	}
-
-	[Test]
-	public async Task AuthenticationTopicPage_WritesIntroAboveSchemes()
-	{
-		var context = TestHelpers.CreateBuildContext();
-		var document = await TestSpecs.LoadValidSpecAsync(
-			Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""], withSchemes: true)
-		);
+		var document = await TestSpecs.LoadValidSpecAsync(Spec(topics: null, withSchemes: true));
 		var navigation = CreateGenerator(context).CreateNavigation("cloud", document);
 		var authentication = ApiExplorerFixture.Walk(navigation).OfType<StructuralNavigationItem>().Single();
 
@@ -524,8 +294,6 @@ public partial class TopicPageTests
 			"""
 			# Authentication
 
-			Use an API key.
-
 			## Api key
 
 			```http
@@ -534,26 +302,6 @@ public partial class TopicPageTests
 			"""
 		);
 	}
-
-	[Test]
-	public async Task AuthenticationTopicPage_NoSchemes_OmitsEmptyMessage()
-	{
-		var context = TestHelpers.CreateBuildContext();
-		var document = await TestSpecs.LoadValidSpecAsync(Spec(["""{ "title": "Authentication", "content": "Use an API key." }"""]));
-		var navigation = CreateGenerator(context).CreateNavigation("cloud", document);
-		var authentication = ApiExplorerFixture.Walk(navigation).OfType<StructuralNavigationItem>().Single();
-
-		var markdown = await authentication.Model.RenderCommonMarkAsync(
-			RenderContext(context, document, authentication),
-			null,
-			TestContext.Current!.Execution.CancellationToken
-		);
-
-		markdown.Should().Be("# Authentication\n\nUse an API key.\n\n".ReplaceLineEndings());
-	}
-
-	private static IEnumerable<Diagnostic> XTopicsHints(RecordingDiagnosticsCollector collector) =>
-		collector.Diagnostics.Where(static d => d.Message.Contains("x-topics", StringComparison.Ordinal));
 
 	private static string Spec(string[]? topics, bool withSchemes = false)
 	{

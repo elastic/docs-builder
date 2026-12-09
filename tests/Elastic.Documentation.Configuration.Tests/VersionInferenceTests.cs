@@ -58,7 +58,7 @@ public class VersionInferenceTests
 	{
 		var versioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>();
 
-		foreach (var id in Enum.GetValues<VersioningSystemId>())
+		foreach (var id in VersioningSystemId.GetWellKnown())
 		{
 			versioningSystems[id] = new VersioningSystem { Id = id, Current = new SemVersion(1, 0, 0), Base = new SemVersion(1, 0, 0) };
 		}
@@ -422,15 +422,16 @@ public class VersionInferenceTests
 	}
 
 	[Test, DisplayName("IsVersionless returns true for versionless products")]
-	[Arguments(VersioningSystemId.All)]
-	[Arguments(VersioningSystemId.Serverless)]
-	[Arguments(VersioningSystemId.Ech)]
-	[Arguments(VersioningSystemId.Ess)]
-	[Arguments(VersioningSystemId.ElasticsearchProject)]
-	[Arguments(VersioningSystemId.ObservabilityProject)]
-	[Arguments(VersioningSystemId.SecurityProject)]
-	public void IsVersionlessReturnsTrueForVersionlessProducts(VersioningSystemId id)
+	[Arguments("all")]
+	[Arguments("serverless")]
+	[Arguments("ech")]
+	[Arguments("ess")]
+	[Arguments("elasticsearch")]
+	[Arguments("observability")]
+	[Arguments("security")]
+	public void IsVersionlessReturnsTrueForVersionlessProducts(string key)
 	{
+		var id = new VersioningSystemId(key);
 		var versioningSystem = new VersioningSystem
 		{
 			Id = id,
@@ -445,13 +446,14 @@ public class VersionInferenceTests
 	}
 
 	[Test, DisplayName("IsVersionless returns false for versioned products")]
-	[Arguments(VersioningSystemId.Stack, 9, 2, 0)]
-	[Arguments(VersioningSystemId.Ece, 4, 0, 3)]
-	[Arguments(VersioningSystemId.Eck, 3, 2, 0)]
-	[Arguments(VersioningSystemId.ApmAgentJava, 1, 55, 2)]
-	[Arguments(VersioningSystemId.EdotCollector, 9, 2, 2)]
-	public void IsVersionlessReturnsFalseForVersionedProducts(VersioningSystemId id, int major, int minor, int patch)
+	[Arguments("stack", 9, 2, 0)]
+	[Arguments("ece", 4, 0, 3)]
+	[Arguments("eck", 3, 2, 0)]
+	[Arguments("apm-agent-java", 1, 55, 2)]
+	[Arguments("edot-collector", 9, 2, 2)]
+	public void IsVersionlessReturnsFalseForVersionedProducts(string key, int major, int minor, int patch)
 	{
+		var id = new VersioningSystemId(key);
 		var versioningSystem = new VersioningSystem
 		{
 			Id = id,

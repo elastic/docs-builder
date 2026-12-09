@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Transport;
 using Elastic.Transport.Extensions;
 using Nullean.Snapshots;

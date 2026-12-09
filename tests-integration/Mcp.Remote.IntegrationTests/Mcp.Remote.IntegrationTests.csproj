@@ -12,8 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Search.IntegrationTests\RelevanceSet.cs" Link="RelevanceSet.cs" />
-    <None Include="..\Search.IntegrationTests\RelevanceSets\agent-style-queries.json" Link="RelevanceSets\agent-style-queries.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\Search.IntegrationTests\RelevanceSearch.cs" Link="RelevanceSearch.cs" />
+    <None Include="..\Search.IntegrationTests\relevance\agent-style-queries.judgements.yaml" Link="relevance\agent-style-queries.judgements.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

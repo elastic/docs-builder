@@ -12,6 +12,7 @@ using Elastic.ApiExplorer.Types;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Navigation;
 using Microsoft.Extensions.Logging;
@@ -28,14 +29,13 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 	private const string UnknownTagGroupName = "unknown";
 
 	private readonly ILogger _logger = logger;
-	private readonly ApiTopicsNavigationBuilder _topics = new(logger, context);
+	private readonly ApiTopicsNavigationBuilder _topics = new(context);
 
 	public LandingNavigationItem CreateNavigation(
 		string apiUrlSuffix,
 		OpenApiDocument openApiDocument,
 		ResolvedApiConfiguration? apiConfig = null,
-		int? versionMajor = null,
-		bool isMirror = false
+		int? versionMajor = null
 	)
 	{
 		var url = ApiUrlBuilder.ProductRoot(context.UrlPathPrefix, apiUrlSuffix);
@@ -158,8 +158,7 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 			apiUrlSuffix,
 			openApiDocument,
 			ApiTopicsNavigationBuilder.ChildFiles(apiConfig, versionMajor),
-			rootNavigation,
-			isMirror
+			rootNavigation
 		);
 		// The guide pages come first, then the endpoint groups. The sidebar puts the Overview row above them.
 		var finalNavigationItems = new List<INavigationItem>(topicItems);

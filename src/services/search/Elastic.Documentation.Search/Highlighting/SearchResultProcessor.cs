@@ -6,6 +6,7 @@ using System.Collections.Frozen;
 using System.Text.Json;
 using Elastic.Clients.Elasticsearch.Core.Search;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 
 namespace Elastic.Documentation.Search.Highlighting;
 

@@ -17,6 +17,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Site.FileProviders;
@@ -128,15 +129,13 @@ public class OpenApiGenerator(
 		string apiUrlSuffix,
 		OpenApiDocument openApiDocument,
 		ResolvedApiConfiguration? apiConfig = null,
-		int? versionMajor = null,
-		bool isMirror = false
+		int? versionMajor = null
 	) =>
 		new ApiNavigationBuilder(_logger, context, markdownStringRenderer).CreateNavigation(
 			apiUrlSuffix,
 			openApiDocument,
 			apiConfig,
-			versionMajor,
-			isMirror
+			versionMajor
 		);
 
 	public async Task Generate(Cancel ctx = default)
@@ -472,8 +471,7 @@ public class OpenApiGenerator(
 							r.Suffix,
 							r.Version.Document,
 							apiConfig,
-							SupplementalMajor(r.Version.Version.Moniker, highestMajor),
-							r.IsMirror
+							SupplementalMajor(r.Version.Version.Moniker, highestMajor)
 						);
 						navigation.InSitemap = ApiPageTypes.Indexing(pageType).InSitemap;
 						return new ApiVersionTree(r.Version, r.Suffix, r.IsMirror, pageType, navigation);
@@ -906,7 +904,7 @@ public class OpenApiGenerator(
 
 	/// <summary>
 	/// Every name of every page in one version's tree, relative to its product root. A collapsed operation is reachable by its
-	/// canonical path and its former per-operation paths, and a <c>children:</c> page also answers to the topic URLs it replaces. Each name maps to all names of that page, canonical first.
+	/// canonical path and its former per-operation paths. Each name maps to all names of that page, canonical first.
 	/// </summary>
 	internal static IReadOnlyDictionary<string, IReadOnlyList<string>> PageNames(LandingNavigationItem navigation)
 	{
@@ -929,7 +927,6 @@ public class OpenApiGenerator(
 		var urls = item switch
 		{
 			OperationNavigationItem collapsed => collapsed.AliasUrls.Prepend(item.Url),
-			SimpleMarkdownNavigationItem child => child.ReplacedTopicUrls.Prepend(item.Url),
 			_ => [item.Url]
 		};
 		return [

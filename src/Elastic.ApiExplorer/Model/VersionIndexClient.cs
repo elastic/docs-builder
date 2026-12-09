@@ -6,9 +6,12 @@ using System.IO.Abstractions;
 using System.Net;
 using System.Text.Json;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.OpenApi;
+using Elastic.Documentation.Versions;
 
 namespace Elastic.ApiExplorer.Model;
 
@@ -140,8 +143,9 @@ public sealed class VersionIndexClient : IDisposable
 		}
 
 		var resolved = new List<ResolvedApiVersion>(versions.Count);
-		foreach (var (moniker, version) in versions)
+		foreach (var (moniker, indexVersion) in versions)
 		{
+			var version = CapAtCurrentRelease(indexVersion, apiConfig.Product.VersioningSystem);
 			if (moniker == "main" && apiConfig.LocalSpecFile is { } localFile)
 			{
 				resolved.Add(new ResolvedApiVersion { Moniker = moniker, Version = version, IsLocal = true, LocalFile = localFile });
@@ -158,6 +162,18 @@ public sealed class VersionIndexClient : IDisposable
 		}
 
 		return resolved;
+	}
+
+	/// <summary>
+	/// The index lists the highest published minor per major, which can be a branch that has not shipped yet.
+	/// Within the product's current major, a minor above its <c>current</c> release falls back to that release's minor.
+	/// </summary>
+	internal static string CapAtCurrentRelease(string version, VersioningSystem? versioning)
+	{
+		if (versioning is null || versioning.IsVersionless || !SemVersion.TryParse(version + ".0", out var published))
+			return version;
+		var current = versioning.Current;
+		return published.Major == current.Major && published.Minor > current.Minor ? $"{current.Major}.{current.Minor}" : version;
 	}
 
 	public async Task<Stream?> FetchSpecStreamAsync(

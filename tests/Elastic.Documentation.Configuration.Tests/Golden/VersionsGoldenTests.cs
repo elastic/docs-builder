@@ -63,9 +63,15 @@ public class VersionsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			throws
-			InvalidOperationException: Could not parse versioning system id not-a-system
-			"""
+				model <VersionsConfiguration>:
+				  VersioningSystems:
+				    not-a-system <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "not-a-system"
+				      Base: 1.0.0
+				      Current: 1.1.0
+				      IsVersionless: False
+				"""
 			);
 
 	[Test]
@@ -125,13 +131,15 @@ public class VersionsGoldenTests
 				"""
 				model <VersionsConfiguration>:
 				  VersioningSystems:
-				    Stack <VersioningSystem>:
-				      Id: Stack
+				    stack <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "stack"
 				      Base: 9.0.0
 				      Current: 9.1.0
 				      IsVersionless: False
-				    Ece <VersioningSystem>:
-				      Id: Ece
+				    ece <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "ece"
 				      Base: 3.0.0-beta.1
 				      Current: 4.2.3+build
 				      IsVersionless: False
@@ -155,13 +163,14 @@ public class VersionsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			model <VersionsConfiguration>:
-			  VersioningSystems:
-			    Stack <VersioningSystem>:
-			      Id: Stack
-			      Base: 9.0.0
-			      Current: 9.1.0
-			      IsVersionless: False
-			"""
+				model <VersionsConfiguration>:
+				  VersioningSystems:
+				    stack <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "stack"
+				      Base: 9.0.0
+				      Current: 9.1.0
+				      IsVersionless: False
+				"""
 			);
 }

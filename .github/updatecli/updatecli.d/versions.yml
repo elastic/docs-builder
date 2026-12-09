@@ -12,7 +12,9 @@ scms:
       token: '{{ requiredEnv "GITHUB_TOKEN" }}'
       commitusingapi: true
       branch: '{{ .scm.branch }}'
-      force: false
+      # Recreates the working branch when it falls behind main. With false, a stale
+      # branch is reused, and a target for a newer key fails on its old file.
+      force: true
 
 actions:
   docs-builder:
@@ -221,6 +223,37 @@ sources:
       username: '{{ requiredEnv "GITHUB_ACTOR" }}'
       versionfilter:
         kind: latest
+
+  latest-ecs-version:
+    name: Get latest release version for Elastic Common Schema
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: ecs
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: regex
+        pattern: "^v(\\d*).(\\d*).(\\d*)$"
+
+  latest-ecs-branch:
+    name: Get the latest release branch for Elastic Common Schema
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+      - findsubmatch:
+          pattern: '^(\d+\.\d+)\.\d+$'
+          captureindex: 1
+    spec:
+      owner: elastic
+      repository: ecs
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: regex
+        pattern: "^v(\\d*).(\\d*).(\\d*)$"
 
   latest-ecctl-version:
     name: Get latest release version for ecctl
@@ -464,6 +497,19 @@ sources:
         kind: semver
         pattern: ">=9.0.0-0 <10.0.0"
 
+  latest-elastic-transport-net-version:
+    name: Get latest release version for the elastic-transport-net
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: elastic-transport-net
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: latest
+
 targets:
   update-docs-docset-android:
     name: 'Update config/versions.yml edot-android {{ source "latest-edot-android-version" }}'
@@ -599,6 +645,27 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.eck.current
+
+  update-docs-docset-ecs:
+    name: 'Update config/versions.yml ecs {{ source "latest-ecs-version" }}'
+    scmid: githubConfig
+    sourceid: latest-ecs-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.ecs.current
+
+  # A file target with a pattern edits only the version, so the trailing comment
+  # and the blank lines in assembler.yml survive. A yaml target rewrites the file.
+  update-assembler-ecs:
+    name: 'Update config/assembler.yml ecs {{ source "latest-ecs-branch" }}'
+    scmid: githubConfig
+    sourceid: latest-ecs-branch
+    kind: file
+    spec:
+      file: config/assembler.yml
+      matchpattern: '(?m)^(  ecs:\n    current: )\d+\.\d+'
+      replacepattern: '${1}{{ source "latest-ecs-branch" }}'
 
   update-docs-docset-ecctl:
     name: 'Update config/versions.yml ecctl {{ source "latest-ecctl-version" }}'
@@ -761,3 +828,12 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.elasticsearch-client-rust.current
+
+  update-docs-docset-elastic-transport-net:
+    name: 'Update config/versions.yml elastic-transport-net {{ source "latest-elastic-transport-net-version" }}'
+    scmid: githubConfig
+    sourceid: latest-elastic-transport-net-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.elastic-transport-net.current

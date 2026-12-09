@@ -16,9 +16,9 @@ public static class EndpointsSection
 	public static readonly IReadOnlySet<string> ReservedAnchors = FrozenSet.ToFrozenSet([Anchor], StringComparer.Ordinal);
 
 	/// <summary>On this page: the headings down to level 3, then Endpoints when the page lists any.</summary>
-	public static IReadOnlyList<TocItem> Toc(IEnumerable<TocItem> headings, bool hasEndpoints) =>
+	public static IReadOnlyList<HeadingItem> Toc(IEnumerable<HeadingItem> headings, bool hasEndpoints) =>
 		[
 			.. headings.Where(static heading => heading.Level <= 3),
-			.. hasEndpoints ? [new TocItem("Endpoints", Anchor, 2)] : Array.Empty<TocItem>()
+			.. hasEndpoints ? [new HeadingItem("Endpoints", Anchor, 2)] : Array.Empty<HeadingItem>()
 		];
 }

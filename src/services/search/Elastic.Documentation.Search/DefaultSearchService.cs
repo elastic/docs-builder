@@ -7,6 +7,7 @@ using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Highlighting;
+using Elastic.Documentation.Search.Queries;
 using Microsoft.Extensions.Logging;
 using Contract = Elastic.Documentation.Search.Contract;
 using SearchRequest = Elastic.Documentation.Search.Contract.SearchRequest;
@@ -29,7 +30,6 @@ public partial class DefaultSearchService<TDocument>(
 	IProductNameLookup? productNameLookup = null
 ) : ISearchService<TDocument> where TDocument : SearchDocumentBase
 {
-	private const string ApiContentType = "api";
 	private const string PreTag = "<mark>";
 	private const string PostTag = "</mark>";
 	private const string FilteredFacets = "facets";
@@ -125,9 +125,9 @@ public partial class DefaultSearchService<TDocument>(
 	{
 		Query? postFilter = null;
 		if (!string.IsNullOrWhiteSpace(request.TypeFilter))
-			postFilter = new TermQuery { Field = QueryFieldNames.ContentType, Value = request.TypeFilter };
+			postFilter = SearchFilters.ContentType(request.TypeFilter);
 
-		var apiLookup = request.TypeFilter == ApiContentType;
+		var apiLookup = request.TypeFilter == ApiFilters.ContentType;
 		// A question or a sentence is not a title being typed, so the fused search ranks it better than the typeahead does.
 		// A search from an API page keeps the typeahead, which is the query that lifts that API. So does a query that names an API
 		// field, which only the typeahead matches and lists.
@@ -135,7 +135,7 @@ public partial class DefaultSearchService<TDocument>(
 			&& !apiLookup
 			&& request.ApiPage is null
 			&& QueryShape.ReadsAsASentence(request.Query)
-			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter) is null;
+			&& SearchQueryBuilder.BuildApiPropertyQuery(request.Query, request.TypeFilter, searchConfig.Api) is null;
 		var from = Math.Max(request.PageNumber - 1, 0) * request.PageSize;
 		// The fused children rank a limited window each, so the type filters them too: a page of another type would take a place
 		// in the window and then be dropped from the hits.
@@ -146,10 +146,13 @@ public partial class DefaultSearchService<TDocument>(
 		Query BuildQuery(bool allowTypos) =>
 			SearchQueryBuilder.LiftApi(
 				SearchQueryBuilder.FilterDocuments(
-					apiLookup ? ApiLookupQueryBuilder.Build(request.Query) : BuildDocsWideAutocompleteQuery(request, allowTypos),
+					apiLookup
+						? ApiLookupQueryBuilder.Build(request.Query, searchConfig.Api)
+						: BuildDocsWideAutocompleteQuery(request, allowTypos),
 					request.ApiPage
 				),
-				request.ApiPage?.Key
+				request.ApiPage?.Key,
+				searchConfig.Api
 			);
 
 		Task<Elastic.Clients.Elasticsearch.SearchResponse<TDocument>> SendAsync(Query? query) =>
@@ -240,7 +243,7 @@ public partial class DefaultSearchService<TDocument>(
 	private Query BuildDocsWideAutocompleteQuery(AutocompleteRequest request, bool allowTypos)
 	{
 		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(request.Query, searchConfig, allowTypos);
-		return SearchQueryBuilder.ApplyApiPropertyQuery(lexicalQuery, request.Query, request.TypeFilter);
+		return SearchQueryBuilder.ApplyApiPropertyQuery(lexicalQuery, request.Query, request.TypeFilter, searchConfig.Api);
 	}
 
 	// NOTE: probe-mode SearchAsync branch (request.Components bitmask path) uses SearchQueryComponents,
@@ -364,48 +367,12 @@ public partial class DefaultSearchService<TDocument>(
 			.Add("navigation_section", a => a.Terms(t => t.Field(QueryFieldNames.Section)))
 			.Add("product", a => a.Terms(t => t.Field(QueryFieldNames.RelatedProductsId).Size(100)));
 
-	private Query BuildSummedQuery(string searchQuery, bool isSemantic)
-	{
-		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(searchQuery, searchConfig);
+	private Query BuildSummedQuery(string searchQuery, bool isSemantic) => SearchFilters.Summed(searchQuery, searchConfig, isSemantic);
 
-		return isSemantic
-			? new BoolQuery { Should = [lexicalQuery, SearchQueryBuilder.BuildSemanticQuery(searchQuery)], MinimumShouldMatch = 1 }
-			: lexicalQuery;
-	}
+	private static Query ApplyFilters(Query baseQuery, SearchRequest request) => SearchFilters.Apply(baseQuery, BuildFilters(request));
 
-	private static Query ApplyFilters(Query baseQuery, SearchRequest request) =>
-		new BoolQuery { Must = [baseQuery], Filter = BuildFilters(request) };
-
-	// The semantic branch is a sibling of the lexical one, so the document filter has to wrap both.
-	private static List<Query> BuildFilters(SearchRequest request)
-	{
-		var filters = new List<Query> { SearchQueryBuilder.DocumentFilterFor(null) };
-
-		if (request.TypeFilter is { Length: > 0 })
-		{
-			filters.Add(
-				new TermsQuery(QueryFieldNames.ContentType, new TermsQueryField(request.TypeFilter.Select(t => (FieldValue)t).ToArray()))
-			);
-		}
-
-		if (request.SectionFilter is { Length: > 0 })
-		{
-			filters.Add(
-				new TermsQuery(QueryFieldNames.Section, new TermsQueryField(request.SectionFilter.Select(s => (FieldValue)s).ToArray()))
-			);
-		}
-
-		// AND semantics — each requested product must match.
-		if (request.ProductFilter is { Length: > 0 })
-		{
-			foreach (var productId in request.ProductFilter)
-				filters.Add(new TermQuery { Field = QueryFieldNames.RelatedProductsId, Value = productId });
-		}
-
-		// TODO: applies_to nested filters for DeploymentFilter / VersionFilter.
-
-		return filters;
-	}
+	private static List<Query> BuildFilters(SearchRequest request) =>
+		SearchFilters.For(request.TypeFilter, request.SectionFilter, request.ProductFilter);
 
 	private static void ApplySorting(SearchRequestDescriptor<TDocument> descriptor, SortMode sortBy)
 	{

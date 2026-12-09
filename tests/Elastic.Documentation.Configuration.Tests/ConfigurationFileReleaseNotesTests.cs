@@ -8,6 +8,7 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -79,7 +80,7 @@ public class ConfigurationFileReleaseNotesTests
 		diagnostics.Should().Contain(d => d.Severity == Severity.Error && d.Message.Contains("missing a 'product' value"));
 	}
 
-	private static DocumentationSetFile DocSetWithReleaseNotes(params string[] products) =>
+	private static DocumentationSetDto DocSetWithReleaseNotes(params string[] products) =>
 		new()
 		{
 			Project = "test",
@@ -88,7 +89,7 @@ public class ConfigurationFileReleaseNotesTests
 		};
 
 	private static async Task<(ConfigurationFile Config, IReadOnlyList<Diagnostic> Diagnostics)> CreateConfiguration(
-		DocumentationSetFile docSet
+		DocumentationSetDto docSet
 	)
 	{
 		var recorder = new RecordingDiagnosticsOutput();
@@ -106,7 +107,12 @@ public class ConfigurationFileReleaseNotesTests
 		var versionsConfig = new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() };
 		var productsConfig = CreateProductsConfiguration();
 
-		var config = new ConfigurationFile(docSet, context, versionsConfig, productsConfig);
+		var config = new ConfigurationFile(
+			DocumentationSetLoader.ToDefinition(docSet, configPath, docsDir),
+			context,
+			versionsConfig,
+			productsConfig
+		);
 		await collector.StopAsync(TestContext.Current!.Execution.CancellationToken);
 		return (config, recorder.Diagnostics);
 	}

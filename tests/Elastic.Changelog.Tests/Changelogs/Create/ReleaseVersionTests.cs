@@ -196,6 +196,92 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 		bundleFiles.Should().HaveCount(1, "a bundle file should be created when CreateBundle = true");
 	}
 
+	[Test]
+	public async Task GhRelease_WithNoPrsInRange_WritesEmptyBundle()
+	{
+		ArrangeRelease("v9.2.0");
+		var outputDir = CreateOutputDirectory();
+		var input = new CreateChangelogsFromReleaseArguments
+		{
+			Repository = "elastic/elasticsearch",
+			Version = "v9.2.0",
+			Output = outputDir,
+			CreateBundle = true
+		};
+
+		var result = await CreateService().CreateChangelogsFromRelease(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		AssertEmptyBundle(result, outputDir);
+	}
+
+	[Test]
+	public async Task GhRelease_WithAllPrsExcludedByLabelRules_WritesEmptyBundle()
+	{
+		ArrangeRelease("v9.2.0", 12345, 12346);
+		A.CallTo(() => _mockPrService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Refactor",
+			Labels = ["skip:releaseNotes"]
+		});
+
+		// language=yaml
+		const string configContent =
+			"""
+			pivot:
+			  types:
+			    feature: "type:feature"
+			    bug-fix:
+			    breaking-change:
+			lifecycles:
+			  - preview
+			  - beta
+			  - ga
+			bundle:
+			  description: "Configured introduction for {version}."
+			rules:
+			  create:
+			    products:
+			      elasticsearch:
+			        exclude: "skip:releaseNotes"
+			""";
+		var configDir = CreateOutputDirectory();
+		FileSystem.Directory.CreateDirectory(configDir);
+		var configPath = FileSystem.Path.Join(configDir, "changelog.yml");
+		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
+
+		var outputDir = CreateOutputDirectory();
+		var input = new CreateChangelogsFromReleaseArguments
+		{
+			Repository = "elastic/elasticsearch",
+			Version = "v9.2.0",
+			Output = outputDir,
+			Config = configPath,
+			CreateBundle = true
+		};
+
+		var result = await CreateService().CreateChangelogsFromRelease(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml").Should().BeEmpty();
+		AssertEmptyBundle(result, outputDir);
+		FileSystem
+			.File
+			.ReadAllText(result.BundlePath!)
+			.Should()
+			.Contain("Configured introduction for 9.2.0.", "bundle.description applies to an empty bundle");
+	}
+
+	private void AssertEmptyBundle(GitHubReleaseResult result, string outputDir)
+	{
+		result.BundlePath.Should().NotBeNull("an empty release still reports bundle_path");
+		FileSystem.File.Exists(result.BundlePath!).Should().BeTrue();
+		FileSystem.File.ReadAllText(result.BundlePath!).Should().NotContain("entries:\n  -", "an empty bundle has no entries");
+		FileSystem.Directory.GetFiles(FileSystem.Path.Join(outputDir, "bundles"), "*.yml").Should().HaveCount(1);
+	}
+
 	// -----------------------------------------------------------------------
 	// Latest tag: FetchReleaseAsync is called with "latest"
 	// -----------------------------------------------------------------------

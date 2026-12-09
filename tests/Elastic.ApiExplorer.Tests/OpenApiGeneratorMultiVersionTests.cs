@@ -20,6 +20,7 @@ using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
@@ -1207,76 +1208,6 @@ public partial class OpenApiGeneratorMultiVersionTests
 	}
 
 	[Test]
-	public async Task Generate_VersionPickerMatchesAChildPageWithTheTopicItReplaces()
-	{
-		var collector = new DiagnosticsCollector([]);
-		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
-		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
-		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
-		// spaces.v9.md replaces the Kibana spaces topic in main and v9; v8 still builds the topic page.
-		var context = CreateGenerateContext(
-			collector,
-			stack,
-			ProductsFor(product),
-			outputRoot,
-			GitForElasticsearch(),
-			("spaces.v9.md", "Kibana spaces")
-		);
-		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
-		var reader = CreateVersionedReader(
-			("main", WithTopic(SpecDocument("Elasticsearch main"), "Kibana spaces")),
-			("9.4", WithTopic(SpecDocument("Elasticsearch 9"), "Kibana spaces")),
-			("8.19", WithTopic(SpecDocument("Elasticsearch 8"), "Kibana spaces"))
-		);
-		var generator = CreateGenerator(context, versionIndexClient, reader);
-
-		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
-
-		var files = context.WriteFileSystem.File;
-		var root = Path.Join(outputRoot, "api", "elasticsearch");
-		files.Exists(Path.Join(root, "v9", "topic", "topic-kibana-spaces", "index.html")).Should().BeFalse();
-		var topic = files.ReadAllText(Path.Join(root, "v8", "topic", "topic-kibana-spaces", "index.html"));
-		topic.Should().Contain("href=\"/api/elasticsearch/spaces\"");
-		var child = files.ReadAllText(Path.Join(root, "v9", "spaces", "index.html"));
-		child.Should().Contain("href=\"/api/elasticsearch/v8/topic/topic-kibana-spaces\"");
-	}
-
-	[Test]
-	public async Task Generate_VersionPickerMatchesAChildPageWithTheAuthenticationPageItReplaces()
-	{
-		var collector = new DiagnosticsCollector([]);
-		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
-		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
-		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
-		// The specs declare no security schemes, so v8 builds /authentication from the topic and v9 has only the child page.
-		var context = CreateGenerateContext(
-			collector,
-			stack,
-			ProductsFor(product),
-			outputRoot,
-			GitForElasticsearch(),
-			("auth.v9.md", "Authentication")
-		);
-		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
-		var reader = CreateVersionedReader(
-			("main", WithTopic(SpecDocument("Elasticsearch main"), "Authentication")),
-			("9.4", WithTopic(SpecDocument("Elasticsearch 9"), "Authentication")),
-			("8.19", WithTopic(SpecDocument("Elasticsearch 8"), "Authentication"))
-		);
-		var generator = CreateGenerator(context, versionIndexClient, reader);
-
-		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
-
-		var files = context.WriteFileSystem.File;
-		var root = Path.Join(outputRoot, "api", "elasticsearch");
-		files.Exists(Path.Join(root, "v9", "authentication", "index.html")).Should().BeFalse();
-		var authentication = files.ReadAllText(Path.Join(root, "v8", "authentication", "index.html"));
-		authentication.Should().Contain("href=\"/api/elasticsearch/auth\"");
-		var child = files.ReadAllText(Path.Join(root, "v9", "auth", "index.html"));
-		child.Should().Contain("href=\"/api/elasticsearch/v8/authentication\"");
-	}
-
-	[Test]
 	public async Task Generate_PagesWithNoSourceSentence_GetADescriptionBuiltFromSpecFacts()
 	{
 		var collector = new DiagnosticsCollector([]);
@@ -1287,7 +1218,7 @@ public partial class OpenApiGeneratorMultiVersionTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
 		var reader = CreateVersionedReader(
 			("main", SeoSample("Elasticsearch main", null)),
-			("9.4", WithTopic(SeoSample("Elasticsearch 9", "## Overview\n\nSearch and analyze data."), "Authentication")),
+			("9.4", SeoSample("Elasticsearch 9", "## Overview\n\nSearch and analyze data.")),
 			("8.19", SeoSample("Elasticsearch 8", null))
 		);
 
@@ -1311,7 +1242,7 @@ public partial class OpenApiGeneratorMultiVersionTests
 		pages["/api/elasticsearch/v8"].Should().Be("Search and analyze data.");
 		pages["/api/elasticsearch/group/endpoint-described"].Should().Be("The described APIs manage documents.");
 		pages["/api/elasticsearch/operation/operation-summarized"].Should().Be("Summarize things");
-		pages["/api/elasticsearch/v9/authentication"].Should().Be("Topic text.");
+		pages["/api/elasticsearch/v9/authentication"].Should().Be("How to authenticate requests to the elasticsearch API: Api key.");
 
 		var markdown = ReadMarkdownDescriptions(context.WriteFileSystem, outputRoot);
 		markdown["/api/elasticsearch"].Should().Be("Search and analyze data.");
@@ -1320,7 +1251,7 @@ public partial class OpenApiGeneratorMultiVersionTests
 		markdown["/api/elasticsearch/group/endpoint-described"].Should().Be("The described APIs manage documents.");
 		markdown["/api/elasticsearch/operation/operation-summarized"].Should().Be("Summarize things");
 		markdown["/api/elasticsearch/operation/operation-leading"].Should().Be("Written for readers.");
-		markdown["/api/elasticsearch/v9/authentication"].Should().Be("Topic text.");
+		markdown["/api/elasticsearch/v9/authentication"].Should().Be("How to authenticate requests to the elasticsearch API: Api key.");
 		foreach (var (url, description) in markdown.Where(page => pages.ContainsKey(page.Key)))
 			description.Should().Be(pages[url], $"the Markdown of {url} carries the same description as its HTML");
 	}
@@ -1436,13 +1367,6 @@ public partial class OpenApiGeneratorMultiVersionTests
 				}
 			}
 		};
-
-	private static OpenApiDocument WithTopic(OpenApiDocument document, string title)
-	{
-		var topic = new JsonObject { ["title"] = title, ["content"] = "Topic text." };
-		document.Extensions = new Dictionary<string, IOpenApiExtension> { ["x-topics"] = new JsonNodeExtension(new JsonArray(topic)) };
-		return document;
-	}
 
 	/// <summary>The version notice under the title of a generated page, on one line, or <c>none</c>.</summary>
 	private static string ReadNotice(BuildContext context, string outputRoot, string[] segments) =>
