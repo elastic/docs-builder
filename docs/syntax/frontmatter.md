@@ -123,7 +123,7 @@ See [CTA](../documentation/isolated/cta.md).
 
 ## Type
 
-Use `type` to declare the content type of a page, such as a how-to or a reference page.
+Use `type` to declare the [content type](https://www.elastic.co/docs/contribute-docs/content-types) of a page, such as a how-to or a reference page.
 The value is one of the following:
 
 | Value             | Use it for                                          |
