@@ -139,10 +139,17 @@ hljs.registerLanguage('kuery', function () {
             literal: ['true', 'false', 'null'],
         },
         contains: [
-            // Field names followed by : or range operators
+            // Backslash escapes outside quotes: special characters and the
+            // keywords and/or/not. Listed first so they win over the operator
+            // and keyword rules below.
             {
-                scope: 'attribute',
-                match: /[a-zA-Z_][a-zA-Z0-9._]*(?=\s*(?::|<=|>=|<|>))/,
+                scope: 'symbol',
+                match: /\\(?:[\\():<>"*{}]|(?:and|or|not)\b)/,
+            },
+            // Field names (may start with @, contain * or escapes) followed by : or range operators
+            {
+                scope: 'variable',
+                match: /(?:[@a-zA-Z_*]|\\.)(?:[\w.@*-]|\\.)*(?=\s*(?::|<=|>=|<|>))/,
             },
             // Quoted strings
             {
