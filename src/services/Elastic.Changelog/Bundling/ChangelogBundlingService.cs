@@ -50,7 +50,7 @@ public record BundleChangelogsArguments
 	/// </summary>
 	public bool TolerateMissingLabels { get; init; }
 
-	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label.</summary>
+	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label, or Impact and Action on a breaking change or deprecation.</summary>
 	public Action<GitRangePrProblem>? OnPullRequestProblem { get; init; }
 
 	/// <summary>
@@ -1134,7 +1134,8 @@ public partial class ChangelogBundlingService(
 				EndRef = input.EndGitRef!,
 				FallbackProducts = input.OutputProducts,
 				TolerateMissingLabels = input.TolerateMissingLabels,
-				OnProblem = input.OnPullRequestProblem
+				OnProblem = input.OnPullRequestProblem,
+				HideFeatures = input.HideFeatures ?? []
 			},
 			ctx
 		);
