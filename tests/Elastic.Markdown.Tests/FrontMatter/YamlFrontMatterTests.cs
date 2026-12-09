@@ -117,6 +117,179 @@ public class LayoutOmitted() : DirectiveTest("""
 	}
 }
 
+// Coverage for the `type:` front matter key. It accepts the six content types and rejects anything else
+// as an error, so a typo fails the build the way an unknown `products` id does.
+public class TypeOverview() : DirectiveTest("""
+	---
+	type: overview
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Overview);
+	}
+}
+
+public class TypeHowTo() : DirectiveTest("""
+	---
+	type: how-to
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.HowTo);
+	}
+}
+
+public class TypeTutorial() : DirectiveTest("""
+	---
+	type: tutorial
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Tutorial);
+	}
+}
+
+public class TypeTroubleshooting() : DirectiveTest("""
+	---
+	type: troubleshooting
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Troubleshooting);
+	}
+}
+
+public class TypeReference() : DirectiveTest("""
+	---
+	type: reference
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Reference);
+	}
+}
+
+public class TypeMixed() : DirectiveTest("""
+	---
+	type: mixed
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ParsesType()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().Be(PageType.Mixed);
+	}
+}
+
+public class TypeOmitted() : DirectiveTest("""
+	# Test Page
+	""")
+{
+	[Test]
+	public void TypeIsNull()
+	{
+		Collector.Diagnostics.Should().BeEmpty();
+		File.YamlFrontMatter.Should().NotBeNull();
+		File.YamlFrontMatter.Type.Should().BeNull();
+	}
+}
+
+public class TypeUnknownValueIsAnError() : DirectiveTest("""
+	---
+	type: guide
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void ReportsErrorListingValidValues()
+	{
+		var diagnostic = Collector.Diagnostics.Should().ContainSingle().Subject;
+		diagnostic.Severity.Should().Be(Severity.Error);
+		diagnostic
+			.Message
+			.Should()
+			.Contain("Invalid type 'guide'")
+			.And
+			.Contain("overview, how-to, tutorial, troubleshooting, reference, mixed");
+	}
+}
+
+public class TypeMisspelledValueSuggestsClosest() : DirectiveTest("""
+	---
+	type: refrence
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void SuggestsReference()
+	{
+		var diagnostic = Collector.Diagnostics.Should().ContainSingle().Subject;
+		diagnostic.Severity.Should().Be(Severity.Error);
+		diagnostic.Message.Should().Contain("Invalid type 'refrence'").And.Contain("Did you mean \"reference\"?");
+	}
+}
+
+public class TypeIsCaseSensitive() : DirectiveTest("""
+	---
+	type: Reference
+	---
+
+	# Test Page
+	""")
+{
+	[Test]
+	public void RejectsCapitalizedValue()
+	{
+		var diagnostic = Collector.Diagnostics.Should().ContainSingle().Subject;
+		diagnostic.Severity.Should().Be(Severity.Error);
+		diagnostic.Message.Should().Contain("Invalid type 'Reference'");
+	}
+}
+
 // Regression coverage for the diagnostics wiring in `YamlSerialization.Deserialize`: an unmapped
 // front-matter key is an error reported at the key's file line (the body starts below the opening `---`).
 // Comment-only front matter deserializes to null. It must read as empty front matter, not fail the page.
@@ -183,7 +356,7 @@ public class UnknownFrontMatterKeyWithoutSuggestionListsValidKeys() : DirectiveT
 public class AllUnknownFrontMatterKeysAreHints() : DirectiveTest(
 	"""
 	---
-	type: connector
+	author: Someone
 	comment: Something
 	navigation_title: Test
 	---
@@ -200,8 +373,8 @@ public class AllUnknownFrontMatterKeysAreHints() : DirectiveTest(
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-		hint {repo}/docs/index.md:2 Unknown key 'type'. Valid keys: applies_to, cta, description, layout, listing, mapped_pages, meta_title, navigation_title, noindex, products, sub, title. It is ignored.
-		hint {repo}/docs/index.md:3 Unknown key 'comment'. Valid keys: applies_to, cta, description, layout, listing, mapped_pages, meta_title, navigation_title, noindex, products, sub, title. It is ignored.
+		hint {repo}/docs/index.md:2 Unknown key 'author'. Valid keys: applies_to, cta, description, layout, listing, mapped_pages, meta_title, navigation_title, noindex, products, sub, title, …. It is ignored.
+		hint {repo}/docs/index.md:3 Unknown key 'comment'. Valid keys: applies_to, cta, description, layout, listing, mapped_pages, meta_title, navigation_title, noindex, products, sub, title, …. It is ignored.
 		"""
 			);
 }
