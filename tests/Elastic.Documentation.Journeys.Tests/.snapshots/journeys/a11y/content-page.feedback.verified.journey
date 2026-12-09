@@ -31,7 +31,7 @@ url: {origin}/syntax/code
 >   - input#312FCD6F
 >   - input#3B0B6DC9
 >   - input#2FF53299
-> [serious] color-contrast: Text contrast meets WCAG AA (4.5:1, or 3:1 for large text) (16 nodes)
+> [serious] color-contrast: Text contrast meets WCAG AA (4.5:1, or 3:1 for large text) (30 nodes)
 >   - span.css-16juuyo (3.15:1)
 >   - span.css-n4hum7 (3.15:1)
 >   - span.hljs-keyword (4.38:1)
@@ -42,15 +42,27 @@ url: {origin}/syntax/code
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
->   - span.hljs-keyword (4.38:1)
->   - span.hljs-keyword (4.38:1)
->   - span.hljs-keyword (4.38:1)
 >   - span.hljs-section (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
 >   - button.page-feedback__choice.page-feedback__choice--yes[type="button"] (3.31:1)
 >   - button.page-feedback__choice.page-feedback__choice--no[type="button"] (3.31:1)
-> [critical] image-alt: Images need alternative text (alt), or alt="" when decorative (22 nodes)
->   - svg.size-6
->   - svg.size-6
+> [critical] image-alt: Images need alternative text (alt), or alt="" when decorative (33 nodes)
 >   - svg.size-6
 >   - svg.size-6
 >   - svg.size-6
@@ -59,6 +71,19 @@ url: {origin}/syntax/code
 >   - svg.size-6
 >   - svg.size-6
 >   - (no element)
+>   - (no element)
+>   - (no element)
+>   - (no element)
+>   - (no element)
+>   - (no element)
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
+>   - svg.size-6
 >   - svg.size-6.mr-2
 >   - svg.size-6.ml-2
 >   - svg.link-icon
