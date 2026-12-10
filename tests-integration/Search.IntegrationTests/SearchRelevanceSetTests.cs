@@ -46,28 +46,27 @@ public class SearchRelevanceSetTests
 	)
 	{
 		var fullSearch = SearchRelevanceTests.CreateSearchService(clientAccessor);
-		Func<string, CancellationToken, Task<IReadOnlyList<string>>> search =
-			async (query, token) =>
-				path switch
-				{
-					FullSearch =>
-						(await fullSearch.SearchAsync(new SearchRequest { Query = query, PageNumber = 1, PageSize = 10 }, token))
-							.Results
-							.Select(r => r.Document.Url)
-							.ToList(),
-					NavigationSearch =>
-						(await gateway.NavigationSearchAsync(
-							new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10 },
-							token
-						)).Results.Select(r => r.Url).ToList(),
-					ApiSearch =>
-						(await gateway.NavigationSearchAsync(
-							new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10, TypeFilter = "api" },
-							token
-						)).Results.Select(r => r.Url).ToList(),
-					_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full, navigation or api.")
-				};
-		return RelevanceSearch.Target(path, search);
+		return RelevanceSearch.Target(path, Search);
+
+		async Task<IReadOnlyList<string>> Search(string query, CancellationToken token) => path switch
+		{
+			FullSearch =>
+				(await fullSearch.SearchAsync(new SearchRequest { Query = query, PageNumber = 1, PageSize = 10 }, token))
+					.Results
+					.Select(r => r.Document.Url)
+					.ToList(),
+			NavigationSearch =>
+				(await gateway.NavigationSearchAsync(new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10 }, token))
+					.Results
+					.Select(r => r.Url)
+					.ToList(),
+			ApiSearch =>
+				(await gateway.NavigationSearchAsync(
+					new NavigationSearchRequest { Query = query, PageNumber = 1, PageSize = 10, TypeFilter = "api" },
+					token
+				)).Results.Select(r => r.Url).ToList(),
+			_ => throw new ArgumentOutOfRangeException(nameof(path), path, "A set path is full, navigation or api.")
+		};
 	}
 
 	[Test]
