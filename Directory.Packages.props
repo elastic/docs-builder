@@ -93,6 +93,8 @@
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     <!-- Pinned above Pagefind.Net's 11.0.0, which has a high severity advisory (NU1903) -->
     <PackageVersion Include="System.Formats.Cbor" Version="11.0.1" />
+    <!-- Pinned above Microsoft.IdentityModel.Tokens's 10.0.2, which has a high severity advisory (NU1903) -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="NetEscapades.EnumGenerators" Version="1.0.0-beta21" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageVersion Include="Proc" Version="0.22.1" />
     <PackageVersion Include="RazorSlices" Version="0.12.2" />
