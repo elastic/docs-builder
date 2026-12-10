@@ -1,0 +1,30 @@
+{
+  "$type": "site",
+  "locale": "en",
+  "modified_date": "2026-10-08T01:48:33.744+00:00",
+  "og": {
+    "title": "Search and AI for every use case",
+    "description": "Power ecommerce discovery, customer support, enterprise search, and AI agents with Elasticsearch. Fast, relevant, and secure. Built for production at any scale."
+  },
+  "twitter": {},
+  "http": {},
+  "title": "Search and AI",
+  "search_title": "Search and AI",
+  "content_type": "site",
+  "path": "/enterprise-search",
+  "url": "/enterprise-search",
+  "hash": "d3d28b92d5515401",
+  "last_updated": "2026-10-08T01:48:33.744+00:00",
+  "description": "Power ecommerce discovery, customer support, enterprise search, and AI agents with Elasticsearch. Fast, relevant, and secure. Built for production at any scale.",
+  "headings": [],
+  "body": "Power ecommerce discovery, customer support, enterprise search, and AI agents with Elasticsearch. Fast, relevant, and secure. Built for production at any scale.",
+  "summary": "Power ecommerce discovery, customer support, enterprise search, and AI agents with Elasticsearch. Fast, relevant, and secure. Built for production at any scale.",
+  "parents": [],
+  "translated": true,
+  "section": "marketing",
+  "content_tier": "peripheral",
+  "navigation": {
+    "depth": 2,
+    "table_of_contents": 100
+  }
+}
