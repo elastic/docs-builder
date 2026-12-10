@@ -113,6 +113,7 @@ redirects:
   'cli/changelog/init.md': 'cli/changelog/index.md'
   'cli/changelog/remove.md': 'cli/changelog/index.md'
   'cli/changelog/render.md': 'cli/changelog/index.md'
+  'cli/changelog/unpack.md': 'cli/changelog/index.md'
   'cli/assembler/assemble.md': 'getting-started/installation.md'
   'cli/assembler/assembler-bloom-filter-create.md': 'getting-started/installation.md'
   'cli/assembler/assembler-bloom-filter-lookup.md': 'getting-started/installation.md'

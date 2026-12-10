@@ -130,7 +130,7 @@ Bundles whose repo is listed as private in `assembler.yml` hide links by default
 | `keep-links` | Show PR and issue links even when the bundle source repo is private (does not undo bundle-time private-target sanitization)). |
 | `hide-links` | Hide all PR and issue links for this directive block. Refer to [Hiding links](#hide-links). |
 
-This aligns with the `changelog render` command's link visibility controls.
+This matches the link visibility controls of the changelog bundle settings.
 
 #### `:description-visibility:`
 
@@ -182,7 +182,7 @@ Controls whether the bundle `release-date` field is rendered as italicized _Rele
 
 Use this option for semver or agent releases where an explicit release date adds context. Omit it for date-based releases where the version heading already encodes the release date.
 
-This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags on [`changelog bundle`](/cli/changelog/bundle.md) (option-based mode). The `changelog render` command does not provide an equivalent flag; it always renders release dates when present in the bundle.
+This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags on [`changelog bundle`](/cli/changelog/bundle.md) (option-based mode).
 
 #### `:subsections:`
 
@@ -304,7 +304,7 @@ Each excluded bundle emits a hint diagnostic naming the bundle and filter thresh
 
 You can filter changelog entries at bundle time using the `rules.bundle` configuration in your `changelog.yml` file. This is evaluated during `changelog bundle` and `release adhoc`, before the bundle is written. Entries that don't match are excluded from the bundle entirely.
 
-The `{changelog}` directive and the `changelog render` command both do not apply `rules.publish`. To filter entries, use `rules.bundle` at bundle time so entries are excluded before bundling. Both receive only the bundled entries. See the [changelog bundle documentation](/cli/changelog/bundle.md) for full syntax.
+The `{changelog}` directive does not apply `rules.publish`. To filter entries, use `rules.bundle` at bundle time so entries are excluded before bundling. The directive receives only the bundled entries. See the [changelog bundle documentation](/cli/changelog/bundle.md) for full syntax.
 
 `rules.bundle` supports product, type, and area filtering, and per-product overrides.
 For full syntax, refer to the [rules for filtered bundles](/cli/changelog/bundle.md).
@@ -489,20 +489,9 @@ The following renders all changelog bundles from the default `changelog/bundles/
 :::{changelog}
 :::
 
-## When to use the directive vs render command
-
-| Use case | Recommended approach |
-|----------|---------------------|
-| Release notes page for a product | `{changelog}` directive |
-| Generating static markdown files for external use | `changelog render` command |
-| Selective rendering of specific versions | `changelog render` command |
-
-The `{changelog}` directive is ideal for release notes pages that should always show the complete changelog history. For more selective workflows or external publishing, use the [`changelog render`](/cli/changelog/render.md) command.
-
 ## Related
 
 - [Create and bundle changelogs](/data/release-notes/index.md) — Overview, workflow, and links to detailed guides
 - [`changelog add`](/cli/changelog/add.md) — CLI command to create changelog entries
 - [`changelog bundle`](/cli/changelog/bundle.md) — CLI command to bundle changelog entries
 - [`changelog remove`](/cli/changelog/remove.md) — CLI command to remove changelog files
-- [`changelog render`](/cli/changelog/render.md) — CLI command to render changelogs to markdown files

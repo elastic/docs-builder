@@ -357,7 +357,7 @@ pivot:
       - ":stack/kibana"
 ```
 
-When a listed pivot has no matching label on a pull request, `changelog validate-labels` and `changelog evaluate-pr` fail the check, and the sticky pull request comment lists the labels to add. The comment names every missing pivot, so one comment covers the type, product, and area labels. `changelog add` with `--prs` or `--issues` and bundles built from a git range report the same error.
+When a listed pivot has no matching label on a pull request, `changelog validate` fails the check, and the sticky pull request comment lists the labels to add. The comment names every missing pivot, so one comment covers the type, product, and area labels. `changelog add` with `--prs` or `--issues` and bundles built from a git range report the same error.
 
 - `areas` and `products` each need labels in `pivot.areas` or `pivot.products`. Otherwise the configuration is invalid, because no pull request could satisfy it.
 - Listing `types` is allowed and changes nothing.

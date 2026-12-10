@@ -328,11 +328,11 @@ This creates an amend file with `exclude-entries` that is merged when the bundle
 
 To replace the bundle intro (for example, upstream dependency versions or a release blog link) without regenerating entries, pass `--description`, `--description-file`, or `--clear-description`. You can use those flags on their own or together with `--add` / `--remove`. Numbered amends that set `description` replace the parent intro at load time; `.amend-notes` does not.
 
-When bundles are turned into docs (either via the `changelog render` command or the `{changelog}` directive), amend files are **automatically merged** with their parent bundles. Numbered `{parent}.amend-{N}` sidecars apply in order, then a Lambda-owned `{parent}.amend-notes.yaml` sidecar if one exists.
+When the `{changelog}` directive turns bundles into docs, amend files are **automatically merged** with their parent bundles. Numbered `{parent}.amend-{N}` sidecars apply in order, then a Lambda-owned `{parent}.amend-notes.yaml` sidecar if one exists.
 The changelogs from all matching amend files are combined with the parent bundle's changelogs and the result is rendered as a single release.
 
 :::{warning}
-Don't explicitly list the amend bundles in the `--input` option of the `docs-builder changelog render` command--you'll get duplicate entries in the output files. List only the original/parent bundles.
+Don't explicitly list the amend bundles in the `{changelog}` directive--you'll get duplicate entries. List only the original/parent bundles.
 :::
 
 For more details and examples, go to [](/cli/release/amend.md).
@@ -503,7 +503,7 @@ Links to repositories that are not on that allowlist are scrubbed when the bundl
 The published copy is sanitized; the bundle file in the repository and the individual changelog files are unchanged.
 :::
 
-If you are working in a private repo and do not want any pull request or issue links to appear (even if they target a public repo), you can also configure link visibility in the [changelog directive](/syntax/changelog.md#hide-links) and [changelog render](/cli/changelog/render.md) command.
+If you are working in a private repo and do not want any pull request or issue links to appear (even if they target a public repo), you can also configure link visibility in the [changelog directive](/syntax/changelog.md#hide-links).
 
 ## Next steps
 
