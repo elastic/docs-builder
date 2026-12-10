@@ -148,7 +148,9 @@ internal static class PageContentTypes
 		"threat_command",
 		"threat_command_category",
 		"threat_command_landing",
-		"observability_labs_homepage"
+		"observability_labs_homepage",
+		"solutions",
+		"platform"
 	];
 
 	/// <summary>
