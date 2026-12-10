@@ -42,24 +42,22 @@ public static partial class PublishEnvironmentResolver
 	{
 		var baseName = variables.GetEnvironmentVariable(BaseEnvironmentVariable);
 		var derive = !string.IsNullOrWhiteSpace(baseName);
-		var defined = configuration.Environments.TryGetValue(name, out var environment);
 
-		return (defined, derive) switch
-		{
-			(true, false) => new EnvironmentConfigured(environment!),
-			// A defined name always wins, so a process that sets the variable and also names a defined block (the commands
-			// that build the "dev" environment) behaves as it always has. The variable only ever adds new names.
-			(true, true) =>
-				new EnvironmentConfigured(
-					environment!,
-					$"Environment '{name}' is defined in assembler.yml, so {BaseEnvironmentVariable} is ignored. Use a new name to derive an environment."
-				),
-			(false, false) =>
-				new EnvironmentRejected(
-					$"Could not find environment {name}. To derive it from a defined environment, set {BaseEnvironmentVariable}."
-				),
-			(false, true) => Derive(configuration, name, baseName!.Trim(), variables.GetEnvironmentVariable(UriVariable))
-		};
+		// A defined name always wins, so a process that sets the variable and also names a defined block (the commands
+		// that build the "dev" environment) behaves as it always has. The variable only ever adds new names.
+		if (configuration.Environments.TryGetValue(name, out var environment))
+			return new EnvironmentConfigured(
+				environment,
+				derive
+					? $"Environment '{name}' is defined in assembler.yml, so {BaseEnvironmentVariable} is ignored. Use a new name to derive an environment."
+					: null
+			);
+
+		return derive
+			? Derive(configuration, name, baseName!.Trim(), variables.GetEnvironmentVariable(UriVariable))
+			: new EnvironmentRejected(
+				$"Could not find environment {name}. To derive it from a defined environment, set {BaseEnvironmentVariable}."
+			);
 	}
 
 	private static EnvironmentResolution Derive(AssemblyConfiguration configuration, string name, string baseName, string? uri)
@@ -74,9 +72,9 @@ public static partial class PublishEnvironmentResolver
 				$"{BaseEnvironmentVariable} names '{baseName}', which is not defined in assembler.yml. Defined: {string.Join(", ", configuration.Environments.Keys.Order())}."
 			);
 
+		var uriOverride = string.IsNullOrWhiteSpace(uri) ? null : uri.Trim();
 		if (
-			!string.IsNullOrWhiteSpace(uri)
-			&& !(Uri.TryCreate(uri.Trim(), UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https")
+			uriOverride is not null && !(Uri.TryCreate(uriOverride, UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https")
 		)
 			return new EnvironmentRejected($"{UriVariable} must be an absolute http or https URI.");
 
@@ -85,7 +83,7 @@ public static partial class PublishEnvironmentResolver
 		var derived = baseEnvironment with
 		{
 			Name = name,
-			Uri = string.IsNullOrWhiteSpace(uri) ? baseEnvironment.Uri : uri.Trim(),
+			Uri = uriOverride ?? baseEnvironment.Uri,
 			AllowIndexing = false,
 			GoogleTagManager = new GoogleTagManager { Enabled = false },
 			Optimizely = new Optimizely { Enabled = false }
