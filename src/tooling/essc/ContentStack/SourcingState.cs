@@ -127,7 +127,6 @@ internal static class PageContentTypes
 		"demo_gallery_overview",
 		"timeline",
 		"events_overview",
-		"blog_archive_overview",
 		"blog_landing",
 		"glossary",
 		"examples_landing",
@@ -149,7 +148,9 @@ internal static class PageContentTypes
 		"threat_command",
 		"threat_command_category",
 		"threat_command_landing",
-		"observability_labs_homepage"
+		"observability_labs_homepage",
+		"solutions",
+		"platform"
 	];
 
 	/// <summary>

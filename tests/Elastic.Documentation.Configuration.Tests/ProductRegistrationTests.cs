@@ -36,7 +36,6 @@ public class ProductRegistrationTests
 		"apm-lambda",
 		"cloud-terraform",
 		"ece",
-		"ecs",
 		"esf",
 		"ecs-logging-dotnet",
 		"ecs-logging-go-logrus",
@@ -78,7 +77,11 @@ public class ProductRegistrationTests
 		{
 			if (!product.Features.ParticipatesInReleaseNotes)
 				continue;
-			if (ReferenceEquals(product.VersioningSystem, VersioningSystem.None) || product.VersioningSystem.IsVersionless)
+			if (
+				product.VersioningSystem is null
+				|| ReferenceEquals(product.VersioningSystem, VersioningSystem.None)
+				|| product.VersioningSystem.IsVersionless
+			)
 				continue;
 
 			var system = product.VersioningSystem.Id.Value;

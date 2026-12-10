@@ -8,8 +8,10 @@ using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Build.Tests.CrossLinks;
@@ -152,7 +154,12 @@ internal static class CrossLinkFixtures
 				},
 				[new Uri("other-repo://target")] = new() { Source = new Uri("other-repo://target"), SourcePathPrefix = "docs/other/target" }
 			}.ToFrozenDictionary(),
-			new PublishEnvironment { Uri = uri, PathPrefix = pathPrefix, FeatureFlags = new() { ["ASSEMBLER_API_EXPLORER"] = apiExplorer } }
+			new PublishEnvironment
+			{
+				Uri = uri,
+				PathPrefix = pathPrefix,
+				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = apiExplorer }
+			}
 		);
 
 	/// <summary>One of each environment shape a <see cref="IUriEnvironmentResolver"/> is created for.</summary>

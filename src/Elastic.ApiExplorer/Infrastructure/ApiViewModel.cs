@@ -7,6 +7,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Navigation;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Site;
 using Elastic.Documentation.Site.Components.Navigation.PageActions;
 using Elastic.Documentation.Site.FileProviders;
@@ -19,7 +20,7 @@ namespace Elastic.ApiExplorer.Infrastructure;
 
 public record ApiLayoutViewModel : GlobalLayoutViewModel
 {
-	public required IReadOnlyList<TocItem> TocItems { get; init; }
+	public required IReadOnlyList<HeadingItem> TocItems { get; init; }
 
 	public required INavigationItem[] Breadcrumbs { get; init; }
 
@@ -64,7 +65,7 @@ public abstract class ApiViewModel(ApiRenderContext context)
 
 	public HtmlString RenderMarkdown(string? markdown) => ApiMarkdown.Render(RenderContext, markdown);
 
-	public IReadOnlyList<TocItem> TocItems => field ??= GetTocItems();
+	public IReadOnlyList<HeadingItem> TocItems => field ??= GetTocItems();
 
 	/// <summary>The version switcher items, each pointed at this page when its version renders it.</summary>
 	private IReadOnlyList<ApiVersionSwitcherItem> PageVersions =>
@@ -85,7 +86,7 @@ public abstract class ApiViewModel(ApiRenderContext context)
 	/// <summary>True when the page shows the quiet older-major label and link as badges, so the notice under the title keeps only the warning.</summary>
 	public virtual bool VersionNoticeInBadges => false;
 
-	protected virtual IReadOnlyList<TocItem> GetTocItems() => [];
+	protected virtual IReadOnlyList<HeadingItem> GetTocItems() => [];
 
 	/// <summary>When set, drives <see cref="GlobalLayoutViewModel.Title"/> for this page (e.g. intro/outro markdown). Does not affect <see cref="GlobalLayoutViewModel.HeaderTitle"/> which stays as the API product name.</summary>
 	protected virtual string? LayoutPageTitle => null;

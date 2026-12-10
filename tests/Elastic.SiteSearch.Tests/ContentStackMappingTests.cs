@@ -187,6 +187,28 @@ public class ContentStackMappingTests
 		ToJson(doc!).Should().MatchJsonSnapshot();
 	}
 
+	/// <summary>Covers: solutions (landing page: hero plus modular blocks, internal CMS title)</summary>
+	[Test]
+	public void Solutions_Maps_LandingPage()
+	{
+		var item = LoadFixture("solutions.json", "solutions");
+		var doc = ContentStackMapper.ToSiteDocument(item);
+
+		doc.Should().NotBeNull();
+		ToJson(doc!).Should().MatchJsonSnapshot();
+	}
+
+	/// <summary>Covers: platform (landing page: hero plus modular blocks, internal CMS title)</summary>
+	[Test]
+	public void Platform_Maps_LandingPage()
+	{
+		var item = LoadFixture("platform.json", "platform");
+		var doc = ContentStackMapper.ToSiteDocument(item);
+
+		doc.Should().NotBeNull();
+		ToJson(doc!).Should().MatchJsonSnapshot();
+	}
+
 	/// <summary>
 	/// Covers: product_icons, blog_overview, press_overview, videos_overview,
 	/// elasticon_videos_overview, customers_overview, integrations, cloud_regions,

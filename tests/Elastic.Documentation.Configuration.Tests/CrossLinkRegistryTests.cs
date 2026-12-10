@@ -11,6 +11,7 @@ using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 
 namespace Elastic.Documentation.Configuration.Tests;
@@ -89,9 +90,9 @@ public class CrossLinkRegistryTests
 		config.CrossLinkRepositories.Should().BeEquivalentTo(["repo-a", "repo-b"]);
 	}
 
-	private static DocumentationSetFile CreateDocSet(string? registry, IReadOnlyList<string> crossLinks)
+	private static DocumentationSetDto CreateDocSet(string? registry, IReadOnlyList<string> crossLinks)
 	{
-		var docSet = new DocumentationSetFile
+		var docSet = new DocumentationSetDto
 		{
 			Project = "test",
 			CrossLinks = crossLinks.ToList(),
@@ -101,7 +102,7 @@ public class CrossLinkRegistryTests
 		return docSet;
 	}
 
-	private static ConfigurationFile CreateConfiguration(DocumentationSetFile docSet)
+	private static ConfigurationFile CreateConfiguration(DocumentationSetDto docSet)
 	{
 		var collector = new DiagnosticsCollector([]);
 		var root = Paths.WorkingDirectoryRoot.FullName;
