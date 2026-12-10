@@ -11,7 +11,7 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 
 ## Validation
 
-`changelog bundle-amend` only amends a **released** bundle. A bundle counts as released when it is listed in the product's published bundle registry (`bundle/{product}/registry.json` on the changelog CDN).
+`release amend` only amends a **released** bundle. A bundle counts as released when it is listed in the product's published bundle registry (`bundle/{product}/registry.json` on the changelog CDN).
 
 - **Unreleased bundle.** For a local parent, the command reads the registry of each product in the parent bundle and fails when none lists the parent's file name. When some products list it and others do not, the command warns: the amend is uploaded to every product of the parent, so the others receive it without a published parent. To change an unreleased version, add or edit its changelog files; the release bundle picks them up. A CDN locator parent already comes from the registry.
 - **Registry unavailable.** The command fails when the registry cannot be read (a network error, an unsupported schema version, or a registry with a missing or invalid bundle list). It never assumes the bundle is released. A product that has no registry at all has no published bundles, so the bundle counts as unreleased. A sidecar download that times out is a failed download, and the command stops with a message that names the file.
@@ -22,7 +22,7 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 - **Added entries.** Each `--add` file must list the parent bundle's product and must not repeat the content of an entry that is already in the effective bundle, even under another file name. An entry that the same command removes does not count, so `--remove old.yaml --add new.yaml` renames an entry. It also passes the field checks that `changelog validate` applies, using the repository's `changelog.yml` when one is found. That includes the `pr:` field matching the PR number at the start of the file name, and every product being a known product. A `note-*` file is checked as a note: it lists at least one concrete release version in `versions` (a wildcard does not count) and has no PR number in its name.
 - **Removing entries.** `--remove` cannot take out an entry that exists only in the `.amend-notes` sidecar. The renderer applies that sidecar after the numbered amends, so the entry would stay; the command fails and says so.
 
-Add a note to a version that has not shipped, or to one that has, with [](/cli/changelog/note.md). Notes need no amend.
+Add a note to a version that has not shipped, or to one that has, with [](/cli/release/note.md). Notes need no amend.
 
 To create a bundle, use [](/cli/changelog/bundle.md).
 For details and examples, go to [](/data/release-notes/bundle.md).
@@ -81,7 +81,7 @@ A numbered amend may also set `description`. When that field is present, it **re
 :::{note}
 Amend bundles created by older docs-builder versions may omit `products`; they are still accepted when loading and merge into their parent as before. `hide-features` is always inherited from the parent bundle. If an amend bundle is found without a matching parent bundle, it remains standalone.
 
-`rules.bundle` filtering does not apply to `changelog bundle-amend`. The command is a direct-injection escape hatch: the files you specify with `--add` are always included regardless of any product, type, or area filter configuration.
+`rules.bundle` filtering does not apply to `release amend`. The command is a direct-injection escape hatch: the files you specify with `--add` are always included regardless of any product, type, or area filter configuration.
 
 `--add` and `--remove` use the same CDN-versus-local gate as [](/cli/changelog/bundle.md), except `bundle-amend` has no `--directory` or `--repo` flags: CDN by default when `bundle.repo` or the parent bundle's `repo` resolves; local disk when `--force-local` or `bundle.use_local_changelogs` is set, or when no authoring repo can be resolved. In CDN mode, only the file name is used (including CDN paths such as `/changelog/elastic/kibana/main/247279.yaml`). The GET uses the resolved authoring org/repo/branch from `changelog.yml` or the parent bundle, not the org/repo/branch segments in the path you pass. Use `--force-local` to read local changelogs from disk.
 
@@ -97,7 +97,7 @@ Locator syntax is checked before local file existence, so a relative path such a
 Pass a CDN locator as the parent. `--add` can be a CDN entry path (matched by file name) when entry sourcing uses the CDN:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   /bundle/kibana/9.3.0.yaml \
   --add /changelog/elastic/kibana/main/138723.yaml \
   --output ./docs/releases
@@ -106,14 +106,13 @@ docs-builder changelog bundle-amend \
 This writes `9.3.0.amend-1.yaml` (or the next unused N) under `./docs/releases` and says so:
 
 ```text
-Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.
+Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog ci upload command.
 ```
 
 Commit the file in a pull request. With the release notes workflow, the amend is validated on the PR and published when the PR merges. Without it, upload the file like any other bundle YAML:
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type bundle \
+docs-builder changelog ci upload bundle \
   --directory ./docs/releases \
   --target s3 \
   --s3-bucket-name my-changelog-bundles
@@ -124,7 +123,7 @@ docs-builder changelog upload \
 The first argument is the local parent bundle. `--add` can be a CDN path (matched by file name) when entry sourcing uses the CDN:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --add /changelog/elastic/kibana/main/138723.yaml
 ```
@@ -132,7 +131,7 @@ docs-builder changelog bundle-amend \
 ### Add a single local changelog to a bundle
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --add ./docs/changelog/138723.yaml \
   --force-local
@@ -141,7 +140,7 @@ docs-builder changelog bundle-amend \
 ### Remove a changelog from a bundle
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --remove /changelog/elastic/kibana/main/138723.yaml
 ```
@@ -152,7 +151,7 @@ If the bundle contains the file with a different checksum, or no YAML can be sou
 `--remove` works the same for a changelog note (`note-*.yml`). That does not unpublish the pool file. For late notes and the scrubber-owned `.amend-notes` sidecar, refer to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --remove /changelog/elastic/kibana/main/note-known-issue-aggregations.yml
 ```
@@ -162,7 +161,7 @@ docs-builder changelog bundle-amend \
 Comma-separated list:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --add "./docs/changelog/138723.yaml,./docs/changelog/1770424335.yaml" \
   --force-local
@@ -171,7 +170,7 @@ docs-builder changelog bundle-amend \
 Or repeat `--add`:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --add ./docs/changelog/138723.yaml \
   --add ./docs/changelog/1770424335.yaml \
@@ -181,7 +180,7 @@ docs-builder changelog bundle-amend \
 ### Remove multiple changelogs from a bundle
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --remove "./docs/changelog/old-a.yaml,./docs/changelog/old-b.yaml" \
   --force-local
@@ -190,7 +189,7 @@ docs-builder changelog bundle-amend \
 ### Replace an entry in one amend file
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --remove ./docs/changelog/old-entry.yaml \
   --add ./docs/changelog/new-entry.yaml \
@@ -200,7 +199,7 @@ docs-builder changelog bundle-amend \
 ### Preview without writing an amend file
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/changelog/bundles/9.3.0.yaml \
   --remove /changelog/elastic/kibana/main/138723.yaml \
   --dry-run
@@ -211,7 +210,7 @@ docs-builder changelog bundle-amend \
 Use this when the release intro (upstream dependency lists, blog links, and similar Markdown) is ready after the bundle already exists. You do not need `--add` or `--remove`.
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/releases/1.12.0.yaml \
   --description-file .ci/changelog-bundle-description.md
 ```

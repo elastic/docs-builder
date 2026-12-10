@@ -53,7 +53,23 @@ _ = builder.Services.AddArgh(args, app =>
 	_ = app.Map<RefactorCommands>();
 	_ = app.Map<ServeCommand>();
 	_ = app.Map<IndexCommand>();
-	_ = app.MapNamespace<ChangelogCommands>("changelog");
+	_ = app.MapNamespace<ChangelogCommands>("changelog", g =>
+	{
+		_ = g.MapNamespace<ChangelogAdminCommands>("admin");
+		_ = g.MapNamespace<ChangelogCiCommands>("ci", ci => ci.MapNamespace<ChangelogFileCommands>("changelog-file"));
+	});
+
+	// Hidden aliases for the old names, until the shared workflows and docs-internal-workflows use the new ones.
+	_ = app.MapAlias("changelog gh-release", "release adhoc");
+	_ = app.MapAlias("changelog note", "release note");
+	_ = app.MapAlias("changelog bundle-amend", "release amend");
+	_ = app.MapAlias("changelog upload", "changelog ci upload", ChangelogAliasRewrites.ArtifactTypeToPositional);
+	_ = app.MapAlias("changelog validate-onboarding", "changelog admin validate-onboarding");
+	_ = app.MapAlias("changelog scrubber-allowlist", "changelog ci scrubber-allowlist");
+	_ = app.MapAlias("changelog backfill", "changelog admin backfill");
+	_ = app.MapAlias("changelog github-comment", "changelog ci comment", ChangelogAliasRewrites.MetadataToPositional);
+	_ = app.MapAlias("changelog evaluate-artifact", "changelog ci changelog-file read", ChangelogAliasRewrites.MetadataToPositional);
+	_ = app.MapAlias("changelog github-decision", "changelog ci changelog-file record", ChangelogAliasRewrites.MetadataToPositional);
 
 	_ = app.MapNamespace<ReleaseCommands>("release", g =>
 	{

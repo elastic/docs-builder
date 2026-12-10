@@ -36,20 +36,20 @@ For details, refer to [](/data/release-notes/configure-ref.md#rules-bundle).
 
 ```sh
 # Latest release
-docs-builder changelog gh-release elastic/elasticsearch
+docs-builder release adhoc elastic/elasticsearch
 
 # Specific version tag
-docs-builder changelog gh-release elastic/elasticsearch v9.2.0
+docs-builder release adhoc elastic/elasticsearch v9.2.0
 
 # Short repository name (defaults to elastic/ owner)
-docs-builder changelog gh-release elasticsearch v9.2.0
+docs-builder release adhoc elasticsearch v9.2.0
 
 # Custom output directory
-docs-builder changelog gh-release elasticsearch v9.2.0 \
+docs-builder release adhoc elasticsearch v9.2.0 \
   --output ./docs/changelog \
   --config ./docs/changelog.yml
 
 # Description with placeholders
-docs-builder changelog gh-release elasticsearch v9.2.0 \
+docs-builder release adhoc elasticsearch v9.2.0 \
   --description "Elasticsearch {version} release. Download: https://github.com/{owner}/{repo}/releases/tag/v{version}"
 ```

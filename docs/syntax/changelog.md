@@ -302,7 +302,7 @@ Each excluded bundle emits a hint diagnostic naming the bundle and filter thresh
 
 ## Filtering entries with bundle rules
 
-You can filter changelog entries at bundle time using the `rules.bundle` configuration in your `changelog.yml` file. This is evaluated during `changelog bundle` and `changelog gh-release`, before the bundle is written. Entries that don't match are excluded from the bundle entirely.
+You can filter changelog entries at bundle time using the `rules.bundle` configuration in your `changelog.yml` file. This is evaluated during `changelog bundle` and `release adhoc`, before the bundle is written. Entries that don't match are excluded from the bundle entirely.
 
 The `{changelog}` directive and the `changelog render` command both do not apply `rules.publish`. To filter entries, use `rules.bundle` at bundle time so entries are excluded before bundling. Both receive only the bundled entries. See the [changelog bundle documentation](/cli/changelog/bundle.md) for full syntax.
 
@@ -370,7 +370,7 @@ bundles/
 └── 9.3.0.amend-notes.yaml     # Lambda-owned notes sidecar (auto-merged last)
 ```
 
-Amend files may contain `entries` (additions), `exclude-entries` (removals), and an optional bundle `description`. Within each amend file, exclusions are applied before additions. Numbered amends are processed in numeric order, then `.amend-notes`. Do not create `.amend-notes` files yourself; see [](/cli/changelog/bundle-amend.md).
+Amend files may contain `entries` (additions), `exclude-entries` (removals), and an optional bundle `description`. Within each amend file, exclusions are applied before additions. Numbered amends are processed in numeric order, then `.amend-notes`. Do not create `.amend-notes` files yourself; see [](/cli/release/amend.md).
 
 If a numbered amend sets `description`, that text replaces the parent bundle's intro (an empty value clears it). Numbered amends that omit `description` leave the intro unchanged. The `.amend-notes` sidecar never changes the intro.
 
@@ -392,7 +392,7 @@ docs/
 └── release-notes.md          # Page with :::{changelog}
 ```
 
-The `bundle.directory` and `bundle.output_directory` settings in `changelog.yml` apply to the `changelog bundle` and `changelog gh-release` CLI commands. A profile `output_directory` replaces the global bundle output folder for that profile only. The directive's bundles folder is independent: it is the first argument, or `changelog/bundles/` relative to the docset root, and it is **not** recursive. Point the directive at the same folder the profile writes to so the page only loads that product's bundles. By default that is the `{product}/` folder under `bundle.output_directory` (for example `docs/releases/cloud-serverless`), or the profile's `output_directory` when it sets one.
+The `bundle.directory` and `bundle.output_directory` settings in `changelog.yml` apply to the `changelog bundle` and `release adhoc` CLI commands. A profile `output_directory` replaces the global bundle output folder for that profile only. The directive's bundles folder is independent: it is the first argument, or `changelog/bundles/` relative to the docset root, and it is **not** recursive. Point the directive at the same folder the profile writes to so the page only loads that product's bundles. By default that is the `{product}/` folder under `bundle.output_directory` (for example `docs/releases/cloud-serverless`), or the profile's `output_directory` when it sets one.
 
 :::{note}
 Bundles used to be written directly in `bundle.output_directory`. A directive that points at that folder does not see bundles written to the `{product}/` folders. Point it at the `{product}/` folder, and move or delete the old bundles at the top level.
@@ -473,7 +473,7 @@ This prevents silent data loss where changelog entries would be quietly omitted 
 
 To fix this, re-create the bundle with `docs-builder changelog bundle` so every entry is embedded.
 
-`bundle-amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
+`release amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
 
 ## Example
 

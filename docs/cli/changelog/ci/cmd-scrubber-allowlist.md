@@ -34,11 +34,11 @@ The resolved asset is a small JSON document:
 
 ```sh
 # Resolve the identity of the most recent gated deploy
-docs-builder changelog scrubber-allowlist
+docs-builder changelog ci scrubber-allowlist
 
 # Resolve the identity a specific release deployed
-docs-builder changelog scrubber-allowlist --tag v5.7.0
+docs-builder changelog ci scrubber-allowlist --tag v5.7.0
 
 # Compare an explicit local assembler.yml against the deployed allowlist
-docs-builder changelog scrubber-allowlist --assembler ./config/assembler.yml
+docs-builder changelog ci scrubber-allowlist --assembler ./config/assembler.yml
 ```

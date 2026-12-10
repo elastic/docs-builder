@@ -1,0 +1,273 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using System.ComponentModel.DataAnnotations;
+using System.IO.Abstractions;
+using System.Linq;
+using System.Security;
+using System.Text;
+using System.Text.RegularExpressions;
+using Actions.Core.Services;
+using Documentation.Builder.Arguments;
+using Elastic.Changelog;
+using Elastic.Changelog.AllowlistIdentity;
+using Elastic.Changelog.Backfill;
+using Elastic.Changelog.Bundling;
+using Elastic.Changelog.Caching;
+using Elastic.Changelog.Creation;
+using Elastic.Changelog.Evaluation;
+using Elastic.Changelog.GitHub;
+using Elastic.Changelog.GithubRelease;
+using Elastic.Changelog.Onboarding;
+using Elastic.Changelog.Rendering;
+using Elastic.Changelog.Uploading;
+using Elastic.Changelog.Utilities;
+using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Changelog;
+using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.ReleaseNotes;
+using Elastic.Documentation.Services;
+using Microsoft.Extensions.Logging;
+using Nullean.Argh;
+using Nullean.Argh.Documentation;
+
+namespace Documentation.Builder.Commands;
+
+/// <summary>The changelog-file hand-off between the workflow that generates an entry and the one that commits it.</summary>
+[Hidden(Schema = true)]
+internal sealed class ChangelogFileCommands(
+	ILoggerFactory logFactory,
+	IDiagnosticsCollector collector,
+	IConfigurationContext configurationContext,
+	ICoreService githubActionsService,
+	IEnvironmentVariables environmentVariables
+) : ChangelogCommandBase
+{
+	/// <summary>(CI) Evaluate a pull request, generate its changelog entry and package the result for the workflow that commits it.</summary>
+	/// <remarks>
+	/// Runs three steps in one process and stops at the first failure: the pull request evaluation (labels, bot loop, manual edit,
+	/// title and type), <c>changelog add</c> into the staging directory when the evaluation says to generate, and the packaging
+	/// of the entry and its decision metadata into the output directory. The privileged workflow reads that directory with
+	/// <c>changelog ci changelog-file read</c>.
+	/// </remarks>
+	/// <param name="prNumber">Pull request number.</param>
+	/// <param name="config">Path to the changelog.yml configuration file</param>
+	/// <param name="owner">GitHub repository owner</param>
+	/// <param name="repo">GitHub repository name</param>
+	/// <param name="prTitle">Pull request title</param>
+	/// <param name="prLabels">Comma-separated PR labels</param>
+	/// <param name="headRef">PR head branch ref</param>
+	/// <param name="headSha">PR head commit SHA</param>
+	/// <param name="stagingDir">Directory that receives the generated entry before it is packaged</param>
+	/// <param name="outputDir">Directory that receives the packaged entry and <c>metadata.json</c></param>
+	/// <param name="stripTitlePrefix">Remove square-bracket prefixes from the PR title</param>
+	/// <param name="isFork">Whether the PR is from a fork</param>
+	/// <param name="canCommit">Whether the commit strategy allows committing</param>
+	/// <param name="maintainerCanModify">Whether the fork PR allows maintainer edits</param>
+	/// <param name="headRepo">Fork repository full name (owner/repo)</param>
+	[NoOptionsInjection]
+	public async Task<int> Generate(
+		[Argument] int prNumber,
+		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo config,
+		string owner,
+		string repo,
+		string prTitle,
+		string prLabels,
+		string headRef,
+		string headSha,
+		string stagingDir = ".artifacts/changelog-staging",
+		string outputDir = ".artifacts/changelog-artifact",
+		bool stripTitlePrefix = false,
+		bool isFork = false,
+		bool canCommit = false,
+		bool maintainerCanModify = false,
+		string? headRepo = null,
+		CancellationToken ct = default
+	)
+	{
+		var ctx = ct;
+		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		var evaluateFs = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
+		var prBodyFile = environmentVariables.GetEnvironmentVariable("PR_BODY_FILE");
+		var prBody = !string.IsNullOrWhiteSpace(prBodyFile)
+			? await ChangelogPrBodyReader.ReadAsync(prBodyFile, collector, evaluateFs, ctx)
+			: environmentVariables.GetEnvironmentVariable("PR_BODY");
+
+		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+			collector,
+			config.FullName,
+			ctx
+		);
+#pragma warning disable CS0618
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config.FullName, bundleConfig?.Bundle?.Repo);
+		var entryRepo = bundleConfig?.Bundle?.Repo;
+		var entryOwner = bundleConfig?.Bundle?.Owner ?? "elastic";
+#pragma warning restore CS0618
+
+		var state = new ChangelogFileGenerateState
+		{
+			Evaluate = new EvaluatePrArguments
+			{
+				Config = config.FullName,
+				Owner = owner,
+				Repo = repo,
+				PrNumber = prNumber,
+				PrTitle = prTitle,
+				PrBody = prBody,
+				PrLabels = prLabels.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+				HeadRef = headRef,
+				HeadSha = headSha,
+				StripTitlePrefix = stripTitlePrefix,
+				IsFork = isFork,
+				CanCommit = canCommit,
+				MaintainerCanModify = maintainerCanModify,
+				HeadRepo = headRepo
+			},
+			Create = new CreateChangelogArguments
+			{
+				Owner = entryOwner,
+				Repo = entryRepo,
+				Output = stagingDir,
+				Config = config.FullName,
+				Concise = true,
+				Areas = [],
+				Issues = [],
+				Products = []
+			},
+			Prepare = new PrepareArtifactArguments
+			{
+				StagingDir = stagingDir,
+				OutputDir = outputDir,
+				EvaluateStatus = string.Empty,
+				GenerateOutcome = "skipped",
+				PrNumber = prNumber,
+				HeadRef = headRef,
+				HeadSha = headSha,
+				IsFork = isFork,
+				HeadRepo = headRepo,
+				CanCommit = canCommit,
+				MaintainerCanModify = maintainerCanModify,
+				Config = config.FullName
+			}
+		};
+
+		var evaluationService = new ChangelogPrEvaluationService(
+			logFactory,
+			configurationContext,
+			new GitHubPrService(logFactory),
+			new CapturingCoreService(githubActionsService, state.Outputs),
+			evaluateFs,
+			environmentVariables
+		);
+		var creationService = new ChangelogCreationService(
+			logFactory,
+			configurationContext,
+			FileSystem,
+			new GitHubPrService(logFactory),
+			env: new ChangelogOutputsEnvironment(environmentVariables, state.Outputs, prNumber, owner, repo)
+		);
+		var prepareService = new ChangelogPrepareArtifactService(
+			logFactory,
+			configurationContext,
+			githubActionsService,
+			RunnerTempFileSystem.ForGenerate(stagingDir, outputDir, config.FullName)
+		);
+
+		serviceInvoker.AddCommand(
+			evaluationService,
+			state,
+			static async (s, collector, st, ctx) => await s.EvaluatePr(collector, st.Evaluate, ctx)
+		);
+		serviceInvoker.AddCommand(
+			creationService,
+			state,
+			static async (s, collector, st, ctx) => await GenerateEntry(s, collector, st, ctx)
+		);
+		serviceInvoker.AddCommand(
+			prepareService,
+			state,
+			static async (s, collector, st, ctx) => await s.PrepareArtifact(collector, st.PrepareWithOutputs(), ctx)
+		);
+
+		return await serviceInvoker.InvokeAsync(ctx);
+	}
+
+	private static async Task<bool> GenerateEntry(
+		ChangelogCreationService service,
+		IDiagnosticsCollector collector,
+		ChangelogFileGenerateState state,
+		Cancel ctx
+	)
+	{
+		if (!state.ShouldGenerate)
+			return true;
+
+		var created = await service.CreateChangelog(collector, state.Create, ctx);
+		state.GenerateOutcome = created ? "success" : "failure";
+		return created;
+	}
+
+	/// <summary>(CI) Evaluate downloaded artifact in the resolving workflow.</summary>
+	/// <remarks>
+	/// Reads metadata, validates PR state (SHA, labels), and sets GitHub Actions outputs
+	/// for downstream steps (commit, comment).
+	/// </remarks>
+	/// <param name="metadata">Path to the downloaded metadata.json file</param>
+	/// <param name="owner">GitHub repository owner</param>
+	/// <param name="repo">GitHub repository name</param>
+	[NoOptionsInjection]
+	public async Task<int> Read([Argument] string metadata, string owner, string repo, CancellationToken ct = default)
+	{
+		var ctx = ct;
+		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
+		IGitHubPrService prService = new GitHubPrService(logFactory);
+		var service = new ChangelogArtifactEvaluationService(logFactory, prService, githubActionsService, fs);
+
+		var args = new EvaluateArtifactArguments { MetadataPath = metadata, Owner = owner, Repo = repo };
+
+		serviceInvoker.AddCommand(
+			service,
+			args,
+			static async (s, collector, state, ctx) => await s.EvaluateArtifact(collector, state, ctx)
+		);
+
+		return await serviceInvoker.InvokeAsync(ctx);
+	}
+
+	/// <summary>(CI, hidden) Record commit outcome into the decision metadata file.</summary>
+	/// <remarks>
+	/// Reads <c>metadata.json</c>, amends it with the commit step result, and writes it back.
+	/// Run by <c>submit/apply</c> after the git-push step so the downstream
+	/// <c>changelog github-comment</c> command knows which body to render.
+	/// </remarks>
+	/// <param name="metadata">Path to the decision metadata.json file</param>
+	/// <param name="commitOutcome">Outcome of the changelog commit step</param>
+	/// <param name="committedFile">Repo-relative path to the committed file (when <paramref name="commitOutcome"/> is Committed)</param>
+	[NoOptionsInjection]
+	public async Task<int> Record(
+		[Argument] string metadata,
+		CommitOutcome commitOutcome,
+		string? committedFile = null,
+		CancellationToken ct = default
+	)
+	{
+		var ctx = ct;
+		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
+		var service = new ChangelogGithubDecisionService(logFactory, fs);
+
+		var args = new GithubDecisionArguments { MetadataPath = metadata, CommitOutcome = commitOutcome, CommittedFile = committedFile };
+
+		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.RecordDecision(state, ctx));
+
+		return await serviceInvoker.InvokeAsync(ctx);
+	}
+}

@@ -90,10 +90,10 @@ bundle:
 
 ### Bundle by GitHub releases [profile-gh-release]
 
-If you publish GitHub releases, the [`changelog gh-release`](/cli/changelog/gh-release.md) command fetches the release from GitHub, resolves the pull requests merged between the previous release tag and the requested tag through the GitHub commit-range API, creates one changelog file per pull request, and bundles them in a single step. It does not read the release notes text, so a pull request left out of hand-written release notes is still included, and the notes need no particular format.
+If you publish GitHub releases, the [`release adhoc`](/cli/release/adhoc.md) command fetches the release from GitHub, resolves the pull requests merged between the previous release tag and the requested tag through the GitHub commit-range API, creates one changelog file per pull request, and bundles them in a single step. It does not read the release notes text, so a pull request left out of hand-written release notes is still included, and the notes need no particular format.
 
 ```sh
-docs-builder changelog gh-release elastic/apm-agent-dotnet v1.34.1
+docs-builder release adhoc elastic/apm-agent-dotnet v1.34.1
 ```
 
 The product and lifecycle are inferred from the release tag and the repository name. For example, if the release tag is `v1.34.1-preview.1` the lifecycle is `preview`. Refer to [](/cli/changelog/bundle.md#lifecycle-inference) for more details.
@@ -182,7 +182,7 @@ bundle:
 ```
 
 1. This profile collects all changelogs from the `directory`.
-2. This profile collects any changelogs that have `product: cloud-serverless`, any lifecycle, and the date partially specified in the command. The date pattern matches files that declare `products[].versions` (or a legacy `target`), typically files created with `changelog note`. It does not match PR-linked changelogs that omit `versions`.
+2. This profile collects any changelogs that have `product: cloud-serverless`, any lifecycle, and the date partially specified in the command. The date pattern matches files that declare `products[].versions` (or a legacy `target`), typically files created with `release note`. It does not match PR-linked changelogs that omit `versions`.
 3. This profile collects any changelogs that have `product: kibana`, `lifecycle: ga`, and the version specified in the command. Like the date pattern, a concrete version only matches files that declare `products[].versions` (or a legacy `target`). No two profiles may target the same primary product — they would collide on the same conventional `{repo}-{product}-{version}.yaml` bundle name.
 4. In this case, the lifecycle is inferred from the version specified in the command. For example, if the version is `9.2.0-beta.1` the lifecycle is `beta`. ISO date arguments (for example, `2026-07-21`) derive `ga`. Refer to [](/cli/changelog/bundle.md#lifecycle-inference). A concrete `{version}` in `products` has the same `versions`/`target` matching rule as the previous examples.
 
@@ -254,10 +254,10 @@ For example, if the source of truth for what was shipped in each release is:
 
   ```sh
   # Create the changelogs for the pull requests between the previous release tag and this tag, and bundle them
-  docs-builder changelog gh-release apm-agent-dotnet v1.34.1
+  docs-builder release adhoc apm-agent-dotnet v1.34.1
 
   # Use "latest" to fetch the most recent release
-  docs-builder changelog gh-release apm-agent-dotnet latest
+  docs-builder release adhoc apm-agent-dotnet latest
   ```
 
   :::{note}
@@ -294,22 +294,22 @@ To apply additional filtering by the changelog type, areas, or products, add [bu
 
 ## Amend bundles [changelog-bundle-amend]
 
-When you need to add changelogs to an existing bundle, you can use the `docs-builder changelog bundle-amend` command, which creates _amend bundles_.
+When you need to add changelogs to an existing bundle, you can use the `docs-builder release amend` command, which creates _amend bundles_.
 The parent may be a local bundle file (the sidecar is written next to it) or a published CDN locator such as `/bundle/kibana/9.3.0.yaml`. `--add` and `--remove` accept the same CDN paths as `changelog bundle --files` when the authoring repo resolves; only the file name is used to GET from the resolved authoring pool. For example:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   /bundle/kibana/9.3.0.yaml \
   --add /changelog/elastic/kibana/main/138723.yaml \
   --output ./docs/releases
 ```
 
-That writes `9.3.0.amend-1.yaml` under `./docs/releases`. Commit it in a pull request: with the release notes workflow it is validated on the PR and published when the PR merges. Without the workflow, upload it with [](/cli/changelog/upload.md) (`--artifact-type bundle`); the command does not upload it for you.
+That writes `9.3.0.amend-1.yaml` under `./docs/releases`. Commit it in a pull request: with the release notes workflow it is validated on the PR and published when the PR merges. Without the workflow, upload it with [](/cli/changelog/ci/upload.md) (`--artifact-type bundle`); the command does not upload it for you.
 
 To read local changelog files from disk instead of the CDN, pass `--force-local`. A local parent file still works as before:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/releases/9.3.0.yaml \
   --add /changelog/elastic/kibana/main/138723.yaml
 ```
@@ -319,7 +319,7 @@ Amend bundles follow a specific naming convention: `{parent-bundle-name}.amend-{
 To remove entries from an existing bundle without editing the parent file, use `--remove` on the same command:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   ./docs/releases/9.3.0.yaml \
   --remove /changelog/elastic/kibana/main/138723.yaml
 ```
@@ -335,19 +335,19 @@ The changelogs from all matching amend files are combined with the parent bundle
 Don't explicitly list the amend bundles in the `--input` option of the `docs-builder changelog render` command--you'll get duplicate entries in the output files. List only the original/parent bundles.
 :::
 
-For more details and examples, go to [](/cli/changelog/bundle-amend.md).
+For more details and examples, go to [](/cli/release/amend.md).
 
 ### Add or remove notes after a bundle ships [changelog-bundle-notes-after-ship]
 
-A changelog *note* is a `note-*.yml` file from [`changelog note`](/cli/changelog/note.md). Each product lists `products[].versions`. That file kind is not an entry `type` (notes still use types such as `known-issue` or `security`).
+A changelog *note* is a `note-*.yml` file from [`release note`](/cli/release/note.md). Each product lists `products[].versions`. That file kind is not an entry `type` (notes still use types such as `known-issue` or `security`).
 
 When you create a release bundle from a PR list or GitHub release and the command is sourcing from the CDN, matching notes are already included. That automatic add does not apply to git-range bundles or `--force-local`. To build a bundle that contains only notes, use a [path list](/cli/changelog/bundle.md#changelog-bundle-files) (profile third argument or `--files`).
 
 #### Add a note after the bundle shipped
 
-1. Create the file with [`changelog note`](/cli/changelog/note.md).
-2. Upload it with [`changelog upload --artifact-type changelog`](/cli/changelog/upload.md), using the same path and credentials as any other changelog YAML.
-3. Stop. Don't run `changelog bundle-amend --add` for this file.
+1. Create the file with [`release note`](/cli/release/note.md).
+2. Upload it with [`changelog ci upload changelog`](/cli/changelog/ci/upload.md), using the same path and credentials as any other changelog YAML.
+3. Stop. Don't run `release amend --add` for this file.
 
 The changelog scrubber writes `{parent}.amend-notes.yaml` (for example `9.3.0.amend-notes.yaml`) and merges it when the bundle is rendered. That suffix is reserved; you must not create, edit, or delete those files.
 
@@ -358,20 +358,20 @@ What you can do depends on where the note lives:
 | Where it is | What you can do today |
 | --- | --- |
 | Local file only; the bundle is not uploaded | [`changelog remove`](/cli/changelog/remove.md) or re-run `changelog bundle`. That never changes a published bundle. |
-| Already in the parent or a numbered `amend-N` sidecar | `bundle-amend --remove` on the `note-*.yml` path, then upload `{parent}.amend-N.yaml` with [`changelog upload --artifact-type bundle`](/cli/changelog/upload.md). |
+| Already in the parent or a numbered `amend-N` sidecar | `release amend --remove` on the `note-*.yml` path, then upload `{parent}.amend-N.yaml` with [`changelog ci upload bundle`](/cli/changelog/ci/upload.md). |
 | Only in `.amend-notes` (uploaded after the bundle shipped) | No `changelog` command removes it from the published pool or that sidecar. Don't create, edit, or delete `.amend-notes` files. |
 
 Example of excluding a note that is already in the parent:
 
 ```sh
-docs-builder changelog bundle-amend \
+docs-builder release amend \
   /bundle/kibana/9.3.0.yaml \
   --remove /changelog/elastic/kibana/main/note-known-issue-aggregations.yml \
   --output ./docs/releases
 ```
 
 :::{warning}
-`changelog bundle-amend --remove` does not unpublish the note YAML from the changelog pool. If that file is still published, the scrubber can treat it as a late note and write it back into `.amend-notes`. A checksum-strict `--remove` may not hide that restored copy. There is no docs-builder command that unpublishes a pool file.
+`release amend --remove` does not unpublish the note YAML from the changelog pool. If that file is still published, the scrubber can treat it as a late note and write it back into `.amend-notes`. A checksum-strict `--remove` may not hide that restored copy. There is no docs-builder command that unpublishes a pool file.
 :::
 
 ## Remove changelog files [changelog-remove]

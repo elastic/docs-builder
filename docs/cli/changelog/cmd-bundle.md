@@ -95,7 +95,7 @@ docs-builder changelog bundle es-release 1.12.0 \
   --description-file .ci/changelog-bundle-description.md
 ```
 
-Multiline Markdown is serialized as a YAML literal block (`|`). To change the intro after the bundle exists, use [](/cli/changelog/bundle-amend.md).
+Multiline Markdown is serialized as a YAML literal block (`|`). To change the intro after the bundle exists, use [](/cli/release/amend.md).
 
 ## Commit-range mode [git-ref-mode]
 
@@ -182,15 +182,15 @@ For example:
 
 If you use `"* * *"` in the `--input-products` command option or `bundle.profiles.<name>.products` configuration setting, it's equivalent to the `--all` command option.
 
-For `--input-products` and profile `products`, a concrete version or date in the middle slot only matches files that have `products[].versions` or a legacy `target` (typically files created with `changelog note`). A `*` in that slot still matches every file, including PR-linked changelogs. This filter is local/directory only: when changelog files are sourced from the CDN, `--input-products` and an equivalent versioned profile `products` pattern are not supported. `--output-products` is bundle metadata, not a file filter.
+For `--input-products` and profile `products`, a concrete version or date in the middle slot only matches files that have `products[].versions` or a legacy `target` (typically files created with `release note`). A `*` in that slot still matches every file, including PR-linked changelogs. This filter is local/directory only: when changelog files are sourced from the CDN, `--input-products` and an equivalent versioned profile `products` pattern are not supported. `--output-products` is bundle metadata, not a file filter.
 
 ## Lifecycle inference [lifecycle-inference]
 
-The way that lifecycle values are inferred varies between `changelog gh-release` and bundle profiles.
+The way that lifecycle values are inferred varies between `release adhoc` and bundle profiles.
 
 ### GitHub releases
 
-For `changelog gh-release`, the lifecycle is derived from the full release tag name. For example:
+For `release adhoc`, the lifecycle is derived from the full release tag name. For example:
 
 | Release tag | `{version}` | `{lifecycle}` |
 |-------------|-------------|---------------|
@@ -221,7 +221,7 @@ For more information about acceptable product and lifecycle values, go to [Produ
 
 A changelog in a public repository might contain links to pull requests or issues in repositories that should not appear in published documentation.
 
-`bundle.link_allow_repos` in `changelog.yml` is no longer read by `changelog bundle`; remove it. PR and issue references are not filtered at bundle time. When the bundle is published, the changelog scrubber Lambda scrubs links to repositories that are not on its allowlist, which it builds from the public repositories in `assembler.yml`. Use `changelog scrubber-allowlist` to resolve the identity of the allowlist the deployed scrubber runs with.
+`bundle.link_allow_repos` in `changelog.yml` is no longer read by `changelog bundle`; remove it. PR and issue references are not filtered at bundle time. When the bundle is published, the changelog scrubber Lambda scrubs links to repositories that are not on its allowlist, which it builds from the public repositories in `assembler.yml`. Use `changelog ci scrubber-allowlist` to resolve the identity of the allowlist the deployed scrubber runs with.
 
 ## Examples
 
@@ -255,8 +255,8 @@ By default all changelogs that match PRs in the GitHub release notes are include
 To apply additional filtering by the changelog type, areas, or products, add [rules.bundle](/data/release-notes/configure-ref.md#rules-bundle) configuration settings.
 
 :::{tip}
-If you are not creating changelogs when you create your pull requests, consider the `docs-builder changelog gh-release` command as a one-shot alternative to the `changelog add` and `changelog bundle` commands.
-It parses the release notes, creates one changelog file per pull request found, and creates a `changelog-bundle.yaml` file — all in a single step. Refer to [changelog gh-release](/cli/changelog/gh-release.md).
+If you are not creating changelogs when you create your pull requests, consider the `docs-builder release adhoc` command as a one-shot alternative to the `changelog add` and `changelog bundle` commands.
+It parses the release notes, creates one changelog file per pull request found, and creates a `changelog-bundle.yaml` file — all in a single step. Refer to [release adhoc](/cli/release/adhoc.md).
 :::
 
 ### Bundle by issues [changelog-bundle-issues]
