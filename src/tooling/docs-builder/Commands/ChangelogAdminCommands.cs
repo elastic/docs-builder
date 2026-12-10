@@ -56,7 +56,7 @@ internal sealed class ChangelogAdminCommands(
 	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product. A pull request that registers a product passes the products it adds or changes.</param>
 	/// <param name="ct">Cancellation token</param>
 	[NoOptionsInjection]
-	public async Task<int> ValidateOnboarding(string owner = "elastic", string? products = null, CancellationToken ct = default)
+	public async Task<int> ValidateOnboarding([Argument] string? products = null, string owner = "elastic", CancellationToken ct = default)
 	{
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);

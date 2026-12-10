@@ -222,8 +222,7 @@ public class GitHubReleaseChangelogService(
 			var cdnBranch = config.Bundle?.Branch ?? "main";
 
 			// 8. Process each PR and create changelog files
-			// Mirror the plan step's fallback chain so the actual output path matches what
-			// `changelog bundle --plan` predicts when --output is not supplied by the caller.
+			// Output precedence: --output, then bundle.output_directory, then bundle.directory, then ./changelogs.
 			var outputDir = input.Output
 				?? config.Bundle?.OutputDirectory
 				?? config.Bundle?.Directory

@@ -316,8 +316,7 @@ product appearing in the repo's own `docset.yml`. The decision is made per run b
 - **CDN** when the authoring repo resolves, local sourcing is not forced, and a CDN base is
   configured (`DOCS_BUILDER_CHANGELOG_CDN`, defaulting to the public distribution).
 
-The same gate drives the `--plan` `needs_network` output, so a planning step and the actual bundle
-run agree on whether the Docker bundle needs network access. The registry-fetch is fail-fast and an
+The registry-fetch is fail-fast and an
 entry still missing after its retry budget fails the bundle (an incomplete release would otherwise
 ship silently). `CdnChangelogEntryFetcher` reuses a shared `HttpClient` in production and disposes an
 owned client only when a test injects a handler, mirroring `CdnChangelogFetcher`.

@@ -67,7 +67,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="repo">GitHub repository name for seeding bundle defaults. Overrides the value inferred from git remote origin.</param>
 	[NoOptionsInjection]
 	public Task<int> Init(
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
+		[Argument, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
 		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? changelogDir = null,
 		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? bundlesDir = null,
 		string? owner = null,
@@ -861,7 +861,6 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="repo">GitHub repository name. Defaults to the repo inferred from the git remote origin.</param>
 	/// <param name="prLabels">Comma-separated list of PR labels. Defaults to the labels in the event payload, then to the labels on GitHub. Also validates that <c>type:</c> in an entry matches the label-derived type.</param>
 	/// <param name="files">Explicit file list; bypasses GitHub API discovery. Useful for local runs without a token.</param>
-	/// <param name="require">Also fail when no changelog entry file references this PR number.</param>
 	/// <param name="requireChangelogFile">Fail when the PR has no changelog entry file. This is the changelog-file gate that the shared workflow enables with its <c>require-changelog-file</c> input.</param>
 	/// <param name="requireImpactAction">Fail when a breaking-change PR description lacks an Impact and/or Action section.</param>
 	/// <param name="stripTitlePrefix">Remove square-bracket prefixes from the PR title when the changelog-file and Impact/Action gates read it.</param>
@@ -881,7 +880,6 @@ internal sealed partial class ChangelogCommands(
 		string? repo = null,
 		string? prLabels = null,
 		string[]? files = null,
-		bool require = false,
 		bool requireChangelogFile = false,
 		bool requireImpactAction = false,
 		bool stripTitlePrefix = false,
@@ -898,15 +896,8 @@ internal sealed partial class ChangelogCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
-		// Resolve owner/repo: CLI flag > git remote origin
-		var cwd = Directory.GetCurrentDirectory();
-		var repoRoot = Paths.FindGitRoot(FileSystem.DirectoryInfo.New(cwd))?.FullName ?? cwd;
-		string? gitOwner = null;
-		string? gitRepo = null;
-		if (GitRemoteConfigurationReader.TryReadOriginUrl(FileSystem, repoRoot, out var originUrl))
-			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
-		var resolvedOwner = owner ?? gitOwner ?? "";
-		var resolvedRepo = repo ?? gitRepo ?? "";
+		// Resolve owner/repo: CLI flag > GITHUB_REPOSITORY > git remote origin
+		var (resolvedOwner, resolvedRepo, repoRoot) = ResolveOwnerRepo(owner, repo, environmentVariables);
 
 		// Resolve config: CLI flag > docs/changelog.yml
 		var configPath = config?.FullName ?? FileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
@@ -977,7 +968,6 @@ internal sealed partial class ChangelogCommands(
 			PrNumber = prNumber,
 			PrLabels = pr.LabelsKnown ? pr.Labels : null,
 			Files = files,
-			RequireChangelogFile = require,
 			HeadRef = pr.HeadRef,
 			HeadSha = pr.HeadSha,
 			IsFork = pr.IsFork,
@@ -1080,11 +1070,10 @@ internal sealed partial class ChangelogCommands(
 
 	/// <summary>Aggregate changelog entries matching a filter into a single bundle YAML.</summary>
 	/// <remarks>
-	/// <para><b>Profile-based commands</b> (<c>bundle &lt;profile&gt; &lt;version|report&gt; [report] [--plan]</c>): filters, paths, repo metadata,
+	/// <para><b>Profile-based commands</b> (<c>bundle &lt;profile&gt; &lt;version|report&gt; [report]</c>): filters, paths, repo metadata,
 	/// description, hide-features, and release-date behaviour come from <c>changelog.yml</c>. <c>--description</c> and
 	/// <c>--description-file</c> are allowed in profile-based commands only when neither <c>bundle.description</c> nor
-	/// the profile's <c>description</c> is set. Only <c>--plan</c> is otherwise supported
-	/// alongside profile positional arguments; other flags documented below as unsupported in profile-based commands must be set in
+	/// the profile's <c>description</c> is set. Flags documented below as unsupported in profile-based commands must be set in
 	/// configuration instead. Config is auto-discovered from <c>./changelog.yml</c> or <c>./docs/changelog.yml</c>. Use
 	/// <c>bundle.release_dates</c> or <c>bundle.profiles.&lt;name&gt;.release_dates</c> to control auto-population;
 	/// <c>--release-date</c> and <c>--no-release-date</c> require option-based mode.</para>
@@ -1119,7 +1108,6 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="releaseVersion">GitHub release tag to use as a filter source (for example, "v9.2.0" or "latest"). Fetches PR references from release notes. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.source: github_release</c>.</param>
 	/// <param name="cacheDir">Directory of the cache that remembers, between runs, which pull request each commit of a range belongs to. Defaults to the application data of docs-builder. Anything unused for 30 days is dropped.</param>
 	/// <param name="noCache">Do not read or write the cache of commit ranges.</param>
-	/// <param name="plan">Emit GitHub Actions step outputs (<c>needs_network</c>, <c>needs_github_token</c>, <c>output_path</c>, and <c>cdn_url</c> when a product is resolvable) describing network requirements, the resolved output path, and the public CDN URL of the scrubbed bundle, then exit without generating the bundle. Intended for CI actions. Supported in profile-based commands.</param>
 	/// <param name="ctx"></param>
 	[Hidden(Schema = true)]
 	[NoOptionsInjection]
@@ -1143,7 +1131,6 @@ internal sealed partial class ChangelogCommands(
 		bool forceLocal = false,
 		string? owner = null,
 		string? branch = null,
-		bool plan = false,
 		string[]? prs = null,
 		string? releaseVersion = null,
 		string? repo = null,
@@ -1207,83 +1194,74 @@ internal sealed partial class ChangelogCommands(
 				return 1;
 			}
 
-			if (!plan)
-			{
-				// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-				var bundleConfig = await new ChangelogConfigurationLoader(
-					logFactory,
-					configurationContext,
-					FileSystem
-				).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+			// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
+			var bundleConfig = await new ChangelogConfigurationLoader(
+				logFactory,
+				configurationContext,
+				FileSystem
+			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
 #pragma warning disable CS0618
-				BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-				var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-				var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
+			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
+			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
-				if (string.IsNullOrWhiteSpace(resolvedRepo))
-				{
-					collector.EmitError(
-						string.Empty,
-						"--release-version requires --repo to be specified (or bundle.repo set in changelog.yml)."
-					);
-					return 1;
-				}
-
-				IGitHubReleaseService releaseService = new GitHubReleaseService(logFactory);
-				IGitHubCommitRangeService commitRangeService = new GitHubCommitRangeService(logFactory, cache: cache);
-				var release = await releaseService.FetchReleaseAsync(resolvedOwner, resolvedRepo, releaseVersion, ctx);
-				if (release == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"Failed to fetch release '{releaseVersion}' for {resolvedOwner}/{resolvedRepo}. Ensure the tag exists and credentials are set."
-					);
-					return 1;
-				}
-
-				var previousTagResult = await releaseService.FetchPreviousTagAsync(resolvedOwner, resolvedRepo, release.TagName, ctx);
-				if (previousTagResult.Tag == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"GitHub could not determine the previous release before '{release.TagName}' in {resolvedOwner}/{resolvedRepo}. Cannot derive PR list from commit range."
-					);
-					return 1;
-				}
-				var previousTag = previousTagResult.Tag;
-
-				var resolution = await commitRangeService.ResolvePullRequestsAsync(
-					collector,
-					new CommitRangeArguments
-					{
-						Owner = resolvedOwner,
-						Repo = resolvedRepo,
-						StartRef = previousTag,
-						EndRef = release.TagName
-					},
-					ctx
+			if (string.IsNullOrWhiteSpace(resolvedRepo))
+			{
+				collector.EmitError(
+					string.Empty,
+					"--release-version requires --repo to be specified (or bundle.repo set in changelog.yml)."
 				);
-				if (resolution == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"Failed to resolve PR list from commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}."
-					);
-					return 1;
-				}
-
-				if (resolution.PullRequests.Count == 0)
-				{
-					collector.EmitWarning(
-						string.Empty,
-						$"No PRs found in commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}. No bundle will be created."
-					);
-					return 0;
-				}
-
-				prs = resolution.PullRequests.Select(pr => pr.Url).ToArray();
+				return 1;
 			}
+
+			IGitHubReleaseService releaseService = new GitHubReleaseService(logFactory);
+			IGitHubCommitRangeService commitRangeService = new GitHubCommitRangeService(logFactory, cache: cache);
+			var release = await releaseService.FetchReleaseAsync(resolvedOwner, resolvedRepo, releaseVersion, ctx);
+			if (release == null)
+			{
+				collector.EmitError(
+					string.Empty,
+					$"Failed to fetch release '{releaseVersion}' for {resolvedOwner}/{resolvedRepo}. Ensure the tag exists and credentials are set."
+				);
+				return 1;
+			}
+
+			var previousTagResult = await releaseService.FetchPreviousTagAsync(resolvedOwner, resolvedRepo, release.TagName, ctx);
+			if (previousTagResult.Tag == null)
+			{
+				collector.EmitError(
+					string.Empty,
+					$"GitHub could not determine the previous release before '{release.TagName}' in {resolvedOwner}/{resolvedRepo}. Cannot derive PR list from commit range."
+				);
+				return 1;
+			}
+			var previousTag = previousTagResult.Tag;
+
+			var resolution = await commitRangeService.ResolvePullRequestsAsync(
+				collector,
+				new CommitRangeArguments { Owner = resolvedOwner, Repo = resolvedRepo, StartRef = previousTag, EndRef = release.TagName },
+				ctx
+			);
+			if (resolution == null)
+			{
+				collector.EmitError(
+					string.Empty,
+					$"Failed to resolve PR list from commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}."
+				);
+				return 1;
+			}
+
+			if (resolution.PullRequests.Count == 0)
+			{
+				collector.EmitWarning(
+					string.Empty,
+					$"No PRs found in commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}. No bundle will be created."
+				);
+				return 0;
+			}
+
+			prs = resolution.PullRequests.Select(pr => pr.Url).ToArray();
 		}
 
 		var allPrs = ExpandCommaSeparated(prs);
@@ -1368,39 +1346,6 @@ internal sealed partial class ChangelogCommands(
 
 			if (specifiedFilters.Count == 0)
 			{
-				// --plan with no filters and no profile: auto-resolve the release mode from the config.
-				// If the config has no profiles → gh-release mode; otherwise the caller must name a profile.
-				if (plan)
-				{
-					var bundleConfigLoader = new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem);
-					var bundleConfig = await bundleConfigLoader.LoadChangelogConfiguration(collector, config?.FullName, ctx);
-
-					var profiles = bundleConfig?.Bundle?.Profiles;
-					if (profiles is { Count: > 0 })
-					{
-						var profileNames = string.Join(", ", profiles.Keys);
-						collector.EmitError(
-							string.Empty,
-							$"--plan without a profile: the config has {profiles.Count} profile(s) ({profileNames}). " +
-								"Pass the profile name as the first argument (e.g. 'bundle my-profile 9.2.0 --plan')."
-						);
-						_ = collector.StartAsync(ctx);
-						await collector.WaitForDrain();
-						await collector.StopAsync(ctx);
-						return 1;
-					}
-
-					// No profiles → gh-release mode. Resolve the output path the same way gh-release would.
-					var ghReleaseOutput = bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory;
-
-					await githubActionsService.SetOutputAsync("mode", "gh-release");
-					await githubActionsService.SetOutputAsync("needs_network", "true");
-					await githubActionsService.SetOutputAsync("needs_github_token", "true");
-					if (ghReleaseOutput != null)
-						await githubActionsService.SetOutputAsync("output_path", ghReleaseOutput);
-					return 0;
-				}
-
 				collector.EmitError(
 					string.Empty,
 					"At least one filter option must be specified: --all, --input-products, --prs, --issues, --report, --files, --start-git-ref/--end-git-ref, or use a profile (e.g., 'bundle elasticsearch-release 9.2.0')"
@@ -1523,41 +1468,6 @@ internal sealed partial class ChangelogCommands(
 			return 1;
 		}
 		var resolvedDescription = descriptionResult.HasPatch ? descriptionResult.Value : null;
-
-		// --plan mode: resolve config/profile metadata and set CI outputs without executing
-		if (plan)
-		{
-			var planInput = new BundleChangelogsArguments
-			{
-				Output = processedOutput,
-				Profile = profile,
-				ProfileArgument = profileArg,
-				ProfileReport = isProfileMode ? profileReport : null,
-				Files = allFiles.Count > 0 ? allFiles.ToArray() : null,
-				ForceLocal = forceLocal,
-				Directory = directory?.FullName,
-				InputProducts = inputProducts,
-				OutputProducts = outputProducts,
-				Repo = repo,
-				ReleaseVersion = releaseVersion,
-				Config = config?.FullName,
-				Description = resolvedDescription,
-				StartGitRef = startGitRef,
-				EndGitRef = endGitRef
-			};
-			var planResult = await service.PlanBundleAsync(collector, planInput, releaseVersion != null, ctx);
-			if (planResult == null)
-				return 1;
-
-			await githubActionsService.SetOutputAsync("mode", planResult.Mode ?? "bundle");
-			await githubActionsService.SetOutputAsync("needs_network", planResult.NeedsNetwork ? "true" : "false");
-			await githubActionsService.SetOutputAsync("needs_github_token", planResult.NeedsGithubToken ? "true" : "false");
-			if (planResult.OutputPath != null)
-				await githubActionsService.SetOutputAsync("output_path", planResult.OutputPath);
-			if (planResult.CdnUrl != null)
-				await githubActionsService.SetOutputAsync("cdn_url", planResult.CdnUrl);
-			return 0;
-		}
 
 		// Validate release date flags
 		if (noReleaseDate && !string.IsNullOrWhiteSpace(releaseDate))

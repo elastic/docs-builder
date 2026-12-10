@@ -19,7 +19,7 @@ When the template is written for the first time, the command seeds `bundle.owner
 docs-builder changelog init
 
 # From a subdirectory, specifying the repo root
-docs-builder changelog init --path /path/to/my-repo
+docs-builder changelog init /path/to/my-repo
 
 # Custom changelog and bundles directories
 docs-builder changelog init \

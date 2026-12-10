@@ -142,4 +142,20 @@ public class PrCheckContextResolverTests
 
 		pr.LabelsKnown.Should().BeFalse();
 	}
+
+	[Test]
+	public async Task ResolveAsync_TitleOption_WinsOverTheEventPayload()
+	{
+		var (resolver, _) = Create(Payload(7, "elastic/docs", maintainerCanModify: false));
+
+		var context = await resolver.ResolveAsync(
+			7,
+			"elastic",
+			"docs",
+			new PrCheckOverrides { Title = "From the option" },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		context.Title.Should().Be("From the option");
+	}
 }

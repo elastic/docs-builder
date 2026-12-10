@@ -205,31 +205,6 @@ public record BundleChangelogsArguments
 }
 
 /// <summary>
-/// Structured plan output for CI actions. Describes what Docker flags and output path to expect
-/// without actually executing the bundle.
-/// </summary>
-public record BundlePlanResult
-{
-	public bool NeedsNetwork { get; init; }
-	public bool NeedsGithubToken { get; init; }
-	public string? OutputPath { get; init; }
-
-	/// <summary>
-	/// Public CDN URL of the (scrubbed) bundle once uploaded: <c>{base}/bundle/{product}/{file}</c>.
-	/// Null when no concrete product can be resolved to scope the URL (e.g. option-mode PR/issue-only
-	/// filters). Consumed by the bundle-PR action to poll for and download the scrubbed copy.
-	/// </summary>
-	public string? CdnUrl { get; init; }
-
-	/// <summary>
-	/// Resolved release mode: <c>gh-release</c> when <c>bundle.profiles</c> is absent in the config
-	/// (the action should run <c>changelog gh-release</c>); <c>bundle</c> for profile-based bundling.
-	/// Null in legacy plan calls that do not query the config for mode resolution.
-	/// </summary>
-	public string? Mode { get; init; }
-}
-
-/// <summary>
 /// Service for bundling changelog files
 /// </summary>
 public partial class ChangelogBundlingService(
@@ -344,7 +319,7 @@ public partial class ChangelogBundlingService(
 			// resolvable authoring repo (bundle.repo / --repo), with org and branch defaulting when unset —
 			// not the bundle's target products. Fall back to the local folder when the user forces it
 			// (bundle.use_local_changelogs / --force-local / --directory), the repo is unresolvable,
-			// or no CDN base is configured. This stays in lockstep with PlanBundleAsync's needs_network decision.
+			// or no CDN base is configured.
 			// The --files / path-list filter follows the same gate: in CDN mode the requested paths are
 			// matched to pool entries by file name, so private repos whose entries exist only in S3 (with
 			// PR/issue references scrubbed from the public copies) can still bundle by explicit selection.
@@ -912,7 +887,6 @@ public partial class ChangelogBundlingService(
 	/// Configuration owns the bundle intro in profile mode, so a CLI description source is only allowed when
 	/// neither <c>bundle.description</c> nor the profile description is set. Presence of the flag is what counts:
 	/// an empty <c>--description</c> is still a supplied source, so this tests for null rather than emptiness.
-	/// Shared by the run path and <see cref="PlanBundleAsync"/> so <c>--plan</c> rejects the same invocations.
 	/// </summary>
 	private static bool ValidateProfileDescription(IDiagnosticsCollector collector, string? cliDescription, string? descriptionTemplate)
 	{
@@ -1285,119 +1259,6 @@ public partial class ChangelogBundlingService(
 			Branch = branch,
 			Description = description,
 			SuppressReleaseDate = suppressReleaseDate
-		};
-	}
-
-	/// <summary>
-	/// Resolves a bundle plan from config and profile metadata without executing any network calls or
-	/// file-scanning. Used by <c>--plan</c> mode to emit GitHub Actions step outputs
-	/// (<c>needs_network</c>, <c>needs_github_token</c>, <c>output_path</c>) that CI actions consume.
-	/// </summary>
-	public async Task<BundlePlanResult?> PlanBundleAsync(
-		IDiagnosticsCollector collector,
-		BundleChangelogsArguments input,
-		bool hasReleaseVersion,
-		Cancel ctx
-	)
-	{
-		var needsNetwork = hasReleaseVersion;
-		var needsGithubToken = hasReleaseVersion;
-
-		// Commit-range bundling always needs the GitHub API (compare + GraphQL + PR metadata fallback).
-		if (!string.IsNullOrWhiteSpace(input.StartGitRef) || !string.IsNullOrWhiteSpace(input.EndGitRef))
-		{
-			needsNetwork = true;
-			needsGithubToken = true;
-		}
-
-		ChangelogConfiguration? config = null;
-		if (!string.IsNullOrWhiteSpace(input.Profile))
-		{
-			if (_configLoader == null)
-			{
-				collector.EmitError(string.Empty, "Changelog configuration loader is required for profile-based bundling.");
-				return null;
-			}
-			config = string.IsNullOrWhiteSpace(input.Config)
-				? await _configLoader.LoadChangelogConfigurationForProfileMode(collector, ctx)
-				: await _configLoader.LoadChangelogConfigurationRequired(collector, input.Config, ctx);
-			if (config == null)
-				return null;
-		}
-		else if (_configLoader != null)
-			config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-
-		BundleProfile? profileDef = null;
-		if (!string.IsNullOrWhiteSpace(input.Profile))
-		{
-			// Plan must fail the same way the run does when profiles collide on the conventional
-			// target, so CI surfaces the error before the Docker run.
-			if (!ValidateProfileOutputs(collector, config, input.Profile))
-				return null;
-
-			if (config?.Bundle?.Profiles?.TryGetValue(input.Profile, out profileDef) == true)
-			{
-				// Mirror the run path so a CI preflight rejects a CLI description that collides with config.
-				if (!ValidateProfileDescription(collector, input.Description, profileDef.Description ?? config.Bundle.Description))
-					return null;
-			}
-		}
-
-		// CDN entry sourcing needs network access for the Docker bundle run. Mirror the run-mode gate:
-		// active when the authoring repo resolves (profile/config bundle.repo), the user has not forced
-		// local sourcing, and a CDN base is configured.
-		var useLocalChangelogs = (config?.Bundle?.UseLocalChangelogs ?? false) || input.ForceLocal;
-		var explicitDirectory = !string.IsNullOrWhiteSpace(input.Directory);
-#pragma warning disable CS0618
-		var authoringRepo = ChangelogRepoOwnerResolver.NormalizeRepo(input.Repo ?? profileDef?.Repo ?? config?.Bundle?.Repo);
-#pragma warning restore CS0618
-		if (
-			ChangelogEntrySourcing.ShouldSourceFromCdn(
-				authoringRepo,
-				useLocalChangelogs: useLocalChangelogs,
-				explicitDirectory: explicitDirectory
-			)
-		)
-			needsNetwork = true;
-
-		// Resolve output path — mirrors ProcessProfile (profile convention) and
-		// ResolveResolvedOutputPath (option-mode convention or changelog-bundle.yaml).
-		string? outputPath;
-		if (
-			!BundleOutputNaming.IsYamlFilePath(input.Output)
-			&& profileDef != null
-			&& !string.IsNullOrWhiteSpace(input.ProfileArgument)
-			&& PlanVersionArgumentRegex().IsMatch(input.ProfileArgument)
-			&& ResolvePrimaryProduct(profileDef, input) is { } primaryProduct
-		)
-		{
-			var planVersion = input.ProfileArgument;
-			var fileName = BundleOutputNaming.ResolveFileName(
-				collector,
-				_fileSystem,
-#pragma warning disable CS0618
-				new BundleOutputNameRequest(
-					primaryProduct,
-					planVersion,
-					input.Repo,
-					profileDef.Repo,
-					config?.Bundle?.Repo,
-					input.Config,
-					_env
-				)
-#pragma warning restore CS0618
-			);
-			outputPath = JoinProfileOutputPath(config, input, fileName, primaryProduct);
-		}
-		else
-			outputPath = ResolveResolvedOutputPath(collector, input, config);
-
-		return new BundlePlanResult
-		{
-			NeedsNetwork = needsNetwork,
-			NeedsGithubToken = needsGithubToken,
-			OutputPath = outputPath,
-			CdnUrl = ResolveCdnBundleUrl(profileDef, input, outputPath)
 		};
 	}
 

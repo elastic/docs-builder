@@ -11,7 +11,7 @@ Check a pull request for the release notes. One command runs these checks in ord
 docs-builder changelog validate 4009
 ```
 
-Pass `--require` to also fail when no entry file references this PR number, combining file-presence and content validation in a single command.
+Pass `--require-changelog-file` to also fail when no entry file references this PR number. See [Changelog file and Impact/Action gates](#changelog-file-gates).
 
 ## GitHub Actions
 
@@ -50,7 +50,7 @@ An amend is valid when:
 The comment lists each note and amend with its effect, and links to the files at the head commit of the PR, in the fork for a PR from a fork. A check that passes with warnings only is not reported as a failure: the comment says the files are valid, lists the warnings, and keeps the note and amend summary. With the opt-in release-note comment on (`--comment-on-success`), the summary goes below the release-note outcome. See [](/cli/release/amend.md) for creating amends and [](/cli/release/note.md) for notes.
 
 :::{note}
-`--require` counts only entry files. A PR that adds only a note or an amend still needs an entry file that references the PR when the check requires one.
+`--require-changelog-file` counts only entry files. A PR that adds only a note or an amend still needs an entry file that references the PR when the check requires one.
 :::
 
 ## Notes and amends need the skip label
@@ -72,7 +72,7 @@ The message lists every configured skip label. A type label such as `feature` do
 docs-builder changelog validate 4009
 
 # Local: also assert an entry file references this PR
-docs-builder changelog validate 4009 --require
+docs-builder changelog validate 4009 --require-changelog-file
 
 # Local: validate a specific file without a GitHub token
 docs-builder changelog validate 4009 --files docs/changelog/4009.yaml
@@ -85,7 +85,7 @@ docs-builder changelog validate "$PR_NUMBER" \
   --pr-labels "$PR_LABELS"
 ```
 
-## Changelog file and Impact/Action gates
+## Changelog file and Impact/Action gates [changelog-file-gates]
 
 Pass `--require-changelog-file` to fail the PR (`missing-entry`) when no changelog entry file exists for the PR number. The entry file is looked up in `bundle.directory` (default `docs/changelog`). This flag is designed to be passed as a workflow input rather than hardcoded in `changelog.yml`.
 
