@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Publishing;
 using Elastic.Markdown;
 using Microsoft.Extensions.Logging;
 
@@ -99,7 +100,8 @@ internal static class AssemblerBuildStampService
 		string environment,
 		IEnumerable<Checkout> checkouts,
 		ConfigurationFileProvider configFileProvider,
-		IReadOnlySet<Exporter> exporters
+		IReadOnlySet<Exporter> exporters,
+		PublishEnvironment? derivedEnvironment = null
 	)
 	{
 		var checkoutMap = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -110,7 +112,7 @@ internal static class AssemblerBuildStampService
 			checkoutMap[c.Repository.Name] = c.HeadReference;
 		}
 
-		var configHash = ComputeConfigurationHash(configFileProvider);
+		var configHash = ComputeConfigurationHash(configFileProvider, derivedEnvironment);
 		var assemblies = CollectAssemblyMvids();
 		var exporterNames = exporters.Select(e => e.ToString()).OrderBy(e => e).ToArray();
 
@@ -178,7 +180,7 @@ internal static class AssemblerBuildStampService
 
 	// ── private helpers ───────────────────────────────────────────────────────
 
-	private static string ComputeConfigurationHash(ConfigurationFileProvider provider)
+	private static string ComputeConfigurationHash(ConfigurationFileProvider provider, PublishEnvironment? derivedEnvironment)
 	{
 		// Hash content + filename (not path, which is ephemeral) in a fixed order
 		using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -197,7 +199,31 @@ internal static class AssemblerBuildStampService
 			if (file.Exists)
 				sha.AppendData(file.FileSystem.File.ReadAllBytes(file.FullName));
 		}
+
+		// A derived environment is not in assembler.yml, so the files alone do not say what it builds. A defined environment
+		// adds nothing here, which keeps the hash, and so every existing stamp, as it was.
+		if (derivedEnvironment is not null)
+			sha.AppendData(Encoding.UTF8.GetBytes(DescribeDerived(derivedEnvironment)));
 		return Convert.ToHexString(sha.GetCurrentHash()).ToLowerInvariant();
+	}
+
+	private static string DescribeDerived(PublishEnvironment environment)
+	{
+		var flags = string.Join(
+			',',
+			environment.FeatureFlags.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"{f.Key}={f.Value}")
+		);
+		return string.Join(
+			'\n',
+			"derived",
+			environment.Uri,
+			environment.PathPrefix,
+			environment.ContentSource,
+			environment.AllowIndexing,
+			environment.WebsiteSearchScriptUrl,
+			environment.WafIntegrationUrl,
+			flags
+		);
 	}
 
 	private static IReadOnlyDictionary<string, string> CollectAssemblyMvids()

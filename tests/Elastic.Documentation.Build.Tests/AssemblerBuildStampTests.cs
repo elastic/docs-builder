@@ -190,6 +190,58 @@ public class AssemblerBuildStampTests
 		stamp.SchemaVersion.Should().BeGreaterThan(0);
 	}
 
+	[Test]
+	public void Compute_DerivedEnvironmentWithAnotherUri_ChangesTheConfigurationHash()
+	{
+		var first = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://two.example" });
+
+		second.ConfigurationHash.Should().NotBe(first.ConfigurationHash);
+		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeFalse();
+	}
+
+	[Test]
+	public void Compute_SameDerivedEnvironment_KeepsTheConfigurationHash()
+	{
+		var first = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
+
+		second.ConfigurationHash.Should().Be(first.ConfigurationHash);
+		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeTrue();
+	}
+
+	[Test]
+	public void Compute_DefinedEnvironment_HashesDifferentlyFromADerivedOneAndStaysStable()
+	{
+		var derived = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
+		var defined = ComputeFor(derivedEnvironment: null);
+
+		defined.ConfigurationHash.Should().NotBe(derived.ConfigurationHash);
+		ComputeFor(derivedEnvironment: null).ConfigurationHash.Should().Be(defined.ConfigurationHash);
+	}
+
+	private static AssemblerBuildStamp ComputeFor(PublishEnvironment? derivedEnvironment)
+	{
+		var fileSystem = new MockFileSystem();
+		var configContext = TestHelpers.CreateConfigurationContext(fileSystem);
+		var checkouts = new[]
+		{
+			new Checkout
+			{
+				Repository = new Repository { Name = "docs-content" },
+				HeadReference = "abc1234",
+				Directory = fileSystem.DirectoryInfo.New("/checkouts/docs-content")
+			}
+		};
+		return AssemblerBuildStampService.Compute(
+			"pr-a",
+			checkouts,
+			configContext.ConfigurationFileProvider,
+			new HashSet<Exporter> { Exporter.Html },
+			derivedEnvironment
+		)!;
+	}
+
 	// ── ToRecord — no sensitive values on disk ─────────────────────────────────
 
 	[Test]

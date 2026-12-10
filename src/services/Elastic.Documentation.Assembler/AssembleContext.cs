@@ -62,6 +62,9 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 	/// <inheritdoc cref="IDocsSyncContext.EnvironmentName"/>
 	public string EnvironmentName => Environment.Name;
 
+	/// <summary>The environment as derived for this run, or <c>null</c> when <c>assembler.yml</c> defines it.</summary>
+	public PublishEnvironment? DerivedEnvironment { get; private set; }
+
 	public AssembleContext(
 		AssemblyConfiguration configuration,
 		IConfigurationContext configurationContext,
@@ -121,6 +124,7 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 					ConfigurationPath.FullName,
 					$"Deriving environment '{name}' from '{baseName}': it is served from {derived.Uri}, is not indexed by search engines and has no analytics."
 				);
+				DerivedEnvironment = derived;
 				return derived;
 			case EnvironmentRejected { Problem: var problem }:
 				throw new Exception(problem);

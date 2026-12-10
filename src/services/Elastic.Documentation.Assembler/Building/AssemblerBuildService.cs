@@ -92,7 +92,8 @@ public class AssemblerBuildService(
 				environment,
 				checkouts,
 				configurationContext.ConfigurationFileProvider,
-				exporters
+				exporters,
+				assembleContext.DerivedEnvironment
 			);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
@@ -221,7 +222,8 @@ public class AssemblerBuildService(
 				environment,
 				checkouts,
 				configurationContext.ConfigurationFileProvider,
-				exporters
+				exporters,
+				assembleContext.DerivedEnvironment
 			);
 			if (stamp is not null)
 			{
