@@ -34,6 +34,31 @@ environments:
 | `content_source` | Which content source phase to use (`current` or `next`) |
 | `allow_indexing` | Whether search engines should index this environment |
 
+## Derived environments
+
+`--environment <name>` must name a block in `assembler.yml`, unless the process sets `ASSEMBLER_BASE_ENVIRONMENT`. A name that has no block is then derived from that base block for this run, so a long-lived preview needs no change to `assembler.yml` and no release.
+
+```shell
+ASSEMBLER_BASE_ENVIRONMENT=demo \
+ASSEMBLER_ENVIRONMENT_URI=https://pr-a.preview.example \
+docs-builder assemble --environment pr-a -c embedded
+```
+
+| Variable | Description |
+|----------|-------------|
+| `ASSEMBLER_BASE_ENVIRONMENT` | The `assembler.yml` block to copy the content source, path prefix, feature flags and search script URLs from |
+| `ASSEMBLER_ENVIRONMENT_URI` | The absolute `http` or `https` URI the environment is served from. Defaults to the `uri` of the base |
+
+A derived environment is a preview. Whatever its base does, it asks search engines not to index it and sends no Google Tag Manager or Optimizely analytics. `FEATURE_<KEY>` variables still override its feature flags.
+
+The name becomes part of the Elasticsearch resources the indexer creates, so each derived environment has its own index, synonym set and query ruleset. The API and MCP find them from the same name in `ENVIRONMENT` (with `DOCS_BUILD_TYPE=assembler`). Run `assemble` and `assembler index` with the same name and variables.
+
+A name is valid when it has 1 to 40 lowercase letters, digits and hyphens, and starts and ends with a letter or digit.
+
+A name that has a block in `assembler.yml` is always used as it is. The base variable is ignored for it, with a hint in the output. Without the variable, behavior is unchanged.
+
+Removing an environment does not remove its Elasticsearch resources. Delete them yourself.
+
 ## Content sources
 
 A **content source** defines which git ref (branch or tag) a repository publishes from. Each repository in `assembler.yml` declares its own phases:

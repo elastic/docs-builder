@@ -69,7 +69,8 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		IDiagnosticsCollector collector,
 		CheckoutsFileSystem fileSystem,
 		string? checkoutDirectory = null,
-		string? output = null
+		string? output = null,
+		IEnvironmentVariables? environmentVariables = null
 	)
 	{
 		Collector = collector;
@@ -85,9 +86,7 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		Endpoints = configurationContext.Endpoints;
 		Endpoints.BuildType = "assembler";
 
-		if (!Configuration.Environments.TryGetValue(environment, out var env))
-			throw new Exception($"Could not find environment {environment}");
-		Environment = env;
+		Environment = ResolveEnvironment(environment, environmentVariables ?? SystemEnvironmentVariables.Instance);
 
 		if (Environment.ToFeatureFlags().NavigationPreviewEnabled)
 			_ = ConfigurationFileProvider.UseNavigationPreview();
@@ -107,5 +106,26 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		OutputWithPathPrefixDirectory = string.IsNullOrEmpty(pathPrefix)
 			? OutputDirectory
 			: WriteFileSystem.DirectoryInfo.New(WriteFileSystem.Path.Join(OutputDirectory.FullName, pathPrefix));
+	}
+
+	private PublishEnvironment ResolveEnvironment(string name, IEnvironmentVariables variables)
+	{
+		switch (PublishEnvironmentResolver.Resolve(Configuration, name, variables))
+		{
+			case EnvironmentConfigured { Environment: var configured, Notice: var notice }:
+				if (notice is not null)
+					Collector.EmitHint(ConfigurationPath.FullName, notice);
+				return configured;
+			case EnvironmentDerived { Environment: var derived, BaseName: var baseName }:
+				Collector.EmitHint(
+					ConfigurationPath.FullName,
+					$"Deriving environment '{name}' from '{baseName}': it is served from {derived.Uri}, is not indexed by search engines and has no analytics."
+				);
+				return derived;
+			case EnvironmentRejected { Problem: var problem }:
+				throw new Exception(problem);
+			default:
+				throw new InvalidOperationException($"Unhandled environment resolution for {name}");
+		}
 	}
 }
