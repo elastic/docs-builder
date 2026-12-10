@@ -249,8 +249,14 @@ jobs:
           set -euo pipefail
           for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
             ref="ghcr.io/elastic/${image}:edge"
-            digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
-              | awk '/^Digest:/ {print $2; exit}')
+            # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
+            digest=""
+            for attempt in 1 2 3 4 5; do
+              digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
+              [ -n "$digest" ] && break
+              echo "Attempt ${attempt}: ${ref} is not resolvable yet"
+              sleep $((attempt * 5))
+            done
             if [ -z "$digest" ]; then
               echo "::error::Could not resolve manifest digest for ${ref}"
               exit 1
