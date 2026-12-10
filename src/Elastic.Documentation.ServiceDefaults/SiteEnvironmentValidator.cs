@@ -6,11 +6,12 @@ namespace Elastic.Documentation.ServiceDefaults;
 
 /// <summary>
 /// Validates the deployment environment for the main documentation site.
-/// Accepts <c>dev</c>, <c>edge</c>, <c>staging</c>, and <c>prod</c>; falls back to <c>dev</c>.
+/// Accepts <c>dev</c>, <c>edge</c>, <c>staging</c>, <c>prod</c>, and <c>demo</c>; falls back to <c>dev</c>.
+/// The environment names the search index and the query ruleset, so it has to match the environment the assembler indexed.
 /// </summary>
 internal sealed class SiteEnvironmentValidator : IEnvironmentValidator
 {
-	private static readonly string[] Allowed = ["dev", "edge", "staging", "prod"];
+	private static readonly string[] Allowed = ["dev", "edge", "staging", "prod", "demo"];
 
 	public string Resolve(string? rawEnvironment)
 	{
