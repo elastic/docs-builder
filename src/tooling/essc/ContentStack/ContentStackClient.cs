@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 
@@ -10,6 +11,9 @@ namespace Elastic.SiteSearch.Cli.ContentStack;
 internal sealed class ContentStackClient(HttpClient httpClient, ContentStackConfiguration configuration, ILogger<ContentStackClient> logger)
 {
 	private const int MaxBodyRetries = 5;
+
+	// Contentstack's error body for a content_type_uid that no longer exists: error_code 141, errors.content_type_uid.
+	private const string InvalidContentTypeMarker = "\"content_type_uid\":[\"is not valid.\"]";
 
 	/// <summary>
 	/// Runs an initial sync, optionally resuming from a pagination token.
@@ -112,7 +116,10 @@ internal sealed class ContentStackClient(HttpClient httpClient, ContentStackConf
 		{
 			try
 			{
-				var response = await httpClient.GetFromJsonAsync(url, SyncJsonContext.Default.SyncResponse, ct);
+				using var http = await httpClient.GetAsync(url, ct);
+				if (!http.IsSuccessStatusCode)
+					throw await DescribeFailureAsync(http, url, ct);
+				var response = await http.Content.ReadFromJsonAsync(SyncJsonContext.Default.SyncResponse, ct);
 				return response ?? throw new InvalidOperationException($"Received null response from Contentstack sync API at {url}");
 			}
 			catch (HttpIOException ex) when (attempt < MaxBodyRetries)
@@ -128,6 +135,21 @@ internal sealed class ContentStackClient(HttpClient httpClient, ContentStackConf
 				await Task.Delay(delay, ct);
 			}
 		}
+	}
+
+	// The default EnsureSuccessStatusCode message drops Contentstack's error body, which is the only
+	// place it says why a request was rejected. The URL carries tokens, so log only its shape.
+	private static async Task<HttpRequestException> DescribeFailureAsync(HttpResponseMessage http, string url, Cancel ct)
+	{
+		var body = await http.Content.ReadAsStringAsync(ct);
+		if (body.Length > 1000)
+			body = body[..1000];
+		var query = url.Split('?', 2);
+		var keys = query.Length > 1 ? string.Join('&', query[1].Split('&').Select(p => p.Split('=', 2)[0])) : "";
+		var message = $"Contentstack sync request failed with {(int)http.StatusCode} ({http.StatusCode}) for {query[0]}?{keys}: {body}";
+		return http.StatusCode == HttpStatusCode.UnprocessableEntity && body.Contains(InvalidContentTypeMarker, StringComparison.Ordinal)
+			? new UnknownContentTypeException(message)
+			: new HttpRequestException(message, inner: null, http.StatusCode);
 	}
 
 	private readonly Lock _configureLock = new();
@@ -150,6 +172,13 @@ internal sealed class ContentStackClient(HttpClient httpClient, ContentStackConf
 		}
 	}
 }
+
+/// <summary>Contentstack rejected the content type uid: it was deleted or renamed upstream.</summary>
+internal sealed class UnknownContentTypeException(string message) : HttpRequestException(
+	message,
+	inner: null,
+	HttpStatusCode.UnprocessableEntity
+);
 
 internal sealed record SyncProgress(int PagesCompleted, int ItemsSoFar, int TotalCount);
 
