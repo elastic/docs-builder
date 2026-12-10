@@ -429,6 +429,9 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			    "cli/changelog/render.md": {
 			      "to": "cli/changelog/index.md"
 			    },
+			    "cli/changelog/unpack.md": {
+			      "to": "cli/changelog/index.md"
+			    },
 			    "cli/assembler/assemble.md": {
 			      "to": "getting-started/installation.md"
 			    },
