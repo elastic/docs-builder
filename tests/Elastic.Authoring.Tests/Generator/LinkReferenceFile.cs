@@ -70,7 +70,14 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			  },
 			  "url_path_prefix": "",
 			  "links": {
+			    "cli/changelog/admin/cmd-backfill.md": {},
+			    "cli/changelog/ci/cmd-scrubber-allowlist.md": {},
+			    "cli/changelog/ci/cmd-upload.md": {},
+			    "cli/changelog/cmd-validate.md": {},
 			    "cli/changelog/index.md": {},
+			    "cli/release/cmd-adhoc.md": {},
+			    "cli/release/cmd-amend.md": {},
+			    "cli/release/cmd-note.md": {},
 			    "data/cli-schema/index.md": {},
 			    "data/cli-schema/supplemental.md": {},
 			    "data/index.md": {},
@@ -393,16 +400,31 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "cli/changelog/index.md"
 			    },
 			    "cli/changelog/bundle-amend.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/release/cmd-amend.md"
 			    },
 			    "cli/changelog/bundle.md": {
 			      "to": "cli/changelog/index.md"
 			    },
 			    "cli/changelog/evaluate-pr.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/changelog/cmd-validate.md"
+			    },
+			    "cli/changelog/validate-labels.md": {
+			      "to": "cli/changelog/cmd-validate.md"
 			    },
 			    "cli/changelog/gh-release.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/release/cmd-adhoc.md"
+			    },
+			    "cli/changelog/note.md": {
+			      "to": "cli/release/cmd-note.md"
+			    },
+			    "cli/changelog/upload.md": {
+			      "to": "cli/changelog/ci/cmd-upload.md"
+			    },
+			    "cli/changelog/backfill.md": {
+			      "to": "cli/changelog/admin/cmd-backfill.md"
+			    },
+			    "cli/changelog/scrubber-allowlist.md": {
+			      "to": "cli/changelog/ci/cmd-scrubber-allowlist.md"
 			    },
 			    "cli/changelog/init.md": {
 			      "to": "cli/changelog/index.md"
