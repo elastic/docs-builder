@@ -305,8 +305,8 @@ internal sealed class FatalModesTests
 		var checkErrors = () => Fatal.CheckErrors(because!);
 		var none = () => Fatal.None(because!);
 
-		checkErrors.Should().Throw<ArgumentException>().WithParameterName("because");
-		none.Should().Throw<ArgumentException>().WithParameterName("because");
+		checkErrors.Should().Throw<ArgumentException>().WithParameterName(nameof(because));
+		none.Should().Throw<ArgumentException>().WithParameterName(nameof(because));
 	}
 
 	[Test]

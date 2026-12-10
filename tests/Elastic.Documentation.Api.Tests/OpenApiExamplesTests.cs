@@ -5,6 +5,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Elastic.Documentation.Api.AskAi;
 using Elastic.Documentation.Api.OpenApi;
@@ -16,7 +17,7 @@ using Elastic.Documentation.Search.ApiReference;
 namespace Elastic.Documentation.Api.Tests;
 
 /// <summary>The examples in the OpenAPI document must stay true to the API they describe.</summary>
-public class OpenApiExamplesTests
+public partial class OpenApiExamplesTests
 {
 	private static readonly Lazy<ApiWebApplicationFactory> SharedFactory = new(() => new ApiWebApplicationFactory());
 
@@ -91,16 +92,11 @@ public class OpenApiExamplesTests
 			curls.Should().NotBeEmpty(path);
 
 			// The route template, with each {parameter} as one segment, against the public server.
-			var route = new System.Text.RegularExpressions.Regex(
-				"^curl" + (method == "GET" ? "" : $" -X {method}") + " '" + System
-					.Text
-					.RegularExpressions
-					.Regex
-					.Escape(ApiExamples.Server) + System
-					.Text
-					.RegularExpressions
-					.Regex
-					.Replace(System.Text.RegularExpressions.Regex.Escape(path), @"\\\{[^/]+?}", "[^/?']+") + @"(\?[^']*)?'"
+			var template = RouteParameter().Replace(Regex.Escape(path), "[^/?']+");
+			var route = new Regex(
+				"^curl" + (method == "GET" ? "" : $" -X {method}") + " '" + Regex.Escape(ApiExamples.Server) + template + @"(\?[^']*)?'",
+				RegexOptions.None,
+				RegexTimeouts.MatchTimeout
 			);
 			curls.Should().AllSatisfy(curl => route.IsMatch(curl).Should().BeTrue($"{curl} calls {method} {path}"));
 		}
@@ -284,4 +280,8 @@ public class OpenApiExamplesTests
 		Cli("ask-ai-stream").Should().StartWith("elastic docs ask ");
 		Cli("list-api-operations").Should().BeNull("elastic docs api is not released yet");
 	}
+
+	/// <summary>An escaped <c>{parameter}</c> in a route template.</summary>
+	[GeneratedRegex(@"\\\{[^/]+?}", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex RouteParameter();
 }

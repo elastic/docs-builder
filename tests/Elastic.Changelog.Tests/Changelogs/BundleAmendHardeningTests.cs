@@ -2,8 +2,10 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
 using System.IO.Abstractions;
 using System.Net;
+using System.Text;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
@@ -878,9 +880,11 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
 	}
 
-	private const string ReplacedInKibana = "products:\n  - product: elasticsearch\n    target: 9.3.0\n  - product: kibana\n    target: 9.3.0\n"
-		+ "exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: {0}\n"
-		+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: def456\n    type: feature\n    title: Existing\n    products:\n      - product: kibana\n        target: 9.3.0\n";
+	private static readonly CompositeFormat ReplacedInKibana = CompositeFormat.Parse(
+		"products:\n  - product: elasticsearch\n    target: 9.3.0\n  - product: kibana\n    target: 9.3.0\n" +
+			"exclude-entries:\n  - file:\n      name: existing.yaml\n      checksum: {0}\n" +
+			"entries:\n  - file:\n      name: existing.yaml\n      checksum: def456\n    type: feature\n    title: Existing\n    products:\n      - product: kibana\n        target: 9.3.0\n"
+	);
 
 	[Test]
 	public async Task Amend_RemoveEntryWhoseGivenVersionIsInOneTreeOnly_AsksToUseForce()
@@ -891,7 +895,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		var handler = StubBundleRegistryHandler
 			.Listing("9.3.0.yaml")
 			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
-			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(ReplacedInKibana, checksum));
+			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(CultureInfo.InvariantCulture, ReplacedInKibana, checksum));
 
 		var result = await Service(handler).AmendBundle(
 			Collector,
@@ -923,7 +927,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 		var handler = StubBundleRegistryHandler
 			.Listing("9.3.0.yaml")
 			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-1.yaml")
-			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(ReplacedInKibana, checksum));
+			.WithFile("kibana", "9.3.0.amend-1.yaml", string.Format(CultureInfo.InvariantCulture, ReplacedInKibana, checksum));
 
 		var result = await Service(handler).AmendBundle(
 			Collector,
@@ -952,7 +956,7 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
 			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", ExclusionAmend("existing.yaml", checksum, "elasticsearch"))
 			.WithProductRegistry("kibana", "9.3.0.yaml", "9.3.0.amend-2.yaml")
-			.WithFile("kibana", "9.3.0.amend-2.yaml", string.Format(ReplacedInKibana, checksum));
+			.WithFile("kibana", "9.3.0.amend-2.yaml", string.Format(CultureInfo.InvariantCulture, ReplacedInKibana, checksum));
 
 		var result = await Service(handler).AmendBundle(
 			Collector,
@@ -988,7 +992,11 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: {1}\n    type: feature\n    title: Existing\n    products:\n      - product: elasticsearch\n        target: 9.3.0\n";
 		var handler = StubBundleRegistryHandler
 			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
-			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", string.Format(replacedInElasticsearch, checksum, givenChecksum))
+			.WithFile(
+				"elasticsearch",
+				"9.3.0.amend-1.yaml",
+				string.Format(CultureInfo.InvariantCulture, replacedInElasticsearch, checksum, givenChecksum)
+			)
 			.WithProductRegistry("kibana", "9.3.0.yaml");
 
 		var result = await Service(handler).AmendBundle(
@@ -1025,7 +1033,11 @@ public class BundleAmendHardeningTests : ChangelogTestBase
 			+ "entries:\n  - file:\n      name: existing.yaml\n      checksum: {1}\n    type: feature\n    title: Existing\n    products:\n      - product: elasticsearch\n        target: 9.3.0\n";
 		var handler = StubBundleRegistryHandler
 			.Listing("9.3.0.yaml", "9.3.0.amend-1.yaml")
-			.WithFile("elasticsearch", "9.3.0.amend-1.yaml", string.Format(replacedInElasticsearch, checksum, givenChecksum))
+			.WithFile(
+				"elasticsearch",
+				"9.3.0.amend-1.yaml",
+				string.Format(CultureInfo.InvariantCulture, replacedInElasticsearch, checksum, givenChecksum)
+			)
 			.WithProductRegistry("kibana", "9.3.0.yaml");
 
 		var result = await Service(handler).AmendBundle(
