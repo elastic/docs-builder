@@ -57,6 +57,18 @@ environments:
       NAVIGATION_PREVIEW: true
     # Same AWS account as edge, so the WAF integration URL is shared.
     waf_integration_url: https://33d8ddf078ac.edge.captcha-sdk.awswaf.com/33d8ddf078ac/jsapi.js
+  # A preview with the feature flags of production. It has its own name, so it has its own search index, ruleset and synonyms.
+  hello-world:
+    uri: https://hello-world.preview.docs-eng.elastic.dev
+    path_prefix: docs
+    content_source: edge
+    google_tag_manager:
+      enabled: false
+    feature_flags:
+      ASSEMBLER_API_EXPLORER: true
+      PAGE_FEEDBACK: true
+    # Same AWS account as edge, so the WAF integration URL is shared.
+    waf_integration_url: https://33d8ddf078ac.edge.captcha-sdk.awswaf.com/33d8ddf078ac/jsapi.js
   # TODO: remove 'local' and switch CI synthetics to use 'dev' explicitly once
   # NAVIGATION_PREVIEW is the default (at which point the pages-dropdown step
   # in navigation-test.journey.ts should be replaced with a top-nav step).

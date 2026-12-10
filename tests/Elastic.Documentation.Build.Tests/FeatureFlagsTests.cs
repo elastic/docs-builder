@@ -90,6 +90,15 @@ public class FeatureFlagsTests
 	}
 
 	[Test]
+	public void HelloWorldEnvironment_HasTheFeatureFlagsOfProd()
+	{
+		var config = AssemblyLoader.Create(new ConfigurationFileProvider(new TestLoggerFactory(), new ConfigurationFileSystem()));
+
+		config.Environments["hello-world"].FeatureFlags.Should().BeEquivalentTo(config.Environments["prod"].FeatureFlags);
+		config.Environments["hello-world"].AllowIndexing.Should().BeFalse();
+	}
+
+	[Test]
 	[Arguments("prod")]
 	[Arguments("staging")]
 	[Arguments("dev")]
