@@ -127,7 +127,6 @@ internal static class PageContentTypes
 		"demo_gallery_overview",
 		"timeline",
 		"events_overview",
-		"blog_archive_overview",
 		"blog_landing",
 		"glossary",
 		"examples_landing",
