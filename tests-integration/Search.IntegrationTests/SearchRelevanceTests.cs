@@ -11,7 +11,6 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Search;
-using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Queries;
@@ -504,7 +503,7 @@ public class SearchRelevanceTests
 		);
 
 		const string pinned = "/docs/manage-data/data-store/data-streams";
-		unfiltered.Results.First().Document.Url.Should().Be(pinned, "the rule pins this page when no filter excludes it");
+		unfiltered.Results[0].Document.Url.Should().Be(pinned, "the rule pins this page when no filter excludes it");
 		apiOnly.Results.Select(r => r.Document.Url).Should().NotContain(pinned);
 		apiOnly.Results.Should().OnlyContain(r => r.Document.Url.StartsWith("/docs/api/"));
 		apiOnly.Results.Should().HaveCount(10);

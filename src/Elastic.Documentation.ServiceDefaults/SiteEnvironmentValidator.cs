@@ -5,16 +5,16 @@
 namespace Elastic.Documentation.ServiceDefaults;
 
 /// <summary>
-/// Validates the deployment environment for the main documentation site.
-/// Accepts <c>dev</c>, <c>edge</c>, <c>staging</c>, and <c>prod</c>; falls back to <c>dev</c>.
+/// Resolves the environment of the main documentation site. The environment names the search index and the query
+/// ruleset, so it has to match the environment that the assembler indexed (<c>assembler index --environment</c>).
+/// Accepts any name made of lowercase letters, digits and hyphens (for example <c>prod</c> or <c>demo</c>), so a new
+/// environment needs no code change. An empty or malformed value falls back to <c>dev</c>.
 /// </summary>
 internal sealed class SiteEnvironmentValidator : IEnvironmentValidator
 {
-	private static readonly string[] Allowed = ["dev", "edge", "staging", "prod"];
-
 	public string Resolve(string? rawEnvironment)
 	{
 		var env = rawEnvironment?.Trim().ToLowerInvariant();
-		return env is not null && Allowed.Contains(env) ? env : "dev";
+		return !string.IsNullOrEmpty(env) && env.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? env : "dev";
 	}
 }

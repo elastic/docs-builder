@@ -22,6 +22,7 @@ public class ApiSectionToolbarTests(JourneyTarget target)
 {
 	private const string Operation = "api/cloud-connect/operation/operation-patchcluster";
 	private static readonly int[] int32Array = new[] { 200, 60, 20 };
+	private static readonly int[] ShellWidths = [800, 1279, 1280, 1600];
 
 	[Test]
 	public async Task ScrollingThePage_PinsTheSectionLinksUnderTheHeader()
@@ -305,7 +306,7 @@ public class ApiSectionToolbarTests(JourneyTarget target)
 			var lines = new List<string>();
 			// Below 1280px the mobile nav drawer is available. Older browsers make a size container the containing block of
 			// fixed boxes, which would anchor the drawer and its backdrop to the shell instead of the window.
-			foreach (var width in new[] { 800, 1279, 1280, 1600 })
+			foreach (var width in ShellWidths)
 			{
 				await page.SetViewportAsync(width, 600, 1).ConfigureAwait(false);
 				await Task.Delay(300).ConfigureAwait(false);

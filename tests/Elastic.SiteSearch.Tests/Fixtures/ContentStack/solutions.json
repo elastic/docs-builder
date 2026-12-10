@@ -1,0 +1,856 @@
+{
+  "uid": "bltee2c18f05c04a77e",
+  "locale": "en-us",
+  "_version": 14,
+  "ACL": {},
+  "created_at": "2026-09-29T14:20:11.867Z",
+  "created_by": "bltuser00000000001a",
+  "hero": {
+    "title_l10n": " Search and AI",
+    "description_l10n": "<p>Elasticsearch powers ecommerce discovery, customer support, enterprise search, AI agents at scale, context engineering, and more.</p>",
+    "cta": [
+      {
+        "url": {
+          "title": "Start free trial",
+          "href": "https://cloud.elastic.co/registration?onboarding_token=search"
+        },
+        "_metadata": {
+          "uid": "csb7a92ef4f8e377c7"
+        }
+      }
+    ],
+    "image": "blt3cd589d7efd25514",
+    "image_alt_text_l10n": "",
+    "logo_bar_reference": []
+  },
+  "modular_blocks": [
+    {
+      "cards": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "One search database behind every experience",
+          "description_l10n": "<p>AI runs on search, and Elastic is built for it. Whether you're shipping product discovery, deflecting support tickets, or grounding agents, you get a unified platform with a vector store, keyword engine, query engine, and permissions layer, all built in.</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "csa5a423b496ec4d67"
+        },
+        "labeled_divider_l10n": "",
+        "card_group": {
+          "card": [
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "csc47c072046fd1d97"
+              },
+              "title_l10n": "Agentic AI",
+              "description_l10n": "<p>Build reliable agents in minutes, powered by complete and fresh context, synced from any enterprise source.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch/context-engineering"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs1949d33d27e049c4"
+              },
+              "title_l10n": "Ecommerce search",
+              "description_l10n": "<p>Turn browsers into buyers with a relevance stack you control from retrieval to reranking, at 200M+ SKU scale.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/enterprise-search/ecommerce"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "csb4f5da5827de48d3"
+              },
+              "title_l10n": "Customer support search",
+              "description_l10n": "<p>Deflect cases and power self-service with semantic search for support and internal teams, secured with RBAC and doc-level controls.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/enterprise-search/customer-support"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs7ff5d9ecf370442d"
+              },
+              "title_l10n": "Vector database",
+              "description_l10n": "<p>Ship in minutes and scale affordably to hundreds of billions. Store dense and sparse vectors with hybrid retrieval handled for you, including optimized defaults, Jina AI and native models, and managed GPU inference.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch/vector-database"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs9a4523493ad829d4"
+              },
+              "title_l10n": "Website and application search",
+              "description_l10n": "<p>Deliver relevant search across all your content, from knowledge bases and marketplaces to job boards and media.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/enterprise-search/site-search"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs1482a7eef125415c"
+              },
+              "title_l10n": "Geospatial",
+              "description_l10n": "<p>Turn location into insight. Run fast geospatial queries with spatial indexing, distance sorting, and area filters. </p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/geospatial"
+              },
+              "media_reference": [],
+              "tag_group": []
+            }
+          ],
+          "styles": {
+            "full_width_card": null,
+            "columns": "3",
+            "alignment": null
+          }
+        },
+        "style": {
+          "background_color": null
+        }
+      }
+    },
+    {
+      "cta_banner": {
+        "cta_banner_reference": [
+          {
+            "uid": "blt047139b3a79eeb9a",
+            "_content_type_uid": "banner"
+          }
+        ],
+        "_metadata": {
+          "uid": "csc3a869817a92daba"
+        }
+      }
+    },
+    {
+      "cards": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Get started in minutes",
+          "description_l10n": "<p>Your app or agent, served in real time and production-ready</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs8dccd9065275b0cf"
+        },
+        "labeled_divider_l10n": "",
+        "card_group": {
+          "card": [
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs984a10e64e92bd2c"
+              },
+              "title_l10n": "Ingest and index any data via API",
+              "description_l10n": "<p>Point any source at the endpoint and index text, images, audio, video, or PDFs. A <span data-type='inlineCode'>semantic_text</span> field auto-embeds at ingest with Jina AI models on managed GPUs, no separate pipeline to build.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "https://www.elastic.co/docs/manage-data "
+              },
+              "media_reference": [],
+              "tag_group": [
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs9ded29c90037e79c"
+                  },
+                  "title_l10n": "semantic_text",
+                  "url": "https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/semantic-text"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "csc92deccae87dae75"
+                  },
+                  "title_l10n": "Jina AI",
+                  "url": "https://www.elastic.co/jina-search-models"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs25265094b5bc7f5e"
+                  },
+                  "title_l10n": "Multimodal search",
+                  "url": "/search-labs/blog/semantic-field-multimodal-search-elasticsearch"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs84f7c9eee87adc75"
+                  },
+                  "title_l10n": "Ingest API",
+                  "url": "https://www.elastic.co/docs/api/doc/elasticsearch/group/endpoint-ingest"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "csc959fcc5c53eaadb"
+                  },
+                  "title_l10n": "Elastic Inference Service (EIS)",
+                  "url": "https://www.elastic.co/docs/explore-analyze/elastic-inference/eis"
+                }
+              ]
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "cs26f0529e23d2eaee"
+              },
+              "title_l10n": "Retrieve with hybrid search",
+              "description_l10n": "<p>One query combines lexical and semantic results across modalities on a single index. Add filters, aggregations, and document-level security in the same call.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "https://www.elastic.co/elasticsearch/hybrid-search "
+              },
+              "media_reference": [],
+              "tag_group": [
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs1dbf82adfaa5a5f8"
+                  },
+                  "title_l10n": "Reciprocal Rank Fusion (RRF)",
+                  "url": "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs152b6d64e2ccf232"
+                  },
+                  "title_l10n": "Lexical search",
+                  "url": "https://www.elastic.co/docs/solutions/search/full-text"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "csf1102a07bc8ac3c8"
+                  },
+                  "title_l10n": "Semantic search",
+                  "url": "https://www.elastic.co/docs/solutions/search/vector"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "csb1eb65bfa1c1f3a3"
+                  },
+                  "title_l10n": "Filters",
+                  "url": "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/filter-search-results"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs560a49b4692cefb2"
+                  },
+                  "title_l10n": "Aggregations",
+                  "url": "https://www.elastic.co/docs/reference/aggregations"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs0d478bc2ec82df3c"
+                  },
+                  "title_l10n": "RBAC",
+                  "url": "https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/user-roles"
+                }
+              ]
+            },
+            {
+              "eyebrow_l10n": "",
+              "_metadata": {
+                "uid": "csebda98736626a6c2"
+              },
+              "title_l10n": "Build and ship agents",
+              "description_l10n": "<p>Deploy an agent over your data with Elastic Agent Builder. Wrap queries as reusable ES|QL tools, keep multi-turn memory, and connect external clients over MCP and A2A.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/agent-builder-agents "
+              },
+              "media_reference": [],
+              "tag_group": [
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "csf9156fda77542875"
+                  },
+                  "title_l10n": "Agent Builder",
+                  "url": "/elasticsearch/agent-builder"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs5495c5e84a977abc"
+                  },
+                  "title_l10n": "ES|QL tools",
+                  "url": "https://www.elastic.co/docs/reference/query-languages/esql"
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs8e3a8c934c8877f1"
+                  },
+                  "title_l10n": "MCP, A2A",
+                  "url": "https://www.elastic.co/docs/explore-analyze/ai-features/agent-builder/programmatic-access "
+                },
+                {
+                  "image": null,
+                  "_metadata": {
+                    "uid": "cs33b83a644f456b77"
+                  },
+                  "title_l10n": "Elastic Workflows",
+                  "url": "https://www.elastic.co/docs/explore-analyze/workflows/use-cases/ai-augmented-workflows"
+                }
+              ]
+            }
+          ],
+          "styles": {
+            "full_width_card": null,
+            "columns": "3",
+            "alignment": null
+          }
+        },
+        "style": {
+          "background_color": "--color-light-gray"
+        }
+      }
+    },
+    {
+      "customers_showcase": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Search that performs in production",
+          "description_l10n": "<p>From ecommerce at scale to AI agents, see what teams built and what it delivered.</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs3767d975bc55f49e"
+        },
+        "tabs": [
+          {
+            "tab_image": "bltf9811a5c5c671526",
+            "_metadata": {
+              "uid": "cs6f16de1b1d232d7d"
+            },
+            "tab_image_alt_text_l10n": "Tavily logo",
+            "featured_image": "blt532ddc2465fb62d6",
+            "featured_image_alt_text_l10n": "Person sitting on front door steps, wearing a Tavily t-shirt",
+            "eyebrow_l10n": "Agentic AI",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"I'm a big believer that the best search results don't just rely on one type of search. Elastic doesn't just excel in vector search or semantic search, but also more traditional text and keyword search. Now we have more options. We can deliver the most accurate and efficient results for AI agents.\"</p>",
+            "attribution_l10n": "Rotem Weiss, Founder & CEO",
+            "cta": {
+              "url": {
+                "title": "Learn more",
+                "href": "/customers/tavily"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "1M+",
+                "_metadata": {
+                  "uid": "csf86a71498bd91ef4"
+                },
+                "details_l10n": "Developers supported globally"
+              },
+              {
+                "value_l10n": "1K+",
+                "_metadata": {
+                  "uid": "cs436553cedd8274de"
+                },
+                "details_l10n": "Web pages analyzed at once"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt0076e9e6c50c7c05",
+            "_metadata": {
+              "uid": "cs082459a9a21b8cbd"
+            },
+            "tab_image_alt_text_l10n": "HSE logo",
+            "featured_image": "blt243919ac59c36bdd",
+            "featured_image_alt_text_l10n": "Person on their mobile phone, standing outside a storefront",
+            "eyebrow_l10n": "Ecommerce",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"On our search pages, we saw an increase of 4% in our clickthrough rate, which is a massive amount.\"</p>",
+            "attribution_l10n": "Peter Strasser, Software Developer",
+            "cta": {
+              "url": {
+                "title": "Learn more",
+                "href": "/customers/hse"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "4%",
+                "_metadata": {
+                  "uid": "csa5f55df6d58bef03"
+                },
+                "details_l10n": "Increase in click-through rate"
+              },
+              {
+                "value_l10n": "42%",
+                "_metadata": {
+                  "uid": "cs216733425d4f0b92"
+                },
+                "details_l10n": "Reduced software maintenance"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt03972421b0e1911f",
+            "_metadata": {
+              "uid": "cs04fe05e32e220500"
+            },
+            "tab_image_alt_text_l10n": "Cypris logo",
+            "featured_image": "blt4426945fb02871a0",
+            "featured_image_alt_text_l10n": "Cypris conference room in an office",
+            "eyebrow_l10n": "Vector database",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"Elastic is the ideal AI partner for our business. They ensure that the initial semantic search is highly accurate and efficient so that we can optimize the performance of subsequent integrations with large language models.\"</p>",
+            "attribution_l10n": "Steve Hafif, CEO",
+            "cta": {
+              "url": {
+                "title": "Learn more",
+                "href": "/customers/cypris"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "500M",
+                "_metadata": {
+                  "uid": "cs7e947d5d14af7187"
+                },
+                "details_l10n": "Technical data points searched"
+              },
+              {
+                "value_l10n": "30%",
+                "_metadata": {
+                  "uid": "cs6d28d7164ad216d1"
+                },
+                "details_l10n": "Quarterly customer growth"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt1c9cf39fc84cd3fc",
+            "_metadata": {
+              "uid": "cs16d2defcb074ad40"
+            },
+            "tab_image_alt_text_l10n": "WP Engine logo",
+            "featured_image": "blt2a24fe38192817e0",
+            "featured_image_alt_text_l10n": "Photo of WP Engine office building",
+            "eyebrow_l10n": "Vector database",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"Elastic is simply the best solution for search and search hosting. It means we can offer a cutting-edge search experience that is genuinely useful for an extremely wide variety of customers and types of websites.\"</p>",
+            "attribution_l10n": "Luke Patterson, Senior Product Manager",
+            "cta": {
+              "url": {
+                "title": "Learn more",
+                "href": "/customers/wpengine"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "5 ms",
+                "_metadata": {
+                  "uid": "cs2526d12bf7ac8c18"
+                },
+                "details_l10n": "Response times as low as 5 ms (28)"
+              },
+              {
+                "value_l10n": "10M+",
+                "_metadata": {
+                  "uid": "csf567caa896a5d9f1"
+                },
+                "details_l10n": "Scaled to tens of millions of queries (37)"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt5ca91345f31399ce",
+            "_metadata": {
+              "uid": "cs148be5603c797408"
+            },
+            "tab_image_alt_text_l10n": "Apna logo",
+            "featured_image": "blt77afbc8bafe409b0",
+            "featured_image_alt_text_l10n": "Two people sitting at a desk",
+            "eyebrow_l10n": "Website and application search",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"With Elasticsearch, we can return more relevant search results for both job seekers and employers, leading to a 15%–20% increase in job applications.\"</p>",
+            "attribution_l10n": "Suresh Khemka, Head of Platform Engineering",
+            "cta": {
+              "url": {
+                "title": "Learn more",
+                "href": "/customers/apna"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "50M",
+                "_metadata": {
+                  "uid": "cse8a450daebf21a9c"
+                },
+                "details_l10n": "Registered job seekers"
+              },
+              {
+                "value_l10n": "15%+",
+                "_metadata": {
+                  "uid": "csc5acbbd92b32580a"
+                },
+                "details_l10n": "Increase in job applications"
+              }
+            ]
+          }
+        ],
+        "overview_cta": {
+          "url": {
+            "title": "",
+            "href": ""
+          }
+        }
+      }
+    },
+    {
+      "resources": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Elastic recognized across search and AI",
+          "description_l10n": "<p>Independent analysts evaluate Elastic on the dimensions that matter to search and AI buyers: relevance, scale, and deployment flexibility.</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "csdced323167f1c60b"
+        },
+        "cards": [
+          {
+            "kicker_reference": [
+              {
+                "uid": "blta0a9d7bb2c931d96",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "csc8148b9218fa2aca"
+            },
+            "title_l10n": "Elastic named a Leader in the 2026 Gartner® Magic Quadrant™ for Enterprise AI Search",
+            "description_l10n": "",
+            "image": "bltba92cf6dc37079d6",
+            "image_alt_text": "",
+            "url": {
+              "title": "Read blog",
+              "href": "/blog/elastic-leader-gartner-magic-quadrant-enterprise-ai-search-2026"
+            }
+          },
+          {
+            "kicker_reference": [
+              {
+                "uid": "blta0a9d7bb2c931d96",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "cs1977b726c6d540fa"
+            },
+            "title_l10n": "Elastic named a Leader in the Forrester Wave™ Cognitive Search Platforms, Q4 2025",
+            "description_l10n": "",
+            "image": "bltc318931fcb36bdfc",
+            "image_alt_text": "Forrester logo",
+            "url": {
+              "title": "Read blog",
+              "href": "/blog/forrester-leader-cognitive-search-platforms-2025"
+            }
+          },
+          {
+            "kicker_reference": [
+              {
+                "uid": "blta0a9d7bb2c931d96",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "csb60fdfaa753c376a"
+            },
+            "title_l10n": "Elastic named a Leader in the Everest Group Enterprise Search Products PEAK Matrix® Assessment 2026",
+            "description_l10n": "",
+            "image": "bltaaac1148b2ea7991",
+            "image_alt_text": "Everest Group Enterprise Search Products PEAK Matrix logo",
+            "url": {
+              "title": "Learn more",
+              "href": "/resources/search/report/everest-group-enterprise-search-products-peak"
+            }
+          }
+        ],
+        "style": {
+          "background_color": null
+        }
+      }
+    },
+    {
+      "resources": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Join the conversation!",
+          "description_l10n": "<p>Get hands-on with open repos, community forums, and developer guides — everything you need to build with Elasticsearch.</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs62fbaecee9be211b"
+        },
+        "cards": [
+          {
+            "kicker_reference": [
+              {
+                "uid": "blt6a930a96e666a5b4",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "csd683daac205225d3"
+            },
+            "title_l10n": "Explore public models and repos.",
+            "description_l10n": "",
+            "image": null,
+            "image_alt_text": "",
+            "url": {
+              "title": "Explore repos",
+              "href": "https://github.com/jina-ai"
+            }
+          },
+          {
+            "kicker_reference": [
+              {
+                "uid": "blt91a0ca72178fb328",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "cs8970436cb3924a69"
+            },
+            "title_l10n": "Join our community of developers.",
+            "description_l10n": "",
+            "image": null,
+            "image_alt_text": "",
+            "url": {
+              "title": "Learn more",
+              "href": "/community"
+            }
+          },
+          {
+            "kicker_reference": [
+              {
+                "uid": "blt1aa93d55264ccdf3",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "cs8ed295d50424c3f1"
+            },
+            "title_l10n": "Share tips and learn from other developers.",
+            "description_l10n": "",
+            "image": null,
+            "image_alt_text": "",
+            "url": {
+              "title": "Join",
+              "href": "https://discuss.elastic.co/"
+            }
+          },
+          {
+            "kicker_reference": [
+              {
+                "uid": "blt025af9a646cf4dd9",
+                "_content_type_uid": "kicker"
+              }
+            ],
+            "_metadata": {
+              "uid": "cs7b00c0b4202d4300"
+            },
+            "title_l10n": "Elasticsearch Labs is developer's guide to building search and AI experiences with Elasticsearch.",
+            "description_l10n": "",
+            "image": null,
+            "image_alt_text": "",
+            "url": {
+              "title": "Learn more",
+              "href": "/search-labs"
+            }
+          }
+        ],
+        "style": {
+          "background_color": null
+        }
+      }
+    },
+    {
+      "faq": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Frequently asked questions",
+          "description_l10n": "",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs1429c53397ea99ad"
+        },
+        "questions": [
+          {
+            "question_l10n": "Is Elasticsearch open source?",
+            "_metadata": {
+              "uid": "csa61f5b76f4aafb5d"
+            },
+            "answer_l10n": "<p>Yes, <a href=\"/elasticsearch\">Elasticsearch</a> and <a href=\"/kibana\">Kibana</a> are open source under the AGPL license. Built on Apache Lucene, we support open source projects like OpenTelemetry, <a href=\"/logstash\">Logstash</a>, and <a href=\"/beats\">Beats</a>. This fosters a community of innovation and collaboration, ensuring Elasticsearch continues to evolve in new and exciting ways. The AGPL license reinforces our open source principles, ensuring security, extensibility, and community-driven progress.</p>"
+          },
+          {
+            "question_l10n": "Can Elasticsearch power enterprise search across multiple data sources?",
+            "_metadata": {
+              "uid": "cs4d959512013142c3"
+            },
+            "answer_l10n": "<p>Yes. Elasticsearch connects to your data sources, databases, SaaS apps, cloud storage, and custom systems and brings everything into a single index you can search with one query. A library of prebuilt <a href=\"https://www.elastic.co/docs/deploy-manage/manage-connectors\">connectors</a>, an <a href=\"/web-crawler\">open web crawler</a>, and <a href=\"https://www.elastic.co/docs/api/doc/elasticsearch/group/endpoint-ingest\">ingest APIs</a> handle getting data in and keeping it in sync.</p><p>Once your data is in, every source shares the same relevance model and the same security model. That means <a href=\"/what-is/hybrid-search\">hybrid</a>, lexical, and <a href=\"/what-is/semantic-search\">semantic search</a> across all your content at once, with document-level permissions so each user only sees what they're allowed to. One index, one query, one set of controls, no stitching together separate systems per source.</p>"
+          },
+          {
+            "question_l10n": "Does Elasticsearch support document-level security and access control?",
+            "_metadata": {
+              "uid": "cs893b810d7119a1b6"
+            },
+            "answer_l10n": "<p>Yes. <a href=\"https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/controlling-access-at-document-field-level\">Role-based access control (RBAC)</a> governs what users and applications can do, and you can layer on document-level and field-level security: field-level security restricts which fields a user can read, and document-level security restricts which documents they can read. A role can define both on a per-index basis, and document-level security works by attaching a query to a role, so permissions apply at search time and results always respect each user's authorization.</p>"
+          },
+          {
+            "question_l10n": "Is Elastic a vector database?",
+            "_metadata": {
+              "uid": "cs55afd33e944b1d95"
+            },
+            "answer_l10n": "<p>Elasticsearch is the world’s most widely deployed vector database. It stores and searches dense and sparse embeddings and handles filtering, compression, and semantic search out of the box. It also offers <a href=\"/elasticsearch/vector-database\">Elasticsearch Vector Database</a>, a serverless offering optimized specifically for vector workloads, where the expert-level tuning is set by default.</p>\n<p>But Elastic goes beyond a pure vector store. It combines vector and keyword search into hybrid retrieval in a single query, with the filtering, security, and scale of a complete search platform. So you can use Elastic purely as a vector database or as the retrieval layer behind semantic search, RAG, and AI agents, on one system instead of stitching a standalone vector store together with everything else.</p>"
+          },
+          {
+            "question_l10n": "How does Elasticsearch enable context engineering?",
+            "_metadata": {
+              "uid": "cs15901bb9e9b5e623"
+            },
+            "answer_l10n": "<p>Elasticsearch is built for relevance at scale, which is the foundation of <a href=\"/elasticsearch/context-engineering\">context engineering</a>. It brings together vector, keyword, and structured search with analytics, inference, and observability in a single platform. This makes it easy for developers to store, retrieve, and rank structured and unstructured business data with precision, so agents always get the right context.</p><p>With Agent Builder, Elasticsearch takes this further by bringing chat, retrieval, tool creation, and orchestration directly into the platform. Developers can build, test, and scale context-driven agents in minutes using their own data, models, and tools, all supported by Elasticsearch relevance, security, and performance.</p>"
+          },
+          {
+            "question_l10n": "Do I need separate products for keyword, semantic, and hybrid search?",
+            "_metadata": {
+              "uid": "csfde1e44c826023b4"
+            },
+            "answer_l10n": "<p>No. Elasticsearch does all three in one platform. Keyword (lexical) search, semantic (vector) search, and hybrid search that combines them run on the same engine, the same index, and the same query language, no separate products to buy or stitch together. A single hybrid query can blend keyword and semantic results and rank them together with reciprocal rank fusion.</p>"
+          },
+          {
+            "question_l10n": "Can I self-host or deploy Elastic on my own infrastructure?",
+            "_metadata": {
+              "uid": "cse88524ff2806bdc3"
+            },
+            "answer_l10n": "<p>Yes. Elasticsearch runs where you need it: fully <a href=\"/downloads/elasticsearch\">self-managed</a> on your own infrastructure, on <a href=\"https://cloud.elastic.co/registration\">Elastic Cloud</a> (hosted), or as a fully managed <a href=\"https://cloud.elastic.co/serverless-registration\">serverless offering</a>. You can also deploy on-premises or in air-gapped environments, keeping data in place to meet your architecture and compliance requirements without fragmenting your stack.</p>"
+          },
+          {
+            "question_l10n": "How does Elastic support generative AI and RAG?",
+            "_metadata": {
+              "uid": "csc534764799920cdb"
+            },
+            "answer_l10n": "<p>Elasticsearch is the most deeply integrated open stack combining a scalable distributed datastore, vector database, hybrid search, Jina AI models, and an agent builder. It simplifies building best-in-class search and AI applications that deliver trusted answers at scale, regardless of where data resides. Its open, extensible architecture gives developers full control across the entire development lifecycle, including data, design, models, security, and deployment. Elasticsearch unifies structured and unstructured data, along with vectors in a single, low latency, efficient query engine, and Jina AI models to deliver precise hybrid relevance for results that match the user's real intent. Built for production, Elasticsearch scales predictably with near real-time performance and cost efficiency on-prem or in the cloud, powering even the most demanding workloads.</p>"
+          },
+          {
+            "question_l10n": "How does Elastic support ecommerce use cases?",
+            "_metadata": {
+              "uid": "csf47822b3f0a890bf"
+            },
+            "answer_l10n": "<p>Elasticsearch helps shoppers find products by meaning, so a search for \"warm winter jacket\" surfaces relevant results even without those exact words. Elasticsearch combines vector and keyword search with personalization, query rules, synonyms, and filtering across structured and unstructured product data, improving discovery, ranking, and conversion at the speed and scale retail traffic demands.</p>"
+          }
+        ]
+      }
+    },
+    {
+      "cta_banner": {
+        "cta_banner_reference": [
+          {
+            "uid": "blt56681a550766d8d1",
+            "_content_type_uid": "banner"
+          }
+        ],
+        "_metadata": {
+          "uid": "cs6aeef3f91e4e14f9"
+        }
+      }
+    }
+  ],
+  "seo": {
+    "seo_title_l10n": "Search and AI for every use case",
+    "seo_description_l10n": "Power ecommerce discovery, customer support, enterprise search, and AI agents with Elasticsearch. Fast, relevant, and secure. Built for production at any scale.",
+    "seo_image": null,
+    "canonical_tag": "",
+    "do_not_index": false,
+    "nofollow": false
+  },
+  "tags": [],
+  "title": "NEW Enterprise Search 2026",
+  "updated_at": "2026-10-08T01:48:33.744Z",
+  "updated_by": "bltuser00000000001a",
+  "url": "/enterprise-search",
+  "publish_details": {
+    "time": "2026-10-08T01:51:36.784Z",
+    "user": "blt3044324473ef223b70bc674c",
+    "environment": "blt835e2c3b7e9eb7fb",
+    "locale": "en-us"
+  }
+}
