@@ -619,9 +619,8 @@ internal static class ChangelogCommentRenderer
 
 			var docsBuilderLines = new List<string>
 			{
-				$"docs-builder changelog add \\",
+				$"docs-builder changelog add {prNumber} \\",
 				$"  --concise \\",
-				$"  --pr {prNumber} \\",
 				"  --type enhancement \\",
 				"  --title \"Describe your change clearly\"",
 			};

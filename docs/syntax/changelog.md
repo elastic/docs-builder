@@ -492,6 +492,6 @@ The following renders all changelog bundles from the default `changelog/bundles/
 ## Related
 
 - [Create and bundle changelogs](/data/release-notes/index.md) — Overview, workflow, and links to detailed guides
-- [`changelog add`](/cli/changelog/add.md) — CLI command to create changelog entries
+- [`changelog add`](/cli/changelog/add/index.md) — CLI command to create changelog entries
 - [`changelog bundle`](/cli/changelog/bundle.md) — CLI command to bundle changelog entries
 - [`changelog remove`](/cli/changelog/remove.md) — CLI command to remove changelog files

@@ -70,6 +70,7 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			  },
 			  "url_path_prefix": "",
 			  "links": {
+			    "cli/changelog/add/index.md": {},
 			    "cli/changelog/index.md": {},
 			    "cli/release/index.md": {},
 			    "data/cli-schema/index.md": {},
@@ -391,7 +392,7 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "getting-started/installation.md"
 			    },
 			    "cli/changelog/add.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/changelog/add/index.md"
 			    },
 			    "cli/changelog/bundle-amend.md": {
 			      "to": "cli/release/index.md"

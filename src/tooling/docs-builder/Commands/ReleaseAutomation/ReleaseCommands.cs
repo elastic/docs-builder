@@ -166,7 +166,6 @@ internal sealed class ReleaseCommands(
 	/// <param name="prs">Optional PR URLs (cited but not used as anchor).</param>
 	/// <param name="repo">GitHub repository name.</param>
 	/// <param name="stripTitlePrefix">Strip a repo-name prefix from the title.</param>
-	/// <param name="strictFetch">Treat GitHub fetch failures as errors.</param>
 	/// <param name="subtype">Entry subtype.</param>
 	/// <param name="title">Entry title (required).</param>
 	/// <param name="type">Entry type (required).</param>
@@ -191,7 +190,6 @@ internal sealed class ReleaseCommands(
 		string[]? prs = null,
 		string? repo = null,
 		bool stripTitlePrefix = false,
-		bool strictFetch = false,
 		string? subtype = null,
 		string? title = null,
 		string? type = null,
@@ -314,7 +312,6 @@ internal sealed class ReleaseCommands(
 			ExtractReleaseNotes = extractReleaseNotes,
 			ExtractIssues = extractIssues,
 			Concise = concise,
-			StrictFetch = strictFetch,
 			IsNote = true,
 			NoteName = name
 		};

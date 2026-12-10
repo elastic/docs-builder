@@ -803,7 +803,6 @@ public class ReleaseNoteExtractionTests() : CreateChangelogTestBase()
 			Config = configPath,
 			Output = output,
 			ExtractReleaseNotes = null,
-			UsePrNumber = true
 		};
 
 		var result = await service.CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);

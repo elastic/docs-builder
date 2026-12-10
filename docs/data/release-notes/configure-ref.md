@@ -426,7 +426,7 @@ If a lower-level `match` or `match_areas` is specified (for example, `rules.crea
 ### `rules.create` [rules-create]
 
 Defines the PR or issue labels that affect the creation of changelogs.
-These rules affect the `docs-builder changelog add` command when it's pulling information from GitHub (for example using `--prs` or `--issues` command options).
+These rules affect the `docs-builder changelog add` command when it's pulling information from GitHub (for example when you pass pull requests or use the `--issues` option).
 
 These settings are located in the `rules.create` section of the configuration file:
 

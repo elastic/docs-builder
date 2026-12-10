@@ -131,7 +131,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true
 		};
 
 		// Act
@@ -207,7 +206,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true
 		};
 
 		// Act
@@ -624,7 +622,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true,
 			Concise = true
 		};
 

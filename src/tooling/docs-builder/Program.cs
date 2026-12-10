@@ -55,6 +55,7 @@ _ = builder.Services.AddArgh(args, app =>
 	_ = app.Map<IndexCommand>();
 	_ = app.MapNamespace<ChangelogCommands>("changelog", g =>
 	{
+		_ = g.MapNamespace<ChangelogAddCommands>("add");
 		_ = g.MapNamespace<ChangelogAdminCommands>("admin");
 		_ = g.MapNamespace<ChangelogCiCommands>("ci", ci => ci.MapNamespace<ChangelogFileCommands>("changelog-file"));
 	});
