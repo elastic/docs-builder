@@ -20,7 +20,19 @@ namespace Elastic.Documentation.Tests.Domain;
 public class DomainPurityTests
 {
 	/// <summary>Namespaces introduced by the domain model; each change that adds a bounded context adds its namespace here. Existing infrastructure namespaces are out of scope.</summary>
-	private static readonly string[] DomainNamespaces = ["Elastic.Documentation.Equality"];
+	private static readonly string[] DomainNamespaces =
+	[
+		"Elastic.Documentation.Equality",
+		"Elastic.Documentation.Catalog",
+		"Elastic.Documentation.OpenApi",
+		"Elastic.Documentation.PageFeedback",
+		"Elastic.Documentation.Search",
+		"Elastic.Documentation.Sync",
+		"Elastic.Documentation.AppliesTo",
+		"Elastic.Documentation.Publishing",
+		"Elastic.Documentation.Codex",
+		"Elastic.Documentation.ReleaseNotes"
+	];
 
 	private static readonly string[] ForbiddenNamespacePrefixes =
 	[

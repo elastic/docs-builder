@@ -21,7 +21,7 @@ public class ApiLanding : IApiGroupingModel
 	private static IReadOnlyList<ApiOverviewRow> OverviewRows(ApiRenderContext context) =>
 		ApiOverviewBuilder.Build(
 			context.CurrentNavigation.NavigationRoot,
-			context.BuildContext.VersionsConfiguration,
+			context.BuildContext.Catalog.VersioningSystems,
 			context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
 			tag => ApiMarkdownFrontMatter.TagSummary(tag, context)
 		);
@@ -80,6 +80,9 @@ public class LandingNavigationItem : IApiGroupingNavigationItem<ApiLanding, INav
 
 	/// <summary>Whether the sitemap lists the pages of this tree. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
 	public bool InSitemap { get; set; } = true;
+
+	/// <summary>The landing of a tree hidden from navigation is still a page to index. The page type of the tree decides it, not <see cref="Hidden"/>.</summary>
+	public bool ExcludeFromIndexing => false;
 
 	public Uri Identifier { get; } = new Uri("todo://");
 
@@ -183,27 +186,11 @@ public class TagNavigationItem(
 	string apiUrlSuffix,
 	IRootNavigationItem<IApiGroupingModel, INavigationItem> rootNavigation,
 	INodeNavigationItem<INavigationModel, INavigationItem> parent
-) : ApiGroupingNavigationItem<ApiTag, INavigationItem>(tag, rootNavigation, parent), IDeprecatableNavigationItem
+) : ApiGroupingNavigationItem<ApiTag, INavigationItem>(tag, rootNavigation, parent)
 {
 	private readonly string _url = $"{ApiUrlBuilder.ProductRoot(urlPathPrefix, apiUrlSuffix)}/group/{tag.TagUrlSegment}";
 
-	/// <summary>True when the group has operations and every one is deprecated; one current operation keeps the group current.</summary>
-	public bool Deprecated
-	{
-		get
-		{
-			var any = false;
-			foreach (var operation in NavigationItems.OfType<OperationNavigationItem>())
-			{
-				if (!operation.Model.Deprecated)
-					return false;
-				any = true;
-			}
-			return any;
-		}
-	}
-
-	internal void ApplyIntroHeadings(IReadOnlyList<TocItem> introHeadings)
+	internal void ApplyIntroHeadings(IReadOnlyList<HeadingItem> introHeadings)
 	{
 		var operations = NavigationItems.Where(item => item is not IntroHeadingNavigationItem).ToArray();
 		// Only the top-level sections get a nav entry; deeper headings stay on the page as subsections of their parent.

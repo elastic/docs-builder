@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Transport;
 using Elastic.Transport.Extensions;
 using Nullean.Snapshots;
@@ -159,7 +160,7 @@ public class SearchQueryBuilderTests
 	public void BuildLexicalQuery_EndpointQuery_IncludesApiEndpointsTerms() =>
 		Client
 			.RequestResponseSerializer
-			.SerializeToString(SearchQueryBuilder.BuildLexicalQuery("_search", new Dictionary<string, string[]>(), [], null))
+			.SerializeToString(SearchQueryBuilder.BuildLexicalQuery("_search", new SearchQueryConfiguration()))
 			.Should()
 			.MatchJsonSnapshot();
 }

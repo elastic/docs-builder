@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.Changelog.Bundling;
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.Inference;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ReleaseNotes;
@@ -82,16 +84,20 @@ public class ChangelogCreationService(
 	IConfigurationContext configurationContext,
 	IChangelogFileSystem fileSystem,
 	IGitHubPrService? githubPrService = null,
-	IEnvironmentVariables? env = null
+	IEnvironmentVariables? env = null,
+	CdnChangelogFetcher? releaseStatusFetcher = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogCreationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
-	private readonly CreateChangelogArgumentsValidator _validator = new(configurationContext);
+	private readonly CreateChangelogArgumentsValidator _validator = new(
+		configurationContext,
+		logFactory.CreateLogger<CreateChangelogArgumentsValidator>()
+	);
 	private readonly PrInfoProcessor _prProcessor = new(githubPrService, logFactory.CreateLogger<PrInfoProcessor>());
 	private readonly IssueInfoProcessor _issueProcessor = new(githubPrService, logFactory.CreateLogger<IssueInfoProcessor>());
 	private readonly ChangelogFileWriter _fileWriter = new(fileSystem, logFactory.CreateLogger<ChangelogFileWriter>());
-	private readonly ProductInferService _productInferService = new(configurationContext.ProductsConfiguration);
+	private readonly ProductInferService _productInferService = new(configurationContext.Catalog.Products);
 
 	public async Task<bool> CreateChangelog(IDiagnosticsCollector collector, CreateChangelogArguments input, Cancel ctx)
 	{
@@ -206,7 +212,10 @@ public class ChangelogCreationService(
 			if (!_validator.ValidateAgainstConfiguration(collector, input, config))
 				return false;
 
-			return await _fileWriter.WriteNoteAsync(input, config, ctx);
+			var written = await _fileWriter.WriteNoteAsync(input, config, ctx);
+			if (written && releaseStatusFetcher is not null)
+				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, ctx);
+			return written;
 		}
 		catch (IOException ioEx)
 		{
@@ -219,6 +228,57 @@ public class ChangelogCreationService(
 			return false;
 		}
 	}
+
+	/// <summary>
+	/// Tells the author, per product and version, whether a bundle for that release is published or still to come.
+	/// Purely informational: an unreachable registry or a misconfigured CDN URL never fails note creation, but it is reported.
+	/// The registry is read once per product, however many versions the note lists.
+	/// </summary>
+	private static async Task ReportNoteReleaseStatusAsync(
+		IDiagnosticsCollector collector,
+		CreateChangelogArguments input,
+		CdnChangelogFetcher fetcher,
+		Cancel ctx
+	)
+	{
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (baseUri is null)
+		{
+			collector.EmitHint(
+				string.Empty,
+				$"Couldn't check whether the releases are published: {AmendMessages.BadCdnSetting()} The note is still created."
+			);
+			return;
+		}
+
+		// A product can appear in several --products arguments: group them, so its registry is read once and each release gets one hint.
+		var versionsByProduct = input
+			.Products
+			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
+			.GroupBy(p => p.Product!, StringComparer.Ordinal)
+			.Select(g => (Product: g.Key, Versions: g.SelectMany(p => p.Versions).Distinct(StringComparer.Ordinal).ToList()))
+			.Where(g => g.Versions.Count > 0)
+			.ToList();
+
+		// The version names the release; the product is added only when the note covers more than one.
+		var withProduct = versionsByProduct.Count > 1;
+		foreach (var (product, versions) in versionsByProduct)
+		{
+			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx).ConfigureAwait(false);
+			foreach (var (version, status) in statuses)
+				collector.EmitHint(string.Empty, DescribeReleaseStatus(withProduct ? $"{product} {version}" : version, status));
+		}
+	}
+
+	private static string DescribeReleaseStatus(string release, ReleaseStatus status) => status switch
+	{
+		Published =>
+			$"{release} is already released. Once this note is uploaded it's added to the published {release} release notes, unless those were written by hand.",
+		NotPublished => $"{release} isn't released yet. The note will be included in its release notes.",
+		RegistryUnavailable unavailable =>
+			$"Couldn't check whether {release} is released because {unavailable.Reason}. This doesn't stop the note from being created.",
+		_ => $"Couldn't check whether {release} is released. This doesn't stop the note from being created."
+	};
 
 	/// <summary>
 	/// Writes a single changelog from fully populated fields without GitHub fetches or splitting

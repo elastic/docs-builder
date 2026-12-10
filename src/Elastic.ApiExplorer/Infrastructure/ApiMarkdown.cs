@@ -13,6 +13,7 @@ using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Supplemental;
 using Elastic.Documentation;
 using Elastic.Documentation.Extensions;
+using Markdig;
 using Microsoft.AspNetCore.Html;
 
 namespace Elastic.ApiExplorer.Infrastructure;
@@ -43,7 +44,10 @@ public static partial class ApiMarkdown
 
 		var rewritten = ApiAdmonitions.Convert(Prepare(markdown, context.CurrentNavigation.NavigationRoot.Url));
 		var source = CreateVirtualSource(context);
-		var html = context.MarkdownRenderer.RenderApiDescription(rewritten, source);
+		var origin = context.SpecFile is { } spec
+			? new ApiDescriptionOrigin(spec, context.SpecBranch ?? "main", context.CurrentNavigation.Url)
+			: null;
+		var html = context.MarkdownRenderer.RenderApiDescription(rewritten, source, origin);
 		if (string.IsNullOrEmpty(html))
 			return new HtmlString(html);
 
@@ -59,7 +63,7 @@ public static partial class ApiMarkdown
 	/// Reads the headings <see cref="Render"/> produces for <paramref name="markdown"/>, with the slugs of their anchor ids.
 	/// <paramref name="apiBaseUrl"/> must be the product root the page renders under, because link rewrites change heading slugs.
 	/// </summary>
-	public static IReadOnlyList<TocItem> ReadHeadings(IMarkdownStringRenderer renderer, string? markdown, string apiBaseUrl) =>
+	public static IReadOnlyList<HeadingItem> ReadHeadings(IMarkdownStringRenderer renderer, string? markdown, string apiBaseUrl) =>
 		string.IsNullOrEmpty(markdown)
 			? []
 			: renderer.ReadApiDescriptionHeadings(ApiAdmonitions.Convert(Prepare(markdown, apiBaseUrl)), null);
@@ -68,7 +72,7 @@ public static partial class ApiMarkdown
 	/// Renders a page's prose with anchors on its headings, and returns those headings for the page's table of contents.
 	/// A heading whose slug is in <paramref name="reservedSlugs"/> gets no anchor, because another part of the page owns that id.
 	/// </summary>
-	public static (HtmlString Html, IReadOnlyList<TocItem> Headings) RenderWithHeadings(
+	public static (HtmlString Html, IReadOnlyList<HeadingItem> Headings) RenderWithHeadings(
 		ApiRenderContext context,
 		string? markdown,
 		IReadOnlySet<string>? reservedSlugs = null
@@ -85,13 +89,13 @@ public static partial class ApiMarkdown
 	/// Renders Markdown fragments one by one, with anchors on their headings, and returns those headings in page order. A
 	/// fragment cannot change the next one, so an unclosed fence in a spec description stays inside that description.
 	/// </summary>
-	public static (HtmlString? Html, IReadOnlyList<TocItem> Headings) RenderFragmentsWithHeadings(
+	public static (HtmlString? Html, IReadOnlyList<HeadingItem> Headings) RenderFragmentsWithHeadings(
 		ApiRenderContext context,
 		IEnumerable<string?> fragments
 	)
 	{
 		var html = new StringBuilder();
-		var headings = new List<TocItem>();
+		var headings = new List<HeadingItem>();
 		foreach (var fragment in fragments.Where(static f => !string.IsNullOrWhiteSpace(f)))
 		{
 			var (fragmentHtml, fragmentHeadings) = RenderWithHeadings(context, fragment);
@@ -107,7 +111,7 @@ public static partial class ApiMarkdown
 	/// each of <paramref name="reserved"/> (what the page itself owns), so an intro heading with such a slug is left out rather
 	/// than linking to them.
 	/// </summary>
-	internal static IReadOnlyList<TocItem> ReadIntroHeadings(
+	internal static IReadOnlyList<HeadingItem> ReadIntroHeadings(
 		IMarkdownStringRenderer renderer,
 		string? markdown,
 		string apiBaseUrl,
@@ -226,7 +230,8 @@ public static partial class ApiMarkdown
 	[GeneratedRegex(@"\]\(\.\./operation/([^)#]+)\)", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex OperationLinkPattern();
 
-	[GeneratedRegex(@"(?<prefix>\]\()(?<url>[^)\s]+)", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	// A `]` after an odd run of backslashes is escaped literal text, not the end of a link label; after an even run it still closes one.
+	[GeneratedRegex(@"(?<prefix>(?<=(?:^|[^\\])(?:\\\\)*)\]\()(?<url>[^)\s]+)", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex LinkDestinationPattern();
 
 	// Regex to match mustache-style patterns like {{var}} or {{{var}}} that conflict with docs-builder substitutions
@@ -258,6 +263,14 @@ public static partial class ApiMarkdown
 		"td",
 		"th"
 	];
+
+	private static readonly MarkdownPipeline PlainTextPipeline = new MarkdownPipelineBuilder().Build();
+
+	/// <summary>
+	/// Markdown as the text a reader sees on the page: rendered to HTML, as an API description is, then read for its text. Code spans,
+	/// escapes and entities come out as written; emphasis, link targets and tags go, while the text inside HTML blocks and links stays.
+	/// </summary>
+	internal static string ToPlainText(string markdown) => StripHtml(Markdown.ToHtml(markdown, PlainTextPipeline));
 
 	/// <summary>
 	/// Extracts plain text from an HTML description for search indexing.

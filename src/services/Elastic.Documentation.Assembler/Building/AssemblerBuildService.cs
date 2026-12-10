@@ -18,6 +18,7 @@ using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LegacyDocs;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -130,7 +131,7 @@ public class AssemblerBuildService(
 		);
 
 		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
-		var siteNavigationFile = SiteNavigationFile.Deserialize(
+		var siteNavigationFile = SiteNavigationLoader.Deserialize(
 			await fileSystem.File.ReadAllTextAsync(navigationFileInfo.FullName, ctx),
 			assembleContext.Collector,
 			navigationFileInfo.FullName
@@ -150,7 +151,7 @@ public class AssemblerBuildService(
 		_logger.LogInformation("Validating navigation.yml does not contain colliding path prefixes");
 		// this validates all path prefixes are unique, early exit if duplicates are detected
 		if (
-			!SiteNavigationFile.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
+			!SiteNavigationLoader.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
 			|| assembleContext.Collector.Errors > 0
 		)
 			return false;
@@ -167,7 +168,7 @@ public class AssemblerBuildService(
 		var legacyPageChecker = new LegacyPageService(logFactory);
 		var historyMapper = new PageLegacyUrlMapper(
 			legacyPageChecker,
-			assembleContext.VersionsConfiguration,
+			assembleContext.Catalog.VersioningSystems,
 			assembleSources.LegacyUrlMappings
 		);
 

@@ -27,7 +27,7 @@ public class TagLandingViewModel(ApiRenderContext context) : ApiViewModel(contex
 	public string? DescriptionMarkdown => ApiMarkdownFrontMatter.TagDescription(Tag, RenderContext);
 
 	/// <summary>The intro headings that get an anchor: the sidebar links to them, and so does On this page.</summary>
-	private IReadOnlyList<TocItem> IntroHeadings =>
+	private IReadOnlyList<HeadingItem> IntroHeadings =>
 		field ??= ApiMarkdown.ReadIntroHeadings(
 			RenderContext.MarkdownRenderer,
 			DescriptionMarkdown,
@@ -45,9 +45,9 @@ public class TagLandingViewModel(ApiRenderContext context) : ApiViewModel(contex
 		);
 
 	/// <summary>On this page, in page order: the intro's headings, the supplemental sections, then the endpoint list.</summary>
-	protected override IReadOnlyList<TocItem> GetTocItems() =>
+	protected override IReadOnlyList<HeadingItem> GetTocItems() =>
 		EndpointsSection.Toc(
-			[.. IntroHeadings, .. PostSections.Select(static section => new TocItem(section.Heading, section.Anchor, 3))],
+			[.. IntroHeadings, .. PostSections.Select(static section => new HeadingItem(section.Heading, section.Anchor, 3))],
 			OverviewRows.Count > 0
 		);
 
@@ -63,10 +63,11 @@ public class TagLandingViewModel(ApiRenderContext context) : ApiViewModel(contex
 				string.IsNullOrWhiteSpace(Tag.ExternalDocs.Description) ? "Documentation" : Tag.ExternalDocs.Description
 			);
 
-	public bool Deprecated => RenderContext.CurrentNavigation is TagNavigationItem { Deprecated: true };
-
 	/// <inheritdoc />
 	protected override string? LayoutPageTitle => Tag.DisplayName;
 
 	protected override string? LayoutPageDescription => DescriptionMarkdown;
+
+	protected override string? FallbackPageDescription =>
+		ApiFallbackDescription.For(Tag, RenderContext, CurrentNavigationItem.NavigationTitle, OverviewRows);
 }

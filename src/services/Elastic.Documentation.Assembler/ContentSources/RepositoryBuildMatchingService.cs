@@ -10,6 +10,7 @@ using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -82,7 +83,7 @@ public class RepositoryBuildMatchingService(
 			alreadyPublishing
 		);
 		var assembleContext = new AssembleContext(configuration, configurationContext, "dev", collector, fileSystem);
-		var product = assembleContext.ProductsConfiguration.GetProductByRepositoryName(repo);
+		var product = assembleContext.Catalog.Products.GetProductByRepositoryName(repo);
 		var matches = assembleContext.Configuration.Match(logFactory, repo, refName, product, alreadyPublishing);
 		if (matches is { Current: null, Next: null, Edge: null, Speculative: false })
 		{

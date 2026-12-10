@@ -8,9 +8,11 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Model;
 using Elastic.Documentation;
-using Elastic.Documentation.Configuration.Products;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
+using Elastic.Documentation.Versions;
 
 namespace Elastic.ApiExplorer.Tests;
 
@@ -366,6 +368,97 @@ public class VersionIndexClientTests
 	}
 
 	[Test]
+	public async Task ResolveVersionsAsync_KeepsTheMonikerOrderTheIndexWrote()
+	{
+		// not sorted: reading monikers in sorted order is a separate behaviour change
+		const string index =
+			"""
+			{ "elastic/elasticsearch": { "elasticsearch-openapi.json": { "9": { "version": "9.5" }, "main": { "version": "main" }, "8": { "version": "8.19" } } } }
+			""";
+		var handler = new StubHandler(_ => IndexResponse(index));
+		using var client = CreateClient(handler);
+
+		var versions = await client.ResolveVersionsAsync(
+			GitFor("https://github.com/elastic/elasticsearch.git"),
+			"elasticsearch",
+			ApiConfig(),
+			new CapturingDiagnosticsCollector(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		versions.Select(v => v.Moniker).Should().Equal("9", "main", "8");
+	}
+
+	[Test]
+	public async Task ResolveVersionsAsync_AnIndexThatBreaksItsRules_IsReadAsItIsAndReportsNothing()
+	{
+		// the key '8' resolving to 9.1 breaks a rule of the model; reporting that is a separate behaviour change
+		const string index =
+			"""
+			{ "elastic/elasticsearch": { "elasticsearch-openapi.json": { "main": { "version": "main" }, "8": { "version": "9.1" } } } }
+			""";
+		var handler = new StubHandler(_ => IndexResponse(index));
+		using var client = CreateClient(handler);
+		var collector = new CapturingDiagnosticsCollector();
+
+		var versions = await client.ResolveVersionsAsync(
+			GitFor("https://github.com/elastic/elasticsearch.git"),
+			"elasticsearch",
+			ApiConfig(),
+			collector,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		versions.Should().HaveCount(2);
+		collector.Errors.Should().Be(0);
+		collector.Warnings.Should().Be(0);
+	}
+
+	[Test]
+	[Arguments("""{ "elastic/elasticsearch": null }""")]
+	[Arguments("""{ "elastic/elasticsearch": { "elasticsearch-openapi.json": null } }""")]
+	[Arguments("""{ "elastic/elasticsearch": { "elasticsearch-openapi.json": { "main": null } } }""")]
+	public async Task ResolveVersionsAsync_ANullWhereTheLookupGoes_ThrowsNullReference(string index)
+	{
+		// a JSON null is not reported as a fetch error: it fails where the lookup reaches it, and OpenApiGenerator reports the exception
+		var handler = new StubHandler(_ => IndexResponse(index));
+		using var client = CreateClient(handler);
+
+		var resolve =
+			async () => await client.ResolveVersionsAsync(
+				GitFor("https://github.com/elastic/elasticsearch.git"),
+				"elasticsearch",
+				ApiConfig(),
+				new CapturingDiagnosticsCollector(),
+				TestContext.Current!.Execution.CancellationToken
+			);
+
+		_ = await resolve.Should().ThrowAsync<NullReferenceException>();
+		client.RootIndexFetchError.Should().BeNull();
+	}
+
+	[Test]
+	public async Task ResolveVersionsAsync_ANullElsewhereInTheIndex_DoesNotMatter()
+	{
+		const string index =
+			"""
+			{ "elastic/kibana": null, "elastic/elasticsearch": { "other.json": null, "elasticsearch-openapi.json": { "main": { "version": "main" } } } }
+			""";
+		var handler = new StubHandler(_ => IndexResponse(index));
+		using var client = CreateClient(handler);
+
+		var versions = await client.ResolveVersionsAsync(
+			GitFor("https://github.com/elastic/elasticsearch.git"),
+			"elasticsearch",
+			ApiConfig(),
+			new CapturingDiagnosticsCollector(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		versions.Should().ContainSingle().Which.Moniker.Should().Be("main");
+	}
+
+	[Test]
 	public async Task ResolveVersionsAsync_IndexRecoversAfterRetry_ReturnsVersions()
 	{
 		var attempts = 0;
@@ -537,10 +630,57 @@ public class VersionIndexClientTests
 		handler.RequestedPaths.Should().ContainSingle("a missing spec is not a transient failure");
 	}
 
+	[Test]
+	public async Task ResolveVersionsAsync_NullVersionUnderANumericMoniker_ResolvesLikeTheReaderAlwaysDid()
+	{
+		var handler = new StubHandler(
+			_ => IndexResponse("""{"elastic/elasticsearch":{"elasticsearch-openapi.json":{"9":{"version":null}}}}""")
+		);
+		using var client = CreateClient(handler);
+		var collector = new CapturingDiagnosticsCollector();
+
+		var versions = await client.ResolveVersionsAsync(
+			GitFor("https://github.com/elastic/elasticsearch.git"),
+			"elasticsearch",
+			ApiConfig(),
+			collector,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		var resolved = versions.Should().ContainSingle().Which;
+		resolved.Moniker.Should().Be("9");
+		resolved.Version.Should().BeNull();
+		resolved.ObjectKey.Should().Be("elastic/elasticsearch//elasticsearch-openapi.json");
+	}
+
 	private static HttpResponseMessage IndexResponse(string body) =>
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
 
 	/// <summary>Bypasses the channel/background-reader machinery so tests can assert on emitted messages synchronously.</summary>
+	private static readonly VersioningSystem Stack957 = new()
+	{
+		Id = VersioningSystemId.Stack,
+		Base = new SemVersion(9, 0, 0),
+		Current = new SemVersion(9, 5, 7)
+	};
+
+	[Test]
+	[Arguments("9.6", "9.5")] // unreleased minor of the current major
+	[Arguments("9.5", "9.5")]
+	[Arguments("9.4", "9.4")]
+	[Arguments("8.19", "8.19")] // older major is untouched
+	[Arguments("10.0", "10.0")] // a later major is not this release line
+	[Arguments("main", "main")]
+	public async Task CapAtCurrentRelease_StackVersioning_NeverPassesTheCurrentMinor(string published, string expected) =>
+		await Assert.That(VersionIndexClient.CapAtCurrentRelease(published, Stack957)).IsEqualTo(expected);
+
+	[Test]
+	public void CapAtCurrentRelease_NoOrVersionlessVersioning_KeepsIndexVersion()
+	{
+		VersionIndexClient.CapAtCurrentRelease("9.6", null).Should().Be("9.6");
+		VersionIndexClient.CapAtCurrentRelease("9.6", VersioningSystem.None).Should().Be("9.6");
+	}
+
 	private sealed class CapturingDiagnosticsCollector() : DiagnosticsCollector([])
 	{
 		private readonly List<Diagnostic> _captured = [];

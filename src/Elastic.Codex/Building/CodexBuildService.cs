@@ -9,11 +9,12 @@ using Elastic.Codex.Navigation;
 using Elastic.Codex.Page;
 using Elastic.Codex.Sourcing;
 using Elastic.Documentation;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
-using Elastic.Documentation.Configuration.Codex;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Indexing.Exporters;
 using Elastic.Documentation.LinkIndex;
@@ -114,6 +115,16 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 					buildContext.Checkout.Reference.ResolvedRepoName,
 					buildContext.DocumentationSet.CrossLinkResolver,
 					context
+				);
+		}
+
+		foreach (var buildContext in buildContexts)
+		{
+			if (buildContext.DocumentationSet.CrossLinkResolver is CrossLinkResolver fetched)
+				CrossLinkFetchDiagnostics.EmitFetchFailures(
+					context.Collector,
+					buildContext.BuildContext.ConfigurationPath.FullName,
+					fetched
 				);
 		}
 

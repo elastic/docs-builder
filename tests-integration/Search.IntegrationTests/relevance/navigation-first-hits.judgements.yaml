@@ -1,0 +1,137 @@
+name: navigation-first-hits
+description: "Short queries a person types into the search box, each with the page that has to come first. The rows reflect today's results; some were fixed on purpose."
+k: 10
+threshold: 3
+gates:
+  navigation:
+    success@1: 0.62
+queries:
+  - q: "elasticsearch get started"
+    ratings:
+      /docs/solutions/search/get-started: 3
+  - q: "elasticsearch getting started"
+    ratings:
+      /docs/solutions/search/get-started: 3
+  - q: "elastic common schema"
+    ratings:
+      /docs/reference/ecs: 3
+  - q: "ecs"
+    ratings:
+      /docs/reference/ecs: 3
+  - q: "c# client"
+    ratings:
+      /docs/reference/elasticsearch/clients/dotnet/installation: 3
+  - q: "dotnet client"
+    ratings:
+      /docs/reference/elasticsearch/clients/dotnet/installation: 3
+  - q: "runscript"
+    ratings:
+      /docs/api/kibana/operation/operation-runscriptaction: 3
+  - q: "_search"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "/_search"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "GET /_search"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "index/_search"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "my-index/_search"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-search: 3
+  - q: "_cat/indices/logs-2026"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-cat-indices: 3
+  - q: "_bulk"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-bulk: 3
+  - q: "_security/user/alice/_password"
+    ratings:
+      /docs/api/elasticsearch/operation/operation-security-change-password: 3
+  - q: "data-streams"
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "datastream"
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "data stream"
+    ratings:
+      /docs/manage-data/data-store/data-streams: 3
+  - q: "saml sso"
+    ratings:
+      /docs/deploy-manage/users-roles/cloud-organization/configure-saml-authentication: 3
+  - q: "templates"
+    ratings:
+      /docs/manage-data/data-store/templates: 3
+  - q: "query dsl"
+    ratings:
+      /docs/explore-analyze/query-filter/languages/querydsl: 3
+  - q: "querydsl"
+    ratings:
+      /docs/reference/query-languages/querydsl: 3
+  - q: "Agent policy"
+    ratings:
+      /docs/reference/fleet/agent-policy: 3
+  - q: "aliases"
+    ratings:
+      /docs/manage-data/data-store/aliases: 3
+  - q: "Kibana privilege"
+    ratings:
+      /docs/deploy-manage/users-roles/cluster-or-deployment-auth/kibana-privileges: 3
+  - q: "lens"
+    ratings:
+      /docs/explore-analyze/visualize/lens: 3
+  - q: "machine learning node"
+    ratings:
+      /docs/deploy-manage/autoscaling/autoscaling-in-ece-and-ech: 3
+  - q: "machine learning"
+    ratings:
+      /docs/reference/machine-learning: 3
+  - q: "ml"
+    ratings:
+      /docs/reference/machine-learning: 3
+  - q: "elasticsearch"
+    ratings:
+      /docs/reference/elasticsearch: 3
+  - q: "kibana"
+    ratings:
+      /docs/reference/kibana: 3
+  - q: "cloud"
+    ratings:
+      /docs/reference/cloud: 3
+  - q: "logstash"
+    ratings:
+      /docs/reference/logstash: 3
+  - q: "logstash release"
+    ratings:
+      /docs/release-notes/logstash: 3
+  - q: "esql"
+    ratings:
+      /docs/reference/query-languages/esql: 3
+  - q: "ES|QL"
+    ratings:
+      /docs/reference/query-languages/esql: 3
+  - q: "Output plugins for Logstash"
+    ratings:
+      /docs/reference/logstash/plugins/output-plugins: 3
+  - q: "Sending data to Elastic Cloud Hosted"
+    ratings:
+      /docs/reference/logstash/connecting-to-cloud: 3
+  - q: "Send data to Elastic Cloud Hosted"
+    ratings:
+      /docs/reference/logstash/connecting-to-cloud: 3
+  - q: "universal profiling"
+    ratings:
+      /docs/solutions/observability/infra-and-hosts/universal-profiling: 3
+  - q: "agg"
+    ratings:
+      /docs/explore-analyze/query-filter/aggregations: 3
+  - q: "a"
+    ratings:
+      /docs/reference/apm/observability/apm: 3
+  - q: "index.number_of_replicas"
+    ratings:
+      /docs/reference/elasticsearch/index-settings/index-modules: 3

@@ -2,6 +2,9 @@
 
 The applies-switch directive creates tabbed content where each tab displays an applies_to badge instead of a text title. This is useful for showing content that varies by deployment type, version, or other applicability criteria.
 
+Tabs render in the order you write the `applies-item` directives and the first item is selected by default.
+For the order to write, refer to [Newest-first alternatives](https://www.elastic.co/docs/contribute-docs/how-to/cumulative-docs/guidelines#order-alternatives).
+
 ## Basic usage
 
 ::::::{tab-set}
@@ -9,16 +12,16 @@ The applies-switch directive creates tabbed content where each tab displays an a
 
 ::::{applies-switch}
 
-:::{applies-item} stack: ga 9.0+
-Content for Stack
+:::{applies-item} serverless: ga
+Content for Serverless
 :::
 
 :::{applies-item} stack: experimental 9.1+
 Content for experimental Stack features
 :::
 
-:::{applies-item} serverless: ga
-Content for Serverless
+:::{applies-item} stack: ga 9.0+
+Content for Stack
 :::
 
 ::::
@@ -29,16 +32,16 @@ Content for Serverless
 ```markdown
 ::::{applies-switch}
 
-:::{applies-item} stack: ga 9.0+
-Content for Stack
+:::{applies-item} serverless: ga
+Content for Serverless
 :::
 
 :::{applies-item} stack: experimental 9.1+
 Content for experimental Stack features
 :::
 
-:::{applies-item} serverless: ga
-Content for Serverless
+:::{applies-item} stack: ga 9.0+
+Content for Stack
 :::
 
 ::::
@@ -56,12 +59,12 @@ This is useful when content applies to multiple deployment types or versions sim
 
 ::::{applies-switch}
 
-:::{applies-item} { ece: ga 4.0+, ess: ga }
-Content for ECE and ECH
-:::
-
 :::{applies-item} serverless: ga
 Content for Serverless
+:::
+
+:::{applies-item} { ece: ga 4.0+, ess: ga }
+Content for ECE and ECH
 :::
 
 ::::
@@ -72,12 +75,12 @@ Content for Serverless
 ```markdown
 ::::{applies-switch}
 
-:::{applies-item} { ece: ga 4.0+, ess: ga }
-Content for ECE and ECH
-:::
-
 :::{applies-item} serverless: ga
 Content for Serverless
+:::
+
+:::{applies-item} { ece: ga 4.0+, ess: ga }
+Content for ECE and ECH
 :::
 
 ::::

@@ -1,0 +1,741 @@
+entries:
+  - query: bulk
+    doc: /docs/api/kibana/operation/operation-bulkdeleteop
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: e86a82b1c9bb784c
+    rationale: "Documents a bulk delete endpoint for SLOs, which is a bulk operation but not the general 'bulk' concept the bare query suggests."
+    title: Bulk delete SLO definitions and their associated summary and rollup data.
+    snippet: "Bulk delete SLO definitions and their associated summary and rollup data. This endpoint initiates a bulk deletion operation for SLOs, which may take some time to complete. The status of the operation ..."
+  - query: bulk
+    doc: /docs/api/kibana-serverless/operation/operation-bulkdeleteop
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "87a9143f10229cde"
+    rationale: "Documents a bulk delete endpoint for SLOs with spaces and authorization details, related to bulk operations but not directly answering the bare term."
+    title: Bulk delete SLO definitions and their associated summary and rollup data.
+    snippet: "Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.  Bulk delete SLO definitions and their associated summary and rollup data. This endpoint initiates a bu..."
+  - query: bulk
+    doc: /docs/api/elasticsearch/operation/operation-security-bulk-put-role
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "959581a2f76b16ce"
+    rationale: "Documents a bulk create or update roles API, a bulk operation in a security context rather than a direct answer to 'bulk'."
+    title: Bulk create or update roles
+    snippet: "The role management APIs are generally the preferred way to manage roles, rather than using file-based role management. The bulk create or update roles API cannot update roles that are defined in role..."
+  - query: bulk
+    doc: /docs/api/kibana-serverless/operation/operation-postattackdiscoverybulk
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "1dee8e45cf6700ee"
+    rationale: "Documents a bulk update endpoint for Attack discoveries, a bulk operation on a different domain."
+    title: Bulk update Attack discoveries
+    snippet: "Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.  Performs bulk updates on multiple Attack discoveries, including workflow status changes and visibility..."
+  - query: bulk
+    doc: /docs/api/elasticsearch/operation/operation-security-bulk-delete-role
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "8f2a16a7a445c01a"
+    rationale: "Documents a bulk delete roles API, a bulk operation in a security context rather than a direct answer to 'bulk'."
+    title: Bulk delete roles
+    snippet: "The role management APIs are generally the preferred way to manage roles, rather than using file-based role management. The bulk delete roles API cannot delete roles that are defined in roles files.  ..."
+  - query: bulk
+    doc: /docs/api/kibana/operation/operation-postattackdiscoverybulk
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: ad7995fab4ff8c8b
+    rationale: "Documents a bulk update endpoint for Attack discoveries, matching the bulk-operation sense of the query, but it covers one specific endpoint rather than bulk operations in general."
+    title: Bulk update Attack discoveries
+    snippet: "Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.  Performs bulk updates on multiple Attack discoveries, including workflow status changes and visibility..."
+  - query: bulk
+    doc: /docs/api/kibana/operation/operation-bulkdeleteattackdiscoveryschedules
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0fde997ada09327e"
+    rationale: "Documents a bulk delete endpoint for Attack Discovery schedules, which fits the query's bulk-operation sense but is limited to one specific endpoint."
+    title: Bulk delete Attack Discovery schedules
+    snippet: "Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.  Deletes multiple Attack Discovery schedules by ID.  Bulk delete Attack Discovery schedules  Refer to S..."
+  - query: bulk
+    doc: /docs/api/kibana/operation/operation-post-fleet-agents-bulk-rollback
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: dd44817603245ff8
+    rationale: "Documents a bulk rollback endpoint for Fleet agents, which fits the query's bulk-operation sense but is limited to one specific endpoint."
+    title: Bulk rollback agents
+    snippet: "Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.  Rollback multiple agents to the previous version. [Required authorization] Route required privileges: ..."
+  - query: ml flush
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: fc2da611b7b1a662
+    rationale: "Mentions flushing buffers only as one housekeeping step of closing an ML job, not documenting a flush operation itself."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: ml flush
+    doc: /docs/api/elasticsearch/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "292b4a7ebbec1453"
+    rationale: "Identical to d1: mentions flushing buffers during job close but does not describe the ML flush job operation."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: ml flush
+    doc: /docs/api/cloud/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "499613c5054dfe57"
+    rationale: Covers updating cloud deployments and has nothing to do with ML flush.
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: ml flush
+    doc: /docs/api/cloud-enterprise/operation/operation-create-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "8ca096335acb0222"
+    rationale: Covers creating deployments and has nothing to do with ML flush.
+    title: Create Deployment
+    snippet: "Creates a Deployment.  Create Deployment  Creates a Deployment.  Method: POST Path: /deployments  Parameters  request_id (Query): An optional idempotency token - if two create requests share the same ..."
+  - query: ml flush
+    doc: /docs/api/cloud-enterprise/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: b3a7d98eb95582ed
+    rationale: "Duplicate of d3 about updating deployments, unrelated to ML flush."
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: ml flush
+    doc: /docs/api/cloud-enterprise/operation/operation-search-deployments
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "54d05cde16e9818f"
+    rationale: Covers searching deployments in the ECE API and has nothing to do with ML job flushing.
+    title: Search Deployments
+    snippet: "Retrieves the information for all of the deployments that match the specified query.  Search Deployments  Retrieves the information for all of the deployments that match the specified query.  Method: ..."
+  - query: ml flush
+    doc: /docs/api/cloud/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "69b80d9fb0d948c4"
+    rationale: "Describes retrieving a deployment's details and never mentions ML or flushing."
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: ml flush
+    doc: /docs/api/cloud-enterprise/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: b986a74bba645265
+    rationale: "Duplicate of the get-deployment document, which is unrelated to ML flush."
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: _search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: db05598ee3a59866
+    rationale: "Covers the scrolling variant of search (scroll parameter on _search), which touches the topic but not the core _search API."
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: _search
+    doc: /docs/api/elasticsearch/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "7bd0e8110592d92c"
+    rationale: "Duplicate of d1, covering scrolling search rather than the core _search endpoint."
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: _search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-clear-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "148d7378f6eb1d05"
+    rationale: "Documents clearing scroll contexts via /_search/scroll, which is a related sub-endpoint and not the search API itself."
+    title: Clear a scrolling search
+    snippet: "Clear the search context and results for a scrolling search.  Clear a scrolling search  Clear the search context and results for a scrolling search.  Method: DELETE Path: /_search/scroll/{scroll_id}  ..."
+  - query: _search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-search-template
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: f946951255c9d3cc
+    rationale: "Documents the /_search/template endpoint, a related search variant rather than the base _search API."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: _search
+    doc: /docs/api/elasticsearch/operation/operation-clear-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: ff6979f1744ca270
+    rationale: "Duplicate of d3, covering clearing scroll contexts, a related but not core search endpoint."
+    title: Clear a scrolling search
+    snippet: "Clear the search context and results for a scrolling search.  Clear a scrolling search  Clear the search context and results for a scrolling search.  Method: DELETE Path: /_search/scroll/{scroll_id}  ..."
+  - query: _search
+    doc: /docs/api/elasticsearch/operation/operation-search-template
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: f6f07b09b10a01a3
+    rationale: "Documents the related /{index}/_search/template endpoint, which covers running searches via the _search family, though not the main _search API."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: _search
+    doc: /docs/api/elasticsearch/operation/operation-cluster-stats
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "39fc73374b97a232"
+    rationale: "Covers cluster statistics and node metrics, with nothing to do with the _search endpoint."
+    title: Get cluster statistics
+    snippet: "Get basic index metrics (shard numbers, store size, memory usage) and information about the current nodes that form the cluster (number, roles, os, jvm versions, memory usage, cpu and installed plugin..."
+  - query: _search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-msearch
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: c0f2cb6e9a05884e
+    rationale: "Describes the _msearch multi-search endpoint, which is related to _search but is a different API."
+    title: Run multiple searches
+    snippet: "The format of the request is similar to the bulk API format and makes use of the newline delimited JSON (NDJSON) format. The structure is as follows:  ``` header\\n body\\n header\\n body\\n ```  This str..."
+  - query: search
+    doc: /docs/api/elasticsearch-serverless/group/endpoint-search
+    grade: 3
+    status: approved
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "40d5e7e399f966fe"
+    rationale: "The Search APIs overview page directly covers the general topic of searching Elasticsearch data, with links to the related endpoints."
+    title: Search
+    snippet: "The search APIs enable you to search and aggregate data stored in Elasticsearch indices and data streams.  Search  search  The search APIs enable you to search and aggregate data stored in Elasticsear..."
+  - query: search
+    doc: /docs/api/elasticsearch/group/endpoint-search
+    grade: 3
+    status: approved
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: b38d979a86514d6f
+    rationale: "Essentially the same Search APIs overview, directly addressing the general topic of searching Elasticsearch data."
+    title: Search
+    snippet: "The search APIs enable you to search and aggregate data stored in Elasticsearch indices and data streams.  Search  search  The search APIs enable you to search and aggregate data stored in Elasticsear..."
+  - query: search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "42f6ea9dee5d6bf3"
+    rationale: "Covers one specific search sub-feature (scrolling search for deep pagination), which is related to search but not the general topic the query names."
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: search
+    doc: /docs/api/elasticsearch/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: cfee0fdaf0d3c1ba
+    rationale: "Duplicate of the scrolling search page, covering one specific search sub-feature rather than search in general."
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-clear-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "9f91f3c32f8ca618"
+    rationale: "Describes clearing a scrolling search context, a narrow search-related operation that does not answer a general search query."
+    title: Clear a scrolling search
+    snippet: "Clear the search context and results for a scrolling search.  Clear a scrolling search  Clear the search context and results for a scrolling search.  Method: DELETE Path: /_search/scroll/{scroll_id}  ..."
+  - query: search
+    doc: /docs/api/elasticsearch-serverless/operation/operation-search-template
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "1cb7d5bc7b421c5c"
+    rationale: "Documents how to run a search with a search template, a core search operation, though it covers only one specific variant with many parameter details."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: search
+    doc: /docs/api/elasticsearch/operation/operation-clear-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "5dc7086b8b0d1c82"
+    rationale: "Covers clearing a scrolling search's context, which is related to search but does not explain how to perform a search."
+    title: Clear a scrolling search
+    snippet: "Clear the search context and results for a scrolling search.  Clear a scrolling search  Clear the search context and results for a scrolling search.  Method: DELETE Path: /_search/scroll/{scroll_id}  ..."
+  - query: search
+    doc: /docs/api/elasticsearch/operation/operation-search-template
+    grade: 2
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: e402c80bdfedd6a9
+    rationale: "Duplicate of d1, documenting how to run a search with a search template."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: flush ml
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "25124069e406fba1"
+    rationale: "Mentions flushing buffers as part of closing an ML job, but does not describe the flush ML job operation the query seeks."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: flush ml
+    doc: /docs/api/elasticsearch/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "861765f672b265c7"
+    rationale: "Duplicate of d1; mentions flushing buffers during job close but does not answer the flush ML query."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: flush ml
+    doc: /docs/api/cloud/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "91091cde586fc00d"
+    rationale: Describes updating cloud deployments with no connection to flushing or machine learning jobs.
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: flush ml
+    doc: /docs/api/cloud-enterprise/operation/operation-create-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "4ebdcd14327f56d5"
+    rationale: Describes creating deployments and has nothing to do with flushing ML data.
+    title: Create Deployment
+    snippet: "Creates a Deployment.  Create Deployment  Creates a Deployment.  Method: POST Path: /deployments  Parameters  request_id (Query): An optional idempotency token - if two create requests share the same ..."
+  - query: flush ml
+    doc: /docs/api/cloud-enterprise/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: e82e8f0289c01900
+    rationale: "Duplicate of d3; describes updating deployments with no relation to the query."
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: flush ml
+    doc: /docs/api/cloud-enterprise/operation/operation-search-deployments
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "799a222a330cd233"
+    rationale: It documents the deployments search API and has nothing to do with flushing ML jobs or ML data.
+    title: Search Deployments
+    snippet: "Retrieves the information for all of the deployments that match the specified query.  Search Deployments  Retrieves the information for all of the deployments that match the specified query.  Method: ..."
+  - query: flush ml
+    doc: /docs/api/cloud/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: f24f7968072473dd
+    rationale: It documents the Get Deployment API and has nothing to do with flushing ML jobs or ML data.
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: flush ml
+    doc: /docs/api/cloud-enterprise/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: c799e499ca402598
+    rationale: It is a duplicate of the Get Deployment API page and has nothing to do with flushing ML jobs or ML data.
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: d191c6cfd1566d10
+    rationale: "Covers closing jobs, which mentions flushing buffers only as a housekeeping step, not the flush job operation itself."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: c39a277b43369676
+    rationale: "Duplicate of d1; mentions flushing buffers during close but does not describe a flush job action."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch/operation/operation-ml-put-job
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0d37d08d5a918997"
+    rationale: "Covers creating an anomaly detection job and its datafeed privileges, with nothing about flushing."
+    title: Create an anomaly detection job
+    snippet: "If you include a `datafeed_config`, you must have read index privileges on the source index. If you include a `datafeed_config` but do not provide a query, the datafeed uses `{\"match_all\": {\"boost\": 1..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-open-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: d8d44eb05958a7f8
+    rationale: "Covers opening anomaly detection jobs and model loading, which is adjacent lifecycle content but not flushing."
+    title: Open anomaly detection jobs
+    snippet: "An anomaly detection job must be opened to be ready to receive and analyze data. It can be opened and closed multiple times throughout its lifecycle. When you open a new job, it starts with an empty m..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-put-job
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "09c664f670d8e584"
+    rationale: "Duplicate of d3 on creating anomaly detection jobs, with nothing about flushing."
+    title: Create an anomaly detection job
+    snippet: "If you include a `datafeed_config`, you must have read index privileges on the source index. If you include a `datafeed_config` but do not provide a query, the datafeed uses `{\"match_all\": {\"boost\": 1..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch/operation/operation-ml-reset-job
+    grade: 3
+    status: rejected
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: a01c4d61b7a1a8e6
+    rationale: "Describes the reset API for an ML anomaly detection job, which deletes model state and results so the job starts over; this is what 'flush ML job' most plausibly means in Elasticsearch terms."
+    title: Reset an anomaly detection job
+    snippet: "All model state and results are deleted. The job is ready to start over as if it had just been created. It is not currently possible to reset multiple jobs using wildcards or a comma separated list.  ..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-update-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0ee7021b16deecc0"
+    rationale: "Covers updating job properties, which is related to managing a job but does not address flushing or clearing its state."
+    title: Update an anomaly detection job
+    snippet: "Updates certain properties of an anomaly detection job.  ## Required authorization  * Cluster privileges: `manage_ml`  Update an anomaly detection job  Updates certain properties of an anomaly detecti..."
+  - query: flush ML job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-get-jobs
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "2e5654d62bb4a921"
+    rationale: "Covers retrieving configuration info for anomaly detection jobs, with no connection to flushing job data."
+    title: Get anomaly detection jobs configuration info
+    snippet: "You can get information for multiple anomaly detection jobs in a single API request by using a group name, a comma-separated list of jobs, or a wildcard expression. You can get information for all ano..."
+  - query: _ml _flush
+    doc: /docs/api/cloud/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "01ed96594c5249cc"
+    rationale: "Describes updating an ECE deployment, unrelated to the Elasticsearch ML flush job API."
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: _ml _flush
+    doc: /docs/api/cloud-enterprise/operation/operation-create-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "024a22c9b292b10f"
+    rationale: "Describes creating a deployment, unrelated to the ML flush operation."
+    title: Create Deployment
+    snippet: "Creates a Deployment.  Create Deployment  Creates a Deployment.  Method: POST Path: /deployments  Parameters  request_id (Query): An optional idempotency token - if two create requests share the same ..."
+  - query: _ml _flush
+    doc: /docs/api/cloud-enterprise/operation/operation-update-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: d501b1a2f00d1f67
+    rationale: "Duplicate of the deployment update document, unrelated to ML flush."
+    title: Update Deployment
+    snippet: "Updates a Deployment.  Update Deployment  Updates a Deployment.  Method: PUT Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for the Deployment hide_pruned_orphans (Qu..."
+  - query: _ml _flush
+    doc: /docs/api/cloud-enterprise/operation/operation-search-deployments
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "2296dbeabcdfc7b1"
+    rationale: "Describes searching deployments, with no connection to ML flushing."
+    title: Search Deployments
+    snippet: "Retrieves the information for all of the deployments that match the specified query.  Search Deployments  Retrieves the information for all of the deployments that match the specified query.  Method: ..."
+  - query: _ml _flush
+    doc: /docs/api/cloud/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: b0b22927003d9b73
+    rationale: "Describes retrieving deployment information, unrelated to the ML flush API."
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: _ml _flush
+    doc: /docs/api/cloud-enterprise/operation/operation-get-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: bd0249830cb0aafa
+    rationale: "Covers retrieving a deployment; it does not mention ML or flush operations."
+    title: Get Deployment
+    snippet: "Retrieves information about a Deployment.  Get Deployment  Retrieves information about a Deployment.  Method: GET Path: /deployments/{deployment_id}  Parameters  deployment_id (Path): Identifier for t..."
+  - query: _ml _flush
+    doc: /docs/api/cloud/operation/operation-create-deployment
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: bceda526cb36d732
+    rationale: "Covers creating a deployment; it has nothing to do with ML jobs or flushing."
+    title: Create Deployment
+    snippet: "Creates a Deployment.  Create Deployment  Creates a Deployment.  Method: POST Path: /deployments  Parameters  request_id (Query): An optional idempotency token - if two create requests share the same ..."
+  - query: _ml _flush
+    doc: /docs/api/cloud/operation/operation-search-deployments
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "93e077678958c93a"
+    rationale: "Covers searching deployments; it does not relate to ML or flush."
+    title: Search Deployments
+    snippet: "Retrieves the information for all of the deployments that match the specified query.  Search Deployments  Retrieves the information for all of the deployments that match the specified query.  Method: ..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "8aa927e69e8e6ea8"
+    rationale: "Mentions flushing buffers only as a housekeeping step during job close, not the flush job operation itself."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch/operation/operation-ml-close-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "6b972bc49ab5ec54"
+    rationale: "Duplicate of d1; mentions flushing buffers only as part of closing a job."
+    title: Close anomaly detection jobs
+    snippet: "A job can be opened and closed multiple times throughout its lifecycle. A closed job cannot receive data or perform analysis operations, but you can still explore and navigate results. When you close ..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch/operation/operation-ml-put-job
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "27ae6f314bc96d99"
+    rationale: "Covers creating an anomaly detection job and its datafeed privileges, with nothing on flushing."
+    title: Create an anomaly detection job
+    snippet: "If you include a `datafeed_config`, you must have read index privileges on the source index. If you include a `datafeed_config` but do not provide a query, the datafeed uses `{\"match_all\": {\"boost\": 1..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-open-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "97cb250bf608c790"
+    rationale: "Covers opening ML anomaly detection jobs, a neighbouring lifecycle operation but not flushing."
+    title: Open anomaly detection jobs
+    snippet: "An anomaly detection job must be opened to be ready to receive and analyze data. It can be opened and closed multiple times throughout its lifecycle. When you open a new job, it starts with an empty m..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-put-job
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0ca67095e6cefb45"
+    rationale: "Duplicate of d3; covers job creation and has nothing to do with flushing."
+    title: Create an anomaly detection job
+    snippet: "If you include a `datafeed_config`, you must have read index privileges on the source index. If you include a `datafeed_config` but do not provide a query, the datafeed uses `{\"match_all\": {\"boost\": 1..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch/operation/operation-ml-reset-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: bfe1568a33e37729
+    rationale: "Covers resetting an ML anomaly detection job, a related job-management operation, but not flushing a job."
+    title: Reset an anomaly detection job
+    snippet: "All model state and results are deleted. The job is ready to start over as if it had just been created. It is not currently possible to reset multiple jobs using wildcards or a comma separated list.  ..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-update-job
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: a2f42954f9d4574c
+    rationale: "Covers updating ML anomaly detection job properties, which is related job management but does not address flushing."
+    title: Update an anomaly detection job
+    snippet: "Updates certain properties of an anomaly detection job.  ## Required authorization  * Cluster privileges: `manage_ml`  Update an anomaly detection job  Updates certain properties of an anomaly detecti..."
+  - query: ml flush job
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-get-jobs
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "2c38bb25419406ee"
+    rationale: "Covers retrieving configuration info for ML anomaly detection jobs, which is adjacent to the query but does not describe flushing."
+    title: Get anomaly detection jobs configuration info
+    snippet: "You can get information for multiple anomaly detection jobs in a single API request by using a group name, a comma-separated list of jobs, or a wildcard expression. You can get information for all ano..."
+  - query: flush
+    doc: /docs/api/elasticsearch-serverless/operation/operation-ml-flush-job
+    grade: 3
+    status: approved
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: a1a4cd72593be4d6
+    rationale: "Dedicated to the flush jobs API, explaining what flushing buffered data does and how it differs from close."
+    title: Force buffered data to be processed
+    snippet: "The flush jobs API is only applicable when sending data for analysis using the post data API. Depending on the content of the buffer, then it might additionally calculate new results. Both flush and c..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-ml-flush-job
+    grade: 3
+    status: approved
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "73bc5591fb5a4981"
+    rationale: "Duplicate of the flush jobs API document, fully covering flushing buffered data for anomaly detection jobs."
+    title: Force buffered data to be processed
+    snippet: "The flush jobs API is only applicable when sending data for analysis using the post data API. Depending on the content of the buffer, then it might additionally calculate new results. Both flush and c..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-indices-stats
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0a5eae01dd59b745"
+    rationale: Covers index statistics retrieval and has no connection to flushing data.
+    title: Get index statistics
+    snippet: "For data streams, the API retrieves statistics for the stream's backing indices.  By default, the returned statistics are index-level with `primaries` and `total` aggregations. `primaries` are the val..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-indices-forcemerge
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "72dfcf66b28ee5b8"
+    rationale: "Covers force merge of index segments, a related index-maintenance operation, but not flush."
+    title: Force a merge
+    snippet: "Perform the force merge operation on the shards of one or more indices. For data streams, the API forces a merge on the shards of the stream's backing indices.  Merging reduces the number of segments ..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-nodes-stats
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: b7cfe58f85ead294
+    rationale: Covers node statistics and has nothing to do with flushing.
+    title: Get node statistics
+    snippet: "Get statistics for nodes in a cluster. By default, all stats are returned. You can limit the returned information by using metrics.  ## Required authorization  * Cluster privileges: `monitor`,`manage`..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-indices-disk-usage
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: f3899afca7244236
+    rationale: Covers index disk usage analysis and never mentions flushing indices or the flush API.
+    title: Analyze the index disk usage
+    snippet: Analyze the disk usage of each field of an index or data stream. This API might not support indices created in previous Elasticsearch versions. The result of a small index can be inaccurate as some pa...
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-indices-get
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: f532929e86714f70
+    rationale: "Covers retrieving index information and authorization, with no reference to flush."
+    title: Get index information
+    snippet: "Get information about one or more indices. For data streams, the API returns information about the stream’s backing indices.  ## Required authorization  * Index privileges: `view_index_metadata`,`mana..."
+  - query: flush
+    doc: /docs/api/elasticsearch-serverless/operation/operation-cat-indices
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: a200f8782188d5c0
+    rationale: "Covers a compact list of index metrics such as store size and document counts, not flushing."
+    title: Get a compact list of indices
+    snippet: "Get high-level information about indices in a cluster, including backing indices for data streams.  Use this request to get the following information for each index in a cluster: - shard count - docum..."
+  - query: flush
+    doc: /docs/api/elasticsearch/operation/operation-cat-nodes
+    grade: 0
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: e2e35715480a2494
+    rationale: "Covers a compact list of cluster nodes and their columns, with no relation to flush."
+    title: Get a compact list of nodes
+    snippet: "Get information about the nodes in a cluster. IMPORTANT: cat APIs are only intended for human consumption using the command line or Kibana console. They are not intended for use by applications. For a..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch-serverless/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "0a6717e3cafda3ae"
+    rationale: Covers scrolling search in Elasticsearch but says nothing about retrievers.
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch/operation/operation-scroll
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "835ce279a566c457"
+    rationale: "Identical to d1: covers scrolling search but not retrievers."
+    title: Run a scrolling search
+    snippet: "IMPORTANT: The scroll API is no longer recommend for deep pagination. If you need to preserve the index state while paging through more than 10,000 hits, use the `search_after` parameter with a point ..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch-serverless/operation/operation-search-template
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: d78a8d216fed29f8
+    rationale: "Documents the search-template API, a search endpoint, but does not mention retrievers."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch/operation/operation-search-template
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "43ae8cb5a1939509"
+    rationale: "Identical to d3: documents the search-template API without mentioning retrievers."
+    title: Run a search with a search template
+    snippet: "## Required authorization  * Index privileges: `read`  Run a search with a search template  Required authorization  Index privileges: read  Method: POST Path: /{index}/_search/template  Parameters  in..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch/operation/operation-search-application-search
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: a71ee4014200eda3
+    rationale: "Covers running a search application search, which is search-related but not about retrievers."
+    title: Run a search application search
+    snippet: Generate and run an Elasticsearch query that uses the specified query parameteter and the search template associated with the search application or default template. Unspecified template parameters ar...
+  - query: search retriever
+    doc: /docs/api/elasticsearch-serverless/operation/operation-search-application-search
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "5e4536f506cccca2"
+    rationale: "Covers running a search application query, which is about search in general but says nothing about retrievers."
+    title: Run a search application search
+    snippet: Generate and run an Elasticsearch query that uses the specified query parameteter and the search template associated with the search application or default template. Unspecified template parameters ar...
+  - query: search retriever
+    doc: /docs/api/elasticsearch/operation/operation-fleet-search
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "6458656c8b02262c"
+    rationale: "Describes the Fleet search API, a search endpoint, without any mention of retrievers."
+    title: Run a Fleet search
+    snippet: "The purpose of the Fleet search API is to provide an API where the search will be run only after the provided checkpoint has been processed and is visible for searches inside of Elasticsearch.  ## Req..."
+  - query: search retriever
+    doc: /docs/api/elasticsearch-serverless/operation/operation-async-search-get
+    grade: 1
+    model: ".anthropic-claude-5.5-haiku-chat_completion"
+    prompt: v1
+    key: "7d71cad680d02c6d"
+    rationale: "Covers retrieving async search results, which is search-related but does not address retrievers."
+    title: Get async search results
+    snippet: "Retrieve the results of a previously submitted asynchronous search request. If the Elasticsearch security features are enabled, access to the results of a specific async search is restricted to the us..."

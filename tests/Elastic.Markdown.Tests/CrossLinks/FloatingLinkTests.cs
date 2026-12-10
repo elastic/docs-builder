@@ -7,6 +7,8 @@ using AwesomeAssertions;
 using Elastic.Documentation;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Serialization;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Markdown.Tests.CrossLinks;
 
@@ -51,7 +53,7 @@ public class FloatingLinkTests
 
 	private static FetchedCrossLinks CrossLinks(FloatingLinkSection? api = null)
 	{
-		var links = new RepositoryLinks
+		var links = new LinkManifest
 		{
 			Origin = GitCheckoutInformation.Unavailable,
 			UrlPathPrefix = "/elastic/elasticsearch/tree/main",
@@ -62,15 +64,25 @@ public class FloatingLinkTests
 		return new FetchedCrossLinks
 		{
 			DeclaredRepositories = ["elasticsearch"],
-			LinkReferences = new Dictionary<string, RepositoryLinks> { ["elasticsearch"] = links }.ToFrozenDictionary(),
+			LinkReferences = new Dictionary<string, LinkManifest> { ["elasticsearch"] = links }.ToFrozenDictionary(),
 			LinkIndexEntries = new Dictionary<string, LinkRegistryEntry>().ToFrozenDictionary()
 		};
 	}
 
-	private static (bool Resolved, string? Url, string? Error) Resolve(string crossLink, FloatingLinkSection? api = null)
+	// A host that still proxies /docs/api/doc/ to bump.sh, as www.elastic.co did before the API Explorer cutover.
+	private sealed class LegacyHostResolver : IsolatedBuildEnvironmentUriResolver, IUriEnvironmentResolver
+	{
+		bool IUriEnvironmentResolver.LegacyApiUrls => true;
+	}
+
+	private static (bool Resolved, string? Url, string? Error) Resolve(
+		string crossLink,
+		FloatingLinkSection? api = null,
+		IUriEnvironmentResolver? resolver = null
+	)
 	{
 		var crossLinkUri = new Uri(crossLink);
-		var resolution = CrossLinkResolver.Resolve(CrossLinks(api), new IsolatedBuildEnvironmentUriResolver(), crossLinkUri);
+		var resolution = CrossLinkResolver.Resolve(CrossLinks(api), resolver ?? new IsolatedBuildEnvironmentUriResolver(), crossLinkUri);
 		var uri = resolution.ResolvedUri();
 		return (uri is not null, uri?.ToString(), uri is null ? resolution.ToDiagnosticMessage(crossLinkUri) : null);
 	}
@@ -81,7 +93,7 @@ public class FloatingLinkTests
 		var (resolved, url, error) = Resolve("elasticsearch://api/elasticsearch/main");
 
 		resolved.Should().BeTrue(error);
-		url.Should().EndWith("/api/doc/elasticsearch/main");
+		url.Should().EndWith("/api/elasticsearch/main");
 	}
 
 	[Test]
@@ -140,7 +152,7 @@ public class FloatingLinkTests
 	[Arguments("elasticsearch://api/elasticsearch/operation/operation-search", "https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation/operation-search")]
 	public void CrossLink_OnTheLegacyHost_LandsWhereBumpShServesTheVersion(string crossLink, string expected)
 	{
-		var (resolved, url, error) = Resolve(crossLink, Versioned);
+		var (resolved, url, error) = Resolve(crossLink, Versioned, new LegacyHostResolver());
 
 		resolved.Should().BeTrue(error);
 		url.Should().Be(expected);
@@ -180,7 +192,7 @@ public class FloatingLinkTests
 		var (resolved, url, _) = Resolve("elasticsearch://api/elasticsearch/operation/operation-search");
 
 		resolved.Should().BeTrue();
-		url.Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search");
+		url.Should().Be("https://www.elastic.co/docs/api/elasticsearch/operation/operation-search");
 	}
 
 	[Test]
@@ -189,7 +201,7 @@ public class FloatingLinkTests
 		var (resolved, url, _) = Resolve("elasticsearch://api/elasticsearch/operation/operation-search#responses");
 
 		resolved.Should().BeTrue();
-		url.Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search#responses");
+		url.Should().Be("https://www.elastic.co/docs/api/elasticsearch/operation/operation-search#responses");
 	}
 
 	[Test]
@@ -197,7 +209,7 @@ public class FloatingLinkTests
 	{
 		var (_, url, _) = Resolve("elasticsearch://api/elasticsearch/9/operation/operation-search-1#responses");
 
-		url.Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch/v9/operation/operation-search#responses");
+		url.Should().Be("https://www.elastic.co/docs/api/elasticsearch/v9/operation/operation-search#responses");
 	}
 
 	[Test]
@@ -213,7 +225,7 @@ public class FloatingLinkTests
 			).ResolvedUri();
 
 			uri.Should().NotBeNull();
-			uri!.ToString().Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-search");
+			uri!.ToString().Should().Be("https://www.elastic.co/docs/api/elasticsearch/operation/operation-search");
 		}
 	}
 
@@ -223,7 +235,7 @@ public class FloatingLinkTests
 		var (resolved, url, _) = Resolve("elasticsearch://api/elasticsearch/8/types/legacy");
 
 		resolved.Should().BeTrue();
-		url.Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch/legacy-8/types/legacy");
+		url.Should().Be("https://www.elastic.co/docs/api/elasticsearch/legacy-8/types/legacy");
 	}
 
 	[Test]
@@ -241,7 +253,7 @@ public class FloatingLinkTests
 		var (resolved, url, _) = Resolve("elasticsearch://api/elasticsearch");
 
 		resolved.Should().BeTrue();
-		url.Should().Be("https://www.elastic.co/docs/api/doc/elasticsearch");
+		url.Should().Be("https://www.elastic.co/docs/api/elasticsearch");
 	}
 
 	[Test]
@@ -267,7 +279,7 @@ public class FloatingLinkTests
 	{
 		var links = CrossLinks().LinkReferences["elasticsearch"];
 
-		var roundTripped = RepositoryLinks.Deserialize(RepositoryLinks.Serialize(links));
+		var roundTripped = LinkManifestJson.Read(LinkJson.Serialize(links));
 
 		var section = roundTripped.Floating.Should().ContainKey("api/elasticsearch").WhoseValue;
 		section.Versions.Should().BeEquivalentTo(Api.Versions, options => options.WithStrictOrdering());
@@ -280,7 +292,7 @@ public class FloatingLinkTests
 	[Test]
 	public void RepositoryLinks_WithAFloatingSection_StatesTheRootOfEachVersionInTheJson()
 	{
-		var json = RepositoryLinks.Serialize(CrossLinks().LinkReferences["elasticsearch"]);
+		var json = LinkJson.Serialize(CrossLinks().LinkReferences["elasticsearch"]);
 
 		json.Should().Contain("\"root\": \"api/elasticsearch/legacy-8\"");
 		json.Should().NotContain("url_root", "the routing is data, not a section-level pattern");
@@ -291,6 +303,6 @@ public class FloatingLinkTests
 	{
 		var links = CrossLinks().LinkReferences["elasticsearch"] with { Floating = null };
 
-		RepositoryLinks.Serialize(links).Should().NotContain("floating");
+		LinkJson.Serialize(links).Should().NotContain("floating");
 	}
 }

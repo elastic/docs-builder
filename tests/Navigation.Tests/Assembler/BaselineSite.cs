@@ -8,11 +8,12 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Reflection;
 using System.Text;
 using Elastic.Documentation.Assembler;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.LegacyUrlMappings;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Search;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.FileSystems;
@@ -20,6 +21,8 @@ using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
 using Elastic.Documentation.Navigation.Isolated;
 using Elastic.Documentation.Navigation.Isolated.Node;
+using Elastic.Documentation.Publishing;
+using Elastic.Documentation.Search;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Navigation.Tests.Assembler;
@@ -47,7 +50,7 @@ internal sealed record BaselineOptions
 
 internal sealed record BaselineSiteResult(
 	SiteNavigation Navigation,
-	SiteNavigationFile NavigationFile,
+	SiteNavigationDefinition NavigationFile,
 	AssemblyConfiguration Configuration,
 	TestDocumentationSetContext SiteContext,
 	string NavigationText,
@@ -117,23 +120,17 @@ internal static class BaselineSite
 	{
 		var (configFileSystem, provider) = CreateProvider(skipPrivateRepositories, navigationPreview: false);
 		using var _ = provider;
-		var configuration = AssemblyConfiguration.Create(provider);
+		var configuration = AssemblyLoader.Create(provider);
 		var configurationContext = new ConfigurationContext
 		{
 			Endpoints = new DocumentationEndpoints { Elasticsearch = new ElasticsearchEndpoint { Uri = new Uri("http://localhost:9200") } },
 			ConfigurationFileProvider = provider,
-			VersionsConfiguration = new VersionsConfiguration
-			{
-				VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>()
-			},
-			ProductsConfiguration = new ProductsConfiguration
-			{
-				Products = FrozenDictionary<string, Product>.Empty,
-				PublicReferenceProducts = FrozenDictionary<string, Product>.Empty,
-				ProductDisplayNames = FrozenDictionary<string, string>.Empty
-			},
-			SearchConfiguration = new SearchConfiguration { Synonyms = [], Rules = [], DiminishTerms = [] },
-			LegacyUrlMappings = new LegacyUrlMappingConfiguration { Mappings = [] }
+			Catalog = new GlobalCatalog(
+				new VersioningSystemCatalog { VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>() },
+				new ProductCatalog { Products = FrozenDictionary<string, Product>.Empty },
+				new LegacyUrlMappingCatalog { Mappings = [] }
+			),
+			SearchTuning = new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = [] }
 		};
 		var fileSystem = new MockFileSystem();
 		var collector = new TestDiagnosticsCollector();
@@ -147,7 +144,7 @@ internal static class BaselineSite
 		options ??= new BaselineOptions();
 		var (configFileSystem, provider) = CreateProvider(options.SkipPrivateRepositories, options.NavigationPreview);
 		using var _ = provider;
-		var configuration = AssemblyConfiguration.Create(provider);
+		var configuration = AssemblyLoader.Create(provider);
 		var navigationFileInfo = provider.CreateNavigationFile(configuration);
 		var navigationText = configFileSystem.File.ReadAllText(navigationFileInfo.FullName).Replace("\r\n", "\n");
 		if (options.RewriteNavigation is { } rewrite)
@@ -161,14 +158,14 @@ internal static class BaselineSite
 			fileSystem.FileInfo.New("/docs/navigation.yml")
 		)
 		{ BuildType = BuildType.Assembler };
-		var navigationFile = SiteNavigationFile.Deserialize(navigationText, siteContext.Collector, "/docs/navigation.yml");
+		var navigationFile = SiteNavigationLoader.Deserialize(navigationText, siteContext.Collector, "/docs/navigation.yml");
 
 		var stubRepositories = StubDocsets.Write(fileSystem, navigationFile, configuration, options);
 		var documentationSets = new List<IDocumentationSetNavigation>();
 		foreach (var repository in stubRepositories)
 		{
 			var context = SiteNavigationTestFixture.CreateAssemblerContext(fileSystem, $"/checkouts/current/{repository}");
-			var docset = DocumentationSetFile.LoadAndResolve(
+			var docset = DocumentationSetLoader.LoadAndResolve(
 				context.Collector,
 				fileSystem.FileInfo.New($"/checkouts/current/{repository}/docs/docset.yml"),
 				new CheckoutsFileSystem(fileSystem.DirectoryInfo.New("/checkouts"), inner: fileSystem)
@@ -199,14 +196,14 @@ internal static class StubDocsets
 {
 	public static IReadOnlyCollection<string> Write(
 		MockFileSystem fileSystem,
-		SiteNavigationFile navigationFile,
+		SiteNavigationDefinition navigationFile,
 		AssemblyConfiguration configuration,
 		BaselineOptions options
 	)
 	{
 		var tocsByRepository = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
-		foreach (var source in SiteNavigationFile.GetAllDeclaredSources(navigationFile).Concat(
-			SiteNavigationFile.GetPhantomPrefixes(navigationFile)
+		foreach (var source in SiteNavigationDefinition.GetAllDeclaredSources(navigationFile).Concat(
+			SiteNavigationDefinition.GetPhantomPrefixes(navigationFile)
 		))
 			Add(tocsByRepository, source.Scheme, SourcePath(source));
 		foreach (var (name, repository) in configuration.AvailableRepositories)

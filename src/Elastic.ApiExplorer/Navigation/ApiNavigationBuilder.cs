@@ -12,6 +12,7 @@ using Elastic.ApiExplorer.Types;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Navigation;
 using Microsoft.Extensions.Logging;
@@ -28,7 +29,7 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 	private const string UnknownTagGroupName = "unknown";
 
 	private readonly ILogger _logger = logger;
-	private readonly ApiTopicsNavigationBuilder _topics = new(logger, context);
+	private readonly ApiTopicsNavigationBuilder _topics = new(context);
 
 	public LandingNavigationItem CreateNavigation(
 		string apiUrlSuffix,
@@ -261,8 +262,8 @@ public class ApiNavigationBuilder(ILogger logger, BuildContext context, IMarkdow
 				}
 			}
 		}
-		// Spec order looks arbitrary in a long group; readers scan by the route and method each row shows, current operations first.
-		return [.. operationItems.InListOrder(static item => item.Endpoint.Rows[0], static item => item.Model.Deprecated)];
+		// Spec order looks arbitrary in a long group; readers scan by the route and method each row shows.
+		return [.. operationItems.InListOrder(static item => item.Endpoint.Rows[0])];
 	}
 
 	/// <summary>

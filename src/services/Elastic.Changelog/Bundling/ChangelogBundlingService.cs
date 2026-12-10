@@ -18,6 +18,7 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
@@ -42,6 +43,21 @@ public record BundleChangelogsArguments
 	/// version with no user-facing changes.
 	/// </summary>
 	public Action? OnEmptyRange { get; init; }
+
+	/// <summary>
+	/// For a preview of a range: a pull request that lacks a product or area label the configuration requires is reported through
+	/// <see cref="OnPullRequestProblem"/> and bundled without it, instead of failing the bundle.
+	/// </summary>
+	public bool TolerateMissingLabels { get; init; }
+
+	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label.</summary>
+	public Action<GitRangePrProblem>? OnPullRequestProblem { get; init; }
+
+	/// <summary>
+	/// The start of the commit range is not an ancestor of its end by design, such as the manifest commit of the previous release.
+	/// A range that has diverged is then reported as a hint, not a warning.
+	/// </summary>
+	public bool DivergenceIsExpected { get; init; }
 
 	/// <summary>
 	/// When true, a commit range with nothing to publish still writes a bundle: the profile's products, the release date and
@@ -518,6 +534,41 @@ public partial class ChangelogBundlingService(
 			}
 
 			return await BuildAndWriteBundle(collector, input, config, allEntries, outputPath, ctx);
+		}
+		catch (IOException ioEx)
+		{
+			collector.EmitError(string.Empty, $"IO error bundling changelogs: {ioEx.Message}", ioEx);
+			return false;
+		}
+		catch (UnauthorizedAccessException uaEx)
+		{
+			collector.EmitError(string.Empty, $"Access denied bundling changelogs: {uaEx.Message}", uaEx);
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// Writes a bundle with the output products, the release date and no entries, for a release that shipped without notes.
+	/// The caller has read the whole release and found nothing to publish; <paramref name="input"/> must set <see cref="BundleChangelogsArguments.Output"/>.
+	/// </summary>
+	public async Task<bool> WriteEmptyBundle(
+		IDiagnosticsCollector collector,
+		BundleChangelogsArguments input,
+		ChangelogConfiguration? config,
+		Cancel ctx
+	)
+	{
+		if (string.IsNullOrWhiteSpace(input.Output))
+		{
+			collector.EmitError(string.Empty, "An output path is required to write an empty bundle.");
+			return false;
+		}
+
+		try
+		{
+			// The same defaults a populated bundle gets, so a configured bundle.description is not lost.
+			var withDefaults = ApplyConfigDefaults(input, config) with { WriteEmptyRange = true };
+			return await BuildAndWriteBundle(collector, withDefaults, config, [], input.Output, ctx);
 		}
 		catch (IOException ioEx)
 		{
@@ -1018,7 +1069,8 @@ public partial class ChangelogBundlingService(
 				Repo = sourcing.Repo,
 				StartRef = input.StartGitRef!,
 				EndRef = input.EndGitRef!,
-				BaseRef = input.BaseRef
+				BaseRef = input.BaseRef,
+				DivergenceIsExpected = input.DivergenceIsExpected
 			},
 			ctx
 		);
@@ -1080,7 +1132,9 @@ public partial class ChangelogBundlingService(
 				Repo = sourcing.Repo,
 				StartRef = input.StartGitRef!,
 				EndRef = input.EndGitRef!,
-				FallbackProducts = input.OutputProducts
+				FallbackProducts = input.OutputProducts,
+				TolerateMissingLabels = input.TolerateMissingLabels,
+				OnProblem = input.OnPullRequestProblem
 			},
 			ctx
 		);

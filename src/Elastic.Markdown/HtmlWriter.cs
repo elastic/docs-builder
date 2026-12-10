@@ -5,11 +5,13 @@
 using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Inference;
 using Elastic.Documentation.Configuration.LegacyUrlMappings;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Navigation;
@@ -73,16 +75,16 @@ public class HtmlWriter(
 	}
 
 	/// <inheritdoc />
-	public string RenderApiDescription(string markdown, IFileInfo? source)
+	public string RenderApiDescription(string markdown, IFileInfo? source, ApiDescriptionOrigin? origin)
 	{
 		source ??= DocumentationSet.Context.ConfigurationPath;
 		var parsed = DocumentationSet.MarkdownParser.ParseApiDescriptionString(markdown, source);
-		CheckApiLinks(parsed, source);
+		CheckApiLinks(parsed, source, origin);
 		return MarkdownFile.CreateHtml(parsed, stripFirstHeadingLevel1: true, MarkdownParser.ApiDescriptionPipeline);
 	}
 
 	// Descriptions parse without link validation, so the links they hold between API pages are checked here.
-	private void CheckApiLinks(MarkdownDocument parsed, IFileInfo source)
+	private void CheckApiLinks(MarkdownDocument parsed, IFileInfo source, ApiDescriptionOrigin? origin)
 	{
 		var context = DocumentationSet.Context;
 		foreach (var url in OutboundLinkExtractor.Extract(parsed) ?? [])
@@ -97,12 +99,20 @@ public class HtmlWriter(
 				) is { } hint
 				&& _warnedApiLinks.TryAdd(hint, 0)
 			)
-				context.Collector.EmitHint(source.FullName, hint);
+			{
+				if (origin is null)
+					context.Collector.EmitHint(source.FullName, hint);
+				else
+					context.Collector.EmitHint(
+						origin.SpecFile,
+						$"{hint} Found in a description of the {origin.Branch} spec, on {origin.PageUrl}."
+					);
+			}
 		}
 	}
 
 	/// <inheritdoc />
-	public IReadOnlyList<TocItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source)
+	public IReadOnlyList<HeadingItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source)
 	{
 		source ??= DocumentationSet.Context.ConfigurationPath;
 		var parsed = DocumentationSet.MarkdownParser.ParseApiDescriptionString(markdown, source);
@@ -193,7 +203,7 @@ public class HtmlWriter(
 
 		// Get versioning from inference result's product
 		var pageVersioning = inference.Product?.VersioningSystem
-			?? DocumentationSet.Context.VersionsConfiguration?.GetVersioningSystem(VersioningSystemId.Stack)
+			?? DocumentationSet.Context.Catalog.VersioningSystems?.GetVersioningSystem(VersioningSystemId.Stack)
 			?? throw new InvalidOperationException(
 				$"No versioning system available for page '{markdown.RelativePath}'. " +
 					"Ensure VersionsConfiguration contains a Stack versioning system or the inferred product has a VersioningSystem defined."
@@ -260,7 +270,7 @@ public class HtmlWriter(
 			VersionDropdownItems = VersionDropDownItemViewModel.FromLegacyPageMappings(legacyPages?.ToArray()),
 			Products = pageProducts,
 			VersioningSystem = pageVersioning,
-			VersionsConfig = DocumentationSet.Context.VersionsConfiguration,
+			VersionsConfig = DocumentationSet.Context.Catalog.VersioningSystems,
 			StructuredBreadcrumbsJson = structuredBreadcrumbsJsonString,
 			// Git info for isolated header
 			GitBranch = gitBranch != "unavailable" ? gitBranch : null,

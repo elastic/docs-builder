@@ -5,6 +5,7 @@
 using System.IO.Abstractions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Markdown.Exporters;
 using Elastic.Markdown.IO;
@@ -37,7 +38,7 @@ public class ListingDocsBuilderExtension(BuildContext build, MarkdownParser mark
 		_listingIndexPaths = [];
 		_syntheticIndexFiles = [];
 
-		CollectListingRefs(Build.ConfigurationYaml.TableOfContents);
+		CollectListingRefs(Build.Definition.TableOfContents);
 	}
 
 	private void CollectListingRefs(IReadOnlyCollection<ITableOfContentsItem> items)

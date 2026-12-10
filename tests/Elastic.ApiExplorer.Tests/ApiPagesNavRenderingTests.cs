@@ -11,7 +11,9 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Site;
+using Elastic.Documentation.Site.Components.Navigation.NavTree;
 using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Navigation;
 using Nullean.Snapshots;
@@ -82,6 +84,23 @@ public partial class ApiPagesNavRenderingTests
 		var html = await _ApiPagesNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		html.Should().MatchHtmlSnapshot();
+	}
+
+	[Test]
+	public async Task Layout_PutsTheNavigationAfterTheArticleWhenPreviewEnabled()
+	{
+		var model = CreateLayoutModel(
+			"/api/elasticsearch/",
+			"/api/elasticsearch.md",
+			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true })
+		);
+
+		var html = await _Layout.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		var articleClose = html.IndexOf("</article>", StringComparison.Ordinal);
+		var nav = html.IndexOf("id=\"pages-nav\"", StringComparison.Ordinal);
+		articleClose.Should().BeGreaterThan(-1);
+		nav.Should().BeGreaterThan(articleClose);
 	}
 
 	[Test]
@@ -222,7 +241,7 @@ public partial class ApiPagesNavRenderingTests
 	}
 
 	[Test]
-	public async Task Render_DeprecatedOperationRow_MarksTheLinkAndNamesItForScreenReaders()
+	public async Task Render_DeprecatedOperationRow_LooksCurrentAndNamesItForScreenReaders()
 	{
 		NavigationRenderNode[] nodes =
 		[
@@ -238,19 +257,90 @@ public partial class ApiPagesNavRenderingTests
 		];
 		var ct = TestContext.Current!.Execution.CancellationToken;
 
-		foreach (var html in new[]
+		string[] chips =
+		[
+			OperationLink(await _TocTreeNav.Create(nodes).RenderAsync(cancellationToken: ct)),
+			OperationLink(await _NavTreeItems.Create(nodes).RenderAsync(cancellationToken: ct))
+		];
+		var legacy = OperationLink(await _TocTreeNavLegacy.Create(nodes).RenderAsync(cancellationToken: ct));
+
+		foreach (var link in chips.Append(legacy))
 		{
-			await _TocTreeNav.Create(nodes).RenderAsync(cancellationToken: ct),
-			await _TocTreeNavLegacy.Create(nodes).RenderAsync(cancellationToken: ct)
-		})
-		{
-			var link = OperationLink(html);
-			link.Should().MatchRegex("class=\"sidebar-link nav-link( nav-v2-link)? nav-link--deprecated\"");
+			link[..link.IndexOf('>')].Should().NotContain("deprecated");
 			var hidden = link.IndexOf("<span class=\"sr-only\">Deprecated</span>", StringComparison.Ordinal);
 			hidden.Should().BeGreaterThan(link.IndexOf("Get a document source", StringComparison.Ordinal));
-			hidden.Should().BeLessThan(link.IndexOf(">GET<", StringComparison.Ordinal));
 			link.Should().NotContain("aria-label");
 		}
+
+		foreach (var link in chips)
+			link
+				.IndexOf("<span class=\"sr-only\">Deprecated</span>", StringComparison.Ordinal)
+				.Should()
+				.BeLessThan(link.IndexOf(">GET<", StringComparison.Ordinal));
+		// The legacy chip is the link's ::after, which is read after every child, so after "Deprecated" too.
+		legacy.Should().Contain("data-method=\"GET\"");
+	}
+
+	[Test]
+	public async Task RenderLegacy_SingleMethodLeaf_CarriesTheMethodAsAnAttribute()
+	{
+		NavigationRenderNode[] nodes =
+		[
+			new()
+			{
+				Kind = NavigationRenderNodeKind.Leaf,
+				IsTopLevel = false,
+				NavigationTitle = "Reindex documents",
+				Url = "/api/doc/elasticsearch/operation/operation-reindex",
+				HttpMethods = ["post"]
+			},
+			new()
+			{
+				Kind = NavigationRenderNodeKind.Leaf,
+				IsTopLevel = false,
+				NavigationTitle = "Run a search",
+				Url = "/api/doc/elasticsearch/operation/operation-search",
+				HttpMethods = ["post", "get"]
+			}
+		];
+
+		var html = await _TocTreeNavLegacy.Create(nodes).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		html.Should().MatchInlineSnapshot(
+			"""
+					<li>
+						<a href="/api/doc/elasticsearch/operation/operation-reindex" class="sidebar-link" data-method="POST">
+							<span>Reindex documents</span>
+						</a>
+					</li>
+					<li>
+						<a href="/api/doc/elasticsearch/operation/operation-search" class="sidebar-link">
+							<span>Run a search</span>
+			<span class="nav-v2-api-method-group"><span class="nav-v2-api-method nav-v2-api-method-post">POST</span><span class="nav-v2-api-method nav-v2-api-method-get">GET</span></span>
+						</a>
+					</li>
+			"""
+		);
+	}
+
+	[Test]
+	public async Task RenderLegacy_ExtensionMethodWithMarkup_IsEncodedInTheAttribute()
+	{
+		NavigationRenderNode[] nodes =
+		[
+			new()
+			{
+				Kind = NavigationRenderNodeKind.Leaf,
+				IsTopLevel = false,
+				NavigationTitle = "Custom verb",
+				Url = "/api/test/operation/operation-custom",
+				HttpMethods = ["x\"&lt;"]
+			}
+		];
+
+		var html = await _TocTreeNavLegacy.Create(nodes).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		html.Should().Contain("data-method=\"X&quot;&amp;LT;\"");
 	}
 
 	[Test]

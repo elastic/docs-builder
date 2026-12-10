@@ -7,7 +7,6 @@ using System.Text;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Operations;
-using Elastic.ApiExplorer.Topics;
 using Elastic.Documentation;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Navigation;
@@ -25,8 +24,7 @@ public enum ApiStructuralKind
 
 public record ApiServerDisplay(string Url, string? Description);
 
-/// <param name="Intro">Markdown shown above the schemes, from an <c>x-topics</c> entry titled Authentication.</param>
-public record ApiStructuralPage(ApiStructuralKind Kind, string? Intro = null) : IApiModel<StructuralViewModel>
+public record ApiStructuralPage(ApiStructuralKind Kind) : IApiModel<StructuralViewModel>
 {
 	public string Title => Kind == ApiStructuralKind.Authentication ? "Authentication" : "Servers";
 
@@ -56,8 +54,12 @@ public class StructuralNavigationItem : ApiPageNavigationItem<ApiStructuralPage>
 		INodeNavigationItem<INavigationModel, INavigationItem> parent
 	) : base(UrlFor(urlPathPrefix, apiUrlSuffix, page.Kind), page.Title, page, root, parent) =>
 		// Authentication and Servers are still generated so old Bump.sh links keep working; operation pages show both inline.
-		// An Authentication page written as a topic is prose a reader looks for, so it is listed with the other guide pages.
 		Hidden = true;
+
+	/// <summary>Servers is kept only so old Bump.sh links land, so it is neither listed nor indexed. Authentication is a real page.</summary>
+	public override bool InSitemap => Model.Kind != ApiStructuralKind.Servers;
+
+	public override bool ExcludeFromIndexing => Model.Kind == ApiStructuralKind.Servers;
 
 	private static string UrlFor(string? urlPathPrefix, string apiUrlSuffix, ApiStructuralKind kind) =>
 		kind == ApiStructuralKind.Authentication
@@ -85,20 +87,6 @@ public class StructuralNavigationItem : ApiPageNavigationItem<ApiStructuralPage>
 		string apiUrlSuffix,
 		LandingNavigationItem root
 	) => new(urlPathPrefix, apiUrlSuffix, new ApiStructuralPage(ApiStructuralKind.Authentication), root, root) { Hidden = false };
-
-	/// <summary>
-	/// The Authentication page for a spec that writes it as an <c>x-topics</c> entry, with or without security schemes.
-	/// </summary>
-	public static StructuralNavigationItem ForAuthenticationTopic(
-		string? urlPathPrefix,
-		string apiUrlSuffix,
-		LandingNavigationItem root,
-		ApiTopicPage topic
-	)
-	{
-		var page = new ApiStructuralPage(ApiStructuralKind.Authentication, topic.Content);
-		return new StructuralNavigationItem(urlPathPrefix, apiUrlSuffix, page, root, root) { Hidden = false };
-	}
 }
 
 public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(context)
@@ -107,19 +95,19 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 	public required IReadOnlyList<ApiServerDisplay> Servers { get; init; }
 	public required string EmptyMessage { get; init; }
 
-	/// <summary>The Authentication page's topic prose, then a section for each alternative.</summary>
+	/// <summary>The Authentication page's sections, one for each alternative.</summary>
 	public HtmlString? BodyHtml { get; init; }
-	public IReadOnlyList<TocItem> BodyHeadings { get; init; } = [];
+	public IReadOnlyList<HeadingItem> BodyHeadings { get; init; } = [];
 
 	/// <summary>The empty message only shows when the page has nothing else to say.</summary>
 	public bool ShowEmptyMessage => Page.Kind == ApiStructuralKind.Authentication ? BodyHtml is null : Servers.Count == 0;
 
 	protected override string? LayoutPageTitle => Page.Title;
 
-	/// <summary>Only the authentication page written as a topic has a sentence of its own; no copy is made up for the rest.</summary>
-	protected override string? LayoutPageDescription => Page.Intro;
+	protected override string? FallbackPageDescription =>
+		ApiFallbackDescription.For(Page, RenderContext, CurrentNavigationItem.NavigationTitle);
 
-	protected override IReadOnlyList<TocItem> GetTocItems() => BodyHeadings;
+	protected override IReadOnlyList<HeadingItem> GetTocItems() => BodyHeadings;
 
 	public static StructuralViewModel Create(ApiStructuralPage page, ApiRenderContext context)
 	{
@@ -133,7 +121,7 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 			};
 		}
 
-		var (html, headings) = RenderAuthentication(context, page.Intro);
+		var (html, headings) = RenderAuthentication(context);
 		return new StructuralViewModel(context)
 		{
 			Page = page,
@@ -145,15 +133,12 @@ public class StructuralViewModel(ApiRenderContext context) : ApiViewModel(contex
 	}
 
 	/// <summary>
-	/// The Authentication page's body, also appended to a <c>children:</c> page that stands for it: the prose, then a section
-	/// for each document-level alternative. The sections come from the spec, so they render as API description Markdown and
-	/// their headings are docs headings: anchored, linkable and listed in On this page.
+	/// The Authentication page's body, also appended to a <c>children:</c> page that stands for it: a section for each
+	/// document-level alternative. The sections come from the spec, so they render as API description Markdown and their
+	/// headings are docs headings: anchored, linkable and listed in On this page.
 	/// </summary>
-	internal static (HtmlString? Html, IReadOnlyList<TocItem> Headings) RenderAuthentication(ApiRenderContext context, string? intro) =>
-		ApiMarkdown.RenderFragmentsWithHeadings(
-			context,
-			[intro, .. OperationCommonMark.AuthenticationFragments(context.Model, anchors: true)]
-		);
+	internal static (HtmlString? Html, IReadOnlyList<HeadingItem> Headings) RenderAuthentication(ApiRenderContext context) =>
+		ApiMarkdown.RenderFragmentsWithHeadings(context, [.. OperationCommonMark.AuthenticationFragments(context.Model, anchors: true)]);
 
 	internal static bool HasSchemes(OpenApiDocument document) => document.Components?.SecuritySchemes is { Count: > 0 };
 
@@ -175,8 +160,7 @@ internal static class StructuralCommonMark
 	{
 		var markdown = new StringBuilder();
 		var apiBaseUrl = page.CurrentNavigationItem.NavigationRoot.Url;
-		ApiCommonMark.Heading(markdown, 1, page.Page.Title);
-		ApiCommonMark.Prepared(markdown, page.Page.Intro, apiBaseUrl);
+		ApiCommonMark.TextHeading(markdown, 1, page.Page.Title);
 		if (page.Page.Kind == ApiStructuralKind.Authentication)
 			WriteSchemes(markdown, page, apiBaseUrl);
 		else

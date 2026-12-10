@@ -4,14 +4,15 @@ name: Docs preview cleanup (local)
 # Inlined cleanup: GitHub deployment records + S3 preview prefix (no docs-actions call).
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions: {}
 
 jobs:
   destroy:
-    if: github.event.repository.fork == false # Skip on fork repo; upstream PRs still run here.
+    # Fork PRs never get a preview, and on pull_request their token cannot delete one.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: none
       deployments: write

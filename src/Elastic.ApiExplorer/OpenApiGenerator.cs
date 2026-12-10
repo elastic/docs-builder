@@ -14,9 +14,10 @@ using Elastic.ApiExplorer.Navigation;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Supplemental;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Site.FileProviders;
@@ -81,6 +82,7 @@ internal sealed record ApiProductGeneration(
 	IReadOnlyList<ApiVersionSwitcherItem> VersionSwitcherItems,
 	string Moniker,
 	string? DefaultMoniker,
+	string? Release,
 	bool ValidateSupplemental,
 	bool EmitUnmatchedBaseFiles,
 	ApiPageType PageType,
@@ -88,7 +90,11 @@ internal sealed record ApiProductGeneration(
 	int? SupplementalMajor,
 	IReadOnlyList<ApiCatalogEntry> CatalogEntries,
 	string? CurrentApiKey
-);
+)
+{
+	/// <summary>The spec the tree renders from, where hints about its descriptions point.</summary>
+	public ResolvedApiVersion? Source { get; init; }
+}
 
 /// <summary>
 /// Renders API explorer pages for every configured OpenAPI specification: builds the navigation
@@ -317,23 +323,23 @@ public class OpenApiGenerator(
 		var apiConfig = ApiConfigsToRender().First(c => string.Equals(c.Key, tree.ApiKey, StringComparison.OrdinalIgnoreCase)).Value;
 		var trees = await TreesFor(tree.ApiKey, apiConfig, ctx).ConfigureAwait(false);
 		var versionTree = trees.Trees.First(t => t.Moniker == tree.Moniker && !t.IsMirror);
-		var renderContext = CreateRenderContext(
-			new(
-				versionTree.Version.Document,
-				apiConfig,
-				versionTree.Navigation,
-				VersionSwitcherItems: [],
-				tree.Moniker,
-				trees.Resolved.Routes.DefaultMoniker,
-				ValidateSupplemental: false,
-				EmitUnmatchedBaseFiles: false,
-				versionTree.PageType,
-				VersionlessRootUrl: null,
-				SupplementalMajor(tree.Moniker, trees.HighestMajor),
-				CatalogEntries: [],
-				CurrentApiKey: tree.ApiKey
-			)
-		);
+		var renderContext = CreateRenderContext(new(
+			versionTree.Version.Document,
+			apiConfig,
+			versionTree.Navigation,
+			VersionSwitcherItems: [],
+			tree.Moniker,
+			trees.Resolved.Routes.DefaultMoniker,
+			ApiVersions.ReleaseOf(versionTree.Version.Version.Version),
+			ValidateSupplemental: false,
+			EmitUnmatchedBaseFiles: false,
+			versionTree.PageType,
+			VersionlessRootUrl: null,
+			SupplementalMajor(tree.Moniker, trees.HighestMajor),
+			CatalogEntries: [],
+			CurrentApiKey: tree.ApiKey
+		)
+		{ Source = versionTree.Version.Version });
 
 		var pages = UniquePages(versionTree.Navigation);
 		var root = versionTree.Navigation.Url.TrimEnd('/');
@@ -346,16 +352,39 @@ public class OpenApiGenerator(
 		{
 			var (item, page) = pages[i];
 			var pageContext = renderContext with { CurrentNavigation = item };
-			var markdown = await page.RenderCommonMarkAsync(pageContext, page.CreatePageModel(pageContext), token).ConfigureAwait(false);
-			if (!string.IsNullOrEmpty(markdown))
-				contents[i] = new ApiPageContent(
-					item.Url,
-					item.NavigationTitle,
-					ContentHash.CreateNormalized(RelativeToTree(markdown, root))
-				);
+			var model = page.CreatePageModel(pageContext);
+			var markdown = await page.RenderCommonMarkAsync(pageContext, model, token).ConfigureAwait(false);
+			if (string.IsNullOrEmpty(markdown))
+				return;
+			var relative = RelativeToTree(markdown, root);
+			contents[i] = new ApiPageContent(
+				item.Url,
+				item.NavigationTitle,
+				ContentHash.CreateNormalized(relative),
+				IsSearchablePage(item)
+					? SearchOf(markdown, item, page, pageContext) with
+					{
+						Properties = (model as Types.SchemaPageModel)?.IndexEntries() ?? []
+					}
+					: null
+			);
 		}).ConfigureAwait(false);
 
 		return [.. contents.OfType<ApiPageContent>()];
+	}
+
+	/// <summary>
+	/// Operations and the landing page get their search documents from the spec, and a page excluded from indexing, such as Servers,
+	/// stays out of search. Every other page is found by its own text.
+	/// </summary>
+	private static bool IsSearchablePage(INavigationItem item) =>
+		item is not (OperationNavigationItem or LandingNavigationItem) && !item.ExcludeFromIndexing;
+
+	private static ApiPageSearch SearchOf(string markdown, INavigationItem item, IApiModel page, ApiRenderContext context)
+	{
+		var body = ApiMarkdownFrontMatter.StripLeadingFrontMatter(markdown);
+		var meta = ApiMarkdownFrontMatter.Collect(body, item, context, page);
+		return new ApiPageSearch(meta.Title, meta.Description ?? "", body);
 	}
 
 	/// <summary>
@@ -395,6 +424,7 @@ public class OpenApiGenerator(
 					switcherItems,
 					moniker,
 					resolved.Routes.DefaultMoniker,
+					ApiVersions.ReleaseOf(tree.Version.Version.Version),
 					// Both copies of the default major read the same files, so only the first copy reports on them.
 					ValidateSupplemental: !tree.IsMirror,
 					EmitUnmatchedBaseFiles: moniker == resolved.UnmatchedBaseFilesMoniker,
@@ -405,7 +435,8 @@ public class OpenApiGenerator(
 					SupplementalMajor: SupplementalMajor(moniker, trees.HighestMajor),
 					CatalogEntries: hubEntries,
 					CurrentApiKey: prefix
-				),
+				)
+				{ Source = tree.Version.Version },
 				token
 			).ConfigureAwait(false);
 		}).ConfigureAwait(false);
@@ -716,15 +747,22 @@ public class OpenApiGenerator(
 			VersionSwitcherItems = generation.VersionSwitcherItems,
 			CatalogEntries = generation.CatalogEntries,
 			CurrentApiKey = generation.CurrentApiKey,
+			SpecFile = SpecFileOf(generation.Source, generation.ApiConfig),
+			SpecBranch = generation.Source?.Version,
 			PageType = generation.PageType,
 			Moniker = generation.Moniker,
 			DefaultMoniker = generation.DefaultMoniker,
+			Release = generation.Release,
 			VersionlessRootUrl = generation.VersionlessRootUrl,
 			OperationSupplemental = operations,
 			TagSupplemental = tags,
 			Product = generation.ApiConfig?.Product
 		};
 	}
+
+	// A remote spec is published from the same file in the repository, on its own branch, so a fix goes in that file there.
+	private static string? SpecFileOf(ResolvedApiVersion? version, ResolvedApiConfiguration? apiConfig) =>
+		version?.LocalFile?.FullName ?? apiConfig?.LocalSpecFile?.FullName ?? version?.ObjectKey;
 
 	private async Task GenerateApiProduct(ApiProductGeneration generation, Cancel ctx)
 	{
@@ -866,7 +904,7 @@ public class OpenApiGenerator(
 
 	/// <summary>
 	/// Every name of every page in one version's tree, relative to its product root. A collapsed operation is reachable by its
-	/// canonical path and its former per-operation paths, and a <c>children:</c> page also answers to the topic URLs it replaces. Each name maps to all names of that page, canonical first.
+	/// canonical path and its former per-operation paths. Each name maps to all names of that page, canonical first.
 	/// </summary>
 	internal static IReadOnlyDictionary<string, IReadOnlyList<string>> PageNames(LandingNavigationItem navigation)
 	{
@@ -889,7 +927,6 @@ public class OpenApiGenerator(
 		var urls = item switch
 		{
 			OperationNavigationItem collapsed => collapsed.AliasUrls.Prepend(item.Url),
-			SimpleMarkdownNavigationItem child => child.ReplacedTopicUrls.Prepend(item.Url),
 			_ => [item.Url]
 		};
 		return [

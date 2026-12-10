@@ -76,7 +76,7 @@ public partial record OperationPageModel
 	public IReadOnlyList<string> RequestPropertyNames =>
 		field ??= NamesOf(
 			RequestProperties is not null
-				? RequestProperties.Items.Select(static p => p.Name)
+				? RequestProperties.Items.Select(static p => p.DisplayName)
 				: ApiBodyContent.VariantNames(RequestUnionVariants)
 		);
 
@@ -121,7 +121,7 @@ public partial record OperationPageModel
 		{
 			RenderMarkdown = markdown => ApiMarkdown.Render(context, markdown),
 			ApiRootUrl = context.CurrentNavigation.NavigationRoot.Url,
-			VersionsConfiguration = context.BuildContext.VersionsConfiguration,
+			VersionsConfiguration = context.BuildContext.Catalog.VersioningSystems,
 			DesignSystem = context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
 			SchemaResolveCache = context.SchemaResolveCache
 		};
@@ -190,7 +190,7 @@ public partial record OperationPageModel
 		{
 			Availability = AvailabilityBadge.FromOperation(
 				operation,
-				context.BuildContext.VersionsConfiguration,
+				context.BuildContext.Catalog.VersioningSystems,
 				designSystem: context.BuildContext.Configuration.Features.NavigationPreviewEnabled
 			),
 			ExternalDocs = externalDocs,

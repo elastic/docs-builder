@@ -110,7 +110,7 @@ const DISCLOSURES: Disclosure[] = [
 ]
 
 // Only clicks within these count; the path list sits in the header, outside them.
-// #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
+// #elastic-docs-v3 holds the structural and Markdown pages, such as the shared Authentication section.
 const API_ROOTS =
     '#elastic-api-v3, #elastic-docs-v3, #schema-definition, #paths'
 
@@ -378,7 +378,7 @@ function initGlobalClickHandlers(): void {
         const target = e.target as HTMLElement
 
         // Only handle clicks within API doc sections; the path list sits in the header, outside them.
-        // #elastic-docs-v3 holds the topic, structural and Markdown pages, such as the shared Authentication section.
+        // #elastic-docs-v3 holds the structural and Markdown pages, such as the shared Authentication section.
         const apiSection = target.closest<HTMLElement>(API_ROOTS)
         if (!apiSection) return
 
@@ -689,10 +689,8 @@ function initApiPropertyAnchorCopy(): void {
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
             return
         if (!(e.target instanceof Element)) return
-        const icon = e.target.closest<HTMLElement>('.property-anchor-icon')
-        const href = icon
-            ?.closest<HTMLAnchorElement>('a.property-anchor')
-            ?.getAttribute('href')
+        const icon = e.target.closest<HTMLAnchorElement>('a.property-anchor')
+        const href = icon?.getAttribute('href')
         if (!icon || !href) return
 
         const url = new URL(href, window.location.href).href

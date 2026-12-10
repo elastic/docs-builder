@@ -26,6 +26,6 @@ jobs:
 
       # kjanat/actionlint is a maintained fork of rhysd/actionlint, which has had no release since 1.7.12.
       - name: Run actionlint
-        uses: kjanat/actionlint@08bb2c4f0d039744455b87aef1c647fb8b66d37b # v1.17.0
+        uses: kjanat/actionlint@220b76cfa568e00ed8b3c476898f849a722b88e2 # v1.17.1
         with:
           config-file: .github/actionlint.yaml

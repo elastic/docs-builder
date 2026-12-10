@@ -16,11 +16,11 @@ using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Toc;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
@@ -49,15 +49,8 @@ public partial class OpenApiGeneratorMultiVersionTests
 			Repository = repository
 		};
 
-	private static ProductsConfiguration ProductsFor(params Product[] products) =>
-		new()
-		{
-			Products = products.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			PublicReferenceProducts = products.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase),
-			ProductDisplayNames = products.ToDictionary(p => p.Id, p => p.DisplayName, StringComparer.OrdinalIgnoreCase).ToFrozenDictionary(
-				StringComparer.OrdinalIgnoreCase
-			)
-		};
+	private static ProductCatalog ProductsFor(params Product[] products) =>
+		new() { Products = products.ToFrozenDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase) };
 
 	private static OpenApiDocument SpecDocument(string title) =>
 		new()
@@ -937,6 +930,50 @@ public partial class OpenApiGeneratorMultiVersionTests
 	}
 
 	[Test]
+	public async Task Generate_ServersPage_StaysNoindexWhileTheOperationPageIsIndexed()
+	{
+		var collector = new DiagnosticsCollector([]);
+		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
+		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(collector, stack, ProductsFor(product), outputRoot, GitForElasticsearch(), allowIndexing: true);
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
+
+		OpenApiDocument WithServer(string title)
+		{
+			var document = SpecDocument(title);
+			document.Servers = [new OpenApiServer { Url = "https://localhost:9200" }];
+			return document;
+		}
+
+		var reader = CreateVersionedReader(("main", WithServer("main")), ("9.4", WithServer("9")), ("8.19", WithServer("8")));
+
+		await CreateGenerator(context, versionIndexClient, reader).Generate(TestContext.Current!.Execution.CancellationToken);
+
+		string Robots(params string[] segments) =>
+			Regex
+				.Match(
+					context.WriteFileSystem.File.ReadAllText(Path.Join([outputRoot, "api", "elasticsearch", .. segments, "index.html"])),
+					"<meta name=\"robots\" content=\"([^\"]*)\"",
+					RegexOptions.None,
+					RegexTimeouts.MatchTimeout
+				)
+				.Groups[1]
+				.Value;
+
+		// Servers is out of the sitemap, so it is not indexed either; the hidden version roots stay indexed
+		$"servers: {Robots("servers")}\nv8 servers: {Robots("v8", "servers")}\noperation: {Robots("operation", "operation-ping")}\nlanding: {Robots()}\nv8 landing: {Robots("v8")}".Should().MatchInlineSnapshot(
+			"""
+				servers: noindex
+				v8 servers: noindex
+				operation: index, follow
+				landing: index, follow
+				v8 landing: index, follow
+				"""
+		);
+	}
+
+	[Test]
 	public async Task Generate_EachTree_RendersTheVersionNoticeOfItsPageType()
 	{
 		var collector = new DiagnosticsCollector([]);
@@ -977,15 +1014,78 @@ public partial class OpenApiGeneratorMultiVersionTests
 			"""
 			versionless badges: none
 			v9 badges: none
-			v8 badges: <span class="api-title-badges"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8</span></span></span><span class="applies applies-inline"><a class="applicable-info" href="/api/elasticsearch/operation/operation-ping"><span class="applicable-name">Latest: v9</span></a></span></span></header>
+			v8 badges: <span class="api-title-badges"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8.19</span></span></span><span class="applies applies-inline"><a class="applicable-info" href="/api/elasticsearch/operation/operation-ping"><span class="applicable-name">Latest: v9</span></a></span></span></header>
 			next badges: none
 			versionless: none
 			v9: none
 			v8: none
 			next: <p class="api-version-notice api-version-notice--unreleased" role="note"><span class="applies applies-inline"><span class="applicable-info api-badge--warning"><span class="applicable-name">Unreleased</span></span></span><span>This version is not released yet and can change.</span><a href="/api/elasticsearch/operation/operation-ping"><span>View the latest version (v9)</span><svg class="api-version-notice__arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3"/></svg></a></p>
 			versionless landing: none
-			v8 landing: <p class="api-version-notice api-version-notice--older" role="note"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8</span></span></span><a href="/api/elasticsearch"><span>View the latest version (v9)</span><svg class="api-version-notice__arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3"/></svg></a></p>
+			v8 landing: <p class="api-version-notice api-version-notice--older" role="note"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8.19</span></span></span><a href="/api/elasticsearch"><span>View the latest version (v9)</span><svg class="api-version-notice__arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3"/></svg></a></p>
 			next landing: <p class="api-version-notice api-version-notice--unreleased" role="note"><span class="applies applies-inline"><span class="applicable-info api-badge--warning"><span class="applicable-name">Unreleased</span></span></span><span>This version is not released yet and can change.</span><a href="/api/elasticsearch"><span>View the latest version (v9)</span><svg class="api-version-notice__arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3"/></svg></a></p>
+			"""
+		);
+	}
+
+	[Test]
+	public async Task Generate_EachTree_ShowsTheIndexedMinorReleaseOnTheLandingFact()
+	{
+		var collector = new DiagnosticsCollector([]);
+		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
+		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(collector, stack, ProductsFor(product), outputRoot, GitForElasticsearch());
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
+		var reader = CreateVersionedReader(
+			("main", SpecDocument("Elasticsearch main")),
+			("9.4", SpecDocument("Elasticsearch 9")),
+			("8.19", SpecDocument("Elasticsearch 8"))
+		);
+
+		await CreateGenerator(context, versionIndexClient, reader).Generate(TestContext.Current!.Execution.CancellationToken);
+
+		// the specs read 1.0, so a fact that fell back to info.version would show it on every page
+		var facts = string.Join(
+			"\n",
+			$"versionless: {ReadVersionFact(context, outputRoot, [])}",
+			$"v9: {ReadVersionFact(context, outputRoot, ["v9"])}",
+			$"v8: {ReadVersionFact(context, outputRoot, ["v8"])}",
+			$"next: {ReadVersionFact(context, outputRoot, ["next"])}"
+		);
+
+		facts.Should().MatchInlineSnapshot(
+			"""
+			versionless: <dt>Version</dt><dd>9.4</dd>
+			v9: <dt>Version</dt><dd>9.4</dd>
+			v8: <dt>Version</dt><dd>8.19</dd>
+			next: <dt>Version</dt><dd>1.0</dd>
+			"""
+		);
+	}
+
+	[Test]
+	public async Task Generate_OnlyOneTreeRenders_KeepsTheMinorReleaseWithoutASwitcher()
+	{
+		var collector = new DiagnosticsCollector([]);
+		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
+		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(collector, stack, ProductsFor(product), outputRoot, GitForElasticsearch());
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
+		var reader = CreateVersionedReader(missingVersionsAreUnreadable: true, ("8.19", SpecDocument("Elasticsearch 8")));
+
+		await CreateGenerator(context, versionIndexClient, reader).Generate(TestContext.Current!.Execution.CancellationToken);
+
+		var rendered = string.Join(
+			"\n",
+			$"v8 fact: {ReadVersionFact(context, outputRoot, ["v8"])}",
+			$"v8 landing notice: {ReadNotice(context, outputRoot, ["v8"])}"
+		);
+
+		rendered.Should().MatchInlineSnapshot(
+			"""
+			v8 fact: <dt>Version</dt><dd>8.19</dd>
+			v8 landing notice: <p class="api-version-notice api-version-notice--older" role="note"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8.19</span></span></span></p>
 			"""
 		);
 	}
@@ -1019,9 +1119,9 @@ public partial class OpenApiGeneratorMultiVersionTests
 		notices.Should().MatchInlineSnapshot(
 			"""
 			v8 notice: none
-			v8 badges: <span class="api-title-badges"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8</span></span></span></span></header>
+			v8 badges: <span class="api-title-badges"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8.19</span></span></span></span></header>
 			next notice: <p class="api-version-notice api-version-notice--unreleased" role="note"><span class="applies applies-inline"><span class="applicable-info api-badge--warning"><span class="applicable-name">Unreleased</span></span></span><span>This version is not released yet and can change.</span></p>
-			v8 landing notice: <p class="api-version-notice api-version-notice--older" role="note"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8</span></span></span></p>
+			v8 landing notice: <p class="api-version-notice api-version-notice--older" role="note"><span class="applies applies-inline"><span class="applicable-info"><span class="applicable-name">Version 8.19</span></span></span></p>
 			"""
 		);
 	}
@@ -1108,77 +1208,7 @@ public partial class OpenApiGeneratorMultiVersionTests
 	}
 
 	[Test]
-	public async Task Generate_VersionPickerMatchesAChildPageWithTheTopicItReplaces()
-	{
-		var collector = new DiagnosticsCollector([]);
-		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
-		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
-		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
-		// spaces.v9.md replaces the Kibana spaces topic in main and v9; v8 still builds the topic page.
-		var context = CreateGenerateContext(
-			collector,
-			stack,
-			ProductsFor(product),
-			outputRoot,
-			GitForElasticsearch(),
-			("spaces.v9.md", "Kibana spaces")
-		);
-		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
-		var reader = CreateVersionedReader(
-			("main", WithTopic(SpecDocument("Elasticsearch main"), "Kibana spaces")),
-			("9.4", WithTopic(SpecDocument("Elasticsearch 9"), "Kibana spaces")),
-			("8.19", WithTopic(SpecDocument("Elasticsearch 8"), "Kibana spaces"))
-		);
-		var generator = CreateGenerator(context, versionIndexClient, reader);
-
-		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
-
-		var files = context.WriteFileSystem.File;
-		var root = Path.Join(outputRoot, "api", "elasticsearch");
-		files.Exists(Path.Join(root, "v9", "topic", "topic-kibana-spaces", "index.html")).Should().BeFalse();
-		var topic = files.ReadAllText(Path.Join(root, "v8", "topic", "topic-kibana-spaces", "index.html"));
-		topic.Should().Contain("href=\"/api/elasticsearch/spaces\"");
-		var child = files.ReadAllText(Path.Join(root, "v9", "spaces", "index.html"));
-		child.Should().Contain("href=\"/api/elasticsearch/v8/topic/topic-kibana-spaces\"");
-	}
-
-	[Test]
-	public async Task Generate_VersionPickerMatchesAChildPageWithTheAuthenticationPageItReplaces()
-	{
-		var collector = new DiagnosticsCollector([]);
-		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
-		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
-		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
-		// The specs declare no security schemes, so v8 builds /authentication from the topic and v9 has only the child page.
-		var context = CreateGenerateContext(
-			collector,
-			stack,
-			ProductsFor(product),
-			outputRoot,
-			GitForElasticsearch(),
-			("auth.v9.md", "Authentication")
-		);
-		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
-		var reader = CreateVersionedReader(
-			("main", WithTopic(SpecDocument("Elasticsearch main"), "Authentication")),
-			("9.4", WithTopic(SpecDocument("Elasticsearch 9"), "Authentication")),
-			("8.19", WithTopic(SpecDocument("Elasticsearch 8"), "Authentication"))
-		);
-		var generator = CreateGenerator(context, versionIndexClient, reader);
-
-		await generator.Generate(TestContext.Current!.Execution.CancellationToken);
-
-		var files = context.WriteFileSystem.File;
-		var root = Path.Join(outputRoot, "api", "elasticsearch");
-		files.Exists(Path.Join(root, "v9", "authentication", "index.html")).Should().BeFalse();
-		var authentication = files.ReadAllText(Path.Join(root, "v8", "authentication", "index.html"));
-		authentication.Should().Contain("href=\"/api/elasticsearch/auth\"");
-		var child = files.ReadAllText(Path.Join(root, "v9", "auth", "index.html"));
-		child.Should().Contain("href=\"/api/elasticsearch/v8/authentication\"");
-	}
-
-	[Test]
-	public async Task Generate_EmptyMetaDescriptions_AreOnlyPagesWithNoSourceSentence()
+	public async Task Generate_PagesWithNoSourceSentence_GetADescriptionBuiltFromSpecFacts()
 	{
 		var collector = new DiagnosticsCollector([]);
 		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
@@ -1188,7 +1218,7 @@ public partial class OpenApiGeneratorMultiVersionTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
 		var reader = CreateVersionedReader(
 			("main", SeoSample("Elasticsearch main", null)),
-			("9.4", WithTopic(SeoSample("Elasticsearch 9", "## Overview\n\nSearch and analyze data."), "Authentication")),
+			("9.4", SeoSample("Elasticsearch 9", "## Overview\n\nSearch and analyze data.")),
 			("8.19", SeoSample("Elasticsearch 8", null))
 		);
 
@@ -1197,29 +1227,22 @@ public partial class OpenApiGeneratorMultiVersionTests
 		var pages = ReadMetaDescriptions(context.WriteFileSystem, outputRoot);
 		EmptyDescriptionPages(pages)
 			.Should()
-			.Equal(
-				"/api/elasticsearch/group/endpoint-bare",
-				"/api/elasticsearch/next/authentication",
-				"/api/elasticsearch/next/group/endpoint-bare",
-				"/api/elasticsearch/next/operation/operation-bare",
-				"/api/elasticsearch/next/servers",
-				"/api/elasticsearch/operation/operation-bare",
-				"/api/elasticsearch/servers",
-				"/api/elasticsearch/v8/authentication",
-				"/api/elasticsearch/v8/group/endpoint-bare",
-				"/api/elasticsearch/v8/operation/operation-bare",
-				"/api/elasticsearch/v8/servers",
-				"/api/elasticsearch/v9/group/endpoint-bare",
-				"/api/elasticsearch/v9/operation/operation-bare",
-				"/api/elasticsearch/v9/servers"
-			);
+			.BeEmpty("a page with no source sentence takes a description built from what the spec declares");
+		pages["/api/elasticsearch/group/endpoint-bare"].Should().Be("Bare endpoints in the elasticsearch API: Bare, Commented.");
+		pages["/api/elasticsearch/operation/operation-bare"].Should().Be("Bare: GET /bare in the elasticsearch API.");
+		pages["/api/elasticsearch/operation/operation-commented"].Should().Be("Commented: GET /commented in the elasticsearch API.");
+		pages["/api/elasticsearch/operation/operation-leading"]
+			.Should()
+			.Be("Written for readers.", "a leading author note does not hide the prose after it");
+		pages["/api/elasticsearch/servers"].Should().Be("Server URLs for the elasticsearch API: https://example.com.");
+		pages["/api/elasticsearch/v8/authentication"].Should().Be("How to authenticate requests to the elasticsearch API: Api key.");
 		pages["/api/elasticsearch/next"]
 			.Should()
 			.Be("Search and analyze data.", "a landing with no description of its own takes the canonical one");
 		pages["/api/elasticsearch/v8"].Should().Be("Search and analyze data.");
 		pages["/api/elasticsearch/group/endpoint-described"].Should().Be("The described APIs manage documents.");
 		pages["/api/elasticsearch/operation/operation-summarized"].Should().Be("Summarize things");
-		pages["/api/elasticsearch/v9/authentication"].Should().Be("Topic text.");
+		pages["/api/elasticsearch/v9/authentication"].Should().Be("How to authenticate requests to the elasticsearch API: Api key.");
 
 		var markdown = ReadMarkdownDescriptions(context.WriteFileSystem, outputRoot);
 		markdown["/api/elasticsearch"].Should().Be("Search and analyze data.");
@@ -1227,10 +1250,36 @@ public partial class OpenApiGeneratorMultiVersionTests
 		markdown["/api/elasticsearch/v8"].Should().Be("Search and analyze data.");
 		markdown["/api/elasticsearch/group/endpoint-described"].Should().Be("The described APIs manage documents.");
 		markdown["/api/elasticsearch/operation/operation-summarized"].Should().Be("Summarize things");
-		markdown["/api/elasticsearch/v9/authentication"].Should().Be("Topic text.");
-		markdown["/api/elasticsearch/next/authentication"].Should().BeEmpty();
+		markdown["/api/elasticsearch/operation/operation-leading"].Should().Be("Written for readers.");
+		markdown["/api/elasticsearch/v9/authentication"].Should().Be("How to authenticate requests to the elasticsearch API: Api key.");
 		foreach (var (url, description) in markdown.Where(page => pages.ContainsKey(page.Key)))
 			description.Should().Be(pages[url], $"the Markdown of {url} carries the same description as its HTML");
+	}
+
+	[Test]
+	public async Task Generate_LandingWhoseCanonicalSpecHasNoDescription_GetsTheGeneratedSentenceInHtmlAndMarkdown()
+	{
+		var collector = new DiagnosticsCollector([]);
+		var stack = TestHelpers.CreateStackVersionsConfiguration(currentMajor: 9);
+		var product = TestHelpers.CreateProduct("elasticsearch", stack.GetVersioningSystem(VersioningSystemId.Stack));
+		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-explorer-output-{Guid.NewGuid():N}");
+		var context = CreateGenerateContext(collector, stack, ProductsFor(product), outputRoot, GitForElasticsearch());
+		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
+		var reader = CreateVersionedReader(
+			("main", SeoSample("Elasticsearch main", null)),
+			("9.4", SeoSample("Elasticsearch 9", null)),
+			("8.19", SeoSample("Elasticsearch 8", null))
+		);
+
+		await CreateGenerator(context, versionIndexClient, reader).Generate(TestContext.Current!.Execution.CancellationToken);
+
+		var pages = ReadMetaDescriptions(context.WriteFileSystem, outputRoot);
+		var markdown = ReadMarkdownDescriptions(context.WriteFileSystem, outputRoot);
+		foreach (var url in new[] { "/api/elasticsearch", "/api/elasticsearch/next", "/api/elasticsearch/v8" })
+		{
+			pages[url].Should().Be("Reference documentation for the elasticsearch API.");
+			markdown[url].Should().Be(pages[url]);
+		}
 	}
 
 	/// <summary>Front matter description per page URL, read from every generated Markdown file. A page without one reads as empty.</summary>
@@ -1296,12 +1345,14 @@ public partial class OpenApiGeneratorMultiVersionTests
 		document.Paths = new OpenApiPaths
 		{
 			["/summarized"] = SeoPath("summarized", "described", "Summarize things"),
-			["/bare"] = SeoPath("bare", "bare", null)
+			["/bare"] = SeoPath("bare", "bare", null),
+			["/commented"] = SeoPath("commented", "bare", null, "<!-- note to authors -->"),
+			["/leading"] = SeoPath("leading", "described", null, "<!-- note to authors -->\n\nWritten for readers.")
 		};
 		return document;
 	}
 
-	private static OpenApiPathItem SeoPath(string operationId, string tag, string? summary) =>
+	private static OpenApiPathItem SeoPath(string operationId, string tag, string? summary, string? description = null) =>
 		new()
 		{
 			Operations = new Dictionary<HttpMethod, OpenApiOperation>
@@ -1310,22 +1361,20 @@ public partial class OpenApiGeneratorMultiVersionTests
 				{
 					OperationId = operationId,
 					Summary = summary,
+					Description = description,
 					Tags = new HashSet<OpenApiTagReference> { new(tag) },
 					Responses = new OpenApiResponses { ["200"] = new OpenApiResponse { Description = "ok" } }
 				}
 			}
 		};
 
-	private static OpenApiDocument WithTopic(OpenApiDocument document, string title)
-	{
-		var topic = new JsonObject { ["title"] = title, ["content"] = "Topic text." };
-		document.Extensions = new Dictionary<string, IOpenApiExtension> { ["x-topics"] = new JsonNodeExtension(new JsonArray(topic)) };
-		return document;
-	}
-
 	/// <summary>The version notice under the title of a generated page, on one line, or <c>none</c>.</summary>
 	private static string ReadNotice(BuildContext context, string outputRoot, string[] segments) =>
 		ReadFragment(context, outputRoot, segments, "<p class=\"api-version-notice.*?</p>");
+
+	/// <summary>The "Version" fact of a generated landing page, on one line, or <c>none</c>.</summary>
+	private static string ReadVersionFact(BuildContext context, string outputRoot, string[] segments) =>
+		ReadFragment(context, outputRoot, segments, "<dt>Version</dt>\\s*<dd>.*?</dd>");
 
 	/// <summary>The badges row of a generated operation page, on one line, or <c>none</c>.</summary>
 	private static string ReadBadges(BuildContext context, string outputRoot, string[] segments) =>
@@ -1346,8 +1395,8 @@ public partial class OpenApiGeneratorMultiVersionTests
 
 	private static BuildContext CreateGenerateContext(
 		DiagnosticsCollector collector,
-		VersionsConfiguration versionsConfiguration,
-		ProductsConfiguration productsConfiguration,
+		VersioningSystemCatalog versionsConfiguration,
+		ProductCatalog productsConfiguration,
 		string outputRoot,
 		GitCheckoutInformation git,
 		(string File, string Heading)? child = null,

@@ -334,6 +334,76 @@ public sealed class NotesIndexReconciler(
 		}
 	}
 
+	/// <summary>The note paths an existing index lists, or null when the index does not exist.</summary>
+	public async Task<HashSet<string>?> ReadIndexPathsAsync(string key, Cancel ctx)
+	{
+		var (index, _) = await ReadIndexAsync(key, ctx);
+		return index?.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal);
+	}
+
+	/// <summary>
+	/// Sets <c>bundle_seq</c> on the entries of an existing index. The write is conditional on the
+	/// ETag of the body the new one is derived from and starts over when another reconcile got
+	/// there first, so a note added or removed in the meantime is never undone. Read failures other
+	/// than "not found" propagate so the event is redelivered.
+	/// </summary>
+	public async Task StampBundleSeqAsync(string key, NotesIndexMetadata metadata, IReadOnlyDictionary<string, int> seqByPath, Cancel ctx)
+	{
+		for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
+		{
+			ctx.ThrowIfCancellationRequested();
+			var (index, etag) = await ReadIndexAsync(key, ctx);
+			if (index is null)
+				return;
+
+			var stamped = index with
+			{
+				Notes = [.. index.Notes.Select(n => n with { BundleSeq = seqByPath.TryGetValue(n.Path, out var seq) ? seq : n.BundleSeq })]
+			};
+			if (stamped.Notes.SequenceEqual(index.Notes))
+				return;
+
+			var put = new PutObjectRequest
+			{
+				BucketName = publicBucketName,
+				Key = key,
+				ContentBody = JsonSerializer.Serialize(
+					stamped with { Product = metadata.Product, Version = metadata.Version },
+					NotesIndexJsonContext.Default.NotesIndex
+				),
+				ContentType = "application/json",
+				IfMatch = etag.Trim('"')
+			};
+			try
+			{
+				_ = await s3Client.PutObjectAsync(put, ctx);
+				_metrics.IncrementRegistryWrites();
+				return;
+			}
+			catch (AmazonS3Exception ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed || (int)ex.StatusCode == 409)
+			{
+				if (attempt >= MaxWriteAttempts)
+					throw;
+				await Task.Delay((_retryBaseDelay * attempt) + TimeSpan.FromMilliseconds(Random.Shared.NextDouble() * 100), ctx);
+			}
+		}
+	}
+
+	private async Task<(NotesIndex? Index, string ETag)> ReadIndexAsync(string key, Cancel ctx)
+	{
+		try
+		{
+			using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = publicBucketName, Key = key }, ctx);
+			await using var stream = response.ResponseStream;
+			var index = await JsonSerializer.DeserializeAsync(stream, NotesIndexJsonContext.Default.NotesIndex, ctx);
+			return (index, response.ETag);
+		}
+		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			return (null, string.Empty);
+		}
+	}
+
 	/// <summary>
 	/// Writes the notes index with conditional S3 writes (If-Match / If-None-Match) to guard against
 	/// concurrent reconcile races, mirroring the pattern used by <see cref="BundleRegistryReconciler"/>.

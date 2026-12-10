@@ -192,10 +192,10 @@ public partial class AwsS3SyncApplyStrategy(
 					LogFileOperation(_logger, operation, upload.DestinationPath, fileSize);
 
 					var stagingDir = tempDir;
-					if (SpecContentType(upload.DestinationPath) is { } specType)
+					if (ExplicitContentType(upload.DestinationPath) is { } contentType)
 					{
-						if (!typedDirs.TryGetValue(specType, out stagingDir))
-							typedDirs[specType] = stagingDir = $"{tempDir}-{typedDirs.Count}";
+						if (!typedDirs.TryGetValue(contentType, out stagingDir))
+							typedDirs[contentType] = stagingDir = $"{tempDir}-{typedDirs.Count}";
 					}
 
 					var destPath = context.WriteFileSystem.Path.Join(stagingDir, upload.DestinationPath);
@@ -248,14 +248,17 @@ public partial class AwsS3SyncApplyStrategy(
 	}
 
 	/// <summary>
-	/// Explicit Content-Type for generated spec files. The SDK guesses from the extension and has no
-	/// <c>.yaml</c> entry, so YAML would be stored as application/octet-stream and browsers would download it.
+	/// Explicit Content-Type for extensions the SDK guesses wrong. It has no <c>.yaml</c> or <c>.md</c> entry,
+	/// so those would be stored as application/octet-stream and browsers would download them.
 	/// YAML uses text/plain because browsers render it inline, unlike application/yaml.
+	/// Markdown gets its own type so CloudFront can serve it as stored instead of forcing text/markdown on every
+	/// response, error pages included.
 	/// </summary>
-	public static string? SpecContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+	public static string? ExplicitContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
 	{
 		".json" => "application/json",
 		".yaml" or ".yml" => "text/plain; charset=utf-8",
+		".md" => "text/markdown; charset=utf-8",
 		_ => null
 	};
 

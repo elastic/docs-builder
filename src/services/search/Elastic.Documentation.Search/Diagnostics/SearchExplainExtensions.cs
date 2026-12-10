@@ -6,6 +6,7 @@ using System.Globalization;
 using Elastic.Clients.Elasticsearch.Core.Explain;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 
 namespace Elastic.Documentation.Search.Diagnostics;
 
@@ -23,12 +24,7 @@ public static class SearchExplainExtensions
 		CancellationToken ct = default
 	) where TDocument : SearchDocumentBase
 	{
-		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(
-			query,
-			service.Configuration.SynonymBiDirectional,
-			service.Configuration.DiminishTerms,
-			service.Configuration.RulesetName
-		);
+		var lexicalQuery = SearchQueryBuilder.BuildLexicalQuery(query, service.Configuration);
 
 		var combinedQuery = SearchQueryBuilder.FilterDocuments(lexicalQuery, page: null);
 

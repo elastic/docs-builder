@@ -2,10 +2,12 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.DocumentationSets;
 
 namespace Elastic.Documentation.Links.CrossLinks;
 
@@ -27,6 +29,12 @@ public interface ICrossLinkResolver
 	/// A resolver that holds no section for that API cannot tell, and answers <see cref="ApiPageStatus.Unknown"/>.
 	/// </summary>
 	ApiPageStatus CheckApiPage(string sitePath) => ApiPageStatus.Unknown;
+
+	/// <summary>
+	/// False when the link index of a declared repository could not be fetched, so its cross-links were not validated.
+	/// A build that is not complete must not be skipped by the next incremental build.
+	/// </summary>
+	bool IsComplete => true;
 }
 
 public enum ApiPageStatus
@@ -50,18 +58,40 @@ public class NoopCrossLinkResolver : ICrossLinkResolver
 	/// <inheritdoc />
 	public bool IsDeclaredCrossLinkScheme(string scheme) => false;
 
+	/// <summary>A build that skips cross-links validates none of them, so it is never complete.</summary>
+	public bool IsComplete => false;
+
 	private NoopCrossLinkResolver() { }
 }
 
 public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentResolver? uriResolver = null) : ICrossLinkResolver
 {
-	private FetchedCrossLinks _crossLinks = crossLinks;
+	private readonly ConcurrentDictionary<string, bool> _unvalidatedRepositories = [];
 	public IUriEnvironmentResolver UriResolver { get; } = uriResolver ?? new IsolatedBuildEnvironmentUriResolver();
 
-	public LinkResolution Resolve(Uri crossLinkUri) => Resolve(_crossLinks, UriResolver, crossLinkUri);
+	public FetchedCrossLinks CrossLinks { get; private set; } = crossLinks;
 
 	/// <inheritdoc />
-	public bool IsDeclaredCrossLinkScheme(string scheme) => _crossLinks.DeclaredRepositories.Contains(scheme);
+	public bool IsComplete => CrossLinks.IsComplete;
+
+	/// <summary>Repositories with a failed fetch that at least one resolved link pointed to, so that link was not validated.</summary>
+	public IReadOnlyCollection<string> UnvalidatedRepositories => _unvalidatedRepositories.Keys.Order(StringComparer.Ordinal).ToArray();
+
+	public LinkResolution Resolve(Uri crossLinkUri)
+	{
+		var resolution = Resolve(CrossLinks, UriResolver, crossLinkUri);
+		// The read is lock-free, so once a repository is recorded the page-render threads stop writing.
+		if (
+			resolution is LinkSynthesized(_, var repository)
+			&& CrossLinks.IsFetchFailed(repository)
+			&& !_unvalidatedRepositories.ContainsKey(repository)
+		)
+			_ = _unvalidatedRepositories.TryAdd(repository, true);
+		return resolution;
+	}
+
+	/// <inheritdoc />
+	public bool IsDeclaredCrossLinkScheme(string scheme) => CrossLinks.DeclaredRepositories.Contains(scheme);
 
 	/// <inheritdoc />
 	public ApiPageStatus CheckApiPage(string sitePath)
@@ -73,7 +103,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			return ApiPageStatus.Unknown;
 
 		var key = rest["api/".Length..].Split('/', 2)[0];
-		foreach (var links in _crossLinks.LinkReferences.Values)
+		foreach (var links in CrossLinks.LinkReferences.Values)
 		{
 			if (links.Floating is { Count: > 0 } floating && floating.TryGetValue($"api/{key}", out var section))
 				return section.ContainsSitePath(rest) ? ApiPageStatus.Exists : ApiPageStatus.Missing;
@@ -82,16 +112,19 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 		return ApiPageStatus.Unknown;
 	}
 
-	public FetchedCrossLinks UpdateLinkReference(string repository, RepositoryLinks repositoryLinks)
+	public FetchedCrossLinks UpdateLinkReference(string repository, LinkManifest repositoryLinks)
 	{
-		var dictionary = _crossLinks.LinkReferences.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+		var dictionary = CrossLinks.LinkReferences.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 		dictionary[repository] = repositoryLinks;
-		_crossLinks = _crossLinks with { LinkReferences = dictionary.ToFrozenDictionary() };
-		return _crossLinks;
+		CrossLinks = CrossLinks with { LinkReferences = dictionary.ToFrozenDictionary() };
+		return CrossLinks;
 	}
 
 	public static LinkResolution Resolve(FetchedCrossLinks fetchedCrossLinks, IUriEnvironmentResolver uriResolver, Uri crossLinkUri)
 	{
+		if (fetchedCrossLinks.IsFetchFailed(crossLinkUri.Scheme))
+			return Synthesize(uriResolver, crossLinkUri);
+
 		// First, check if the repository is in the declared repositories list, even if it's not in the link references
 		var isDeclaredRepo = fetchedCrossLinks.DeclaredRepositories.Contains(crossLinkUri.Scheme);
 
@@ -100,11 +133,7 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			// If it's a declared repository, we might be in a development environment or failed to fetch it,
 			// so let's generate a synthesized URL to avoid blocking development
 			if (isDeclaredRepo)
-			{
-				var path = ToTargetUrlPath((crossLinkUri.Host + '/' + crossLinkUri.AbsolutePath.TrimStart('/')).Trim('/'));
-				var synthesizedUri = uriResolver.Resolve(crossLinkUri, path);
-				return new LinkSynthesized(synthesizedUri, crossLinkUri.Scheme);
-			}
+				return Synthesize(uriResolver, crossLinkUri);
 
 			return new LinkSchemeNotDeclared(crossLinkUri.Scheme);
 		}
@@ -137,6 +166,15 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 			: BuildFallbackLinksJsonUrl(baseUrl, crossLinkUri.Scheme, fetchedCrossLinks);
 
 		return new LinkNotInIndex(originalLookupPath, crossLinkUri.Scheme, linksJson);
+	}
+
+	/// <summary>
+	/// Builds the URL for a link whose index is not available. It checks no path, so it keeps the fragment as written.
+	/// </summary>
+	private static LinkSynthesized Synthesize(IUriEnvironmentResolver uriResolver, Uri crossLinkUri)
+	{
+		var path = ToTargetUrlPath((crossLinkUri.Host + '/' + crossLinkUri.AbsolutePath.TrimStart('/')).Trim('/')) + crossLinkUri.Fragment;
+		return new LinkSynthesized(uriResolver.Resolve(crossLinkUri, path), crossLinkUri.Scheme);
 	}
 
 	/// <summary>
@@ -287,6 +325,9 @@ public class CrossLinkResolver(FetchedCrossLinks crossLinks, IUriEnvironmentReso
 
 			if (!string.IsNullOrEmpty(targetFragment) && targetFragment != "!")
 				finalPathForResolver += $"#{targetFragment}";
+
+			if (fetchedCrossLinks.IsFetchFailed(targetCrossUri.Scheme))
+				return new LinkSynthesized(uriResolver.Resolve(targetCrossUri, finalPathForResolver), targetCrossUri.Scheme);
 
 			if (!fetchedCrossLinks.LinkReferences.TryGetValue(targetCrossUri.Scheme, out var targetLinkReference))
 				return new LinkRedirectRepositoryMissing(redirectToPath, targetCrossUri.Scheme);

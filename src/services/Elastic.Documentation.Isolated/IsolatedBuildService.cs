@@ -13,6 +13,7 @@ using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Inference;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Indexing.Exporters;
 using Elastic.Documentation.LinkIndex;
@@ -175,6 +176,7 @@ public class IsolatedBuildService(
 			await githubActionsService.SetOutputAsync("skip", "false");
 
 		ICrossLinkResolver crossLinkResolver;
+		CrossLinkResolver? fetchedCrossLinkResolver = null;
 		if (settings.SkipCrossLinks)
 		{
 			_logger.LogInformation("Skipping cross-link fetching for fast validation build");
@@ -195,7 +197,8 @@ public class IsolatedBuildService(
 			IUriEnvironmentResolver? uriResolver = crossLinks.CodexRepositories is not null
 				? new CodexAwareUriResolver(crossLinks.CodexRepositories)
 				: null;
-			crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
+			fetchedCrossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
+			crossLinkResolver = fetchedCrossLinkResolver;
 		}
 
 		// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
@@ -214,9 +217,9 @@ public class IsolatedBuildService(
 			set.ClearOutputDirectory();
 
 		var documentInferrer = new DocumentInferrerService(
-			context.ProductsConfiguration,
-			context.VersionsConfiguration,
-			context.LegacyUrlMappings,
+			context.Catalog.Products,
+			context.Catalog.VersioningSystems,
+			context.Catalog.LegacyUrlMappings,
 			set.Configuration,
 			context.Git
 		);
@@ -243,6 +246,10 @@ public class IsolatedBuildService(
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);
+
+		// After OpenAPI generation, so a link on an API `children:` page is counted as well.
+		if (fetchedCrossLinkResolver is not null)
+			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, fetchedCrossLinkResolver);
 
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("landing-page-path", set.FirstInterestingUrl);

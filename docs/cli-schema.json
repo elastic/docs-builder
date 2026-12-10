@@ -5297,7 +5297,7 @@
               "name": "pr-labels",
               "type": "string",
               "required": false,
-              "summary": "Comma-separated list of PR labels. When supplied, validates that type: matches the label-derived type (use ${{ join(github.event.pull_request.labels.*.name, ',') }} in Actions)."
+              "summary": "Comma-separated list of PR labels. When supplied, validates that type: matches the label-derived type (use ${{ join(github.event.pull_request.labels.*.name, ',') }} in Actions). When omitted, the check that a PR with only notes or amends has a skip label reads the labels from GitHub."
             },
             {
               "role": "flag",
@@ -5547,7 +5547,7 @@
           ],
           "name": "validate-onboarding",
           "summary": "Validate that every product registered with features.release-notes: dra or on-release has the required onboarding files in its repository.",
-          "notes": "Probes each DRA or on-release product's repository (resolved from products.yml: the product key\nor its repository: override) via the GitHub contents API for the changelog\nconfiguration (docs/changelog.yml or changelog.yml) and the\nchangelog-validate, changelog-submit, changelog-upload, and\nchangelog-bundle-stage workflows. Exits non-zero when anything is missing, so CI can\ngate on registration drift. Set GITHUB_TOKEN to probe private repositories.",
+          "notes": "Probes each DRA or on-release product's repository (resolved from products.yml: the product key\nor its repository: override) via the GitHub contents API for the changelog\nconfiguration (docs/changelog.yml or changelog.yml) and the\nrelease-notes.yml workflow. Exits non-zero when anything is missing, so CI can\ngate on registration drift. Set GITHUB_TOKEN to probe private repositories.",
           "usage": "docs-builder changelog validate-onboarding [options]",
           "examples": [],
           "parameters": [
@@ -5558,6 +5558,13 @@
               "required": false,
               "summary": "GitHub owner (org) the product repositories live under.",
               "defaultValue": "elastic"
+            },
+            {
+              "role": "flag",
+              "name": "products",
+              "type": "string",
+              "required": false,
+              "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product. A pull request that registers a product passes the products it adds or changes."
             },
             {
               "role": "flag",
@@ -6931,7 +6938,7 @@
               ],
               "name": "build",
               "summary": "Build the preview site from the bundles that release preview bundle wrote.",
-              "notes": "The site has a page per version for every DRA product, and the staging and head pages of the serverless products.\nA product without bundles is left out of the site, and the build fails only when no product has any bundle.\nThe site is built from the bundles on disk: the release schedule is not read.\nBundles are scrubbed like the ones that are published: a pull request or issue reference to a repository that\nassembler.yml marks private is removed from the entries and from their text. Other links, such as to a repository, a commit\nor a comparison, are not recognized and stay as written, as they do in publication.",
+              "notes": "The site has a page per version for every DRA product, and the staging and edge pages of the serverless products.\nA product without bundles is left out of the site, and the build fails only when no product has any bundle.\nThe site is built from the bundles on disk: the release schedule is not read. A serverless release has no version number, as it is named by the day it ships,\nso its page says what it would be named if it shipped on the day of the build. When the folder has the problems file of\nrelease preview bundle, the site also has a diagnostics page. It lists the pull requests\nthat lack a label, or says that none does. Without the file, the folder was not checked and the site has no such page.\nBundles are scrubbed like the ones that are published: a pull request or issue reference to a repository that\nassembler.yml marks private is removed from the entries and from their text. Other links, such as to a repository, a commit\nor a comparison, are not recognized and stay as written, as they do in publication.",
               "usage": "docs-builder release preview build [options]",
               "examples": [],
               "parameters": [
@@ -7010,7 +7017,7 @@
               ],
               "name": "bundle",
               "summary": "Generate the changelog bundles of everything the preview site shows.",
-              "notes": "The DRA products are bundled like release unified bundle preview, for the next patch and minor versions.\n\n\n\nEach serverless service (Kibana, Elasticsearch, and the Elastic Cloud Hosted frontend-adminconsole) is bundled twice,\nas the commits since the version in production: up to the version on its staging slice (staging), and up to the head\nof its base branch (head). A release without changes has no bundle. The bundles are written to the folder of the\nproduct of the service: cloud-serverless for Kibana and Elasticsearch, cloud-hosted for the hosted service.\n\n\nRequires GITHUB_TOKEN with read access to elastic/serverless-gitops and the repositories of the services.",
+              "notes": "The DRA products are bundled like release unified bundle preview, for the next patch and minor versions.\n\n\n\nEach serverless service (Kibana, Elasticsearch, and the Elastic Cloud Hosted frontend-adminconsole) is bundled twice,\nas the commits since the version in production: up to the version on its staging slice (staging), and up to the head\nof its base branch (edge). A release without changes has no bundle. The bundles are written to the folder of the\nproduct of the service: cloud-serverless for Kibana and Elasticsearch, cloud-hosted for the hosted service.\n\n\n\nA pull request that lacks a product or area label that the repository requires is bundled anyway, under the product of the bundle\nprofile, and not an error. It is listed, with the labels to add, in _diagnostics/preview-problems.json in the output\nfolder, which release preview build turns into a diagnostics page. So is a pull request without a type label.\nA pull request of a private repository is listed by repository and number only.\nA run limited by --products or --services replaces the problems of the bundles it refreshed, and keeps the rest.\n\n\nRequires GITHUB_TOKEN with read access to elastic/serverless-gitops and the repositories of the services.",
               "usage": "docs-builder release preview bundle [options]",
               "examples": [],
               "parameters": [

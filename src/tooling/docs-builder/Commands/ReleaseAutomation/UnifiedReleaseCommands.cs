@@ -17,6 +17,7 @@ using Elastic.Documentation.Configuration.ReleaseSchedule;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Isolated;
+using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 using Nullean.Argh;
@@ -25,8 +26,25 @@ using SharpYaml;
 
 namespace Documentation.Builder.Commands.ReleaseAutomation;
 
+/// <summary>The options of <c>release unified bundle</c>, as one value for the code that <c>release preview bundle</c> shares.</summary>
+internal sealed record UnifiedBundleOptions(
+	DirectoryInfo? OutputDir,
+	DirectoryInfo? ChangelogConfigs,
+	string[]? Products,
+	bool Strict,
+	DirectoryInfo? CacheDir,
+	bool NoCache
+);
+
 /// <summary>Where <c>release unified build</c> reads its bundles, writes its site, and what it puts in the links of the site.</summary>
-internal sealed record UnifiedSiteOptions(DirectoryInfo? BundlesDir, DirectoryInfo? Output, string? PathPrefix, Uri? CanonicalBaseUrl);
+internal sealed record UnifiedSiteOptions(
+	DirectoryInfo? BundlesDir,
+	DirectoryInfo? Output,
+	string? PathPrefix,
+	Uri? CanonicalBaseUrl,
+	bool ShowDiagnostics = false,
+	DateOnly? PreviewDate = null
+);
 
 /// <summary>Unified release automation commands.</summary>
 internal sealed class UnifiedReleaseCommands(
@@ -113,10 +131,28 @@ internal sealed class UnifiedReleaseCommands(
 		[ExpandUserProfile] DirectoryInfo? cacheDir = null,
 		bool noCache = false,
 		CancellationToken ctx = default
+	) =>
+		await BundleAsync(
+			versionOrKeyword,
+			new UnifiedBundleOptions(outputDir, changelogConfigs, products, strict, cacheDir, noCache),
+			null,
+			ctx
+		);
+
+	/// <summary>
+	/// Bundles the DRA products. With a <paramref name="problems"/> log, a pull request without a product or area label is bundled anyway
+	/// and recorded in the log, which <c>release preview bundle</c> writes for the site. Without one, it is an error, as it always was.
+	/// </summary>
+	internal async Task<int> BundleAsync(
+		string versionOrKeyword,
+		UnifiedBundleOptions options,
+		PreviewProblemLog? problems,
+		CancellationToken ctx
 	)
 	{
+		var (outputDir, changelogConfigs, products, strict, cacheDir, noCache) = options;
 		var (selected, unknown) = UnifiedBundlePlanner.FilterProducts(
-			UnifiedBundlePlanner.SelectDraProducts(configurationContext.ProductsConfiguration.Products.Values),
+			UnifiedBundlePlanner.SelectDraProducts(configurationContext.Catalog.Products.Products.Values),
 			products
 		);
 		if (unknown.Count > 0)
@@ -171,7 +207,8 @@ internal sealed class UnifiedReleaseCommands(
 			http,
 			new FileSystem(),
 			_logger,
-			collector
+			collector,
+			problems
 		);
 
 		var targets = await ResolveTargetsAsync(http, versionOrKeyword, ctx);
@@ -345,7 +382,7 @@ internal sealed class UnifiedReleaseCommands(
 		CancellationToken ctx
 	)
 	{
-		var (bundlesDir, output, pathPrefix, canonicalBaseUrl) = site;
+		var (bundlesDir, output, pathPrefix, canonicalBaseUrl, showDiagnostics, previewDate) = site;
 		using var http = new HttpClient();
 		http.DefaultRequestHeaders.UserAgent.ParseAdd("docs-builder/1.0");
 
@@ -371,6 +408,8 @@ internal sealed class UnifiedReleaseCommands(
 			Output = output ?? new DirectoryInfo(Path.Combine(Directory.GetCurrentDirectory(), "site")),
 			AdditionalProductIds = additionalProductIds,
 			ScrubBundle = scrubBundle,
+			ShowDiagnostics = showDiagnostics,
+			PreviewDate = previewDate,
 			ExpectedVersions = [.. targets.Select(t => t.Version)],
 			PathPrefix = pathPrefix,
 			CanonicalBaseUrl = canonicalBaseUrl

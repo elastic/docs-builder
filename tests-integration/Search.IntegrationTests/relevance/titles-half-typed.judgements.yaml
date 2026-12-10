@@ -1,0 +1,43 @@
+name: titles-half-typed
+description: "Page titles cut to about 60%, as a person who stops typing mid-title and presses Enter. Picked by hand where the semantic children alone missed."
+k: 10
+gates:
+  full:
+    success@3: 1.0
+queries:
+  - q: "Reverse nested"
+    ratings:
+      /docs/reference/aggregations/search-aggregations-bucket-reverse-nested-aggregation: 3
+  - q: "Remote clusters on self-man"
+    ratings:
+      /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
+  - q: "Get started with Elast"
+    ratings:
+      /docs/solutions/observability/get-started: 3
+  - q: "Using OpenAI compatible models"
+    ratings:
+      /docs/solutions/search/semantic-search/using-openai-compatible-models: 3
+  - q: "Troubleshoot Ob"
+    ratings:
+      /docs/troubleshoot/observability: 3
+  - q: "Japanese (kuromoji) a"
+    ratings:
+      /docs/reference/elasticsearch/plugins/analysis-kuromoji: 3
+  - q: "Managed wo"
+    ratings:
+      /docs/explore-analyze/workflows/managed-workflows: 3
+  - q: "Manage hardwar"
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/ec-change-hardware-profile: 3
+  - q: "Percolate"
+    ratings:
+      /docs/reference/query-languages/query-dsl/query-dsl-percolate-query: 3
+  - q: "Migrate index allocation filte"
+    ratings:
+      /docs/manage-data/lifecycle/index-lifecycle-management/migrate-index-allocation-filters-to-node-roles: 3
+  - q: "Anonymous auth"
+    ratings:
+      /docs/solutions/observability/apm/anonymous-authentication: 3
+  - q: "Specify an"
+    ratings:
+      /docs/manage-data/data-store/text-analysis/specify-an-analyzer: 3

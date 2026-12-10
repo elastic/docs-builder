@@ -100,7 +100,7 @@ Conditional add-ons — each is one or two sentences with a bold lead-in, no hea
 
 ### 6. Choose exactly ONE label
 
-`.github/workflows/required-labels.yml` enforces exactly one release-drafter label at `mode: exactly, count: 1` — two labels or zero fails CI. Pick the single best fit.
+`release-notes / validate` fails CI when a PR has no type label or more than one. A skip label such as `chore` passes it even next to another label, so the gate does not catch every mistake. Pick exactly one label, the single best fit.
 
 | Label | Use when |
 |---|---|
