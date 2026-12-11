@@ -131,7 +131,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true
 		};
 
 		// Act
@@ -172,7 +171,7 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 	[Test]
 	public async Task CreateChangelog_WithMultiplePrsAndUsePrNumber_CreatesOneFilePerPrEachNamedByPrNumber()
 	{
-		// With --use-pr-number and multiple PRs, creates one changelog per PR, each named by its PR number (not one aggregated file)
+		// With multiple PRs, creates one changelog per PR, each named by its PR number (not one aggregated file)
 		var pr1Info = new GitHubPrInfo { Title = "First PR", Labels = ["type:feature"] };
 		var pr2Info = new GitHubPrInfo { Title = "Second PR", Labels = ["type:bug"] };
 
@@ -207,7 +206,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true
 		};
 
 		// Act
@@ -218,7 +216,7 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 		Collector.Errors.Should().Be(0);
 
 		var files = FileSystem.Directory.GetFiles(input.Output, "*.yaml");
-		files.Should().HaveCount(2, "multiple PRs with --use-pr-number should create one file per PR");
+		files.Should().HaveCount(2, "multiple PRs should create one file per PR");
 
 		var fileNames = files.Select(f => Path.GetFileName(f)).ToHashSet();
 		fileNames.Should().Contain("1234.yaml");
@@ -592,7 +590,7 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 	public async Task CreateChangelog_WithBareNumberPrAndOwnerRepo_WritesFullUrlIntoYaml()
 	{
 		// Mirrors the upload action's fork-PR re-derivation invocation:
-		//   docs-builder changelog add --concise --use-pr-number --owner elastic --repo cloud --prs 155500
+		//   docs-builder changelog add --concise --owner elastic --repo cloud 155500
 		// The previous bare-number-in YAML was unparseable by the scrubber Lambda (which has no per-entry
 		// repo context), so the writer must normalize bare numbers to full URLs when owner+repo are known.
 		var prInfo = new GitHubPrInfo { Title = "Fix upload failures for extensions with >5GiB", Labels = ["type:bug"] };
@@ -624,7 +622,6 @@ public class PrIntegrationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true,
 			Concise = true
 		};
 

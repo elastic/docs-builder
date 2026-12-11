@@ -11,11 +11,10 @@ public record ValidateEntriesArguments
 	public required string Owner { get; init; }
 	public required string Repo { get; init; }
 	public required int PrNumber { get; init; }
-	public required string[] PrLabels { get; init; }
+	/// <summary>The labels of the PR. Null when they were not supplied, so the labels are read from GitHub where a rule needs them.</summary>
+	public string[]? PrLabels { get; init; }
 	/// <summary>Explicit file list; bypasses API discovery when non-null. Null means discover via GitHub API.</summary>
 	public string[]? Files { get; init; }
-	/// <summary>When true, also fails if no changelog entry file references this PR (file presence check).</summary>
-	public bool RequireChangelogFile { get; init; }
 
 	// PR context — written to decision metadata when running on CI.
 	public string HeadRef { get; init; } = "";

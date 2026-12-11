@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.Changelog.Bundling;
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.Inference;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ReleaseNotes;
@@ -43,7 +45,6 @@ public record CreateChangelogArguments
 	public bool? Highlight { get; init; }
 	public string? Output { get; init; }
 	public string? Config { get; init; }
-	public bool UsePrNumber { get; init; }
 	public bool? StripTitlePrefix { get; init; }
 	/// <summary>
 	/// Whether to extract release note text from PR/issue descriptions for the entry description. null = use config default.
@@ -63,14 +64,6 @@ public record CreateChangelogArguments
 	/// </summary>
 	public bool Concise { get; init; }
 
-	/// <summary>
-	/// When true, a failure to fetch any PR or issue from GitHub during bulk creation is treated as
-	/// an error (non-zero exit) instead of a warning. Use in CI to fail fast when a missing or
-	/// unauthorized GITHUB_TOKEN would otherwise silently produce unfiltered, title-less changelogs.
-	/// </summary>
-	public bool StrictFetch { get; init; }
-
-	public bool IsNote { get; init; }
 	public string? NoteName { get; init; }
 }
 
@@ -82,16 +75,20 @@ public class ChangelogCreationService(
 	IConfigurationContext configurationContext,
 	IChangelogFileSystem fileSystem,
 	IGitHubPrService? githubPrService = null,
-	IEnvironmentVariables? env = null
+	IEnvironmentVariables? env = null,
+	CdnChangelogFetcher? releaseStatusFetcher = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogCreationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
-	private readonly CreateChangelogArgumentsValidator _validator = new(configurationContext);
+	private readonly CreateChangelogArgumentsValidator _validator = new(
+		configurationContext,
+		logFactory.CreateLogger<CreateChangelogArgumentsValidator>()
+	);
 	private readonly PrInfoProcessor _prProcessor = new(githubPrService, logFactory.CreateLogger<PrInfoProcessor>());
 	private readonly IssueInfoProcessor _issueProcessor = new(githubPrService, logFactory.CreateLogger<IssueInfoProcessor>());
 	private readonly ChangelogFileWriter _fileWriter = new(fileSystem, logFactory.CreateLogger<ChangelogFileWriter>());
-	private readonly ProductInferService _productInferService = new(configurationContext.ProductsConfiguration);
+	private readonly ProductInferService _productInferService = new(configurationContext.Catalog.Products);
 
 	public async Task<bool> CreateChangelog(IDiagnosticsCollector collector, CreateChangelogArguments input, Cancel ctx)
 	{
@@ -114,14 +111,14 @@ public class ChangelogCreationService(
 			input = ApplyConfigDefaults(input, config);
 
 			// When extraction is disabled (by CLI or config), discard any CI-injected description, impact, and action
-			// that originated from evaluate-pr's extraction.
+			// that originated from the pull request check's extraction.
 			input = DropCiExtractedFieldsWhenDisabled(input, cliDescription, cliImpact, cliAction);
 
 			// CLI-supplied products must not carry versions; fail before any GitHub fetches.
 			if (input.Products.Count > 0 && !_validator.ValidateNoVersionTarget(collector, input))
 				return false;
 
-			// Multiple PRs: one changelog per PR (--use-pr-number uses PR number as each filename)
+			// Multiple PRs: one changelog per PR (each file is named by its PR number)
 			if (input.Prs != null && input.Prs.Length > 1)
 				return await CreateChangelogsForMultiplePrsAsync(collector, input, config, ctx);
 
@@ -206,7 +203,10 @@ public class ChangelogCreationService(
 			if (!_validator.ValidateAgainstConfiguration(collector, input, config))
 				return false;
 
-			return await _fileWriter.WriteNoteAsync(input, config, ctx);
+			var written = await _fileWriter.WriteNoteAsync(input, config, ctx);
+			if (written && releaseStatusFetcher is not null)
+				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, ctx);
+			return written;
 		}
 		catch (IOException ioEx)
 		{
@@ -221,61 +221,62 @@ public class ChangelogCreationService(
 	}
 
 	/// <summary>
-	/// Writes a single changelog from fully populated fields without GitHub fetches or splitting
-	/// multi-PR inputs into one file per PR. Used by <c>changelog unpack</c> so a shipped bundle
-	/// entry round-trips as one add-shaped file.
+	/// Tells the author, per product and version, whether a bundle for that release is published or still to come.
+	/// Purely informational: an unreachable registry or a misconfigured CDN URL never fails note creation, but it is reported.
+	/// The registry is read once per product, however many versions the note lists.
 	/// </summary>
-	public async Task<bool> CreatePreparedChangelog(IDiagnosticsCollector collector, CreateChangelogArguments input, Cancel ctx)
+	private static async Task ReportNoteReleaseStatusAsync(
+		IDiagnosticsCollector collector,
+		CreateChangelogArguments input,
+		CdnChangelogFetcher fetcher,
+		Cancel ctx
+	)
 	{
-		try
+		var baseUri = ChangelogCdn.ResolveBaseUri();
+		if (baseUri is null)
 		{
-			var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-			if (config == null)
-			{
-				collector.EmitError(string.Empty, "Failed to load changelog configuration");
-				return false;
-			}
-
-			input = ApplyConfigDefaults(input, config) with { ExtractReleaseNotes = false, ExtractIssues = false };
-
-			if (input.Prs is { Length: > 1 })
-			{
-				if (!_validator.ValidateMultiplePrFormat(collector, input.Prs, input.Owner, input.Repo))
-					return false;
-			}
-			else if (!_validator.ValidatePrFormat(collector, input.Prs?.FirstOrDefault(), input.Owner, input.Repo))
-				return false;
-
-			if (input.Issues is { Length: > 1 })
-			{
-				if (!_validator.ValidateMultipleIssueFormat(collector, input.Issues, input.Owner, input.Repo))
-					return false;
-			}
-			else if (!_validator.ValidateIssueFormat(collector, input.Issues?.FirstOrDefault(), input.Owner, input.Repo))
-				return false;
-
-			return await WriteValidatedChangelog(collector, input, config, ctx);
+			collector.EmitHint(
+				string.Empty,
+				$"Couldn't check whether the releases are published: {AmendMessages.BadCdnSetting()} The note is still created."
+			);
+			return;
 		}
-		catch (IOException ioEx)
+
+		// A product can appear in several --products arguments: group them, so its registry is read once and each release gets one hint.
+		var versionsByProduct = input
+			.Products
+			.Where(p => !string.IsNullOrWhiteSpace(p.Product))
+			.GroupBy(p => p.Product!, StringComparer.Ordinal)
+			.Select(g => (Product: g.Key, Versions: g.SelectMany(p => p.Versions).Distinct(StringComparer.Ordinal).ToList()))
+			.Where(g => g.Versions.Count > 0)
+			.ToList();
+
+		// The version names the release; the product is added only when the note covers more than one.
+		var withProduct = versionsByProduct.Count > 1;
+		foreach (var (product, versions) in versionsByProduct)
 		{
-			collector.EmitError(string.Empty, $"IO error creating changelog: {ioEx.Message}", ioEx);
-			return false;
-		}
-		catch (UnauthorizedAccessException uaEx)
-		{
-			collector.EmitError(string.Empty, $"Access denied creating changelog: {uaEx.Message}", uaEx);
-			return false;
+			var statuses = await fetcher.GetVersionStatusesAsync(baseUri, product, versions, ctx).ConfigureAwait(false);
+			foreach (var (version, status) in statuses)
+				collector.EmitHint(string.Empty, DescribeReleaseStatus(withProduct ? $"{product} {version}" : version, status));
 		}
 	}
 
+	private static string DescribeReleaseStatus(string release, ReleaseStatus status) => status switch
+	{
+		Published =>
+			$"{release} is already released. Once this note is uploaded it's added to the published {release} release notes, unless those were written by hand.",
+		NotPublished => $"{release} isn't released yet. The note will be included in its release notes.",
+		RegistryUnavailable unavailable =>
+			$"Couldn't check whether {release} is released because {unavailable.Reason}. This doesn't stop the note from being created.",
+		_ => $"Couldn't check whether {release} is released. This doesn't stop the note from being created."
+	};
+
 	internal static CreateChangelogArguments ApplyConfigDefaults(CreateChangelogArguments input, ChangelogConfiguration config) =>
-		// Filename strategy is always Pr now; UsePrNumber is kept for backward compat but is effectively always true.
 		input with
 		{
 			ExtractReleaseNotes = input.ExtractReleaseNotes ?? config.Extract.ReleaseNotes,
 			ExtractIssues = input.ExtractIssues ?? config.Extract.Issues,
-			StripTitlePrefix = input.StripTitlePrefix ?? config.Extract.StripTitlePrefix,
-			UsePrNumber = true
+			StripTitlePrefix = input.StripTitlePrefix ?? config.Extract.StripTitlePrefix
 		};
 
 	/// <summary>
@@ -388,7 +389,7 @@ public class ChangelogCreationService(
 				fetchFailedAndWritten++;
 		}
 
-		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Prs.Length, input.StrictFetch, "pull request");
+		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Prs.Length, "pull request");
 
 		if (successCount == 0 && skippedCount == 0)
 			return false;
@@ -439,8 +440,8 @@ public class ChangelogCreationService(
 
 			prFetchFailed = prResult.FetchFailed;
 
-			if (reportFetchFailure && prFetchFailed && input.StrictFetch)
-				EmitStrictFetchError(collector, "pull request", prUrl);
+			if (reportFetchFailure && prFetchFailed)
+				EmitFetchError(collector, "pull request", prUrl);
 
 			if (prResult.DerivedFields != null)
 				input = ApplyDerivedFields(input, prResult.DerivedFields);
@@ -555,7 +556,7 @@ public class ChangelogCreationService(
 				fetchFailedAndWritten++;
 		}
 
-		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Issues.Length, input.StrictFetch, "issue");
+		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Issues.Length, "issue");
 
 		if (successCount == 0 && skippedCount == 0)
 			return false;
@@ -591,8 +592,8 @@ public class ChangelogCreationService(
 		if (issueResult.ShouldSkip)
 			return true;
 
-		if (reportFetchFailure && issueResult.FetchFailed && input.StrictFetch)
-			EmitStrictFetchError(collector, "issue", issueUrl);
+		if (reportFetchFailure && issueResult.FetchFailed)
+			EmitFetchError(collector, "issue", issueUrl);
 
 		if (issueResult.DerivedFields != null)
 			input = ApplyDerivedFields(input, issueResult.DerivedFields);
@@ -643,14 +644,8 @@ public class ChangelogCreationService(
 		);
 	}
 
-	/// <summary>Emits a single aggregate diagnostic (an error under strict mode) when items could not be fetched from GitHub during bulk creation.</summary>
-	private static void ReportBulkFetchFailures(
-		IDiagnosticsCollector collector,
-		int fetchFailedCount,
-		int total,
-		bool strict,
-		string itemKind
-	)
+	/// <summary>Emits a single aggregate diagnostic (an error) when items could not be fetched from GitHub during bulk creation.</summary>
+	private static void ReportBulkFetchFailures(IDiagnosticsCollector collector, int fetchFailedCount, int total, string itemKind)
 	{
 		if (fetchFailedCount <= 0)
 			return;
@@ -660,17 +655,13 @@ public class ChangelogCreationService(
 			+ $"which will cause 'changelog bundle' to fail. Verify GITHUB_TOKEN is set and can access the referenced "
 			+ $"repositories, then delete the generated changelog files and re-run.";
 
-		if (strict)
-			collector.EmitError(string.Empty, message);
-		else
-			collector.EmitWarning(string.Empty, message);
+		collector.EmitError(string.Empty, message);
 	}
 
-	private static void EmitStrictFetchError(IDiagnosticsCollector collector, string itemKind, string? url) =>
+	private static void EmitFetchError(IDiagnosticsCollector collector, string itemKind, string? url) =>
 		collector.EmitError(
 			string.Empty,
-			$"Could not fetch {itemKind} '{url}' from GitHub and --strict-fetch is set. " +
-				"Verify GITHUB_TOKEN is set and can access the repository, then re-run."
+			$"Could not fetch {itemKind} '{url}' from GitHub. " + "Verify GITHUB_TOKEN is set and can access the repository, then re-run."
 		);
 
 	// An env var that is declared but empty (as GitHub Actions passes unset outputs) must not serialize as `impact: ''`.
@@ -740,7 +731,7 @@ public class ChangelogCreationService(
 
 	/// <summary>
 	/// In CI, fills missing arguments from well-known CHANGELOG_* environment variables
-	/// set by the evaluate-pr step. CLI arguments always take precedence.
+	/// set by the pull request check. CLI arguments always take precedence.
 	/// </summary>
 	internal CreateChangelogArguments EnrichFromCI(CreateChangelogArguments input)
 	{

@@ -34,6 +34,35 @@ environments:
 | `content_source` | Which content source phase to use (`current` or `next`) |
 | `allow_indexing` | Whether search engines should index this environment |
 
+## Instances
+
+An environment can have several **instances**: sites that build from the same `assembler.yml` environment and each keep their own search index. Use them for long-lived previews, so a new preview needs no change to `assembler.yml` and no release.
+
+Set `DOCS_INSTANCE` to name the instance. Without it, nothing changes.
+
+```shell
+DOCS_INSTANCE=pr-a \
+DOCS_INSTANCE_URI=https://pr-a.preview.example \
+DOCS_INSTANCE_PATH_PREFIX=docs \
+docs-builder assemble --environment preview -c embedded
+```
+
+| Variable | Read by | Description |
+|----------|---------|-------------|
+| `DOCS_INSTANCE` | `docs-builder` assembler commands, the API and the MCP server | The instance name |
+| `DOCS_INSTANCE_URI` | `docs-builder` | The absolute `http` or `https` URI the instance is served from. Defaults to the `uri` of the environment |
+| `DOCS_INSTANCE_PATH_PREFIX` | `docs-builder` | The path prefix of the instance. Defaults to the `path_prefix` of the environment |
+
+The Elasticsearch resources of an instance are named after the environment and the instance, joined by an underscore. An instance `pr-a` of `preview` uses the index alias `docs-assembler.semantic-preview_pr-a-latest`, the synonym set `docs-assembler-preview_pr-a` and the query ruleset `docs-ruleset-assembler-preview_pr-a`. Without an instance the names are those of the environment, as before.
+
+Set the same `DOCS_INSTANCE` for `assemble`, for `assembler index`, and for the API and the MCP server next to `ENVIRONMENT`. They then agree on the names. The API and the MCP server accept the environments `dev`, `edge`, `staging`, `prod`, `preview` and `demo`. Any other `ENVIRONMENT` falls back to `dev`, so name a new site with `DOCS_INSTANCE`, not with a new environment.
+
+An instance takes its content source and feature flags from its environment. `FEATURE_<KEY>` variables still override the flags. Whatever its environment does, an instance asks search engines not to index it and sends no Google Tag Manager or Optimizely analytics. The API of an instance does not use the cache table or the feedback indices of its environment.
+
+A name is valid when it has 1 to 40 lowercase letters, digits and hyphens, and starts and ends with a letter or digit. An invalid name is an error.
+
+Removing an instance does not remove its Elasticsearch resources. Delete them yourself.
+
 ## Content sources
 
 A **content source** defines which git ref (branch or tag) a repository publishes from. Each repository in `assembler.yml` declares its own phases:

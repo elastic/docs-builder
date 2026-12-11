@@ -1,0 +1,63 @@
+name: validate-product-onboarding
+
+# A pull request that adds or changes a product in config/products.yml must leave the product's repository
+# ready for release notes: the changelog configuration and the workflow files. The check builds docs-builder
+# from the pull request and reads the pull request's own config, so a new versioning system id is known.
+# It validates only the products the pull request adds or changes. Other products may still lack files.
+
+on:
+  pull_request:
+    paths:
+      - config/products.yml
+      - config/versions.yml
+      - src/services/Elastic.Changelog/Onboarding/**
+      - .github/workflows/validate-product-onboarding.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the products this pull request adds or changes
+        id: products
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          base=$(git show "FETCH_HEAD:config/products.yml" | yq -o=json '.products')
+          head=$(yq -o=json '.products' config/products.yml)
+          ids=$(jq -rn --argjson base "$base" --argjson head "$head" \
+            '[$head | to_entries[] | select($base[.key] != .value) | .key] | join(",")')
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "Products added or changed: ${ids:-none}"
+
+      - name: Bootstrap Action Workspace
+        if: ${{ steps.products.outputs.ids != '' }}
+        uses: $/.github/actions/bootstrap
+
+      - name: Build docs-builder
+        if: ${{ steps.products.outputs.ids != '' }}
+        run: dotnet build src/tooling/docs-builder -c release
+
+      - name: Validate release notes onboarding of the changed products
+        if: ${{ steps.products.outputs.ids != '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PRODUCTS: ${{ steps.products.outputs.ids }}
+        run: >
+          dotnet run --project src/tooling/docs-builder -c release --no-build --
+          changelog admin validate-onboarding --config-source local "$PRODUCTS"

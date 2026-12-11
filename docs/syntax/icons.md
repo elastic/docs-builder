@@ -9,6 +9,7 @@ Here is a list of all available icons:
 | Syntax                                           |                    Icon                     |
 |:-------------------------------------------------|:-------------------------------------------:|
 | `` {icon}`accessibility` ``                     |           {icon}`accessibility`           |
+| `` {icon}`add_to_chat` ``                       |            {icon}`add_to_chat`            |
 | `` {icon}`add_to_dashboard` ``                  |          {icon}`add_to_dashboard`         |
 | `` {icon}`aggregate` ``                         |             {icon}`aggregate`             |
 | `` {icon}`ai` ``                                |                 {icon}`ai`                |
@@ -119,9 +120,11 @@ Here is a list of all available icons:
 | `` {icon}`chart_heatmap` ``                     |           {icon}`chart_heatmap`           |
 | `` {icon}`chart_line` ``                        |             {icon}`chart_line`            |
 | `` {icon}`chart_metric` ``                      |            {icon}`chart_metric`           |
+| `` {icon}`chart_mix` ``                         |             {icon}`chart_mix`             |
 | `` {icon}`chart_pie` ``                         |             {icon}`chart_pie`             |
 | `` {icon}`chart_tag_cloud` ``                   |          {icon}`chart_tag_cloud`          |
 | `` {icon}`chart_threshold` ``                   |          {icon}`chart_threshold`          |
+| `` {icon}`chart_waffle` ``                      |            {icon}`chart_waffle`           |
 | `` {icon}`chart_waterfall` ``                   |          {icon}`chart_waterfall`          |
 | `` {icon}`check` ``                             |               {icon}`check`               |
 | `` {icon}`check_circle` ``                      |            {icon}`check_circle`           |
@@ -137,18 +140,24 @@ Here is a list of all available icons:
 | `` {icon}`chevron_single_up` ``                 |         {icon}`chevron_single_up`         |
 | `` {icon}`click_left` ``                        |             {icon}`click_left`            |
 | `` {icon}`click_right` ``                       |            {icon}`click_right`            |
+| `` {icon}`clipboard_warning` ``                 |         {icon}`clipboard_warning`         |
 | `` {icon}`clock` ``                             |               {icon}`clock`               |
 | `` {icon}`clock_control` ``                     |           {icon}`clock_control`           |
 | `` {icon}`clock_counter` ``                     |           {icon}`clock_counter`           |
+| `` {icon}`clock_up` ``                          |              {icon}`clock_up`             |
 | `` {icon}`cloud` ``                             |               {icon}`cloud`               |
+| `` {icon}`cloud_bolt` ``                        |             {icon}`cloud_bolt`            |
 | `` {icon}`cloud_drizzle` ``                     |           {icon}`cloud_drizzle`           |
+| `` {icon}`cloud_rain` ``                        |             {icon}`cloud_rain`            |
 | `` {icon}`cloud_stormy` ``                      |            {icon}`cloud_stormy`           |
+| `` {icon}`cloud_sun` ``                         |             {icon}`cloud_sun`             |
 | `` {icon}`cloud_sunny` ``                       |            {icon}`cloud_sunny`            |
 | `` {icon}`cluster` ``                           |              {icon}`cluster`              |
 | `` {icon}`code` ``                              |                {icon}`code`               |
 | `` {icon}`color` ``                             |               {icon}`color`               |
 | `` {icon}`command_line` ``                      |            {icon}`command_line`           |
 | `` {icon}`comment` ``                           |              {icon}`comment`              |
+| `` {icon}`commit` ``                            |               {icon}`commit`              |
 | `` {icon}`compare` ``                           |              {icon}`compare`              |
 | `` {icon}`compute` ``                           |              {icon}`compute`              |
 | `` {icon}`console` ``                           |              {icon}`console`              |
@@ -167,7 +176,9 @@ Here is a list of all available icons:
 | `` {icon}`cross_project_search` ``              |        {icon}`cross_project_search`       |
 | `` {icon}`crosshair` ``                         |             {icon}`crosshair`             |
 | `` {icon}`crosshairs` ``                        |             {icon}`crosshairs`            |
+| `` {icon}`cube` ``                              |                {icon}`cube`               |
 | `` {icon}`currency` ``                          |              {icon}`currency`             |
+| `` {icon}`cursor_default` ``                    |           {icon}`cursor_default`          |
 | `` {icon}`cut` ``                               |                {icon}`cut`                |
 | `` {icon}`dashed_circle` ``                     |           {icon}`dashed_circle`           |
 | `` {icon}`database` ``                          |              {icon}`database`             |
@@ -215,6 +226,7 @@ Here is a list of all available icons:
 | `` {icon}`editor_unordered_list` ``             |       {icon}`editor_unordered_list`       |
 | `` {icon}`ellipsis` ``                          |              {icon}`ellipsis`             |
 | `` {icon}`email` ``                             |               {icon}`email`               |
+| `` {icon}`emergency_light` ``                   |          {icon}`emergency_light`          |
 | `` {icon}`empty` ``                             |               {icon}`empty`               |
 | `` {icon}`endpoint` ``                          |              {icon}`endpoint`             |
 | `` {icon}`eql` ``                               |                {icon}`eql`                |
@@ -286,6 +298,7 @@ Here is a list of all available icons:
 | `` {icon}`kql_operand` ``                       |            {icon}`kql_operand`            |
 | `` {icon}`kql_selector` ``                      |            {icon}`kql_selector`           |
 | `` {icon}`kql_value` ``                         |             {icon}`kql_value`             |
+| `` {icon}`kubernetes_namespace` ``              |        {icon}`kubernetes_namespace`       |
 | `` {icon}`kubernetes_node` ``                   |          {icon}`kubernetes_node`          |
 | `` {icon}`kubernetes_pod` ``                    |           {icon}`kubernetes_pod`          |
 | `` {icon}`launch` ``                            |               {icon}`launch`              |
@@ -305,6 +318,7 @@ Here is a list of all available icons:
 | `` {icon}`list_number` ``                       |            {icon}`list_number`            |
 | `` {icon}`lock` ``                              |                {icon}`lock`               |
 | `` {icon}`lock_open` ``                         |             {icon}`lock_open`             |
+| `` {icon}`log_in` ``                            |               {icon}`log_in`              |
 | `` {icon}`log_out` ``                           |              {icon}`log_out`              |
 | `` {icon}`log_pattern_analysis` ``              |        {icon}`log_pattern_analysis`       |
 | `` {icon}`log_rate_analysis` ``                 |         {icon}`log_rate_analysis`         |
@@ -326,6 +340,7 @@ Here is a list of all available icons:
 | `` {icon}`logo_docker` ``                       |            {icon}`logo_docker`            |
 | `` {icon}`logo_dropwizard` ``                   |          {icon}`logo_dropwizard`          |
 | `` {icon}`logo_elastic` ``                      |            {icon}`logo_elastic`           |
+| `` {icon}`logo_elastic_mono` ``                 |         {icon}`logo_elastic_mono`         |
 | `` {icon}`logo_elastic_stack` ``                |         {icon}`logo_elastic_stack`        |
 | `` {icon}`logo_elasticsearch` ``                |         {icon}`logo_elasticsearch`        |
 | `` {icon}`logo_enterprise_search` ``            |       {icon}`logo_enterprise_search`      |
@@ -362,6 +377,7 @@ Here is a list of all available icons:
 | `` {icon}`logo_sketch` ``                       |            {icon}`logo_sketch`            |
 | `` {icon}`logo_slack` ``                        |             {icon}`logo_slack`            |
 | `` {icon}`logo_uptime` ``                       |            {icon}`logo_uptime`            |
+| `` {icon}`logo_vector_db` ``                    |           {icon}`logo_vector_db`          |
 | `` {icon}`logo_vulnerability_management` ``     |   {icon}`logo_vulnerability_management`   |
 | `` {icon}`logo_webhook` ``                      |            {icon}`logo_webhook`           |
 | `` {icon}`logo_windows` ``                      |            {icon}`logo_windows`           |
@@ -446,13 +462,23 @@ Here is a list of all available icons:
 | `` {icon}`presentation` ``                      |            {icon}`presentation`           |
 | `` {icon}`processor` ``                         |             {icon}`processor`             |
 | `` {icon}`product_agent` ``                     |           {icon}`product_agent`           |
+| `` {icon}`product_alert_zero` ``                |         {icon}`product_alert_zero`        |
+| `` {icon}`product_canvas` ``                    |           {icon}`product_canvas`          |
 | `` {icon}`product_cloud_infra` ``               |        {icon}`product_cloud_infra`        |
 | `` {icon}`product_dashboard` ``                 |         {icon}`product_dashboard`         |
 | `` {icon}`product_discover` ``                  |          {icon}`product_discover`         |
+| `` {icon}`product_elastic_agent` ``             |       {icon}`product_elastic_agent`       |
+| `` {icon}`product_fleet` ``                     |           {icon}`product_fleet`           |
+| `` {icon}`product_lens` ``                      |            {icon}`product_lens`           |
 | `` {icon}`product_ml` ``                        |             {icon}`product_ml`            |
+| `` {icon}`product_nightshift` ``                |         {icon}`product_nightshift`        |
 | `` {icon}`product_streams_classic` ``           |      {icon}`product_streams_classic`      |
 | `` {icon}`product_streams_wired` ``             |       {icon}`product_streams_wired`       |
+| `` {icon}`product_timelion` ``                  |          {icon}`product_timelion`         |
+| `` {icon}`product_tsvb` ``                      |            {icon}`product_tsvb`           |
+| `` {icon}`pull_request` ``                      |            {icon}`pull_request`           |
 | `` {icon}`push` ``                              |                {icon}`push`               |
+| `` {icon}`puzzle_piece` ``                      |            {icon}`puzzle_piece`           |
 | `` {icon}`query` ``                             |               {icon}`query`               |
 | `` {icon}`query_field` ``                       |            {icon}`query_field`            |
 | `` {icon}`query_operand` ``                     |           {icon}`query_operand`           |
@@ -470,6 +496,8 @@ Here is a list of all available icons:
 | `` {icon}`return` ``                            |               {icon}`return`              |
 | `` {icon}`return_key` ``                        |             {icon}`return_key`            |
 | `` {icon}`rocket` ``                            |               {icon}`rocket`              |
+| `` {icon}`route_split` ``                       |            {icon}`route_split`            |
+| `` {icon}`ruler` ``                             |               {icon}`ruler`               |
 | `` {icon}`save` ``                              |                {icon}`save`               |
 | `` {icon}`scale` ``                             |               {icon}`scale`               |
 | `` {icon}`scissors` ``                          |              {icon}`scissors`             |
@@ -483,6 +511,7 @@ Here is a list of all available icons:
 | `` {icon}`session_viewer` ``                    |           {icon}`session_viewer`          |
 | `` {icon}`shard` ``                             |               {icon}`shard`               |
 | `` {icon}`share` ``                             |               {icon}`share`               |
+| `` {icon}`shield` ``                            |               {icon}`shield`              |
 | `` {icon}`significant_events` ``                |         {icon}`significant_events`        |
 | `` {icon}`single_metric_viewer` ``              |        {icon}`single_metric_viewer`       |
 | `` {icon}`snowflake` ``                         |             {icon}`snowflake`             |
@@ -524,6 +553,7 @@ Here is a list of all available icons:
 | `` {icon}`table_density_normal` ``              |        {icon}`table_density_normal`       |
 | `` {icon}`table_info` ``                        |             {icon}`table_info`            |
 | `` {icon}`table_of_contents` ``                 |         {icon}`table_of_contents`         |
+| `` {icon}`table_sparkles` ``                    |           {icon}`table_sparkles`          |
 | `` {icon}`table_time` ``                        |             {icon}`table_time`            |
 | `` {icon}`tag` ``                               |                {icon}`tag`                |
 | `` {icon}`tear` ``                              |                {icon}`tear`               |
@@ -548,8 +578,11 @@ Here is a list of all available icons:
 | `` {icon}`transition_bottom_out` ``             |       {icon}`transition_bottom_out`       |
 | `` {icon}`transition_left_in` ``                |         {icon}`transition_left_in`        |
 | `` {icon}`transition_left_out` ``               |        {icon}`transition_left_out`        |
+| `` {icon}`transition_right_in` ``               |        {icon}`transition_right_in`        |
+| `` {icon}`transition_right_out` ``              |        {icon}`transition_right_out`       |
 | `` {icon}`transition_top_in` ``                 |         {icon}`transition_top_in`         |
 | `` {icon}`transition_top_out` ``                |         {icon}`transition_top_out`        |
+| `` {icon}`translate` ``                         |             {icon}`translate`             |
 | `` {icon}`trash` ``                             |               {icon}`trash`               |
 | `` {icon}`unarchive` ``                         |             {icon}`unarchive`             |
 | `` {icon}`undo` ``                              |                {icon}`undo`               |

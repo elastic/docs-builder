@@ -68,7 +68,6 @@ public class AddReportOptionTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = CreateOutputDirectory(),
-			UsePrNumber = true
 		};
 
 		var result = await service.CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);

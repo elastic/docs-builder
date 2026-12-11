@@ -148,8 +148,8 @@ public class ChangelogFileWriter(IFileSystem fileSystem, ILogger logger)
 
 		collector.EmitError(
 			string.Empty,
-			"Could not derive a PR number from the provided --prs values. " + "Changelog entries must be anchored to a PR number. " +
-				"For items with no PR use 'changelog note' instead."
+			"Could not derive a PR number from the provided pull requests. " + "Changelog entries must be anchored to a PR number. " +
+				"For items with no PR use 'release note' instead."
 		);
 		return null;
 	}

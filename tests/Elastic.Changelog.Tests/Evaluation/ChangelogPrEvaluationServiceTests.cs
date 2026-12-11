@@ -464,6 +464,22 @@ public class ChangelogPrEvaluationServiceTests : ChangelogTestBase
 	}
 
 	[Test]
+	[Arguments("42.yml", "42.yml")]
+	[Arguments("42-fix-search.yml", "42-fix-search.yml")]
+	[Arguments("42-fix-search.yaml", "42-fix-search.yaml")]
+	[Arguments("420-other.yml", null)]
+	public void FindExistingChangelog_NamedForPr_FindsEveryAcceptedSpelling(string fileName, string? expected)
+	{
+		var dir = Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog");
+		FileSystem.Directory.CreateDirectory(dir);
+		FileSystem.File.WriteAllText(Path.Join(dir, fileName), "title: test");
+
+		var result = CreateService().FindExistingChangelog(dir, 42);
+
+		result.Should().Be(expected);
+	}
+
+	[Test]
 	public void FindExistingChangelog_TimestampFilename_FindsByContent()
 	{
 		var dir = Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog");

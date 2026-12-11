@@ -558,14 +558,7 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		config.Rules.Should().NotBeNull();
 		config.Rules.Publish.Should().BeNull(); // rules.publish is retired
 		Collector.Warnings.Should().BeGreaterThan(0);
-		Collector
-			.Diagnostics
-			.Should()
-			.Contain(
-				d => d.Message.Contains("rules.publish is deprecated") && d.Message.Contains(
-					"no longer used by the changelog render command"
-				)
-			);
+		Collector.Diagnostics.Should().Contain(d => d.Message.Contains("rules.publish is deprecated and no longer used."));
 	}
 
 	[Test]
@@ -969,7 +962,7 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 
 	// -----------------------------------------------------------------------
 	// bundle section: repo, owner, directory
-	// (consumed by 'changelog add --release-version' and 'changelog gh-release' for config fallbacks)
+	// (consumed by release adhoc for config fallbacks)
 	// -----------------------------------------------------------------------
 
 	[Test]

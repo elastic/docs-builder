@@ -1,0 +1,49 @@
+name: page-titles-as-written
+description: "Page titles typed as they are, which is what a person who knows the page does. The full search has to put the page first."
+k: 10
+gates:
+  full:
+    success@1: 1.0
+queries:
+  - q: "Example: Enrich your data based on exact values"
+    ratings:
+      /docs/manage-data/ingest/transform-enrich/example-enrich-data-based-on-exact-values: 3
+  - q: "Remote clusters on self-managed installations"
+    ratings:
+      /docs/deploy-manage/remote-clusters/remote-clusters-self-managed: 3
+  - q: "Troubleshooting Beats on Elastic Cloud on Kubernetes"
+    ratings:
+      /docs/deploy-manage/deploy/cloud-on-k8s/troubleshooting-beats: 3
+  - q: "Shards view in AutoOps"
+    ratings:
+      /docs/deploy-manage/monitor/autoops/ec-autoops-shards-view: 3
+  - q: "AI chat experiences"
+    ratings:
+      /docs/explore-analyze/ai-features/ai-chat-experiences: 3
+  - q: "Converting data types"
+    ratings:
+      /docs/explore-analyze/scripting/modules-scripting-type-casting-tutorial: 3
+  - q: "Organize your data with wired streams"
+    ratings:
+      /docs/solutions/observability/streams/organize-your-data: 3
+  - q: "View entity details"
+    ratings:
+      /docs/solutions/security/advanced-entity-analytics/view-entity-details: 3
+  - q: "How highlighters work internally"
+    ratings:
+      /docs/reference/elasticsearch/rest-apis/how-es-highlighters-work-internally: 3
+  - q: "Rule grouping in Kibana Universal Alerting"
+    ratings:
+      /docs/explore-analyze/alerting/esql/rules/configure-rule-grouping: 3
+  - q: "Monitor Amazon Web Services (AWS) with Beats"
+    ratings:
+      /docs/solutions/observability/cloud/monitor-amazon-web-services-aws-with-beats: 3
+  - q: "Create an Elastic Cloud Hosted deployment"
+    ratings:
+      /docs/deploy-manage/deploy/elastic-cloud/create-an-elastic-cloud-hosted-deployment: 3
+  - q: "Query case data with ES|QL"
+    ratings:
+      /docs/explore-analyze/cases/query-case-data-esql: 3
+  - q: "Add Enterprise Search user settings"
+    ratings:
+      /docs/deploy-manage/deploy/cloud-enterprise/edit-stack-settings-enterprise: 3

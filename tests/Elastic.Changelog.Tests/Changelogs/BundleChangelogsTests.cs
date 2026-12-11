@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using System.Collections.Frozen;
 using System.Text;
 using AwesomeAssertions;
@@ -10,8 +11,6 @@ using Nullean.Snapshots;
 using Elastic.Changelog.Bundling;
 using Elastic.Changelog.Utilities;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,6 +35,100 @@ public class BundleChangelogsTests : ChangelogTestBase
 		var changelogDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
 		FileSystem.Directory.CreateDirectory(changelogDir);
 		return changelogDir;
+	}
+
+	[Test]
+	public async Task BundleChangelogs_WithAnIgnoredEntry_LeavesItOutOfTheBundle()
+	{
+		// language=yaml
+		const string kept =
+			"""
+			title: Kept
+			type: feature
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			    lifecycle: ga
+			prs:
+			  - https://github.com/elastic/elasticsearch/pull/100
+			""";
+		// language=yaml
+		const string dropped =
+			"""
+			ignore: true
+			title: Dropped
+			type: feature
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			    lifecycle: ga
+			prs:
+			  - https://github.com/elastic/elasticsearch/pull/200
+			""";
+		await FileSystem.File.WriteAllTextAsync(
+			FileSystem.Path.Join(_changelogDir, "100.yaml"),
+			kept,
+			TestContext.Current!.Execution.CancellationToken
+		);
+		await FileSystem.File.WriteAllTextAsync(
+			FileSystem.Path.Join(_changelogDir, "200.yaml"),
+			dropped,
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var input = new BundleChangelogsArguments
+		{
+			Directory = _changelogDir,
+			All = true,
+			Output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "bundle.yaml")
+		};
+
+		var result = await Service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue();
+		var bundle = await FileSystem.File.ReadAllTextAsync(input.Output, TestContext.Current!.Execution.CancellationToken);
+		bundle.Should().Contain("title: Kept").And.NotContain("Dropped");
+	}
+
+	[Test]
+	public async Task BundleChangelogs_PrWhoseOnlyFileIsIgnored_CountsAsHavingNoFile()
+	{
+		// language=yaml
+		const string ignored =
+			"""
+			ignore: true
+			title: Dropped
+			type: feature
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			    lifecycle: ga
+			prs:
+			  - https://github.com/elastic/elasticsearch/pull/200
+			""";
+		await FileSystem.File.WriteAllTextAsync(
+			FileSystem.Path.Join(_changelogDir, "200.yaml"),
+			ignored,
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var input = new BundleChangelogsArguments
+		{
+			Directory = _changelogDir,
+			Prs = ["https://github.com/elastic/elasticsearch/pull/200"],
+			Output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "bundle.yaml")
+		};
+
+		_ = await Service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning  No changelog file found for PR: https://github.com/elastic/elasticsearch/pull/200
+			error  No changelog entries matched the filter criteria
+			"""
+			);
 	}
 
 	[Test]
@@ -3677,7 +3770,15 @@ public class BundleChangelogsTests : ChangelogTestBase
 		var changelogFile = FileSystem.Path.Join(changelogDir, "1755268140-resolved-feature.yaml");
 		await FileSystem.File.WriteAllTextAsync(changelogFile, changelogWithComments, TestContext.Current!.Execution.CancellationToken);
 
-		var amendService = new ChangelogBundleAmendService(LoggerFactory, FileSystem);
+		var amendService = new ChangelogBundleAmendService(
+			LoggerFactory,
+			FileSystem,
+			bundleFetcher: new Elastic.Documentation.Configuration.ReleaseNotes.CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 
 		var amendInput = new AmendBundleArguments { BundlePath = bundleFile, AddFiles = [changelogFile] };
 
@@ -4187,7 +4288,7 @@ public class BundleChangelogsTests : ChangelogTestBase
 	{
 		// products.yml maps cloud-serverless → repository: cloud (docs catalog). The bundle must
 		// still stamp the authoring checkout (elasticsearch) for PR/issue defaults.
-		var versions = ConfigurationContext.VersionsConfiguration;
+		var versions = ConfigurationContext.Catalog.VersioningSystems;
 		var cloudServerless = new Product
 		{
 			Id = "cloud-serverless",
@@ -4195,20 +4296,16 @@ public class BundleChangelogsTests : ChangelogTestBase
 			VersioningSystem = versions.GetVersioningSystem(VersioningSystemId.Stack),
 			Repository = "cloud"
 		};
-		var productsConfiguration = new ProductsConfiguration
+		var productsConfiguration = new ProductCatalog
 		{
-			Products = new Dictionary<string, Product> { ["cloud-serverless"] = cloudServerless }.ToFrozenDictionary(),
-			PublicReferenceProducts = FrozenDictionary<string, Product>.Empty,
-			ProductDisplayNames = new Dictionary<string, string> { ["cloud-serverless"] = cloudServerless.DisplayName }.ToFrozenDictionary()
+			Products = new Dictionary<string, Product> { ["cloud-serverless"] = cloudServerless }.ToFrozenDictionary()
 		};
 		var catalogContext = new ConfigurationContext
 		{
 			Endpoints = ConfigurationContext.Endpoints,
 			ConfigurationFileProvider = ConfigurationContext.ConfigurationFileProvider,
-			VersionsConfiguration = versions,
-			ProductsConfiguration = productsConfiguration,
-			SearchConfiguration = ConfigurationContext.SearchConfiguration,
-			LegacyUrlMappings = ConfigurationContext.LegacyUrlMappings
+			Catalog = new GlobalCatalog(versions, productsConfiguration, ConfigurationContext.Catalog.LegacyUrlMappings),
+			SearchTuning = ConfigurationContext.SearchTuning,
 		};
 		var service = new ChangelogBundlingService(LoggerFactory, FileSystem, catalogContext);
 

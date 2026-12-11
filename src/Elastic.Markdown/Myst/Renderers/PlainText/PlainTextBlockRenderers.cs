@@ -78,7 +78,7 @@ public class PlainTextCodeBlockRenderer : MarkdownObjectRenderer<PlainTextRender
 		{
 			var appliesText = LlmApplicabilityHelper.RenderForLlm(
 				appliesTo.AppliesTo,
-				renderer.BuildContext.VersionsConfiguration,
+				renderer.BuildContext.Catalog.VersioningSystems,
 				useInlineTag: false
 			);
 			if (!string.IsNullOrEmpty(appliesText))
@@ -102,20 +102,8 @@ public class PlainTextCodeBlockRenderer : MarkdownObjectRenderer<PlainTextRender
 			renderer.WriteLine(obj.Caption);
 
 		// Output code content without fence markers
-		var lastNonEmptyIndex = GetLastNonEmptyLineIndex(obj);
-		for (var i = 0; i <= lastNonEmptyIndex; i++)
-		{
-			var line = obj.Lines.Lines[i];
-			renderer.WriteLine(line.ToString());
-		}
-	}
-
-	private static int GetLastNonEmptyLineIndex(EnhancedCodeBlock obj)
-	{
-		var lastNonEmptyIndex = obj.Lines.Lines.Length - 1;
-		while (lastNonEmptyIndex >= 0 && string.IsNullOrWhiteSpace(obj.Lines.Lines[lastNonEmptyIndex].ToString()))
-			lastNonEmptyIndex--;
-		return lastNonEmptyIndex;
+		foreach (var line in obj.TextLines())
+			renderer.WriteLine(line);
 	}
 
 	private static void WriteContributorsBlock(PlainTextRenderer renderer, ContributorsBlock block)
@@ -423,7 +411,7 @@ public class PlainTextDirectiveRenderer : MarkdownObjectRenderer<PlainTextRender
 			var yaml = file.FileSystem.File.ReadAllText(file.FullName);
 			SettingsBlock.CollectSubstitutionUsageFromYaml(yaml, block.Context.Build);
 			settings = SettingsBlock.PrepareSettingsForRendering(
-				YamlSerialization.Deserialize<YamlSettings>(yaml, block.Context.Build.ProductsConfiguration),
+				YamlSerialization.Deserialize<YamlSettings>(yaml, block.Context.Build.Catalog.Products),
 				block.Context
 			);
 		}

@@ -11,10 +11,12 @@ using AwesomeAssertions;
 using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Deploying.Synchronization;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Integrations.S3;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.ServiceDefaults.Telemetry;
 using FakeItEasy;
 using Microsoft.Extensions.Logging;
@@ -45,7 +47,7 @@ public class DocsSyncTests
 		);
 
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var config = AssemblyConfiguration.Create(configurationContext.ConfigurationFileProvider);
+		var config = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var assembleFs = CheckoutsFileSystem.FromWorkingDirectory(fileSystem);
 		var context = new AssembleContext(
 			config,
@@ -107,7 +109,7 @@ public class DocsSyncTests
 			new MockFileSystemOptions { CurrentDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly"), }
 		);
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var config = AssemblyConfiguration.Create(configurationContext.ConfigurationFileProvider);
+		var config = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var context = new AssembleContext(
 			config,
 			configurationContext,
@@ -246,7 +248,7 @@ public class DocsSyncTests
 			fileSystem.AddFile($"docs/file-{i}.md", new MockFileData($"# Local Document {i}"));
 
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var config = AssemblyConfiguration.Create(configurationContext.ConfigurationFileProvider);
+		var config = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var assembleFs2 = CheckoutsFileSystem.FromWorkingDirectory(fileSystem);
 		var context = new AssembleContext(
 			config,
@@ -300,7 +302,7 @@ public class DocsSyncTests
 			new MockFileSystemOptions { CurrentDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly"), }
 		);
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var config = AssemblyConfiguration.Create(configurationContext.ConfigurationFileProvider);
+		var config = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var checkoutDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly");
 		var assembleFs3 = CheckoutsFileSystem.FromWorkingDirectory(fileSystem);
 		var context = new AssembleContext(config, configurationContext, "dev", collector, assembleFs3);
@@ -385,7 +387,7 @@ public class DocsSyncTests
 
 	[Test]
 	[NotInParallel(nameof(AwsS3SyncApplyStrategy))]
-	public async Task Apply_SetsContentTypeOnSpecUploads()
+	public async Task Apply_SetsContentTypeOnTypedUploads()
 	{
 		// Arrange
 		IReadOnlyCollection<IDiagnosticsOutput> diagnosticsOutputs = [];
@@ -394,14 +396,15 @@ public class DocsSyncTests
 		var fileSystem = new MockFileSystem(
 			new Dictionary<string, MockFileData>
 			{
-				{ "docs/api/doc/es.yaml", new MockFileData("openapi: 3.1.0") },
-				{ "docs/api/doc/es.json", new MockFileData("{}") },
+				{ "docs/api/es.yaml", new MockFileData("openapi: 3.1.0") },
+				{ "docs/api/es.json", new MockFileData("{}") },
 				{ "docs/index.md", new MockFileData("# Index") },
+				{ "docs/index.html", new MockFileData("<h1>Index</h1>") },
 			},
 			new MockFileSystemOptions { CurrentDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly"), }
 		);
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var config = AssemblyConfiguration.Create(configurationContext.ConfigurationFileProvider);
+		var config = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var context = new AssembleContext(
 			config,
 			configurationContext,
@@ -415,13 +418,14 @@ public class DocsSyncTests
 			DeleteThresholdDefault = null,
 			ExcludePatterns = [],
 			TotalRemoteFiles = 0,
-			TotalSourceFiles = 3,
-			TotalSyncRequests = 3,
+			TotalSourceFiles = 4,
+			TotalSyncRequests = 4,
 			AddRequests =
 			[
-				new AddRequest { LocalPath = "docs/api/doc/es.yaml", DestinationPath = "docs/api/doc/es.yaml" },
-				new AddRequest { LocalPath = "docs/api/doc/es.json", DestinationPath = "docs/api/doc/es.json" },
-				new AddRequest { LocalPath = "docs/index.md", DestinationPath = "docs/index.md" }
+				new AddRequest { LocalPath = "docs/api/es.yaml", DestinationPath = "docs/api/es.yaml" },
+				new AddRequest { LocalPath = "docs/api/es.json", DestinationPath = "docs/api/es.json" },
+				new AddRequest { LocalPath = "docs/index.md", DestinationPath = "docs/index.md" },
+				new AddRequest { LocalPath = "docs/index.html", DestinationPath = "docs/index.html" }
 			],
 			UpdateRequests = [],
 			SkipRequests = [],
@@ -441,10 +445,11 @@ public class DocsSyncTests
 		await applier.Apply(plan, Cancel.None);
 
 		// Assert
-		uploads.Should().HaveCount(3);
+		uploads.Should().HaveCount(4);
 		var byType = uploads.ToDictionary(u => u.ContentType ?? "", u => u.Files.Select(f => Path.GetFileName(f)).ToArray());
 		byType["text/plain; charset=utf-8"].Should().BeEquivalentTo(["es.yaml"]);
 		byType["application/json"].Should().BeEquivalentTo(["es.json"]);
-		byType[""].Should().BeEquivalentTo(["index.md"]);
+		byType["text/markdown; charset=utf-8"].Should().BeEquivalentTo(["index.md"]);
+		byType[""].Should().BeEquivalentTo(["index.html"]);
 	}
 }

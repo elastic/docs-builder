@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Transport;
 using Elastic.Transport.Extensions;
 using Nullean.Snapshots.Json;
@@ -21,20 +22,33 @@ public class ApiLookupQueryBuilderTests
 	private static JsonDocument Json(Query query) => JsonDocument.Parse(Client.RequestResponseSerializer.SerializeToString(query));
 
 	[Test]
-	public void Build_Words_KeepsLandingPagesOutUnlessEveryWordIsInTheirTitle()
+	public void Build_Words_KeepsLandingAndOtherPagesOutUnlessEveryWordNamesTheirTitleOrAField()
 	{
 		using var json = Json(ApiLookupQueryBuilder.Build("kibana api"));
 
 		var mustNot = Clauses(json.RootElement.GetProperty("bool").GetProperty("must_not")).Single().GetProperty("bool");
-		Clauses(mustNot.GetProperty("filter"))
-			.Single()
-			.GetProperty("term")
-			.GetProperty("api.landing")
-			.GetProperty("value")
-			.GetBoolean()
+		Clauses(Clauses(mustNot.GetProperty("filter")).Single().GetProperty("bool").GetProperty("should"))
+			.Select(c => c.GetProperty("term").EnumerateObject().Single().Name)
 			.Should()
-			.BeTrue();
-		mustNot.GetProperty("must_not").GetProperty("multi_match").GetProperty("query").GetString().Should().Be("kibana api");
+			.Equal("api.landing", "api.page");
+		var named = Clauses(mustNot.GetProperty("must_not")).ToArray();
+		named[0].GetProperty("multi_match").GetProperty("query").GetString().Should().Be("kibana api");
+		// Every word must be in the title; a word found only in the body leaves the page out.
+		named[0].GetProperty("multi_match").GetProperty("operator").GetString().Should().Be("and");
+		// Or each word names the title or a field the page lists, as a type page lists its fields.
+		Clauses(named[1].GetProperty("bool").GetProperty("must"))
+			.Select(word => Clauses(word.GetProperty("bool").GetProperty("should")).Select(o => o.EnumerateObject().Single().Name))
+			.Should()
+			.AllSatisfy(options => options.Should().Equal("multi_match", "nested"));
+	}
+
+	[Test]
+	public void Build_TypedRoute_NamesNoPageThroughItsFields()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("/_search query"));
+
+		var mustNot = Clauses(json.RootElement.GetProperty("bool").GetProperty("must_not")).Single().GetProperty("bool");
+		Clauses(mustNot.GetProperty("must_not")).Last().TryGetProperty("match_none", out _).Should().BeTrue();
 	}
 
 	[Test]
@@ -50,6 +64,43 @@ public class ApiLookupQueryBuilderTests
 			.Select(f => f.EnumerateObject().Single().Name)
 			.Should()
 			.Equal("term", "multi_match");
+	}
+
+	[Test]
+	public void Weights_NotDeprecated_SitsAboveTieBreaksAndBelowTheRolesThatNameAWord()
+	{
+		float[] tieBreaksAndWeakEvidence =
+		[
+			ApiLookupWeights.Method,
+			ApiLookupWeights.Specificity,
+			ApiLookupWeights.ListsChildren,
+			ApiLookupWeights.SameApi,
+			ApiLookupWeights.FieldWord,
+			ApiLookupWeights.ChildOption,
+			ApiLookupWeights.BodyWord
+		];
+		float[] rolesThatNameAWord =
+		[
+			ApiLookupWeights.GroupWord,
+			ApiLookupWeights.TitleWord,
+			ApiLookupWeights.FieldName,
+			ApiLookupWeights.OperationWordTypo,
+			ApiLookupWeights.OperationWord
+		];
+
+		tieBreaksAndWeakEvidence.Should().OnlyContain(weight => weight < ApiLookupWeights.NotDeprecated);
+		rolesThatNameAWord.Should().OnlyContain(weight => weight > ApiLookupWeights.NotDeprecated);
+	}
+
+	[Test]
+	public void Weights_NotDeprecated_OutweighsWeakFieldEvidenceButNotAnOperationWord()
+	{
+		// A current operation with a field word, and the lift, outranks a deprecated one with an exact field name.
+		(ApiLookupWeights.FieldWord + ApiLookupWeights.NotDeprecated).Should().BeGreaterThan(ApiLookupWeights.FieldName);
+		// A current operation with only a body word outranks a deprecated one with a field word.
+		(ApiLookupWeights.BodyWord + ApiLookupWeights.NotDeprecated).Should().BeGreaterThan(ApiLookupWeights.FieldWord);
+		// A deprecated operation with an operation word is ahead by more than the lift can overcome.
+		ApiLookupWeights.OperationWord.Should().BeGreaterThan(ApiLookupWeights.FieldWord + ApiLookupWeights.NotDeprecated);
 	}
 
 	[Test]
@@ -71,6 +122,111 @@ public class ApiLookupQueryBuilderTests
 			.BeTrue();
 	}
 
+	[Test]
+	public void Build_Words_LiftsTheOperationWhoseWholeTitleTheWordsAreAndTheOneWithinOneEdit()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("create index"));
+
+		var lift = LiftByName(json, "title_named")
+			.GetProperty("queries")
+			.EnumerateArray()
+			.Select(o => o.GetProperty("constant_score"))
+			.ToArray();
+		lift.Select(o => o.GetProperty("boost").GetSingle()).Should().Equal(ApiLookupWeights.TitleNamed, ApiLookupWeights.TitleNamedTypo);
+		var options = lift[0]
+			.GetProperty("filter")
+			.GetProperty("dis_max")
+			.GetProperty("queries")
+			.EnumerateArray()
+			.Select(o => o.EnumerateObject().Single())
+			.ToArray();
+		options.Select(o => o.Name).Should().Equal("term", "match");
+		options[0].Value.GetProperty("title.keyword").GetProperty("value").GetString().Should().Be("create index");
+		var match = options[1].Value.GetProperty("api.title_fingerprint");
+		match.GetProperty("query").GetString().Should().Be("create index");
+		match
+			.TryGetProperty("analyzer", out _)
+			.Should()
+			.BeFalse("the field carries its own analyzer, and an index without the field must not fail on one");
+		AssertFuzzy(lift[1].GetProperty("filter").GetProperty("match").GetProperty("api.title_fingerprint"), "create index");
+	}
+
+	[Test]
+	public void ApiLookupWeights_TypoRoles_ScoreBelowTheirExactRoles()
+	{
+		ApiLookupWeights.OperationWord.Should().BeGreaterThan(ApiLookupWeights.OperationWordPrefix);
+		ApiLookupWeights.OperationWordPrefix.Should().BeGreaterThan(ApiLookupWeights.OperationWordTypo);
+		ApiLookupWeights
+			.OperationWordTypo
+			.Should()
+			.BeGreaterThan(new[] { ApiLookupWeights.GroupWord, ApiLookupWeights.TitleWord, ApiLookupWeights.FieldName }.Max());
+		ApiLookupWeights.TitleNamed.Should().BeGreaterThan(ApiLookupWeights.TitleNamedTypo);
+	}
+
+	[Test]
+	public void Build_WordTooShortForAnEdit_HasNoTypoOption()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("cat"));
+
+		var id = OptionsByName(TokenClause(json, 0))["id_0"].GetProperty("queries").EnumerateArray();
+
+		id
+			.Select(o => o.GetProperty("constant_score").GetProperty("boost").GetSingle())
+			.Should()
+			.Equal(ApiLookupWeights.OperationWord, ApiLookupWeights.OperationWordPrefix);
+	}
+
+	[Test]
+	[Arguments("GET /_search", "/_search")]
+	[Arguments("post /_search knn", "/_search knn")]
+	[Arguments("get cluster settings", "get cluster settings")]
+	[Arguments("GET", "GET")]
+	public void Build_MethodBeforePath_LeavesTheMethodOutOfTheTitleLifts(string query, string expectedTitleText)
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build(query));
+
+		var lifts = Clauses(json.RootElement.GetProperty("bool").GetProperty("should"))
+			.Select(c => c.EnumerateObject().Single().Value)
+			.Where(o => o.TryGetProperty("_name", out _))
+			.ToDictionary(o => o.GetProperty("_name").GetString()!);
+		TypedTitleWords(lifts["title_all"]).Should().Be(expectedTitleText);
+		lifts["title_named"]
+			.GetProperty("queries")[0]
+			.GetProperty("constant_score")
+			.GetProperty("filter")
+			.GetProperty("dis_max")
+			.GetProperty("queries")[1]
+			.GetProperty("match")
+			.GetProperty("api.title_fingerprint")
+			.GetProperty("query")
+			.GetString()
+			.Should()
+			.Be(expectedTitleText);
+	}
+
+	/// <summary>One clause per typed word of the whole-title lift: the display title or a parent title, without the page-title option.</summary>
+	private static JsonElement[] WordClauses(JsonElement titleAll) =>
+		[.. Clauses(titleAll.GetProperty("filter").GetProperty("bool").GetProperty("must")).Select(word => ShouldClauses(word)[0])];
+
+	/// <summary>The words the whole-title lift asks for, one per clause of its filter.</summary>
+	private static string TypedTitleWords(JsonElement titleAll) =>
+		string.Join(' ', WordClauses(titleAll).Select(word => Body(Body(ShouldClauses(word)[0])).GetProperty("query").GetString()));
+
+	private static JsonElement[] ShouldClauses(JsonElement boolQuery) => Clauses(boolQuery.GetProperty("bool").GetProperty("should"));
+
+	/// <summary>Each option as <c>field/analyzer</c>, such as <c>title.completion/standard</c>.</summary>
+	private static string[] FieldAnalyzers(JsonElement[] options) =>
+		[
+			.. options.Select(option =>
+			{
+				var field = Body(option).EnumerateObject().Single();
+				return $"{field.Name}/{field.Value.GetProperty("analyzer").GetString()}";
+			})
+		];
+
+	/// <summary>The value of a query object's one property, such as <c>{"match": {...}}</c>.</summary>
+	private static JsonElement Body(JsonElement query) => query.EnumerateObject().Single().Value;
+
 	/// <summary>The client writes a one-clause list as a bare object.</summary>
 	private static JsonElement[] Clauses(JsonElement clauses) =>
 		clauses.ValueKind == JsonValueKind.Array ? [.. clauses.EnumerateArray()] : [clauses];
@@ -81,6 +237,18 @@ public class ApiLookupQueryBuilderTests
 	private static JsonElement TokenClause(JsonDocument json, int index) => Clauses(TokensBool(json).GetProperty("should"))[index];
 
 	/// <summary>Each option is one query object, such as <c>{"constant_score": {...}}</c>, carrying its <c>_name</c>.</summary>
+	private static JsonElement LiftByName(JsonDocument json, string name) =>
+		Clauses(json.RootElement.GetProperty("bool").GetProperty("should"))
+			.Select(c => c.EnumerateObject().Single().Value)
+			.Single(o => o.TryGetProperty("_name", out var n) && n.GetString() == name);
+
+	private static void AssertFuzzy(JsonElement match, string query)
+	{
+		match.GetProperty("query").GetString().Should().Be(query);
+		match.GetProperty("fuzziness").GetString().Should().Be("AUTO:4,100");
+		match.GetProperty("prefix_length").GetInt32().Should().Be(1);
+	}
+
 	private static Dictionary<string, JsonElement> OptionsByName(JsonElement tokenClause) =>
 		tokenClause
 			.GetProperty("dis_max")
@@ -227,7 +395,10 @@ public class ApiLookupQueryBuilderTests
 		var options = OptionsByName(TokenClause(json, 0));
 
 		options.Keys.Should().BeEquivalentTo("key_0", "id_0", "group_0", "title_0", "field_0", "body_0");
-		options["id_0"].GetProperty("boost").GetSingle().Should().Be(2.0f);
+		var id = options["id_0"].GetProperty("queries").EnumerateArray().Select(o => o.GetProperty("constant_score")).ToArray();
+		id.Select(o => o.GetProperty("boost").GetSingle()).Should().Equal(2.0f, 1.8f, 1.5f);
+		id[0].GetProperty("filter").GetProperty("match").GetProperty("api.words").GetRawText().Should().NotContain("fuzziness");
+		AssertFuzzy(id[2].GetProperty("filter").GetProperty("match").GetProperty("api.words"), "cluster");
 		options["group_0"].GetProperty("boost").GetSingle().Should().Be(1.0f);
 		options["title_0"].GetProperty("boost").GetSingle().Should().Be(1.0f);
 		options["body_0"].GetProperty("boost").GetSingle().Should().Be(0.1f);
@@ -525,12 +696,116 @@ public class ApiLookupQueryBuilderTests
 	}
 
 	[Test]
+	public void Build_WholeTitleLift_EveryWordNamesTheDisplayTitleOrAParentTitleNotTheRouteText()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("cloud create user"));
+		var lift = LiftByName(json, "title_all");
+
+		var words = WordClauses(lift);
+
+		words.Should().HaveCount(3);
+		foreach (var word in words)
+			FieldAnalyzers(ShouldClauses(word))
+				.Should()
+				.Equal(
+					"title.completion/synonyms_analyzer",
+					"title.completion/standard",
+					"parents.title/synonyms_analyzer",
+					"parents.title/standard"
+				);
+		// `cloud` names the API through its parent title; an earlier word may differ from the title's only after its first five letters,
+		// as a stemmer would allow, but never in its first letters: `delte` must not become `delete`. The word being typed completes.
+		var cloud = Body(ShouldClauses(words[0])[0]).GetProperty("title.completion");
+		cloud.GetProperty("fuzziness").GetString().Should().Be("AUTO:4,100");
+		cloud.GetProperty("prefix_length").GetInt32().Should().Be(5);
+		ShouldClauses(words[2])[0].TryGetProperty("match_bool_prefix", out _).Should().BeTrue();
+		// Only a landing, group, type or topic page names itself through search_title, where it is the title alone; an operation's holds its route.
+		var page = ShouldClauses(Clauses(lift.GetProperty("filter").GetProperty("bool").GetProperty("must"))[0])[1];
+		page.GetProperty("bool").GetProperty("filter").GetRawText().Should().Contain("api.landing").And.Contain("api.page");
+		page.GetRawText().Should().Contain("search_title");
+	}
+
+	[Test]
+	public void Build_WholeTitleLift_RequiresEveryTokenOfAWordAndReadsApiFromTheTitleOnly()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("api /_security/user/alice"));
+		var words = WordClauses(LiftByName(json, "title_all"));
+
+		// Every operation has the root parent "API", which names none of them.
+		FieldAnalyzers(ShouldClauses(words[0])).Should().Equal("title.completion/synonyms_analyzer", "title.completion/standard");
+		// A typed route analyzes to several tokens, and one of them alone must not lift every title that has it.
+		ShouldClauses(words[1]).Select(o => Body(Body(o)).GetProperty("operator").GetString()).Should().AllBe("and");
+	}
+
+	[Test]
+	public void Build_WholeTitleLift_ReadsNoMoreWordsThanTheTokenLimit()
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build("one two three four five six seven eight nine ten"));
+
+		WordClauses(LiftByName(json, "title_all")).Should().HaveCount(8);
+	}
+
+	[Test]
+	[Arguments("api")]
+	[Arguments("API")]
+	[Arguments("api:")]
+	[Arguments("(api)")]
+	[Arguments("api,")]
+	public void Build_WholeTitleLift_ReadsApiFromTheTitleOnlyWhateverPunctuationSurroundsIt(string word)
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build($"{word} key"));
+
+		var words = WordClauses(LiftByName(json, "title_all"));
+
+		// Every operation has the root parent "API", which names none of them.
+		FieldAnalyzers(ShouldClauses(words[0])).Should().Equal("title.completion/synonyms_analyzer", "title.completion/standard");
+	}
+
+	[Test]
+	[Arguments("api_")]
+	[Arguments("_api")]
+	[Arguments("api2")]
+	public void Build_WholeTitleLift_KeepsParentTitlesForAWordThatOnlyStartsWithApi(string word)
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build($"{word} key"));
+
+		var words = WordClauses(LiftByName(json, "title_all"));
+
+		// The `standard` analyzer keeps the underscore, so `api_` is one token: it can complete a parent title such as `api_keys`
+		// and never matches the root breadcrumb `api`.
+		FieldAnalyzers(ShouldClauses(words[0]))
+			.Should()
+			.Equal(
+				"title.completion/synonyms_analyzer",
+				"title.completion/standard",
+				"parents.title/synonyms_analyzer",
+				"parents.title/standard"
+			);
+	}
+
+	[Test]
+	[Arguments("lifecycle policies", "policies")]
+	[Arguments("run an ES|QL query", "ES|QL")]
+	public void Build_WholeTitleLift_AlsoMatchesAWordAsWrittenBecauseTitlesAreNotStemmed(string query, string word)
+	{
+		using var json = Json(ApiLookupQueryBuilder.Build(query));
+
+		var asWritten = WordClauses(LiftByName(json, "title_all"))
+			.SelectMany(ShouldClauses)
+			.Select(option => Body(Body(option)))
+			.Where(match => match.GetProperty("analyzer").GetString() == "standard")
+			.Select(match => match.GetProperty("query").GetString());
+
+		asWritten.Should().Contain(word);
+	}
+
+	[Test]
 	public void Build_PlainWord_IdTitleGroupAndBodyReadTheirFields()
 	{
 		using var json = Json(ApiLookupQueryBuilder.Build("cluster"));
 		var options = OptionsByName(TokenClause(json, 0));
 
-		var id = options["id_0"].GetProperty("filter").GetProperty("multi_match");
+		var id = options["id_0"].GetProperty("queries")[1].GetProperty("constant_score").GetProperty("filter").GetProperty("multi_match");
 		id.GetProperty("type").GetString().Should().Be("bool_prefix");
 		id.GetProperty("operator").GetString().Should().Be("and");
 		id.GetProperty("analyzer").GetString().Should().Be("synonyms_analyzer");
@@ -540,14 +815,14 @@ public class ApiLookupQueryBuilderTests
 			.Select(f => f.GetString())
 			.Should()
 			.Equal("api.words.completion", "api.words.completion._2gram", "api.words.completion._3gram");
-		options["title_0"]
-			.GetProperty("filter")
-			.GetProperty("multi_match")
-			.GetProperty("fields")
-			.EnumerateArray()
-			.Select(f => f.GetString())
+		FieldAnalyzers(ShouldClauses(options["title_0"].GetProperty("filter")))
 			.Should()
-			.Equal("search_title.completion", "search_title.completion._2gram", "search_title.completion._3gram");
+			.Equal(
+				"title.completion/synonyms_analyzer",
+				"title.completion/standard",
+				"parents.title/synonyms_analyzer",
+				"parents.title/standard"
+			);
 		options["group_0"]
 			.GetProperty("filter")
 			.GetProperty("match")
@@ -1000,7 +1275,7 @@ public class ApiLookupQueryBuilderTests
 			.GetProperty("constant_score");
 
 		lift.GetProperty("boost").GetSingle().Should().Be(3.0f);
-		lift.GetProperty("filter").GetProperty("multi_match").GetProperty("query").GetString().Should().Be("get cluster settings");
+		TypedTitleWords(lift).Should().Be("get cluster settings");
 	}
 
 	[Test]
@@ -1022,6 +1297,12 @@ public class ApiLookupQueryBuilderTests
 	public void ApiLookupWeights_EndpointAndFieldBeatsWholeTitleOperationAndTitleWords() =>
 		(ApiLookupWeights.EndpointKey + ApiLookupWeights.FieldName).Should().BeGreaterThan(
 			ApiLookupWeights.WholeTitle + ApiLookupWeights.OperationWord + ApiLookupWeights.TitleWord
+		);
+
+	[Test]
+	public void ApiLookupWeights_TitleNamedAndOperationAndTitleWordBeatEndpointAndFieldName() =>
+		(ApiLookupWeights.TitleNamed + ApiLookupWeights.OperationWord + ApiLookupWeights.TitleWord).Should().BeGreaterThan(
+			ApiLookupWeights.EndpointKey + ApiLookupWeights.FieldName
 		);
 
 	[Test]

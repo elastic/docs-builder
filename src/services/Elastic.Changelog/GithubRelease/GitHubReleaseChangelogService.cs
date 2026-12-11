@@ -82,7 +82,7 @@ public record CreateChangelogsFromReleaseArguments
 
 	/// <summary>
 	/// Whether to create a bundle file after creating individual changelog files. Defaults to true.
-	/// Set to false when called from 'changelog add --release-version' to skip bundle creation.
+	/// Set to false to skip bundle creation.
 	/// </summary>
 	public bool CreateBundle { get; init; } = true;
 }
@@ -98,7 +98,8 @@ public class GitHubReleaseChangelogService(
 	IGitHubPrService? prService = null,
 	ChangelogBundlingService? bundlingService = null,
 	CdnChangelogEntryFetcher? entryFetcher = null,
-	IGitHubCommitRangeService? commitRangeService = null
+	IGitHubCommitRangeService? commitRangeService = null,
+	IGitHubBackportService? backportService = null
 ) : IService
 {
 	/// <summary>
@@ -116,6 +117,7 @@ public class GitHubReleaseChangelogService(
 		?? new ChangelogBundlingService(logFactory, fileSystem, configurationContext);
 	private readonly CdnChangelogEntryFetcher _entryFetcher = entryFetcher ?? new CdnChangelogEntryFetcher(logFactory);
 	private readonly IGitHubCommitRangeService _commitRangeService = commitRangeService ?? new GitHubCommitRangeService(logFactory);
+	private readonly BackportTracing _backportTracing = new(backportService ?? new GitHubBackportService(logFactory));
 
 	public async Task<GitHubReleaseResult> CreateChangelogsFromRelease(
 		IDiagnosticsCollector collector,
@@ -137,7 +139,7 @@ public class GitHubReleaseChangelogService(
 			_logger.LogInformation("Processing GitHub release from {Owner}/{Repo}", owner, repo);
 
 			// 2. Resolve product(s) from repo name via products.yml
-			var products = configurationContext.ProductsConfiguration.GetProductsByRepositoryName(repo);
+			var products = configurationContext.Catalog.Products.GetProductsByRepositoryName(repo);
 			if (products.Count == 0)
 			{
 				collector.EmitError(
@@ -184,14 +186,20 @@ public class GitHubReleaseChangelogService(
 			_logger.LogInformation("Fetched release: {TagName} ({Name})", release.TagName, release.Name);
 
 			// 5. Resolve PRs via GitHub commit-range API (previous tag → current tag)
-			var pullRequests = await ResolvePrsFromRelease(collector, owner, repo, release.TagName, ctx);
+			var pullRequests = await ResolvePrsFromRelease(collector, owner, repo, release.TagName, config.Bundle?.Backports, ctx);
 			if (pullRequests == null)
 				return GitHubReleaseResult.Failed;
 
 			if (pullRequests.Count == 0)
 			{
-				collector.EmitWarning(string.Empty, "No PRs found in commit range for this release. No changelogs will be created.");
-				return GitHubReleaseResult.SucceededWithoutBundle;
+				collector.EmitWarning(
+					string.Empty,
+					input.CreateBundle
+						? "No PRs found in commit range for this release. An empty bundle will be written."
+						: "No PRs found in commit range for this release. No changelogs will be created."
+				);
+				if (!input.CreateBundle)
+					return GitHubReleaseResult.SucceededWithoutBundle;
 			}
 
 			_logger.LogInformation("Processing {Count} PR(s) from commit range for release {Tag}", pullRequests.Count, release.TagName);
@@ -206,7 +214,7 @@ public class GitHubReleaseChangelogService(
 			var productInfo = new ProductArgument { Product = product.Id, Target = targetVersion, Lifecycle = lifecycle };
 
 			// 7. Resolve CDN base URI for per-PR entry probing. Pool entries uploaded via
-			// changelog-upload take precedence over anything synthesized from PR metadata.
+			// changelog ci upload take precedence over anything synthesized from PR metadata.
 			// We probe per-PR (GET {pr}.yaml) rather than fetching a registry upfront —
 			// the pool registry was retired and is no longer written to S3.
 			var cdnBaseUri = config.Bundle?.UseLocalChangelogs == true ? null : ChangelogCdn.ResolveBaseUri();
@@ -216,8 +224,7 @@ public class GitHubReleaseChangelogService(
 			var cdnBranch = config.Bundle?.Branch ?? "main";
 
 			// 8. Process each PR and create changelog files
-			// Mirror the plan step's fallback chain so the actual output path matches what
-			// `changelog bundle --plan` predicts when --output is not supplied by the caller.
+			// Output precedence: --output, then bundle.output_directory, then bundle.directory, then ./changelogs.
 			var outputDir = input.Output
 				?? config.Bundle?.OutputDirectory
 				?? config.Bundle?.Directory
@@ -254,11 +261,13 @@ public class GitHubReleaseChangelogService(
 					$"All {pullRequests.Count} PR(s) in the commit range for {release.TagName} were excluded by label rules; no changelog files created."
 				);
 
-			// 9. Optionally create bundle file if changelogs were created
-			if (input.CreateBundle && createdFiles.Count > 0)
+			// 9. Optionally create the bundle file. A release with nothing to publish still gets an empty bundle,
+			// so it stays on record. Only a clean run counts as empty: an error must not be recorded as a release with no notes.
+			if (input.CreateBundle && (createdFiles.Count > 0 || collector.Errors == 0))
 			{
 				var bundlePath = await CreateBundleViaService(
 					collector,
+					config,
 					outputDir,
 					createdFiles,
 					productInfo,
@@ -310,6 +319,7 @@ public class GitHubReleaseChangelogService(
 		string owner,
 		string repo,
 		string currentTag,
+		BackportsConfiguration? backports,
 		Cancel ctx
 	)
 	{
@@ -396,7 +406,8 @@ public class GitHubReleaseChangelogService(
 		if (resolution.CommitsWithoutPullRequest.Count > 0)
 			_logger.LogInformation("Commits without an associated PR: {Shas}", string.Join(", ", resolution.CommitsWithoutPullRequest));
 
-		return resolution.PullRequests;
+		var trace = await _backportTracing.TraceAsync(collector, (owner, repo), backports, resolution, ctx);
+		return trace.Resolution.PullRequests;
 	}
 
 	private async Task<bool> ProcessPr(
@@ -569,6 +580,17 @@ public class GitHubReleaseChangelogService(
 			return false;
 		}
 
+		// An ignored entry counts as absent: it is not written, and returning false synthesizes the PR from its metadata.
+		if (candidate.Entry.Data.Ignore)
+		{
+			_logger.LogInformation(
+				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; inferring the entry from the PR",
+				pr.Number,
+				cdnEntry.FileName
+			);
+			return false;
+		}
+
 		var filePath = _fileSystem.Path.Join(context.OutputDir, cdnEntry.FileName);
 		var normalizedContent = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(cdnEntry.Content);
 		await _fileSystem.File.WriteAllTextAsync(filePath, normalizedContent, Utf8NoBom, ctx);
@@ -581,6 +603,7 @@ public class GitHubReleaseChangelogService(
 
 	private async Task<string?> CreateBundleViaService(
 		IDiagnosticsCollector collector,
+		ChangelogConfiguration config,
 		string outputDir,
 		List<string> createdFileNames,
 		ProductArgument productInfo,
@@ -627,7 +650,9 @@ public class GitHubReleaseChangelogService(
 			ReleaseDate = releaseDate
 		};
 
-		var success = await _bundlingService.BundleChangelogs(collector, bundleArgs, ctx);
+		var success = files.Length == 0
+			? await _bundlingService.WriteEmptyBundle(collector, bundleArgs, config, ctx)
+			: await _bundlingService.BundleChangelogs(collector, bundleArgs, ctx);
 		return success ? bundlePath : null;
 	}
 

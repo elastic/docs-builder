@@ -8,7 +8,7 @@ namespace Elastic.Changelog.Bundling;
 
 /// <summary>
 /// Shared gate for repo-scoped CDN vs local changelog-entry sourcing.
-/// Used by <c>changelog bundle</c> and <c>changelog bundle-amend</c>.
+/// Used by <c>changelog bundle</c> and <c>release amend</c>.
 /// </summary>
 internal static class ChangelogEntrySourcing
 {

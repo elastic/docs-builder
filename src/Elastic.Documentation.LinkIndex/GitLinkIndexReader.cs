@@ -3,7 +3,11 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.Text.RegularExpressions;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ExternalCommands;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Links;
@@ -16,7 +20,7 @@ namespace Elastic.Documentation.LinkIndex;
 /// Reads the link index from a cloned git repository (elastic/codex-link-index).
 /// Uses local SSH credentials for cloning, enabling private access without S3.
 /// </summary>
-public class GitLinkIndexReader : ILinkIndexReader, IDisposable
+public partial class GitLinkIndexReader : ILinkIndexReader, IDisposable
 {
 	private const string LinkIndexOrigin = "elastic/codex-link-index";
 	private static readonly string CloneDirectory = Path.Join(Paths.ApplicationData.FullName, "codex-link-index");
@@ -32,11 +36,17 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 
 	private readonly string _environment;
 	private readonly IFileSystem _fileSystem;
+	private readonly IEnvironmentVariables _environmentVariables;
 	private readonly bool _skipFetch;
 	private readonly SemaphoreSlim _cloneLock = new(1, 1);
 	private bool _ensuredClone;
 
-	public GitLinkIndexReader(string environment, ApplicationDataFileSystem? fileSystem = null, bool skipFetch = false)
+	public GitLinkIndexReader(
+		string environment,
+		ApplicationDataFileSystem? fileSystem = null,
+		bool skipFetch = false,
+		IEnvironmentVariables? environmentVariables = null
+	)
 	{
 		if (string.IsNullOrWhiteSpace(environment))
 			throw new ArgumentException(
@@ -47,6 +57,7 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		_environment = environment;
 		_fileSystem = fileSystem ?? new ApplicationDataFileSystem();
 		_skipFetch = skipFetch;
+		_environmentVariables = environmentVariables ?? SystemEnvironmentVariables.Instance;
 	}
 
 	/// <inheritdoc />
@@ -57,6 +68,8 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 	}
 
 	public string RegistryUrl => "https://github.com/elastic/codex-link-index";
+
+	private bool HasToken => !string.IsNullOrEmpty(_environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN"));
 
 	private static void EnsureSafeRelativePath(string value, string paramName)
 	{
@@ -80,11 +93,11 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 			);
 
 		var json = await _fileSystem.File.ReadAllTextAsync(registryPath, cancellationToken);
-		return LinkRegistry.Deserialize(json);
+		return LinkLoader.ReadRegistry(json, registryPath);
 	}
 
 	/// <inheritdoc />
-	public async Task<RepositoryLinks> GetRepositoryLinks(string key, Cancel cancellationToken = default)
+	public async Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
 	{
 		await EnsureCloneAsync(cancellationToken);
 		EnsureSafeRelativePath(key, nameof(key));
@@ -93,7 +106,7 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 			throw new FileNotFoundException($"Repository links not found at {linksPath}.");
 
 		var json = await _fileSystem.File.ReadAllTextAsync(linksPath, cancellationToken);
-		return RepositoryLinks.Deserialize(json);
+		return LinkLoader.ReadManifest(json, linksPath);
 	}
 
 	private async Task EnsureCloneAsync(Cancel cancellationToken)
@@ -137,11 +150,11 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		}
 	}
 
-	private static string GetCodexLinkIndexGitUrl()
+	private string GetCodexLinkIndexGitUrl()
 	{
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
+		if (_environmentVariables.IsRunningOnCI)
 		{
-			var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+			var token = _environmentVariables.GetEnvironmentVariable("GITHUB_TOKEN");
 			return !string.IsNullOrEmpty(token)
 				? $"https://oauth2:{token}@github.com/{LinkIndexOrigin}.git"
 				: $"https://github.com/{LinkIndexOrigin}.git";
@@ -170,17 +183,29 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 		});
 
 		if (failure is not null)
-			throw new InvalidOperationException($"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).");
+			throw new InvalidOperationException(
+				DescribeGitFailure($"Git command failed after {policy.MaxAttempts} attempts (last: {failure.Value}).")
+			);
 	}
 
 	/// <summary>
 	/// Runs a single git command with no retry. Throws <see cref="InvalidOperationException"/> on failure.
 	/// </summary>
-	private static void RunGit(string workingDirectory, params string[] args)
+	private void RunGit(string workingDirectory, params string[] args)
 	{
-		var exitCode = ExecGit(workingDirectory, args, timeout: null);
+		int exitCode;
+		try
+		{
+			exitCode = ExecGit(workingDirectory, args, timeout: null);
+		}
+		catch (ProcExecException ex)
+		{
+			// ProcNet names the full command line, which can carry the token in a remote URL. Leave the inner exception out for the same reason.
+			throw new InvalidOperationException(DescribeGitFailure(ex.Message));
+		}
+
 		if (exitCode != 0)
-			throw new InvalidOperationException($"Git command failed (exit {exitCode}): git {string.Join(" ", args)}");
+			throw new InvalidOperationException(DescribeGitFailure($"Git command failed (exit {exitCode}): git {string.Join(" ", args)}"));
 	}
 
 	private static int ExecGit(string workingDirectory, string[] args, TimeSpan? timeout)
@@ -192,5 +217,28 @@ public class GitLinkIndexReader : ILinkIndexReader, IDisposable
 			Timeout = timeout
 		};
 		return Proc.Exec(arguments);
+	}
+
+	/// <summary>
+	/// Replaces credentials embedded in a URL, such as the <c>oauth2:{token}@</c> of the CI remote, so a token never reaches an exception message or a diagnostic.
+	/// </summary>
+	public static string RedactCredentials(string text) => UrlCredentialsRegex().Replace(text, "***@");
+
+	[GeneratedRegex(@"(?<=://)[^/@\s]+@", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex UrlCredentialsRegex();
+
+	private string DescribeGitFailure(string message)
+	{
+		message = RedactCredentials(message);
+		var onActions = _environmentVariables.IsRunningOnCI;
+		if (onActions && !HasToken)
+			return $"{message}{Environment.NewLine}{Environment.NewLine}"
+				+ "GitHub Actions did not provide GITHUB_TOKEN for the private Elastic Internal Docs link index."
+				+ $"{Environment.NewLine}Fork pull_request jobs do not receive the OIDC token needed to fetch this token. Push fork branches to the upstream repository."
+				+ $"{Environment.NewLine}For same-repository jobs, confirm permissions.id-token: write and the catalog-info token policy.";
+
+		return !onActions
+			? $"{message}{Environment.NewLine}{Environment.NewLine}Run 'docs-builder codex clone' first, or ensure SSH access to github.com works for git@github.com:elastic/codex-link-index.git."
+			: message;
 	}
 }

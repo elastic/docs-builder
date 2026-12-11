@@ -8,6 +8,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Publishing;
 using Elastic.Markdown.IO;
 using Elastic.Markdown.Myst.Directives;
 using JetBrains.Annotations;
@@ -126,7 +127,7 @@ public abstract class DirectiveTest : IAsyncInitializer, IAsyncDisposable
 	/// Runs once per test class, right after the documentation set is created and before its directory tree is resolved.
 	/// Use it to configure the set. Do not touch the set from a test or from <see cref="InitializeAsync"/>: it is shared.
 	/// </summary>
-	protected virtual void ConfigureDocumentationSet(DocumentationSet set) { }
+	protected virtual void ConfigureDocumentationSet(DocumentationSet documentationSet) { }
 
 	/// <summary>
 	/// Runs once per test class, after the document is parsed and rendered.

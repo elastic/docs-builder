@@ -4,7 +4,7 @@
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Arguments for the changelog prepare-artifact command.</summary>
+/// <summary>Arguments for changelog ci changelog-file generate.</summary>
 public record PrepareArtifactArguments
 {
 	public required string StagingDir { get; init; }

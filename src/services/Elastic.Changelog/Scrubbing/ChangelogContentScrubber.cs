@@ -191,7 +191,7 @@ public sealed class ChangelogContentScrubber(ILoggerFactory logFactory, IReadOnl
 		var fileName = sourceKey[(lastSlash + 1)..];
 		var keyPrefix = sourceKey[..(lastSlash + 1)];
 
-		if (fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase) || entry.IsMarker)
+		if (ChangelogFileName.Parse(fileName) is NoteFile || entry.IsMarker)
 			return (null, []);
 
 		var prNumbers = entry.Prs?.Select(pr => ChangelogTextUtilities.ExtractPrNumber(pr))
@@ -205,7 +205,7 @@ public sealed class ChangelogContentScrubber(ILoggerFactory logFactory, IReadOnl
 			return (null, []);
 
 		var primaryPr = prNumbers[0];
-		var canonicalFileName = $"{primaryPr}.yaml";
+		var canonicalFileName = ChangelogFileName.Canonical(primaryPr);
 		var canonicalKey = string.Equals(fileName, canonicalFileName, StringComparison.OrdinalIgnoreCase)
 			? null
 			: keyPrefix + canonicalFileName;
@@ -217,7 +217,10 @@ public sealed class ChangelogContentScrubber(ILoggerFactory logFactory, IReadOnl
 		{
 			Link = primaryPr.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		});
-		var markers = prNumbers.Skip(1).Select(pr => (keyPrefix + $"{pr}.yaml", markerContent)).ToList<(string, string)>();
+		var markers = prNumbers
+			.Skip(1)
+			.Select(pr => (keyPrefix + ChangelogFileName.Canonical(pr), markerContent))
+			.ToList<(string, string)>();
 
 		return (canonicalKey, markers);
 	}

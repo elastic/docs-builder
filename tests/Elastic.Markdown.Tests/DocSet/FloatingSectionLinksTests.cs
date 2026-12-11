@@ -8,6 +8,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Serialization;
 using Elastic.Markdown.IO;
 
 namespace Elastic.Markdown.Tests.DocSet;
@@ -24,19 +25,8 @@ public class FloatingSectionLinksTests
 		var reference = set.CreateLinkReference();
 
 		reference.Links.Keys.Should().BeEquivalentTo("index.md", "page.md");
-		reference
-			.Floating
-			.Should()
-			.ContainKey("api/demo")
-			.WhoseValue
-			.Versions
-			.Should()
-			.ContainSingle()
-			.Which
-			.Root
-			.Should()
-			.Be("api/doc/demo");
-		set.NavigationIndexedByOrder.Values.Should().Contain(i => i.Url == "/api/doc/demo");
+		reference.Floating.Should().ContainKey("api/demo").WhoseValue.Versions.Should().ContainSingle().Which.Root.Should().Be("api/demo");
+		set.NavigationIndexedByOrder.Values.Should().Contain(i => i.Url == "/api/demo");
 		provider.ResolveCalls.Should().Be(1);
 	}
 
@@ -49,7 +39,7 @@ public class FloatingSectionLinksTests
 		var reference = set.CreateLinkReference();
 
 		reference.Floating.Should().BeNull("a docset with nothing to publish keeps the same links.json as before");
-		RepositoryLinks.Serialize(reference).Should().NotContain("floating");
+		LinkJson.Serialize(reference).Should().NotContain("floating");
 	}
 
 	private static DocumentationSet CreateSet(DemoProvider provider)
@@ -103,7 +93,7 @@ public class FloatingSectionLinksTests
 	{
 		public string Kind => "api";
 		public string Key => "demo";
-		public string UrlRoot => "api/doc/demo";
+		public string UrlRoot => "api/demo";
 
 		public IFloatingSectionRoot CreateRoot(INodeNavigationItem<INavigationModel, INavigationItem>? parent, bool hidden = false) =>
 			new DemoRoot(parent) { Hidden = hidden };
@@ -129,7 +119,7 @@ public class FloatingSectionLinksTests
 	private sealed class DemoLandingLeaf(DemoRoot root) : ILeafNavigationItem<DemoModel>
 	{
 		public DemoModel Model { get; } = new();
-		public string Url => "/api/doc/demo";
+		public string Url => "/api/demo";
 		public string NavigationTitle => "Demo API";
 		public IRootNavigationItem<INavigationModel, INavigationItem> NavigationRoot => root;
 		public INodeNavigationItem<INavigationModel, INavigationItem>? Parent { get; set; } = root;

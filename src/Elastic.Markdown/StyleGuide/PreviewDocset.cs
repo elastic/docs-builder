@@ -78,12 +78,10 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 
 		var configuration = new ConfigurationContext
 		{
-			VersionsConfiguration = template.VersionsConfiguration,
+			Catalog = template.Catalog,
 			ConfigurationFileProvider = template.ConfigurationFileProvider,
 			Endpoints = template.Endpoints,
-			ProductsConfiguration = template.ProductsConfiguration,
-			LegacyUrlMappings = template.LegacyUrlMappings,
-			SearchConfiguration = template.SearchConfiguration
+			SearchTuning = template.SearchTuning
 		};
 		var docFs = DocumentationFileSystem.Resolve(
 			fileSystem.DirectoryInfo.New(docs),
@@ -101,7 +99,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 			}
 		);
 		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration) { BuildType = options.BuildType };
-		context.Configuration.Features.NavigationPreviewEnabled = true;
+		context.OverrideFeatures(f => f.With("navigation-preview", true));
 
 		var set = new DocumentationSet(context, NullLoggerFactory.Instance, NoopCrossLinkResolver.Instance);
 		if (options.BuildType == BuildType.Assembler && options.NavigationHtml is null)
@@ -152,7 +150,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 				: $"{match.Groups["attribute"].Value}=\"data:image/svg+xml;base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(file))}\"";
 		});
 
-	[GeneratedRegex(@"(?<attribute>data-src|src)=""[^""]*/(?<file>[^""/]+\.svg)""")]
+	[GeneratedRegex(@"(?<attribute>data-src|src)=""[^""]*/(?<file>[^""/]+\.svg)""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex DiagramSource();
 
 	/// <summary>Only the article, as the Markdown renderer writes it, for dropping into another build's layout.</summary>

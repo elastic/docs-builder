@@ -17,8 +17,8 @@ internal static partial class SyntheticsPlan
 	/// <summary>The package the generated files import. Pinned so a monitor never changes with a release of it.</summary>
 	public const string JourneysPackage = "@nullean/journeys@0.9.0";
 
-	/// <summary>The same <c>@elastic/synthetics</c> version <c>@nullean/journeys</c> tests its generated files against.</summary>
-	public const string SyntheticsPackage = "@elastic/synthetics@1.27.0";
+	/// <summary>Pinned to the release that no longer depends on <c>archiver</c>, which pulled in vulnerable <c>glob</c> and <c>minimatch</c>.</summary>
+	public const string SyntheticsPackage = "@elastic/synthetics@1.30.2";
 
 	public const string DefaultKibanaUrl = "https://elastic-docs-v3-prod-e6053a.kb.us-east-1.aws.elastic.cloud/";
 	public const string DefaultSpace = "default";
@@ -155,6 +155,6 @@ internal static partial class SyntheticsPlan
 
 	public static void RequireIdentifier(string value, string name) => Require(Identifier(), value, name);
 
-	[GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]*$")]
+	[GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_-]*$", RegexOptions.None, JourneysRegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex Identifier();
 }

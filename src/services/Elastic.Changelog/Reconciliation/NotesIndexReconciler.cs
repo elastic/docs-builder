@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.ReleaseNotes;
 using System.Net;
 using System.Text.Json;
 using Amazon.S3;
@@ -250,10 +251,7 @@ public sealed class NotesIndexReconciler(
 	}
 
 	private static bool IsNoteFileName(string fileName) =>
-		fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase)
-			&& (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)
-				|| fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase))
-			&& !fileName.Contains('/', StringComparison.Ordinal);
+		ChangelogFileName.Parse(fileName) is NoteFile { HasYamlExtension: true } && !fileName.Contains('/', StringComparison.Ordinal);
 
 	/// <summary>
 	/// Reads a note file and returns every valid <c>(product, version)</c> pair it should be
@@ -277,7 +275,8 @@ public sealed class NotesIndexReconciler(
 			)
 				?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
 
-			if (dto.Products is not { Count: > 0 })
+			// An ignored note counts as absent: it is not listed for any version.
+			if (dto.Ignore is true || dto.Products is not { Count: > 0 })
 				return [];
 
 			var valid = new List<(string Product, string Version)>();
@@ -331,6 +330,76 @@ public sealed class NotesIndexReconciler(
 		{
 			_logger.LogWarning(ex, "Could not read versions from note {Key}; skipping", key);
 			return [];
+		}
+	}
+
+	/// <summary>The note paths an existing index lists, or null when the index does not exist.</summary>
+	public async Task<HashSet<string>?> ReadIndexPathsAsync(string key, Cancel ctx)
+	{
+		var (index, _) = await ReadIndexAsync(key, ctx);
+		return index?.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal);
+	}
+
+	/// <summary>
+	/// Sets <c>bundle_seq</c> on the entries of an existing index. The write is conditional on the
+	/// ETag of the body the new one is derived from and starts over when another reconcile got
+	/// there first, so a note added or removed in the meantime is never undone. Read failures other
+	/// than "not found" propagate so the event is redelivered.
+	/// </summary>
+	public async Task StampBundleSeqAsync(string key, NotesIndexMetadata metadata, IReadOnlyDictionary<string, int> seqByPath, Cancel ctx)
+	{
+		for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
+		{
+			ctx.ThrowIfCancellationRequested();
+			var (index, etag) = await ReadIndexAsync(key, ctx);
+			if (index is null)
+				return;
+
+			var stamped = index with
+			{
+				Notes = [.. index.Notes.Select(n => n with { BundleSeq = seqByPath.TryGetValue(n.Path, out var seq) ? seq : n.BundleSeq })]
+			};
+			if (stamped.Notes.SequenceEqual(index.Notes))
+				return;
+
+			var put = new PutObjectRequest
+			{
+				BucketName = publicBucketName,
+				Key = key,
+				ContentBody = JsonSerializer.Serialize(
+					stamped with { Product = metadata.Product, Version = metadata.Version },
+					NotesIndexJsonContext.Default.NotesIndex
+				),
+				ContentType = "application/json",
+				IfMatch = etag.Trim('"')
+			};
+			try
+			{
+				_ = await s3Client.PutObjectAsync(put, ctx);
+				_metrics.IncrementRegistryWrites();
+				return;
+			}
+			catch (AmazonS3Exception ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed || (int)ex.StatusCode == 409)
+			{
+				if (attempt >= MaxWriteAttempts)
+					throw;
+				await Task.Delay((_retryBaseDelay * attempt) + TimeSpan.FromMilliseconds(Random.Shared.NextDouble() * 100), ctx);
+			}
+		}
+	}
+
+	private async Task<(NotesIndex? Index, string ETag)> ReadIndexAsync(string key, Cancel ctx)
+	{
+		try
+		{
+			using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = publicBucketName, Key = key }, ctx);
+			await using var stream = response.ResponseStream;
+			var index = await JsonSerializer.DeserializeAsync(stream, NotesIndexJsonContext.Default.NotesIndex, ctx);
+			return (index, response.ETag);
+		}
+		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			return (null, string.Empty);
 		}
 	}
 

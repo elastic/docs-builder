@@ -18,6 +18,7 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
@@ -42,6 +43,28 @@ public record BundleChangelogsArguments
 	/// version with no user-facing changes.
 	/// </summary>
 	public Action? OnEmptyRange { get; init; }
+
+	/// <summary>
+	/// For a preview of a range: a pull request that lacks a product or area label the configuration requires is reported through
+	/// <see cref="OnPullRequestProblem"/> and bundled without it, instead of failing the bundle.
+	/// </summary>
+	public bool TolerateMissingLabels { get; init; }
+
+	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label.</summary>
+	public Action<GitRangePrProblem>? OnPullRequestProblem { get; init; }
+
+	/// <summary>
+	/// The start of the commit range is not an ancestor of its end by design, such as the manifest commit of the previous release.
+	/// A range that has diverged is then reported as a hint, not a warning.
+	/// </summary>
+	public bool DivergenceIsExpected { get; init; }
+
+	/// <summary>
+	/// When true, a commit range with nothing to publish still writes a bundle: the profile's products, the release date and
+	/// <c>git_ref</c>, and no entries. A release that shipped without notes then stays on record, and the renderer skips it.
+	/// A pull request whose metadata could not be read is still an error. Takes the place of <see cref="OnEmptyRange"/>.
+	/// </summary>
+	public bool WriteEmptyRange { get; init; }
 
 	/// <summary>
 	/// Directory containing changelog YAML files. null = use config default.
@@ -117,7 +140,7 @@ public record BundleChangelogsArguments
 
 	/// <summary>
 	/// Feature IDs to mark as hidden in the bundle output.
-	/// When the bundle is rendered (by CLI render or {changelog} directive),
+	/// When the bundle is rendered (by the {changelog} directive),
 	/// entries with matching feature-id values will be commented out.
 	/// </summary>
 	public string[]? HideFeatures { get; init; }
@@ -182,31 +205,6 @@ public record BundleChangelogsArguments
 }
 
 /// <summary>
-/// Structured plan output for CI actions. Describes what Docker flags and output path to expect
-/// without actually executing the bundle.
-/// </summary>
-public record BundlePlanResult
-{
-	public bool NeedsNetwork { get; init; }
-	public bool NeedsGithubToken { get; init; }
-	public string? OutputPath { get; init; }
-
-	/// <summary>
-	/// Public CDN URL of the (scrubbed) bundle once uploaded: <c>{base}/bundle/{product}/{file}</c>.
-	/// Null when no concrete product can be resolved to scope the URL (e.g. option-mode PR/issue-only
-	/// filters). Consumed by the bundle-PR action to poll for and download the scrubbed copy.
-	/// </summary>
-	public string? CdnUrl { get; init; }
-
-	/// <summary>
-	/// Resolved release mode: <c>gh-release</c> when <c>bundle.profiles</c> is absent in the config
-	/// (the action should run <c>changelog gh-release</c>); <c>bundle</c> for profile-based bundling.
-	/// Null in legacy plan calls that do not query the config for mode resolution.
-	/// </summary>
-	public string? Mode { get; init; }
-}
-
-/// <summary>
 /// Service for bundling changelog files
 /// </summary>
 public partial class ChangelogBundlingService(
@@ -250,17 +248,14 @@ public partial class ChangelogBundlingService(
 	/// </summary>
 	private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-	[GeneratedRegex(@"(\s+)version:", RegexOptions.Multiline)]
+	[GeneratedRegex(@"(\s+)version:", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	internal static partial Regex VersionToTargetRegex();
 
-	[GeneratedRegex(@"github\.com/([^/]+)/([^/]+)/pull/(\d+)", RegexOptions.IgnoreCase)]
-	private static partial Regex GitHubPrUrlRegex();
-
-	[GeneratedRegex(@"github\.com/([^/]+)/([^/]+)/issues/(\d+)", RegexOptions.IgnoreCase)]
+	[GeneratedRegex(@"github\.com/([^/]+)/([^/]+)/issues/(\d+)", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex GitHubIssueUrlRegex();
 
 	/// <summary>A profile argument that is a plain version string (safe for conventional file names), not a report URL/path.</summary>
-	[GeneratedRegex(@"^[A-Za-z0-9._+-]+$")]
+	[GeneratedRegex(@"^[A-Za-z0-9._+-]+$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex PlanVersionArgumentRegex();
 
 	public async Task<bool> BundleChangelogs(IDiagnosticsCollector collector, BundleChangelogsArguments input, Cancel ctx)
@@ -321,7 +316,7 @@ public partial class ChangelogBundlingService(
 			// resolvable authoring repo (bundle.repo / --repo), with org and branch defaulting when unset —
 			// not the bundle's target products. Fall back to the local folder when the user forces it
 			// (bundle.use_local_changelogs / --force-local / --directory), the repo is unresolvable,
-			// or no CDN base is configured. This stays in lockstep with PlanBundleAsync's needs_network decision.
+			// or no CDN base is configured.
 			// The --files / path-list filter follows the same gate: in CDN mode the requested paths are
 			// matched to pool entries by file name, so private repos whose entries exist only in S3 (with
 			// PR/issue references scrubbed from the public copies) can still bundle by explicit selection.
@@ -525,6 +520,41 @@ public partial class ChangelogBundlingService(
 	}
 
 	/// <summary>
+	/// Writes a bundle with the output products, the release date and no entries, for a release that shipped without notes.
+	/// The caller has read the whole release and found nothing to publish; <paramref name="input"/> must set <see cref="BundleChangelogsArguments.Output"/>.
+	/// </summary>
+	public async Task<bool> WriteEmptyBundle(
+		IDiagnosticsCollector collector,
+		BundleChangelogsArguments input,
+		ChangelogConfiguration? config,
+		Cancel ctx
+	)
+	{
+		if (string.IsNullOrWhiteSpace(input.Output))
+		{
+			collector.EmitError(string.Empty, "An output path is required to write an empty bundle.");
+			return false;
+		}
+
+		try
+		{
+			// The same defaults a populated bundle gets, so a configured bundle.description is not lost.
+			var withDefaults = ApplyConfigDefaults(input, config) with { WriteEmptyRange = true };
+			return await BuildAndWriteBundle(collector, withDefaults, config, [], input.Output, ctx);
+		}
+		catch (IOException ioEx)
+		{
+			collector.EmitError(string.Empty, $"IO error bundling changelogs: {ioEx.Message}", ioEx);
+			return false;
+		}
+		catch (UnauthorizedAccessException uaEx)
+		{
+			collector.EmitError(string.Empty, $"Access denied bundling changelogs: {uaEx.Message}", uaEx);
+			return false;
+		}
+	}
+
+	/// <summary>
 	/// Shared bundle tail: applies the <c>rules.bundle</c> secondary filter, builds the bundle,
 	/// applies link allowlist/description/release-date/git-ref metadata, and writes the output file.
 	/// </summary>
@@ -534,7 +564,8 @@ public partial class ChangelogBundlingService(
 		ChangelogConfiguration? config,
 		IReadOnlyList<MatchedChangelogFile> entries,
 		string outputPath,
-		Cancel ctx
+		Cancel ctx,
+		bool rangeIsIncomplete = false
 	)
 	{
 		// Apply rules.bundle secondary filter (three modes: none, global content, per-product context).
@@ -557,9 +588,17 @@ public partial class ChangelogBundlingService(
 			};
 		}
 
-		if (filteredEntries.Count == 0)
+		// An empty result is a release with no notes only when the whole range was read. A pull request whose metadata
+		// could not be fetched may have held the notes, so that is an error, not an empty release.
+		var emptyIsAllowed = input.WriteEmptyRange && !rangeIsIncomplete;
+		if (filteredEntries.Count == 0 && !emptyIsAllowed)
 		{
-			collector.EmitError(string.Empty, "No changelog entries remained after applying rules.bundle filter");
+			collector.EmitError(
+				string.Empty,
+				input.WriteEmptyRange
+					? "No changelog entries remained after applying rules.bundle filter, and the metadata of some pull requests in the range could not be read. A failed fetch is not recorded as a release with no notes."
+					: "No changelog entries remained after applying rules.bundle filter"
+			);
 			return false;
 		}
 
@@ -643,11 +682,11 @@ public partial class ChangelogBundlingService(
 			bundleData = bundleData with { GitRef = input.EndGitRef };
 
 		// Write bundle file
-		await WriteBundleFileAsync(bundleData, outputPath, ctx);
+		var writtenPath = await WriteBundleFileAsync(bundleData, outputPath, ctx);
 
 		// Notify the caller of the resolved output path (used by ChangelogCommand.Bundle to emit
 		// bundle_path as a GitHub Actions step output so callers don't need to predict the path).
-		input.OnBundlePathResolved?.Invoke(outputPath);
+		input.OnBundlePathResolved?.Invoke(writtenPath);
 
 		return true;
 	}
@@ -845,7 +884,6 @@ public partial class ChangelogBundlingService(
 	/// Configuration owns the bundle intro in profile mode, so a CLI description source is only allowed when
 	/// neither <c>bundle.description</c> nor the profile description is set. Presence of the flag is what counts:
 	/// an empty <c>--description</c> is still a supplied source, so this tests for null rather than emptiness.
-	/// Shared by the run path and <see cref="PlanBundleAsync"/> so <c>--plan</c> rejects the same invocations.
 	/// </summary>
 	private static bool ValidateProfileDescription(IDiagnosticsCollector collector, string? cliDescription, string? descriptionTemplate)
 	{
@@ -1002,30 +1040,23 @@ public partial class ChangelogBundlingService(
 				Repo = sourcing.Repo,
 				StartRef = input.StartGitRef!,
 				EndRef = input.EndGitRef!,
-				BaseRef = input.BaseRef
+				BaseRef = input.BaseRef,
+				DivergenceIsExpected = input.DivergenceIsExpected
 			},
 			ctx
 		);
 		if (resolution == null)
 			return false;
 
-		var backportReport = string.Empty;
-		if (config?.Bundle?.Backports is { Labels.Count: > 0 } backports)
-		{
-			var trace = await BackportTracer.TraceAsync(
-				collector,
-				_backportService,
-				(owner, sourcing.Repo),
-				backports.Labels,
-				resolution,
-				ctx
-			);
-			if (trace == null)
-				return false;
-
-			resolution = trace.Resolution;
-			backportReport = trace.ToMarkdown();
-		}
+		var trace = await new BackportTracing(_backportService).TraceAsync(
+			collector,
+			(owner, sourcing.Repo),
+			config?.Bundle?.Backports,
+			resolution,
+			ctx
+		);
+		resolution = trace.Resolution;
+		var backportReport = trace.ToMarkdown();
 
 		var directory = input.Directory!;
 		var outputPath = ResolveResolvedOutputPath(collector, input, config);
@@ -1064,7 +1095,9 @@ public partial class ChangelogBundlingService(
 				Repo = sourcing.Repo,
 				StartRef = input.StartGitRef!,
 				EndRef = input.EndGitRef!,
-				FallbackProducts = input.OutputProducts
+				FallbackProducts = input.OutputProducts,
+				TolerateMissingLabels = input.TolerateMissingLabels,
+				OnProblem = input.OnPullRequestProblem
 			},
 			ctx
 		);
@@ -1101,37 +1134,44 @@ public partial class ChangelogBundlingService(
 			return false;
 
 		if (allEntries.Count == 0)
-			return FinishEmptyRange(collector, input, result, $"{owner}/{sourcing.Repo}");
+			return await FinishEmptyRange(collector, input, config, result, ($"{owner}/{sourcing.Repo}", outputPath), ctx);
 
-		return await BuildAndWriteBundle(collector, input, config, allEntries, outputPath, ctx);
+		var rangeIsIncomplete = result.Report.Rows.Any(row => row.Source == GitRangePrSourceKind.Missing);
+		return await BuildAndWriteBundle(collector, input, config, allEntries, outputPath, ctx, rangeIsIncomplete);
 	}
 
 	/// <summary>
 	/// A range with nothing to publish. DRA bundling allows it: the product shipped with no user-facing changes.
+	/// A caller can ask for an empty bundle instead (<see cref="BundleChangelogsArguments.WriteEmptyRange"/>), which keeps the release on record.
 	/// A pull request whose metadata could not be read is still an error, so a failed fetch is not reported as an empty release.
 	/// </summary>
-	private bool FinishEmptyRange(
+	private async Task<bool> FinishEmptyRange(
 		IDiagnosticsCollector collector,
 		BundleChangelogsArguments input,
+		ChangelogConfiguration? config,
 		GitRangeEntryResolutionResult result,
-		string repository
+		(string Repository, string OutputPath) target,
+		Cancel ctx
 	)
 	{
-		if (input.OnEmptyRange is not null && RangeHasNoNotes(result))
+		if ((input.WriteEmptyRange || input.OnEmptyRange is not null) && RangeHasNoNotes(result))
 		{
 			_logger.LogInformation(
 				"No changelog entries in commit range {Start}..{End} of {Repository}. The release has no notes.",
 				input.StartGitRef,
 				input.EndGitRef,
-				repository
+				target.Repository
 			);
-			input.OnEmptyRange();
+			if (input.WriteEmptyRange)
+				return await BuildAndWriteBundle(collector, input, config, [], target.OutputPath, ctx);
+
+			input.OnEmptyRange!();
 			return true;
 		}
 
 		collector.EmitError(
 			string.Empty,
-			$"No changelog entries could be resolved for commit range {input.StartGitRef}..{input.EndGitRef} of {repository}."
+			$"No changelog entries could be resolved for commit range {input.StartGitRef}..{input.EndGitRef} of {target.Repository}."
 		);
 		return false;
 	}
@@ -1208,119 +1248,6 @@ public partial class ChangelogBundlingService(
 			Branch = branch,
 			Description = description,
 			SuppressReleaseDate = suppressReleaseDate
-		};
-	}
-
-	/// <summary>
-	/// Resolves a bundle plan from config and profile metadata without executing any network calls or
-	/// file-scanning. Used by <c>--plan</c> mode to emit GitHub Actions step outputs
-	/// (<c>needs_network</c>, <c>needs_github_token</c>, <c>output_path</c>) that CI actions consume.
-	/// </summary>
-	public async Task<BundlePlanResult?> PlanBundleAsync(
-		IDiagnosticsCollector collector,
-		BundleChangelogsArguments input,
-		bool hasReleaseVersion,
-		Cancel ctx
-	)
-	{
-		var needsNetwork = hasReleaseVersion;
-		var needsGithubToken = hasReleaseVersion;
-
-		// Commit-range bundling always needs the GitHub API (compare + GraphQL + PR metadata fallback).
-		if (!string.IsNullOrWhiteSpace(input.StartGitRef) || !string.IsNullOrWhiteSpace(input.EndGitRef))
-		{
-			needsNetwork = true;
-			needsGithubToken = true;
-		}
-
-		ChangelogConfiguration? config = null;
-		if (!string.IsNullOrWhiteSpace(input.Profile))
-		{
-			if (_configLoader == null)
-			{
-				collector.EmitError(string.Empty, "Changelog configuration loader is required for profile-based bundling.");
-				return null;
-			}
-			config = string.IsNullOrWhiteSpace(input.Config)
-				? await _configLoader.LoadChangelogConfigurationForProfileMode(collector, ctx)
-				: await _configLoader.LoadChangelogConfigurationRequired(collector, input.Config, ctx);
-			if (config == null)
-				return null;
-		}
-		else if (_configLoader != null)
-			config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-
-		BundleProfile? profileDef = null;
-		if (!string.IsNullOrWhiteSpace(input.Profile))
-		{
-			// Plan must fail the same way the run does when profiles collide on the conventional
-			// target, so CI surfaces the error before the Docker run.
-			if (!ValidateProfileOutputs(collector, config, input.Profile))
-				return null;
-
-			if (config?.Bundle?.Profiles?.TryGetValue(input.Profile, out profileDef) == true)
-			{
-				// Mirror the run path so a CI preflight rejects a CLI description that collides with config.
-				if (!ValidateProfileDescription(collector, input.Description, profileDef.Description ?? config.Bundle.Description))
-					return null;
-			}
-		}
-
-		// CDN entry sourcing needs network access for the Docker bundle run. Mirror the run-mode gate:
-		// active when the authoring repo resolves (profile/config bundle.repo), the user has not forced
-		// local sourcing, and a CDN base is configured.
-		var useLocalChangelogs = (config?.Bundle?.UseLocalChangelogs ?? false) || input.ForceLocal;
-		var explicitDirectory = !string.IsNullOrWhiteSpace(input.Directory);
-#pragma warning disable CS0618
-		var authoringRepo = ChangelogRepoOwnerResolver.NormalizeRepo(input.Repo ?? profileDef?.Repo ?? config?.Bundle?.Repo);
-#pragma warning restore CS0618
-		if (
-			ChangelogEntrySourcing.ShouldSourceFromCdn(
-				authoringRepo,
-				useLocalChangelogs: useLocalChangelogs,
-				explicitDirectory: explicitDirectory
-			)
-		)
-			needsNetwork = true;
-
-		// Resolve output path — mirrors ProcessProfile (profile convention) and
-		// ResolveResolvedOutputPath (option-mode convention or changelog-bundle.yaml).
-		string? outputPath;
-		if (
-			!BundleOutputNaming.IsYamlFilePath(input.Output)
-			&& profileDef != null
-			&& !string.IsNullOrWhiteSpace(input.ProfileArgument)
-			&& PlanVersionArgumentRegex().IsMatch(input.ProfileArgument)
-			&& ResolvePrimaryProduct(profileDef, input) is { } primaryProduct
-		)
-		{
-			var planVersion = input.ProfileArgument;
-			var fileName = BundleOutputNaming.ResolveFileName(
-				collector,
-				_fileSystem,
-#pragma warning disable CS0618
-				new BundleOutputNameRequest(
-					primaryProduct,
-					planVersion,
-					input.Repo,
-					profileDef.Repo,
-					config?.Bundle?.Repo,
-					input.Config,
-					_env
-				)
-#pragma warning restore CS0618
-			);
-			outputPath = JoinProfileOutputPath(config, input, fileName, primaryProduct);
-		}
-		else
-			outputPath = ResolveResolvedOutputPath(collector, input, config);
-
-		return new BundlePlanResult
-		{
-			NeedsNetwork = needsNetwork,
-			NeedsGithubToken = needsGithubToken,
-			OutputPath = outputPath,
-			CdnUrl = ResolveCdnBundleUrl(profileDef, input, outputPath)
 		};
 	}
 
@@ -1793,6 +1720,12 @@ public partial class ChangelogBundlingService(
 					ReleaseNotesSerialization.GetEntryDeserializerOptions()
 				)
 					?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+				if (dto.Ignore is true)
+				{
+					_logger.LogInformation("Skipping note '{FileName}': it is marked ignore: true", entry.FileName);
+					continue;
+				}
+
 				var data = ReleaseNotesSerialization.ConvertEntry(dto);
 				var checksum = ComputeSha1(entry.Content);
 				matchedNotes.Add(new MatchedChangelogFile
@@ -2009,6 +1942,12 @@ public partial class ChangelogBundlingService(
 			}
 
 			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
+			if (entry.Ignore)
+			{
+				_logger.LogInformation("PR {PrNumber}: its changelog entry is marked ignore: true, so it is treated as absent", prNumber);
+				continue;
+			}
+
 			if (!entry.IsMarker)
 			{
 				_ = entries.TryAdd(cdnEntry.Value.FileName, cdnEntry.Value.Content);
@@ -2044,6 +1983,16 @@ public partial class ChangelogBundlingService(
 			}
 
 			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Value.Content);
+			if (parentEntry.Ignore)
+			{
+				_logger.LogInformation(
+					"PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true, so it is treated as absent",
+					prNumber,
+					parentPr
+				);
+				continue;
+			}
+
 			if (parentEntry.IsMarker)
 			{
 				collector.EmitError(
@@ -2064,7 +2013,7 @@ public partial class ChangelogBundlingService(
 	{
 		prNumber = 0;
 		// Normalize to {owner}/{repo}#{number} form.
-		var normalized = NormalizePrForComparison(pr, authoringOwner, authoringRepo);
+		var normalized = PullRequestReference.Parse(pr, authoringOwner, authoringRepo).ComparisonKey;
 		var hashIndex = normalized.LastIndexOf('#');
 		if (hashIndex < 0)
 			return false;
@@ -2114,7 +2063,7 @@ public partial class ChangelogBundlingService(
 			collector.EmitError(
 				string.Empty,
 				$"Changelog entr{(missing.Count == 1 ? "y" : "ies")} not found in the CDN pool '{poolLabel}': {string.Join(", ", missing)}. " +
-					"Ensure the entries were uploaded (changelog upload), or pass --force-local / --directory to bundle local files instead."
+					"Ensure the entries were uploaded (changelog ci upload), or pass --force-local / --directory to bundle local files instead."
 			);
 			return null;
 		}
@@ -2259,7 +2208,8 @@ public partial class ChangelogBundlingService(
 		};
 	}
 
-	private async Task WriteBundleFileAsync(Bundle bundledData, string outputPath, Cancel ctx)
+	/// <summary>Writes the bundle and returns the path it was written to, which is not <paramref name="outputPath"/> when that file already exists.</summary>
+	private async Task<string> WriteBundleFileAsync(Bundle bundledData, string outputPath, Cancel ctx)
 	{
 		// Generate bundled YAML
 		var bundledYaml = ReleaseNotesSerialization.SerializeBundle(bundledData);
@@ -2286,6 +2236,7 @@ public partial class ChangelogBundlingService(
 		var normalizedYaml = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(bundledYaml);
 		await _fileSystem.File.WriteAllTextAsync(outputPath, normalizedYaml, Utf8NoBom, ctx);
 		_logger.LogInformation("Created bundled changelog: {OutputPath}", outputPath);
+		return outputPath;
 	}
 
 	/// <summary>
@@ -2299,79 +2250,6 @@ public partial class ChangelogBundlingService(
 		var bytes = Encoding.UTF8.GetBytes(normalized);
 		var hash = SHA1.HashData(bytes);
 		return Convert.ToHexString(hash).ToLowerInvariant();
-	}
-
-	internal static string NormalizePrForComparison(string pr, string? defaultOwner, string? defaultRepo)
-	{
-		// Parse PR using the same logic as GitHubPrService.ParsePrUrl
-		// Return a normalized format (owner/repo#number) for comparison
-
-		// Trim whitespace first
-		pr = pr.Trim();
-
-		// Handle full URL: https://github.com/owner/repo/pull/123
-		if (
-			pr.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)
-			|| pr.StartsWith("http://github.com/", StringComparison.OrdinalIgnoreCase)
-		)
-		{
-			// Use regex to parse URL more reliably
-			var match = GitHubPrUrlRegex().Match(pr);
-			if (match is { Success: true, Groups.Count: >= 4 })
-			{
-				var owner = match.Groups[1].Value.Trim();
-				var repo = match.Groups[2].Value.Trim();
-				var prPart = match.Groups[3].Value.Trim();
-				if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo) && int.TryParse(prPart, out var prNum))
-					return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-			}
-
-			// Fallback to URI parsing if regex fails
-			try
-			{
-				var uri = new Uri(pr);
-				var segments = uri.Segments;
-				// segments[0] is "/", segments[1] is "owner/", segments[2] is "repo/", segments[3] is "pull/", segments[4] is "123"
-				if (segments.Length >= 5 && segments[3].Equals("pull/", StringComparison.OrdinalIgnoreCase))
-				{
-					var owner = segments[1].TrimEnd('/').Trim();
-					var repo = segments[2].TrimEnd('/').Trim();
-					var prPart = segments[4].TrimEnd('/').Trim();
-					if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo) && int.TryParse(prPart, out var prNum))
-						return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-				}
-			}
-			catch (UriFormatException)
-			{
-				// Invalid URI, fall through
-			}
-		}
-
-		// Handle short format: owner/repo#123
-		var hashIndex = pr.LastIndexOf('#');
-		if (hashIndex > 0 && hashIndex < pr.Length - 1)
-		{
-			var repoPart = pr[..hashIndex].Trim();
-			var prPart = pr[(hashIndex + 1)..].Trim();
-			if (int.TryParse(prPart, out var prNum))
-			{
-				var repoParts = repoPart.Split('/');
-				if (repoParts.Length == 2)
-				{
-					var owner = repoParts[0].Trim();
-					var repo = repoParts[1].Trim();
-					if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo))
-						return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-				}
-			}
-		}
-
-		// Handle just a PR number when owner/repo are provided
-		if (int.TryParse(pr, out var prNumber) && !string.IsNullOrWhiteSpace(defaultOwner) && !string.IsNullOrWhiteSpace(defaultRepo))
-			return $"{defaultOwner}/{defaultRepo}#{prNumber}".ToLowerInvariant();
-
-		// Return as-is for comparison (fallback)
-		return pr.ToLowerInvariant();
 	}
 
 	internal static string NormalizeIssueForComparison(string issue, string? defaultOwner, string? defaultRepo)

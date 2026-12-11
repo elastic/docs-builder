@@ -2,9 +2,11 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Documentation.Configuration.Products;
+using Elastic.Documentation.Catalog;
+using Elastic.Documentation.Search.ApiReference;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
+using Elastic.Documentation.Search.Queries;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -24,18 +26,15 @@ public static class ServicesExtension
 	/// </summary>
 	public static IServiceCollection AddSearchServices(this IServiceCollection services)
 	{
-		var logger = GetLogger(services);
-		logger?.LogInformation("Configuring Search services");
-
 		_ = services.AddSingleton<ElasticsearchClientAccessor>();
 
-		// ProductsConfiguration already implements IProductNameLookup; surface it via the
+		// ProductCatalog already implements IProductNameLookup; surface it via the
 		// shared interface so both the inner DefaultSearchService (for aggregation buckets) and
 		// the FullSearchService adapter (for per-hit display names) can resolve it from DI.
-		_ = services.AddScoped<IProductNameLookup>(sp => sp.GetRequiredService<ProductsConfiguration>());
+		_ = services.AddScoped<IProductNameLookup>(sp => sp.GetRequiredService<ProductCatalog>());
 
 		// Inner search service: docs-builder pairs the typed contract with the docs index alias.
-		// SearchQueryConfiguration is a lean projection of the richer docs-builder SearchConfiguration,
+		// SearchQueryConfiguration is a lean projection of the richer docs-builder SearchTuning,
 		// carrying only the four values the query path reads.
 		_ = services.AddScoped<ISearchService<DocumentationDocument>>(sp =>
 		{
@@ -57,7 +56,6 @@ public static class ServicesExtension
 		// Docs-specific adapters preserve the existing API/MCP wire format.
 		_ = services.AddScoped<INavigationSearchService, NavigationSearchService>();
 		_ = services.AddScoped<IFullSearchService, FullSearchService>();
-		logger?.LogInformation("Full search services registered with hybrid RRF support");
 
 		// Changes feed (cursor-paginated changes since a given date)
 		_ = services.AddSingleton<SharedPointInTimeManager>();
@@ -66,10 +64,14 @@ public static class ServicesExtension
 		return services;
 	}
 
-	private static ILogger? GetLogger(IServiceCollection services)
+	/// <summary>
+	/// Registers <see cref="ApiReferenceService"/> over the <c>api.*</c> fields of the docs index.
+	/// Needs the <see cref="ElasticsearchClientAccessor"/> that <see cref="AddSearchServices"/> registers.
+	/// </summary>
+	public static IServiceCollection AddApiReferenceServices(this IServiceCollection services)
 	{
-		using var serviceProvider = services.BuildServiceProvider();
-		var loggerFactory = serviceProvider.GetService<ILoggerFactory>();
-		return loggerFactory?.CreateLogger(typeof(ServicesExtension));
+		_ = services.AddScoped<IApiGateway, ApiGateway>();
+		_ = services.AddScoped<ApiReferenceService>();
+		return services;
 	}
 }

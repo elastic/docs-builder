@@ -25,7 +25,7 @@ public static partial class ReleaseNotesSerialization
 	/// Regex to normalize "version:" to "target:" in changelog YAML files.
 	/// Used for backward compatibility with older changelog formats.
 	/// </summary>
-	[GeneratedRegex(@"(\s+)version:", RegexOptions.Multiline)]
+	[GeneratedRegex(@"(\s+)version:", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	public static partial Regex VersionToTargetRegex();
 
 	private static readonly YamlSerializerOptions DeserializerOptions = YamlStaticContext.Default.Options.WithUnmappedKeysThrowing();
@@ -170,7 +170,8 @@ public static partial class ReleaseNotesSerialization
 			FeatureId = dto.FeatureId,
 			Highlight = dto.Highlight,
 			Link = dto.Link,
-			SourceRedirect = dto.SourceRedirect ?? false
+			SourceRedirect = dto.SourceRedirect ?? false,
+			Ignore = dto.Ignore ?? false
 		};
 
 	private static ChangelogEntry ToEntry(BundledEntry entry) =>
@@ -314,7 +315,8 @@ public static partial class ReleaseNotesSerialization
 			Action = entry.Action,
 			FeatureId = entry.FeatureId,
 			Highlight = entry.Highlight,
-			Link = entry.Link
+			Link = entry.Link,
+			Ignore = entry.Ignore ? true : null
 		};
 	}
 

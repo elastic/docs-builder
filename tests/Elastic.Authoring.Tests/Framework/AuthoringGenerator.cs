@@ -6,12 +6,10 @@ using System.Collections.Frozen;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using Elastic.Documentation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.LegacyUrlMappings;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Search;
-using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Search;
 using Elastic.Documentation.Versions;
 using Elastic.Markdown;
 using Elastic.Markdown.IO;
@@ -58,12 +56,10 @@ public static class AuthoringGenerator
 
 		var configurationContext = new ConfigurationContext
 		{
-			VersionsConfiguration = versionsConfig,
+			Catalog = new GlobalCatalog(versionsConfig, productsConfig, new LegacyUrlMappingCatalog { Mappings = [] }),
 			ConfigurationFileProvider = configurationFileProvider,
 			Endpoints = new DocumentationEndpoints { Elasticsearch = ElasticsearchEndpoint.Default },
-			ProductsConfiguration = productsConfig,
-			LegacyUrlMappings = new LegacyUrlMappingConfiguration { Mappings = [] },
-			SearchConfiguration = new SearchConfiguration { Synonyms = [], Rules = [], DiminishTerms = [] }
+			SearchTuning = new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = [] }
 		};
 
 		var context = new BuildContext(collector, docFs, configurationContext)
@@ -74,7 +70,7 @@ public static class AuthoringGenerator
 			SkipStaticAssetExtraction = true
 		};
 
-		context.Configuration.Features.NavigationPreviewEnabled = options.NavigationPreview;
+		context.OverrideFeatures(f => f.With("navigation-preview", options.NavigationPreview));
 
 		var loggerFactory = new TestLoggerFactory();
 		var conversionCollector = new TestConversionCollector();

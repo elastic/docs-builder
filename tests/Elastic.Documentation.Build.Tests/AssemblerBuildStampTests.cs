@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Publishing;
 
 namespace Elastic.Documentation.Build.Tests;
 
@@ -187,6 +188,58 @@ public class AssemblerBuildStampTests
 		stamp.Environment.Should().Be("dev");
 		stamp.Checkouts["docs-content"].Should().Be("abc1234");
 		stamp.SchemaVersion.Should().BeGreaterThan(0);
+	}
+
+	[Test]
+	public void Compute_InstanceWithAnotherUri_ChangesTheConfigurationHash()
+	{
+		var first = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://two.example" });
+
+		second.ConfigurationHash.Should().NotBe(first.ConfigurationHash);
+		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeFalse();
+	}
+
+	[Test]
+	public void Compute_SameInstance_KeepsTheConfigurationHash()
+	{
+		var first = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+
+		second.ConfigurationHash.Should().Be(first.ConfigurationHash);
+		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeTrue();
+	}
+
+	[Test]
+	public void Compute_NoInstance_HashesDifferentlyFromAnInstanceAndStaysStable()
+	{
+		var instance = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var plain = ComputeFor(instanceEnvironment: null);
+
+		plain.ConfigurationHash.Should().NotBe(instance.ConfigurationHash);
+		ComputeFor(instanceEnvironment: null).ConfigurationHash.Should().Be(plain.ConfigurationHash);
+	}
+
+	private static AssemblerBuildStamp ComputeFor(PublishEnvironment? instanceEnvironment)
+	{
+		var fileSystem = new MockFileSystem();
+		var configContext = TestHelpers.CreateConfigurationContext(fileSystem);
+		var checkouts = new[]
+		{
+			new Checkout
+			{
+				Repository = new Repository { Name = "docs-content" },
+				HeadReference = "abc1234",
+				Directory = fileSystem.DirectoryInfo.New("/checkouts/docs-content")
+			}
+		};
+		return AssemblerBuildStampService.Compute(
+			"demo_pr-a",
+			checkouts,
+			configContext.ConfigurationFileProvider,
+			new HashSet<Exporter> { Exporter.Html },
+			instanceEnvironment
+		)!;
 	}
 
 	// ── ToRecord — no sensitive values on disk ─────────────────────────────────

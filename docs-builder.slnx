@@ -82,6 +82,7 @@
   <Folder Name="/src/services/search/">
     <Project Path="src/services/search/Elastic.Documentation.Search/Elastic.Documentation.Search.csproj" />
     <Project Path="src/services/search/Elastic.Documentation.Search.Contract/Elastic.Documentation.Search.Contract.csproj" />
+    <Project Path="src/services/search/Elastic.Documentation.Search.Queries/Elastic.Documentation.Search.Queries.csproj" />
   </Folder>
   <Folder Name="/src/tooling/">
     <File Path="src/tooling/Directory.Build.props" />
@@ -116,6 +117,7 @@
     <Project Path="tests/Mcp.Remote.Tests/Mcp.Remote.Tests.csproj" />
     <Project Path="tests/Elastic.Documentation.Journeys.Tests/Elastic.Documentation.Journeys.Tests.csproj" />
     <Project Path="tests/Navigation.Tests/Navigation.Tests.csproj" />
+    <Project Path="tests/Documentation.Builder.Tests/Documentation.Builder.Tests.csproj" />
     <Project Path="tests/Elastic.Changelog.Tests/Elastic.Changelog.Tests.csproj" />
     <Project Path="tests/Elastic.Documentation.Integrations.Tests/Elastic.Documentation.Integrations.Tests.csproj" />
     <Project Path="tests/Elastic.Documentation.Deploying.Tests/Elastic.Documentation.Deploying.Tests.csproj" />

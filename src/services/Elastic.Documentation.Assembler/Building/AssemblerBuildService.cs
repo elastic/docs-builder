@@ -18,6 +18,7 @@ using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LegacyDocs;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -87,12 +88,7 @@ public class AssemblerBuildService(
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
 			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
-			var currentStamp = AssemblerBuildStampService.Compute(
-				environment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters
-			);
+			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
 			if (isUpToDate)
@@ -130,7 +126,7 @@ public class AssemblerBuildService(
 		);
 
 		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
-		var siteNavigationFile = SiteNavigationFile.Deserialize(
+		var siteNavigationFile = SiteNavigationLoader.Deserialize(
 			await fileSystem.File.ReadAllTextAsync(navigationFileInfo.FullName, ctx),
 			assembleContext.Collector,
 			navigationFileInfo.FullName
@@ -150,7 +146,7 @@ public class AssemblerBuildService(
 		_logger.LogInformation("Validating navigation.yml does not contain colliding path prefixes");
 		// this validates all path prefixes are unique, early exit if duplicates are detected
 		if (
-			!SiteNavigationFile.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
+			!SiteNavigationLoader.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
 			|| assembleContext.Collector.Errors > 0
 		)
 			return false;
@@ -167,7 +163,7 @@ public class AssemblerBuildService(
 		var legacyPageChecker = new LegacyPageService(logFactory);
 		var historyMapper = new PageLegacyUrlMapper(
 			legacyPageChecker,
-			assembleContext.VersionsConfiguration,
+			assembleContext.Catalog.VersioningSystems,
 			assembleSources.LegacyUrlMappings
 		);
 
@@ -190,29 +186,11 @@ public class AssemblerBuildService(
 			_logger.LogInformation("OpenAPI build step completed in {DurationMs} ms", openApiStopwatch.ElapsedMilliseconds);
 
 			// Build-time sitemap uses current date as placeholder for backwards compatibility.
-			// Production sitemap with correct content_last_updated dates is generated via
-			// `assembler sitemap` after ES indexing, which overwrites this file.
+			// `assembler sitemap` after ES indexing rewrites the narrative pages with content_last_updated dates
+			// and keeps the API pages listed here.
 			var urls = navigation.NavigationItems.SelectMany(SitemapNavigationHelper.Flatten).Select(n => n.Url).Distinct();
 			var now = DateTimeOffset.UtcNow;
-			var entries = urls.ToDictionary(u => u, _ => now);
-
-			if (entries.Count >= SitemapBuilder.WarningEntryThreshold)
-				collector.EmitGlobalWarning(
-					$"Sitemap has {entries.Count:N0} entries, approaching the {SitemapBuilder.MaxEntries:N0} URL protocol limit. " +
-						"Consider implementing sitemap index files."
-				);
-
-			var sitemapResult = SitemapBuilder.Generate(
-				entries,
-				assembleContext.WriteFileSystem,
-				assembleContext.OutputWithPathPrefixDirectory
-			);
-
-			if (sitemapResult.FileSizeBytes >= SitemapBuilder.WarningFileSizeBytes)
-				collector.EmitGlobalWarning(
-					$"Sitemap file size is {sitemapResult.FileSizeBytes / (1024.0 * 1024.0):F1} MB, approaching the 50 MB protocol limit. " +
-						"Consider implementing sitemap index files."
-				);
+			_ = SitemapBuilder.Generate(urls.ToDictionary(u => u, _ => now), SitemapOutput.For(assembleContext), collector);
 		}
 
 		if (exporters.Contains(Exporter.LLMText))
@@ -234,12 +212,7 @@ public class AssemblerBuildService(
 		if (success && !elasticsearchExportOnly && effectiveAssumeBuild)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var stamp = AssemblerBuildStampService.Compute(
-				environment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters
-			);
+			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
 				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
@@ -273,4 +246,18 @@ public class AssemblerBuildService(
 
 		await context.WriteFileSystem.File.WriteAllTextAsync(llmsTxtPath, enhancedContent, Encoding.UTF8, ctx);
 	}
+
+	// The stamp is keyed on the environment and its instance. The settings of an instance come from env vars, so they are hashed too.
+	private static AssemblerBuildStamp? ComputeStamp(
+		AssembleContext context,
+		IEnumerable<Checkout> checkouts,
+		IReadOnlySet<Exporter> exporters
+	) =>
+		AssemblerBuildStampService.Compute(
+			context.Endpoints.ResourceEnvironment,
+			checkouts,
+			context.ConfigurationFileProvider,
+			exporters,
+			context.Endpoints.Instance is null ? null : context.Environment
+		);
 }

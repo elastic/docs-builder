@@ -6,6 +6,7 @@ using System.Collections.Frozen;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Publishing;
 
 namespace Elastic.Documentation.Assembler.Links;
 
@@ -28,12 +29,17 @@ public class PublishEnvironmentUriResolver : IUriEnvironmentResolver
 	{
 		_navigationMappings = navigationMappings;
 		_pathPrefix = environment.PathPrefix;
+		// Until an environment renders the API Explorer, its /docs/api/doc/ paths are still proxied to bump.sh.
+		LegacyApiUrls = !environment.ToFeatureFlags().AssemblerApiExplorerEnabled;
 
 		if (!Uri.TryCreate(environment.Uri, UriKind.Absolute, out var uri))
 			throw new Exception($"Could not parse uri {environment.Uri} in environment {environment}");
 
 		_baseUri = uri;
 	}
+
+	/// <inheritdoc />
+	public bool LegacyApiUrls { get; }
 
 	public Uri ResolveSitePath(Uri crossLinkUri, string sitePath) =>
 		new(_baseUri, string.IsNullOrEmpty(_pathPrefix) ? sitePath : $"{_pathPrefix}/{sitePath}");

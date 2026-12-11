@@ -5,12 +5,15 @@
 namespace Elastic.Documentation.ServiceDefaults;
 
 /// <summary>
-/// Validates the deployment environment for the main documentation site.
-/// Accepts <c>dev</c>, <c>edge</c>, <c>staging</c>, and <c>prod</c>; falls back to <c>dev</c>.
+/// Resolves the environment of the main documentation site. The environment names the search index and the query
+/// ruleset, so it has to match the environment that the assembler indexed (<c>assembler index --environment</c>).
+/// The environments are a fixed set. A site that needs its own index is an instance of one of them
+/// (<see cref="DocsInstance.Variable"/>), not a new environment. Any other value falls back to <c>dev</c>.
 /// </summary>
 internal sealed class SiteEnvironmentValidator : IEnvironmentValidator
 {
-	private static readonly string[] Allowed = ["dev", "edge", "staging", "prod"];
+	// demo stays for the previews that already run with it
+	private static readonly string[] Allowed = ["dev", "edge", "staging", "prod", "preview", "demo"];
 
 	public string Resolve(string? rawEnvironment)
 	{

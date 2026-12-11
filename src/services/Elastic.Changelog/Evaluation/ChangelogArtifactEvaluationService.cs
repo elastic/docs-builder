@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Service implementing the changelog evaluate-artifact CI command.</summary>
+/// <summary>Service implementing changelog ci changelog-file read.</summary>
 public class ChangelogArtifactEvaluationService(
 	ILoggerFactory logFactory,
 	IGitHubPrService gitHubPrService,

@@ -58,7 +58,7 @@ public sealed record BackfillProductResult(
 /// <summary>
 /// Backfills changelog entries, notes registries, and bundles from published release-notes pages.
 /// Sourced from scrape-release-notes.py (scripts/, untracked prototype, 2026-08-25).
-/// Writes to disk only; publishing stays the job of <c>changelog upload</c>.
+/// Writes to disk only; publishing stays the job of <c>changelog ci upload</c>.
 /// </summary>
 public partial class ChangelogBackfillService(
 	ILoggerFactory logFactory,
@@ -310,7 +310,7 @@ public partial class ChangelogBackfillService(
 		);
 	}
 
-	[GeneratedRegex(@"/pull/(?<number>\d+)$")]
+	[GeneratedRegex(@"/pull/(?<number>\d+)$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex PrNumberFromUrlRegex();
 
 	private static (int NoPrEntries, int DuplicatePrRefs) CountPrStats(IReadOnlyList<MigratedRelease> releases)
@@ -547,7 +547,7 @@ public partial class ChangelogBackfillService(
 	public static string FormatReport(IReadOnlyList<BackfillProductResult> results)
 	{
 		var sb = new StringBuilder();
-		_ = sb.AppendLine("### changelog backfill report");
+		_ = sb.AppendLine("### changelog admin backfill report");
 		_ = sb.AppendLine();
 		_ = sb.AppendLine("| product | outcome | versions | entries | files | no-pr | no-pr % | detail |");
 		_ = sb.AppendLine("|---|---|---|---|---|---|---|---|");

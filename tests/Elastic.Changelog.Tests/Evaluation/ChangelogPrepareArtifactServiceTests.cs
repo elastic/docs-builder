@@ -106,7 +106,7 @@ public class ChangelogPrepareArtifactServiceTests() : ChangelogTestBase()
 
 	// Regression: docs-actions stages under `.artifacts/...` inside the checkout.
 	// Those paths are descendants of the working root (not added as extra roots), so
-	// RunnerTempFileSystem must allow the `.artifacts` hidden folder or prepare-artifact
+	// RunnerTempFileSystem must allow the `.artifacts` hidden folder or changelog ci changelog-file generate
 	// fails with "path must not traverse hidden directories" (elastic/cloud changelog-submit).
 	[Test]
 	public async Task PrepareArtifact_DotArtifactsPaths_CopiesYamlAndWritesMetadata()

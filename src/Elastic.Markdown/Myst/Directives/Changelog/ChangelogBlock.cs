@@ -6,8 +6,10 @@ using System.IO.Abstractions;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Extensions;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Versions;
 using Elastic.Markdown.Diagnostics;
@@ -548,7 +550,7 @@ public class ChangelogBlock(DirectiveBlockParser parser, ParserContext context) 
 			// excludes skip:true entries (because the cross-link fetcher has no link index for them),
 			// but skip:true means "does not publish docs", not "is public". Repos like kibana-team
 			// (private:true, skip:true) must still have their links hidden at render time.
-			var assemblerConfig = AssemblyConfiguration.Create(Build.ConfigurationFileProvider);
+			var assemblerConfig = AssemblyLoader.Create(Build.ConfigurationFileProvider);
 			foreach (var repoName in assemblerConfig.AllPrivateRepositoryNames)
 				_ = PrivateRepositories.Add(repoName);
 		}
@@ -660,9 +662,7 @@ public class ChangelogBlock(DirectiveBlockParser parser, ParserContext context) 
 		if (CdnProduct is null || Build.ContentSource != ContentSource.Current)
 			return bundles;
 
-		var versioningSystem = Build.ProductsConfiguration.Products.TryGetValue(CdnProduct, out var product)
-			? product.VersioningSystem
-			: null;
+		var versioningSystem = Build.Catalog.Products.Products.TryGetValue(CdnProduct, out var product) ? product.VersioningSystem : null;
 		if (versioningSystem is null || versioningSystem.IsVersionless)
 			return bundles;
 
@@ -741,7 +741,7 @@ public class ChangelogBlock(DirectiveBlockParser parser, ParserContext context) 
 			return null;
 
 		var repository = Build.Git.RepositoryName;
-		return Build.ProductsConfiguration.GetProductByRepositoryName(repository)?.Id ?? repository;
+		return Build.Catalog.Products.GetProductByRepositoryName(repository)?.Id ?? repository;
 	}
 
 	private IEnumerable<string> ComputeGeneratedAnchors()

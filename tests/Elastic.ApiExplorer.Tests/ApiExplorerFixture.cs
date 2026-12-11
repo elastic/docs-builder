@@ -34,16 +34,27 @@ public sealed class PassthroughMarkdownRenderer : IMarkdownStringRenderer
 
 	public string Render(string markdown, IFileInfo? source) => $"<p>{markdown}</p>";
 
-	/// <summary>Reads ATX headings line by line, enough for tests that check which heading ids a page keeps.</summary>
-	public IReadOnlyList<TocItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) =>
+	/// <summary>
+	/// Reads ATX headings line by line, enough for tests that check which heading ids a page keeps. A trailing
+	/// <c>[anchor]</c> sets the slug, as in the docs parser.
+	/// </summary>
+	public IReadOnlyList<HeadingItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) =>
 		[
 			.. markdown
 				.ReplaceLineEndings("\n")
 				.Split('\n')
 				.Select(line => (Level: line.TakeWhile(c => c == '#').Count(), Line: line))
 				.Where(h => h.Level is >= 2 and <= 6 && h.Line.Length > h.Level && h.Line[h.Level] == ' ')
-				.Select(h => new TocItem(h.Line[h.Level..].Trim(), h.Line[h.Level..].Trim().Slugify(), h.Level))
+				.Select(h => Heading(h.Line[h.Level..].Trim(), h.Level))
 		];
+
+	private static HeadingItem Heading(string text, int level)
+	{
+		var open = text.LastIndexOf('[');
+		return open > 0 && text.EndsWith(']')
+			? new HeadingItem(text[..open].Trim(), text[(open + 1)..^1], level)
+			: new HeadingItem(text, text.Slugify(), level);
+	}
 }
 
 /// <summary>
@@ -99,6 +110,15 @@ public class ApiExplorerFixture : IAsyncInitializer, IAsyncDisposable
 	}
 
 	public IEnumerable<INavigationItem> Walk() => Walk(Navigation);
+
+	/// <summary>The guide pages the sidebar lists under its Overview row: the visible rows before the first group.</summary>
+	public static IReadOnlyList<INavigationItem> GuidePages(LandingNavigationItem navigation) =>
+		[
+			.. navigation
+				.NavigationItems
+				.Where(static item => !item.Hidden)
+				.TakeWhile(static item => item is not INodeNavigationItem<INavigationModel, INavigationItem>)
+		];
 
 	public static IEnumerable<INavigationItem> Walk(INavigationItem item)
 	{

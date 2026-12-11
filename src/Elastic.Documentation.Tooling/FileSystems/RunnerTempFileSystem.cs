@@ -13,10 +13,10 @@ namespace Elastic.Documentation.FileSystems;
 /// Scope for CI evaluation commands: the working-directory root plus any runner-provided paths
 /// (RUNNER_TEMP, artifact output dirs, staging dirs, metadata file locations).
 /// <para>
-/// Used by <c>evaluate-pr</c>, <c>evaluate-artifact</c>, and <c>prepare-artifact</c> —
+/// Used by <c>changelog validate</c> and <c>changelog ci changelog-file generate</c>/<c>read</c> —
 /// all three operate on paths vended by the CI environment, not a fixed docset or checkout.
 /// Permits <c>.git</c> so changelog configuration can be located by the config loader.
-/// Permits <c>.artifacts</c> so <c>prepare-artifact</c> can write the staging dirs that
+/// Permits <c>.artifacts</c> so <c>changelog ci changelog-file generate</c> can write the staging dirs that
 /// <c>elastic/docs-actions</c> passes (<c>.artifacts/changelog-staging</c> /
 /// <c>.artifacts/changelog-artifact</c>). Those paths are descendants of the working root,
 /// so they are not added as extra roots and must be allowlisted as hidden folders.
@@ -83,5 +83,20 @@ public class RunnerTempFileSystem(
 		if (!string.IsNullOrWhiteSpace(outputDir))
 			ciPaths.Add(outputDir);
 		return new RunnerTempFileSystem(workingRoot, ciPaths: ciPaths.Count > 0 ? ciPaths : null, inner: inner);
+	}
+
+	/// <summary>
+	/// Scope for <c>changelog ci changelog-file generate</c>: the prepare step's staging and output directories, plus the folder of the
+	/// configuration file, because the workflow can pass a copy of the base branch's configuration that sits outside the working directory.
+	/// </summary>
+	public static RunnerTempFileSystem ForGenerate(string stagingDir, string outputDir, string configPath, IFileSystem? inner = null)
+	{
+		var fs = inner ?? Physical;
+		var workingRoot = fs.DirectoryInfo.New(Paths.WorkingDirectoryRoot.FullName);
+		var ciPaths = new List<string> { stagingDir, outputDir };
+		var configDir = System.IO.Path.GetDirectoryName(configPath);
+		if (!string.IsNullOrWhiteSpace(configDir))
+			ciPaths.Add(configDir);
+		return new RunnerTempFileSystem(workingRoot, ciPaths, inner);
 	}
 }

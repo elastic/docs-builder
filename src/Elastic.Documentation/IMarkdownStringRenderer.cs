@@ -8,6 +8,9 @@ namespace Elastic.Documentation;
 
 public readonly record struct MarkdownRenderResult(string Html, string? Title, string? MetaTitle);
 
+/// <summary>Where an API description comes from: the spec file and branch it is read from, and the page it renders on.</summary>
+public sealed record ApiDescriptionOrigin(string SpecFile, string Branch, string PageUrl);
+
 public interface IMarkdownStringRenderer
 {
 	string Render(string markdown, IFileInfo? source);
@@ -24,14 +27,15 @@ public interface IMarkdownStringRenderer
 		new(RenderPreservingFirstHeading(markdown, source), null, null);
 
 	/// <summary>
-	/// Renders OpenAPI description fragments without docset link or code-block validation.
+	/// Renders OpenAPI description fragments without docset link or code-block validation. Hints about its links point at
+	/// <paramref name="origin"/> when given, because <paramref name="source"/> is a file the build makes up.
 	/// </summary>
-	string RenderApiDescription(string markdown, IFileInfo? source) => Render(markdown, source);
+	string RenderApiDescription(string markdown, IFileInfo? source, ApiDescriptionOrigin? origin) => Render(markdown, source);
 
 	/// <summary>
 	/// Returns the headings that <see cref="RenderApiDescription"/> renders for the same markdown, with the slugs of their anchor ids.
 	/// </summary>
-	IReadOnlyList<TocItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) => [];
+	IReadOnlyList<HeadingItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source) => [];
 }
 
 public class NoopMarkdownStringRenderer : IMarkdownStringRenderer

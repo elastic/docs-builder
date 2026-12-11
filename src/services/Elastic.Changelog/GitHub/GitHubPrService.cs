@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Elastic.Documentation;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.GitHub;
@@ -334,7 +335,7 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 
 		// Cross-repo: owner/repo#123 in context of PR (e.g., "Fixed by owner/repo#123")
 		var crossRepoPattern = @"(?:fixed\s+by|pr|merge[sd]?|via)\s+([a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+)#(\d+)";
-		foreach (Match match in Regex.Matches(body, crossRepoPattern, RegexOptions.IgnoreCase))
+		foreach (Match match in Regex.Matches(body, crossRepoPattern, RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeout))
 		{
 			var repoPath = match.Groups[1].Value;
 			var prNum = match.Groups[2].Value;
@@ -344,7 +345,7 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 		// Same-repo: #123
 		var sameRepoPattern = @"(?:fixed\s+by|pr|merge[sd]?|via)\s+#(\d+)";
 		foreach (var prNum in Enumerable.Select(
-			Enumerable.Cast<Match>(Regex.Matches(body, sameRepoPattern, RegexOptions.IgnoreCase)),
+			Enumerable.Cast<Match>(Regex.Matches(body, sameRepoPattern, RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeout)),
 			match => match.Groups[1].Value
 		))
 		{
@@ -355,11 +356,39 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 	}
 
 	/// <inheritdoc />
-	public async Task<IReadOnlyList<string>?> FetchChangedFilesAsync(
+	public Task<IReadOnlyList<string>?> FetchChangedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default) =>
+		FetchFilesAsync(
+			owner,
+			repo,
+			prNumber,
+			// For a rename or a copy, filename is the destination path: the file the PR brings into the tree.
+			item => item.Status is "added" or "modified" or "renamed" or "copied" or "changed" ? [item.Filename] : [],
+			ctx
+		);
+
+	/// <inheritdoc />
+	public Task<IReadOnlyList<string>?> FetchRemovedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default) =>
+		FetchFilesAsync(
+			owner,
+			repo,
+			prNumber,
+			// A rename takes its old path out of the tree too.
+			item =>
+				item.Status switch
+				{
+					"removed" => [item.Filename],
+					"renamed" => [item.PreviousFilename],
+					_ => []
+				},
+			ctx
+		);
+
+	private async Task<IReadOnlyList<string>?> FetchFilesAsync(
 		string owner,
 		string repo,
 		int prNumber,
-		CancellationToken ctx = default
+		Func<GitHubPrFileItem, IEnumerable<string?>> select,
+		CancellationToken ctx
 	)
 	{
 		try
@@ -383,11 +412,7 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 				if (items is null or { Count: 0 })
 					break;
 
-				foreach (var item in items)
-				{
-					if (item.Filename is not null && (item.Status == "added" || item.Status == "modified"))
-						files.Add(item.Filename);
-				}
+				files.AddRange(items.SelectMany(select).OfType<string>());
 
 				if (items.Count < 100)
 					break;
@@ -404,7 +429,7 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 
 	private const int PrExistenceBatchSize = 50;
 
-	[GeneratedRegex("^[A-Za-z0-9_.-]+$")]
+	[GeneratedRegex("^[A-Za-z0-9_.-]+$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex SafeGraphQlIdentifierRegex();
 
 	/// <inheritdoc />
@@ -573,6 +598,9 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 		[JsonPropertyName("filename")]
 		public string? Filename { get; set; }
 
+		[JsonPropertyName("previous_filename")]
+		public string? PreviousFilename { get; set; }
+
 		[JsonPropertyName("status")]
 		public string? Status { get; set; }
 	}
@@ -636,6 +664,6 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 	private sealed partial class GitHubPrJsonContext : JsonSerializerContext;
 
 	[GeneratedRegex(@"https://github\.com/([a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+)/pull/(\d+)", RegexOptions.IgnoreCase
-		| RegexOptions.CultureInvariant)]
+		| RegexOptions.CultureInvariant, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex MyRegex();
 }

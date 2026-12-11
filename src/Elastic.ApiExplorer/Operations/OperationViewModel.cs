@@ -12,12 +12,11 @@ using Microsoft.OpenApi;
 
 namespace Elastic.ApiExplorer.Operations;
 
-/// <summary>The Authentication section: the alternatives to authenticate with, on the Authentication page and on endpoints that set their own.</summary>
+/// <summary>The Authentication section of an endpoint that sets its own <c>security</c>: the alternatives to authenticate with.</summary>
 public record AuthenticationSectionModel(
 	IReadOnlyList<AuthRequirement> Requirements,
 	bool Optional,
-	Func<string?, HtmlString> RenderMarkdown,
-	bool AlwaysTabs = false
+	Func<string?, HtmlString> RenderMarkdown
 );
 
 /// <summary>Required privileges and credentials for the Required privileges and Authentication sections; <paramref name="RenderMarkdown"/> renders descriptions.</summary>
@@ -26,24 +25,19 @@ public record AuthorizationSectionModel(
 	IReadOnlyList<PrivilegeRow> Privileges,
 	Func<string?, HtmlString> RenderMarkdown,
 	bool AuthenticationOptional = false
-)
-{
-	/// <summary>Every privilege, one name each, for the heading's summary.</summary>
-	public IReadOnlyList<string> PrivilegeNames => [.. Privileges.SelectMany(static r => r.Values)];
+);
 
-	/// <summary>Alternatives read <c>a | b</c> and privileges needed together <c>a + b</c>, as with the credentials.</summary>
-	public SummaryStyle PrivilegeStyle =>
-		Privileges.Any(static r => r.Join == "or")
-			? SummaryStyle.Variants
-			: Privileges.Any(static r => r.Join == "and") ? SummaryStyle.All : SummaryStyle.List;
-}
-
-/// <summary>One quick link of the bar above an operation's sections.</summary>
+/// <summary>One link of the section bar above an operation's description.</summary>
 public record SectionLink(string Label, string Anchor);
+
+/// <summary>The section bar: its links, and the operation's methods and title that it shows on a row above them once it pins.</summary>
+public record SectionLinksModel(string? Title, IReadOnlyList<string> Methods, IReadOnlyList<SectionLink> Links);
 
 public class OperationViewModel(ApiRenderContext context) : ApiViewModel(context)
 {
 	public required ApiOperation Operation { get; init; }
+
+	public override bool VersionNoticeInBadges => true;
 
 	/// <summary>Precomputed structural content of the page; built before the slice renders.</summary>
 	public required OperationPageModel Page { get; init; }
@@ -56,22 +50,19 @@ public class OperationViewModel(ApiRenderContext context) : ApiViewModel(context
 			Page.AuthBadge?.Kind == AuthBadgeKind.Optional
 		);
 
-	/// <summary>
-	/// The sections under the quick links bar, in page order. Required privileges is not one of them: it comes before the bar.
-	/// </summary>
-	public IReadOnlyList<SectionLink> SectionLinks
+	/// <summary>The sections the section bar links to, in page order, after Overview.</summary>
+	public IReadOnlyList<SectionLink> SectionLinks => field ??= BuildSectionLinks();
+
+	private List<SectionLink> BuildSectionLinks()
 	{
-		get
-		{
-			var links = new List<SectionLink>(
-				Page.ParameterSections.Select(static s => new SectionLink(ParameterLabel(s.Location), s.Header.Anchor))
-			);
-			if (Operation.Operation.RequestBody is not null)
-				links.Add(new SectionLink("Body", "request-body"));
-			if (Page.Responses.Count > 0)
-				links.Add(new SectionLink("Responses", "responses"));
-			return links;
-		}
+		var links = new List<SectionLink>(
+			Page.ParameterSections.Select(static s => new SectionLink(ParameterLabel(s.Location), s.Header.Anchor))
+		);
+		if (Operation.Operation.RequestBody is not null)
+			links.Add(new SectionLink("Body", "request-body"));
+		if (Page.Responses.Count > 0)
+			links.Add(new SectionLink("Responses", "responses"));
+		return links;
 	}
 
 	private static string ParameterLabel(ParameterLocation location) =>
@@ -92,30 +83,33 @@ public class OperationViewModel(ApiRenderContext context) : ApiViewModel(context
 	protected override string? LayoutPageDescription =>
 		ApiSeoDescription.OperationText(Page.DescriptionMarkdown, OpenApiExtensionReader.GetSummary(Operation.Operation));
 
-	protected override IReadOnlyList<TocItem> GetTocItems()
+	protected override string? FallbackPageDescription =>
+		ApiFallbackDescription.For(Operation, RenderContext, CurrentNavigationItem.NavigationTitle);
+
+	protected override IReadOnlyList<HeadingItem> GetTocItems()
 	{
 		var operation = Operation.Operation;
-		var tocItems = new List<TocItem> { new("Paths", "paths", 2) };
+		var tocItems = new List<HeadingItem> { new("Paths", "paths", 2) };
 
 		if (Page.RequiredPrivileges.Count > 0)
-			tocItems.Add(new TocItem("Required privileges", "required-privileges", 2));
+			tocItems.Add(new HeadingItem("Required privileges", "required-privileges", 2));
 
 		if (Page.AuthRequirements.Count > 0)
-			tocItems.Add(new TocItem("Authentication", "authentication", 2));
+			tocItems.Add(new HeadingItem("Authentication", "authentication", 2));
 
 		// The path parameters have never had an entry: they sit right under the paths they belong to.
 		tocItems.AddRange(
 			Page
 				.ParameterSections
 				.Where(static s => s.Location != ParameterLocation.Path)
-				.Select(static s => new TocItem(s.Header.Title, s.Header.Anchor, 2))
+				.Select(static s => new HeadingItem(s.Header.Title, s.Header.Anchor, 2))
 		);
 
 		if (operation.RequestBody is not null)
-			tocItems.Add(new TocItem("Request body", "request-body", 2));
+			tocItems.Add(new HeadingItem("Request body", "request-body", 2));
 
 		if (operation.Responses is { Count: > 0 })
-			tocItems.Add(new TocItem(operation.Responses.Count == 1 ? "Response" : "Responses", "responses", 2));
+			tocItems.Add(new HeadingItem("Responses", "responses", 2));
 
 		return tocItems;
 	}

@@ -118,6 +118,8 @@ updates:
   # SDK from that file, so one PR updates the repo and the images together.
   - package-ecosystem: dotnet-sdk
     directory: '/'
+    cooldown:
+      default-days: 14
     schedule:
       interval: 'weekly'
       day: 'monday'
@@ -128,6 +130,8 @@ updates:
   # them: it is installed from .nvmrc, which Dependabot cannot update.
   - package-ecosystem: docker
     directory: '/build/dev'
+    cooldown:
+      default-days: 14
     schedule:
       interval: 'weekly'
       day: 'monday'

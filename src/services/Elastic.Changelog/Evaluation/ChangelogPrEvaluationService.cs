@@ -21,7 +21,7 @@ using SharpYaml;
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Service implementing the changelog evaluate-pr CI command.</summary>
+/// <summary>Service implementing the changelog validate command.</summary>
 public class ChangelogPrEvaluationService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
@@ -324,7 +324,7 @@ public class ChangelogPrEvaluationService(
 			_ = await SetOutputs(PrEvaluationResult.MissingEntry, changelogDir: changelogDir);
 			// Resolve products for the missing-entry snippet: prefer label-resolved; fall back to repo lookup.
 			var missingEntryProducts = resolvedProducts ?? ResolveProductsFromRepo(input.Repo);
-			// Write metadata so the github-comment step can render a missing-entry body.
+			// Write metadata so the comment step can render a missing-entry body.
 			await WriteDecisionMetadataAsync(
 				input,
 				"missing-entry",
@@ -492,7 +492,7 @@ public class ChangelogPrEvaluationService(
 		}
 	}
 
-	/// <summary>The evaluate-pr output value when evaluation succeeds and generation should proceed.</summary>
+	/// <summary>The changelog validate output value when evaluation succeeds and generation should proceed.</summary>
 	internal const string ProceedStatus = "proceed";
 
 	/// <summary>
@@ -565,7 +565,7 @@ public class ChangelogPrEvaluationService(
 
 	private string? ResolveProductsFromRepo(string repo)
 	{
-		var matched = configurationContext.ProductsConfiguration.GetProductsByRepositoryName(repo);
+		var matched = configurationContext.Catalog.Products.GetProductsByRepositoryName(repo);
 		return matched.Count switch
 		{
 			0 => null,
@@ -700,7 +700,7 @@ public class ChangelogPrEvaluationService(
 	}
 
 	/// <summary>
-	/// Finds an existing changelog file for the given PR in the changelog directory.
+	/// Finds an existing changelog file for the given PR in the changelog directory: named for the PR (`<pr>.yaml`, `<pr>.yml`, `<pr>-<name>.yml`) or referencing it in its content.
 	/// Returns the filename (not the full path) if found, or null.
 	/// </summary>
 	internal string? FindExistingChangelog(string changelogDir, int prNumber)
@@ -708,12 +708,27 @@ public class ChangelogPrEvaluationService(
 		if (!_fileSystem.Directory.Exists(changelogDir))
 			return null;
 
-		var prFilename = $"{prNumber}.yaml";
-		if (_fileSystem.File.Exists(_fileSystem.Path.Join(changelogDir, prFilename)))
-			return prFilename;
+		foreach (var spelling in ChangelogFileName.Spellings(prNumber.ToString(CultureInfo.InvariantCulture)))
+		{
+			if (_fileSystem.File.Exists(_fileSystem.Path.Join(changelogDir, spelling)))
+				return spelling;
+		}
+
+		var yamlFiles = _fileSystem
+			.Directory
+			.GetFiles(changelogDir, "*.yaml")
+			.Concat(_fileSystem.Directory.GetFiles(changelogDir, "*.yml"))
+			.ToList();
+
+		// A file named for the PR counts even when its name carries a suffix, as in `<pr>-<name>.yml`.
+		var named = yamlFiles.Select(_fileSystem.Path.GetFileName).FirstOrDefault(
+			name => ChangelogFileName.Parse(name!) is EntryFile entry && entry.PrNumber == prNumber
+		);
+		if (named is not null)
+			return named;
 
 		var prString = prNumber.ToString(CultureInfo.InvariantCulture);
-		foreach (var filePath in _fileSystem.Directory.GetFiles(changelogDir, "*.yaml"))
+		foreach (var filePath in yamlFiles)
 		{
 			var content = _fileSystem.File.ReadAllText(filePath);
 			if (ContentReferencesPr(content, prString))

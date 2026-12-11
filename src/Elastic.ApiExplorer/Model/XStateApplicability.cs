@@ -18,7 +18,7 @@ namespace Elastic.ApiExplorer.Model;
 /// </summary>
 public static partial class XStateApplicability
 {
-	[GeneratedRegex(@"(\d+\.\d+\.\d+)")]
+	[GeneratedRegex(@"(\d+\.\d+\.\d+)", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex SemVersionRegex();
 
 	/// <summary>The applicability an operation, a parameter or a schema declares in its <c>x-state</c>.</summary>
@@ -32,9 +32,7 @@ public static partial class XStateApplicability
 			return null;
 
 		var diagnostics = new List<(Severity, string)>();
-		return AppliesCollection.TryParse(syntax, diagnostics, out var stack) && stack is not null
-			? new ApplicableTo { Stack = stack }
-			: null;
+		return AppliesCollection.TryParse(syntax, diagnostics, out var stack) && stack is not null ? ApplicableTo.ForStack(stack) : null;
 	}
 
 	/// <summary>

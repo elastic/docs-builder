@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Markdown.Tests;
 
@@ -43,20 +44,21 @@ public class TestCrossLinkResolver : ICrossLinkResolver
 		           	  "floating": {
 		           		"api/kibana": {
 		           		  "versions": [
-		           			{ "name": "8", "root": "api/doc/kibana/v8", "hidden": true },
-		           			{ "name": "main", "root": "api/doc/kibana", "current": true }
+		           			{ "name": "8", "root": "api/kibana/v8", "hidden": true },
+		           			{ "name": "main", "root": "api/kibana", "current": true }
 		           		  ],
 		           		  "pages": {
 		           			"": 3,
 		           			"operation/operation-exists": 3,
-		           			"operation/operation-only-in-8": 1
+		           			"operation/operation-only-in-8": 1,
+		           			"topic/topic-kibana-spaces": 3
 		           		  }
 		           		}
 		           	  }
 		           	}
 		           """;
-		var reference = CrossLinkFetcher.Deserialize(json);
-		var linkReferences = new Dictionary<string, RepositoryLinks>();
+		var reference = LinkManifestJson.Read(json);
+		var linkReferences = new Dictionary<string, LinkManifest>();
 		var declaredRepositories = new HashSet<string>();
 		linkReferences.Add("docs-content", reference);
 		linkReferences.Add("kibana", reference);

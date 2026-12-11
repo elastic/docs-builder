@@ -9,7 +9,6 @@ using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation;
-using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Navigation;
@@ -26,7 +25,15 @@ namespace Elastic.ApiExplorer.StyleGuide;
 /// </summary>
 public static class ApiStyleGuidePreviews
 {
-	public static IReadOnlyList<string> Ids { get; } = ["api-catalog", "api-product", "api-operation", "api-operation-plain"];
+	public static IReadOnlyList<string> Ids { get; } =
+	[
+		"api-catalog",
+		"api-product",
+		"api-operation",
+		"api-operation-plain",
+		"api-operation-older-major",
+		"api-operation-next"
+	];
 
 	private sealed class PassthroughMarkdown : IMarkdownStringRenderer
 	{
@@ -65,16 +72,14 @@ public static class ApiStyleGuidePreviews
 	{
 		var configuration = new ConfigurationContext
 		{
-			VersionsConfiguration = template.VersionsConfiguration,
+			Catalog = template.Catalog,
 			ConfigurationFileProvider = template.ConfigurationFileProvider,
 			Endpoints = template.Endpoints,
-			ProductsConfiguration = template.ProductsConfiguration,
-			LegacyUrlMappings = template.LegacyUrlMappings,
-			SearchConfiguration = template.SearchConfiguration
+			SearchTuning = template.SearchTuning
 		};
 		// The API reference is part of the assembled site, so its pages are written with the assembler chrome.
 		var context = new BuildContext(template.Collector, template.FileSystem, configuration) { BuildType = BuildType.Assembler };
-		context.Configuration.Features.NavigationPreviewEnabled = true;
+		context.OverrideFeatures(f => f.With("navigation-preview", true));
 		return context;
 	}
 
@@ -86,30 +91,27 @@ public static class ApiStyleGuidePreviews
 	)
 	{
 		// The grouping, the featured cards and the icons follow the keys of the real catalog, so these are its names with made-up descriptions.
-		string[] stack = [ApplicabilityKeys.Self, ApplicabilityKeys.Ece, ApplicabilityKeys.Ess, ApplicabilityKeys.Serverless];
-
-		static ApiCatalogEntry Entry(string key, string title, string product, params string[] categories) =>
+		static ApiCatalogEntry Entry(string key, string title, string product) =>
 			new(
 				key,
 				title,
-				$"/api/doc/{key}/",
+				$"/api/{key}/",
 				product,
 				"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
-			)
-			{ CatalogCategories = categories };
+			);
 
 		ApiCatalogEntry[] entries =
 		[
-			Entry("elasticsearch", "Elasticsearch API", "elasticsearch", stack),
-			Entry("kibana", "Kibana APIs", "kibana", stack),
-			Entry("logstash", "Logstash APIs", "logstash", ApplicabilityKeys.Self),
-			Entry("elasticsearch-serverless", "Elasticsearch Serverless API", "elasticsearch", ApplicabilityKeys.Serverless),
-			Entry("kibana-serverless", "Kibana Serverless APIs", "kibana", ApplicabilityKeys.Serverless),
-			Entry("cloud", "Elastic Cloud API", "cloud-hosted", ApplicabilityKeys.Ess),
-			Entry("cloud-billing", "Cloud Billing API", "cloud-hosted", ApplicabilityKeys.Ess),
-			Entry("cloud-connect", "Elastic Cloud Connected API", "cloud-hosted", ApplicabilityKeys.Self),
-			Entry("cloud-enterprise", "Elastic Cloud Enterprise API", "cloud-enterprise", ApplicabilityKeys.Ece),
-			Entry("cloud-serverless", "Elastic Cloud Serverless API", "cloud-serverless", ApplicabilityKeys.Serverless)
+			Entry("elasticsearch", "Elasticsearch API", "elasticsearch"),
+			Entry("kibana", "Kibana APIs", "kibana"),
+			Entry("logstash", "Logstash APIs", "logstash"),
+			Entry("elasticsearch-serverless", "Elasticsearch Serverless API", "elasticsearch"),
+			Entry("kibana-serverless", "Kibana Serverless APIs", "kibana"),
+			Entry("cloud", "Elastic Cloud API", "cloud-hosted"),
+			Entry("cloud-billing", "Cloud Billing API", "cloud-hosted"),
+			Entry("cloud-connect", "Elastic Cloud Connected API", "cloud-hosted"),
+			Entry("cloud-enterprise", "Elastic Cloud Enterprise API", "cloud-enterprise"),
+			Entry("cloud-serverless", "Elastic Cloud Serverless API", "cloud-serverless")
 		];
 		var navigation = new ApiCatalogNavigationItem("/api/", entries);
 		var document = new Microsoft.OpenApi.OpenApiDocument
@@ -140,14 +142,27 @@ public static class ApiStyleGuidePreviews
 		INavigationItem? current = id switch
 		{
 			"api-product" => navigation,
-			"api-operation" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
+			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
+				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
 		};
 		if (current is null)
 			return null;
 
 		// A real API has several versions, so its tree opens with a version switcher; the generator builds it the same way.
-		ApiVersionSwitcherItem[] versions = [new("latest", "/api/doc/lorem/", true), new("v8", "/api/doc/lorem/v8/", false)];
+		var (pageType, selected) = id switch
+		{
+			"api-operation-older-major" => (ApiPageType.OlderMajor, "8"),
+			"api-operation-next" => (ApiPageType.Unreleased, "main"),
+			_ => (ApiPageType.Versionless, "9")
+		};
+		// Each version links to the preview of the same operation in that version, because the lorem API is not served.
+		ApiVersionSwitcherItem[] versions =
+		[
+			new("main", "Next (unreleased)", $"{StyleGuidePreviewCatalog.Route}/api-operation-next", selected == "main", "Next"),
+			new("9", "v9 (latest)", $"{StyleGuidePreviewCatalog.Route}/api-operation", selected == "9", "v9"),
+			new("8", "v8", $"{StyleGuidePreviewCatalog.Route}/api-operation-older-major", selected == "8", "v8")
+		];
 		var renderer = new IsolatedBuildNavigationHtmlWriter(
 			context,
 			navigation,
@@ -162,6 +177,9 @@ public static class ApiStyleGuidePreviews
 			MarkdownRenderer = markdown,
 			SiteTopNav = PreviewNavigation.TopNav,
 			VersionSwitcherItems = versions,
+			PageType = pageType,
+			Moniker = selected,
+			DefaultMoniker = "9",
 			CurrentApiKey = "lorem"
 		};
 

@@ -39,7 +39,7 @@ Refer to:
 ### Basic settings [bundle-basic]
 
 Controls bundle-level behavior.
-These settings are relevant to one or all of the `changelog bundle`, `changelog gh-release`, and `changelog remove` commands.
+These settings are relevant to one or all of the `changelog bundle`, `release adhoc`, and `changelog remove` commands.
 
 :::{table}
 :widths: description
@@ -48,7 +48,7 @@ These settings are relevant to one or all of the `changelog bundle`, `changelog 
 | ------------------------- | ----------- |
 | `bundle.branch`           | Branch whose CDN changelog pool (`changelog/{org}/{repo}/{branch}/...`) entries are sourced from when bundling (default: `main`). Refer to [Entry sourcing](#bundle-entry-sourcing). |
 | `bundle.directory`        | Input directory containing changelog YAML files (default: `docs/changelog`). |
-| `bundle.backports.labels` | Exact label names that mark a pull request as a backport, for example `[backport]`. When bundling a commit range, such a pull request is replaced by the original pull request it was backported from, so the entry and the links come from the original. Not a pattern: `backport*` would also match opt-out labels such as `backport-skip`. When omitted, no tracing happens. |
+| `bundle.backports.labels` | Exact label names that mark a pull request as a backport, for example `[backport]`. Backports are traced without this setting when their title says `backport` or ends with the original's `(#N)`. The labels add support for backports whose title gives no hint. A traced pull request is replaced by the original pull request it was backported from, so the entry and the links come from the original. Not a pattern: `backport*` would also match opt-out labels such as `backport-skip`. |
 | `bundle.link_allow_repos` | No longer read by `changelog bundle`. Remove it from `changelog.yml`. Links in published bundles are scrubbed by the changelog scrubber Lambda, which builds its allowlist from the public repositories in `assembler.yml`. The loader still rejects an entry that is not exactly `owner/repo`. |
 | `bundle.output_directory` | Output directory for bundled files (default: `docs/releases`). Conventional `{repo}-{product}-{version}.yaml` names are written to a `{product}/` folder here, for example `docs/releases/elasticsearch/`, in profile mode (unless the profile sets `output_directory`) and in option mode when `--output` is omitted. This matches the `bundle/{product}/` layout on the CDN. Passing `--output` as a directory, or setting a profile `output_directory`, writes that same file name in the directory you specify instead, with no `{product}/` folder. When `bundle.output_directory` is not set, the `{product}/` folder is created under `bundle.directory`. |
 | `bundle.owner`            | Deprecated for bundle file names, where the owner is derived automatically. Still read for CDN entry sourcing: it is the org segment of the changelog-entry keys (`changelog/{org}/{repo}/{branch}/...`) and defaults to `elastic` when unset. Keep it when your organization is not `elastic`. |
@@ -71,9 +71,9 @@ The authoring repo is resolved from `--repo` > `bundle.repo` in `changelog.yml`.
 Sourcing is decided per run:
 
 - **Local folder.** Used when `bundle.use_local_changelogs: true`, when `--force-local` is passed, when `--directory` is passed, or when the authoring repo cannot be resolved. The folder must contain the changelog files.
-- **CDN (default when a repo resolves).** Used when the authoring repo resolves, local sourcing is not forced, and a CDN base URL is configured (`DOCS_BUILDER_CHANGELOG_CDN`, defaulting to the public distribution). PR filters (`--prs`, `--report`, `--release-version`) probe one `{pr}.yaml` key per PR number in `changelog/{org}/{repo}/{branch}/`; a 404 means no entry for that PR. These filters do not enumerate the pool, so `--all`, `--input-products`, and `--issues` are not supported when sourcing from the CDN; pass `--force-local` or `--directory` for those. Path-list / `--files` and `changelog bundle-amend --add` / `--remove` GET each requested file by name from that same org/repo/branch pool, so the listed paths do not need to exist locally.
+- **CDN (default when a repo resolves).** Used when the authoring repo resolves, local sourcing is not forced, and a CDN base URL is configured (`DOCS_BUILDER_CHANGELOG_CDN`, defaulting to the public distribution). PR filters (`--prs`, `--report`, `--release-version`) probe one `{pr}.yaml` key per PR number in `changelog/{org}/{repo}/{branch}/`; a 404 means no entry for that PR. These filters do not enumerate the pool, so `--all`, `--input-products`, and `--issues` are not supported when sourcing from the CDN; pass `--force-local` or `--directory` for those. Path-list / `--files` and `release amend --add` / `--remove` GET each requested file by name from that same org/repo/branch pool, so the listed paths do not need to exist locally.
 
-Use `--force-local` for uncommon ad hoc runs that need the local folder without editing `changelog.yml` — including path-list / `--files` runs and `changelog bundle-amend --add` / `--remove` that should read freshly authored files from disk instead of the CDN.
+Use `--force-local` for uncommon ad hoc runs that need the local folder without editing `changelog.yml` — including path-list / `--files` runs and `release amend --add` / `--remove` that should read freshly authored files from disk instead of the CDN.
 
 Because entries are org/repo/branch-scoped, one repository can produce a bundle for a shared product (for example, `cloud-serverless`) while sourcing its own entries from `changelog/{org}/{repo}/{branch}/`, without that product appearing in the repository's `docset.yml`. The `{changelog}` directive's `:cdn:` mode still consumes product-scoped *bundles*, so a repository that also renders its own release notes declares each product under `release_notes` as before.
 
@@ -107,9 +107,9 @@ bundle:
 
 The `|` (pipe) preserves line breaks and is ideal for Markdown-formatted text. Avoid using `>` (greater than) for descriptions as it folds line breaks into spaces, making lists and paragraphs difficult to format correctly.
 
-Generated bundle YAML from `changelog bundle` and `changelog bundle-amend` writes multiline `description` values as `|` literals.
+Generated bundle YAML from `changelog bundle` and `release amend` writes multiline `description` values as `|` literals.
 
-To change the intro of an already-created bundle without re-running `changelog bundle`, use [](/cli/changelog/bundle-amend.md) with `--description` or `--description-file`.
+To change the intro of an already-created bundle without re-running `changelog bundle`, use [](/cli/release/amend.md) with `--description` or `--description-file`.
 
 ### Bundle profiles [bundle-profiles]
 
@@ -172,7 +172,7 @@ These settings are located in the `bundle.profiles.<name>` section of the config
 
 `source`
 :   Removed. `source: github_release` emits a deprecation warning at config load, and `changelog bundle` stops with an error when it runs a profile that sets it. Remove the field.
-:   To bundle the pull requests of a GitHub release, use [`changelog gh-release`](/cli/changelog/gh-release.md). The runtime error also names `bundle.releases.github`, a map of release tag globs to profile names that the loader validates against `bundle.profiles`.
+:   To bundle the pull requests of a GitHub release, use [`release adhoc`](/cli/release/adhoc.md). The runtime error also names `bundle.releases.github`, a map of release tag globs to profile names that the loader validates against `bundle.profiles`.
 
 Example profile configuration:
 
@@ -241,7 +241,7 @@ Controls how the `changelog add` command generates changelog file names.
 
 :::
 
-`pr` is the only supported value. `timestamp` and `issue` are no longer supported: the configuration fails to load with either value. Changelog entries are keyed by PR number. For items with no PR, use [`changelog note`](/cli/changelog/note.md).
+`pr` is the only supported value. `timestamp` and `issue` are no longer supported: the configuration fails to load with either value. Changelog entries are keyed by PR number. For items with no PR, use [`release note`](/cli/release/note.md).
 
 ## Lifecycles [lifecycles]
 
@@ -357,7 +357,7 @@ pivot:
       - ":stack/kibana"
 ```
 
-When a listed pivot has no matching label on a pull request, `changelog validate-labels` and `changelog evaluate-pr` fail the check, and the sticky pull request comment lists the labels to add. The comment names every missing pivot, so one comment covers the type, product, and area labels. `changelog add` with `--prs` or `--issues` and bundles built from a git range report the same error.
+When a listed pivot has no matching label on a pull request, `changelog validate` fails the check, and the sticky pull request comment lists the labels to add. The comment names every missing pivot, so one comment covers the type, product, and area labels. `changelog add` with `--prs` or `--issues` and bundles built from a git range report the same error.
 
 - `areas` and `products` each need labels in `pivot.areas` or `pivot.products`. Otherwise the configuration is invalid, because no pull request could satisfy it.
 - Listing `types` is allowed and changes nothing.
@@ -426,7 +426,7 @@ If a lower-level `match` or `match_areas` is specified (for example, `rules.crea
 ### `rules.create` [rules-create]
 
 Defines the PR or issue labels that affect the creation of changelogs.
-These rules affect the `docs-builder changelog add` command when it's pulling information from GitHub (for example using `--prs` or `--issues` command options).
+These rules affect the `docs-builder changelog add` command when it's pulling information from GitHub (for example when you pass pull requests or use the `--issues` option).
 
 These settings are located in the `rules.create` section of the configuration file:
 
@@ -460,7 +460,7 @@ For more context, go to [](/data/release-notes/index.md).
 ### `rules.bundle` [rules-bundle]
 
 Controls which changelogs are included in bundles.
-These rules are applied by the `docs-builder changelog bundle` and `docs-builder changelog gh-release` commands **after** the primary filter (`--prs`, `--issues`, `--all`, or `--input-products`) has identified the relevant changelogs and **before** the bundle is written.
+These rules are applied by the `docs-builder changelog bundle` and `docs-builder release adhoc` commands **after** the primary filter (`--prs`, `--issues`, `--all`, or `--input-products`) has identified the relevant changelogs and **before** the bundle is written.
 :::{tip}
 The input stage (gathering entries) and bundle filtering stage (filtering for output) are conceptually separate.
 :::
@@ -513,7 +513,7 @@ Refer to [](#rules-bundle-products).
 :::
 
 Changelog commands emit a hint when both global bundle fields and a non-empty `products` map are present because global keys are ignored in Mode 3.
-The `changelog bundle` and `changelog gh-release` commands also emit informational messages when rules cause changelogs to be omitted from the bundle.
+The `changelog bundle` and `release adhoc` commands also emit informational messages when rules cause changelogs to be omitted from the bundle.
 
 ## Advanced rule examples
 

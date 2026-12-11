@@ -83,7 +83,7 @@ products:
     features:
       public-reference: false
       # Bundles are cut at release time from the GitHub release. Omitting the key resolves
-      # to the same path; it is spelled out so `changelog validate-onboarding` reads true.
+      # to the same path; it is spelled out so `changelog admin validate-onboarding` reads true.
       release-notes: on-release
   docs-playground-release-notes-changelogs:
     display: 'Release Notes Playground (Changelogs)'
@@ -175,6 +175,13 @@ products:
     dra_artifact: 'elastic-agent-core'
     features:
       release-notes: dra
+  elastic-agent-complete:
+    display: 'Elastic Agent Complete'
+    versioning: 'stack'
+    repository: 'elastic-agent'
+    features:
+      public-reference: false
+      release-notes: false
   elastic-agent-package:
     display: 'Elastic Agent Package'
     versioning: 'stack'
@@ -213,6 +220,10 @@ products:
   elastic-stack:
     display: 'Elastic Stack'
     versioning: 'stack'
+  elastic-transport-net:
+    display: 'Elastic Transport .NET'
+    features:
+      release-notes: on-release
   elasticsearch:
     display: 'Elasticsearch'
     versioning: 'stack'

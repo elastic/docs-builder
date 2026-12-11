@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
+using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
@@ -188,13 +189,64 @@ public class ChangelogCommentRendererTests
 	// ──────────────────────────────────────────────────────────────────────────────────────────────
 
 	[Test]
+	public void RenderEntriesInvalid_PrLevelFinding_HasNoFileHeading()
+	{
+		var findings = new List<EntryFinding>
+		{
+			new() { File = "", Severity = "Error", Message = "This PR only adds notes or amends. Add a skip label." }
+		};
+
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			❌ **Changelog check failed** — fix the issues below and push again.
+
+			- ❌ This PR only adds notes or amends. Add a skip label.
+			"""
+		);
+	}
+
+	[Test]
+	public void RenderEntriesInvalid_PrLevelFindingNextToAFileFinding_ListsThePrLevelOneFirstWithoutAHeading()
+	{
+		var findings = new List<EntryFinding>
+		{
+			new()
+			{
+				File = "docs/changelog/note-a.yml",
+				Severity = "Error",
+				Message = "This note doesn't say which releases it applies to."
+			},
+			new() { File = "", Severity = "Error", Message = "This PR only adds notes or amends. Add a skip label." }
+		};
+
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			❌ **Changelog check failed** — fix the issues below and push again.
+
+			- ❌ This PR only adds notes or amends. Add a skip label.
+
+			**`docs/changelog/note-a.yml`**
+			- ❌ This note doesn't say which releases it applies to.
+			"""
+		);
+	}
+
+	[Test]
 	public void RenderEntriesInvalid_StartsWithTitle()
 	{
 		var findings = new List<EntryFinding>
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().StartWith(ChangelogCommentRenderer.Title);
 	}
 
@@ -205,8 +257,8 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
-		body.Should().Contain("validation failed");
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
+		body.Should().Contain("❌ **Changelog check failed** — fix the issues below and push again.").And.NotContain("validation failed");
 	}
 
 	[Test]
@@ -216,7 +268,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().Contain("❌");
 		body.Should().Contain("title is required");
 	}
@@ -228,7 +280,7 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Warning", Message = "title exceeds 80 characters" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		body.Should().Contain("⚠️");
 		body.Should().Contain("title exceeds 80 characters");
 	}
@@ -240,7 +292,10 @@ public class ChangelogCommentRendererTests
 		{
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, "elastic", "my-repo", "main");
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(
+			findings,
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "my-repo", "main")
+		);
 		body.Should().Contain("https://github.com/elastic/my-repo/blob/main/");
 	}
 
@@ -252,7 +307,7 @@ public class ChangelogCommentRendererTests
 			new() { File = "docs/changelog/42.yaml", Severity = "Error", Message = "title is required" },
 			new() { File = "docs/changelog/42.yaml", Severity = "Warning", Message = "description too long" }
 		};
-		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null, null, null);
+		var body = ChangelogCommentRenderer.RenderEntriesInvalid(findings, null);
 		// File should appear only once as a header
 		body.Split("42.yaml").Length.Should().Be(2);
 	}
@@ -304,7 +359,7 @@ public class ChangelogCommentRendererTests
 	{
 		var body = ChangelogCommentRenderer.RenderMissingEntry("docs/changelog", 42, isFork: true);
 		body.Should().Contain("docs-builder changelog add");
-		body.Should().Contain("--pr 42");
+		body.Should().Contain("changelog add 42");
 		body.Should().NotContain("--config");
 		body.Should().NotContain("--output");
 	}
@@ -594,4 +649,142 @@ public class ChangelogCommentRendererTests
 			.RenderLabelsNeeded("type:bug", null, null, null)
 			.Should()
 			.Contain("🏷️ **Changelog label needed** — add a type label so we can determine this PR's release-notes status.");
+
+	[Test]
+	public void RenderNotesAndAmends_ListsWhereEachNoteLandsAndWhatEachAmendDoes()
+	{
+		List<NoteSummary> notes =
+		[
+			new()
+			{
+				File = "docs/changelog/note-known-issue-aggregations.yml",
+				Releases =
+				[
+					new() { Product = "elasticsearch", Version = "9.3.0", State = NoteReleaseState.Released },
+					new() { Product = "elasticsearch", Version = "9.4.0", State = NoteReleaseState.Unreleased },
+					new() { Product = "kibana", Version = "9.3.0", State = NoteReleaseState.Unknown }
+				]
+			}
+		];
+		List<AmendSummary> amends =
+		[
+			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 1, Removed = 2, IntroReplaced = true }
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr(
+			notes,
+			amends,
+			[],
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "test-repo", "main")
+		);
+
+		body.Should().MatchInlineSnapshot(
+			"""
+			### 📋 Changelog
+
+			✅ **Changelog notes and amends are valid**
+
+			**Notes**
+			- [`docs/changelog/note-known-issue-aggregations.yml`](https://github.com/elastic/test-repo/blob/main/docs/changelog/note-known-issue-aggregations.yml): `elasticsearch 9.3.0` is released: this note is added to its published release notes when the PR merges, unless those were written by hand. `elasticsearch 9.4.0` isn't released yet. The note will be included in its release notes. I couldn't check whether `kibana 9.3.0` is released. This doesn't block the PR.
+
+			**Amends**
+			- [`docs/releases/9.3.0.amend-1.yaml`](https://github.com/elastic/test-repo/blob/main/docs/releases/9.3.0.amend-1.yaml): Changes the `9.3.0` release notes: adds 1 entry, removes 2 entries, replaces the intro. Published when the PR merges.
+			"""
+		);
+	}
+
+	[Test]
+	public void RenderNotesAndAmends_AmendWithoutChanges_SaysSo()
+	{
+		List<AmendSummary> amends =
+		[
+			new() { File = "docs/releases/9.3.0.amend-1.yaml", Parent = "9.3.0.yaml", Added = 0, Removed = 0, IntroReplaced = false }
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("Doesn't change the `9.3.0` release notes.");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendWhoseExclusionsMatchNothing_SaysHowManyEntriesItRemoves()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 1,
+				Unmatched = 2,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("removes 1 entry (2 removals don't match the release notes)");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendWhoseExclusionsWereNotChecked_SaysWhatItRequests()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 2,
+				RemovalsUnchecked = true,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body
+			.Should()
+			.Contain("asks to remove 2 entries (couldn't check them against the published release notes)")
+			.And
+			.NotContain("removes 2");
+	}
+
+	[Test]
+	public void RenderValidPr_AmendThatRemovesNothing_SaysSo()
+	{
+		List<AmendSummary> amends =
+		[
+			new()
+			{
+				File = "docs/releases/9.3.0.amend-1.yaml",
+				Parent = "9.3.0.yaml",
+				Added = 0,
+				Removed = 0,
+				Unmatched = 1,
+				IntroReplaced = false
+			}
+		];
+
+		var body = ChangelogCommentRenderer.RenderValidPr([], amends, [], null);
+
+		body.Should().Contain("removes nothing (1 removal doesn't match the release notes)");
+	}
+
+	[Test]
+	public void RenderValidPr_BranchNameWithSpecialCharacters_IsEscapedInTheLink()
+	{
+		List<NoteSummary> notes = [new() { File = "docs/changelog/note-a.yml", Releases = [] }];
+
+		var body = ChangelogCommentRenderer.RenderValidPr(
+			notes,
+			[],
+			[],
+			new ChangelogCommentRenderer.BlobLinkBase("elastic", "repo", "release#candidate/1 2")
+		);
+
+		body.Should().Contain("https://github.com/elastic/repo/blob/release%23candidate/1%202/docs/changelog/note-a.yml");
+	}
 }

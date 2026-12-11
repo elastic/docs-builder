@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Assembler.Navigation;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.FileSystems;
@@ -43,11 +44,11 @@ public class FloatingHubNavigationTests
 		string navYaml = SiteNavYaml
 	)
 	{
-		var siteNavFile = SiteNavigationFile.Deserialize(navYaml);
+		var siteNavFile = SiteNavigationLoader.Deserialize(navYaml);
 		var fileSystem = SiteNavigationTestFixture.CreateMultiRepositoryFileSystem();
 		const string docsetPath = "/checkouts/current/observability/docs/docset.yml";
 		var obsContext = SiteNavigationTestFixture.CreateAssemblerContext(fileSystem, "/checkouts/current/observability");
-		var obsDocset = DocumentationSetFile.LoadAndResolve(
+		var obsDocset = DocumentationSetLoader.LoadAndResolve(
 			obsContext.Collector,
 			fileSystem.FileInfo.New(docsetPath),
 			new CheckoutsFileSystem(fileSystem.DirectoryInfo.New("/checkouts"), inner: fileSystem)
@@ -128,7 +129,8 @@ public class FloatingHubNavigationTests
 
 		var urls = navigation.NavigationItems.SelectMany(SitemapNavigationHelper.Flatten).Select(i => i.Url).ToArray();
 
-		urls.Should().Contain("/api/doc/demo/operation/operation-search").And.Contain("/docs/api");
+		urls.Should().Contain("/api/demo/operation/operation-search").And.Contain("/docs/api");
+		urls.Should().Contain(provider.Section!.Root!.Url, "a visible floating root lists its own landing");
 
 		provider.Section!.Root!.Hidden = true;
 		navigation
@@ -136,7 +138,9 @@ public class FloatingHubNavigationTests
 			.SelectMany(SitemapNavigationHelper.Flatten)
 			.Select(i => i.Url)
 			.Should()
-			.NotContain("/api/doc/demo/operation/operation-search", "a hidden root takes its pages out of the sitemap");
+			.NotContain("/api/demo/operation/operation-search", "a hidden root takes its pages out of the sitemap")
+			.And
+			.NotContain("/docs/api", "a hub without a rendered section has no page");
 	}
 
 	[Test]
@@ -153,7 +157,7 @@ public class FloatingHubNavigationTests
 
 		var listed = enhancer.GenerateNavigationSections(navigation, baseUrl);
 
-		listed.Should().Contain("## APIs").And.Contain("* [Demo API](https://www.elastic.co/api/doc/demo.md)");
+		listed.Should().Contain("## APIs").And.Contain("* [Demo API](https://www.elastic.co/api/demo.md)");
 
 		provider.Section!.Root!.Hidden = true;
 		enhancer.GenerateNavigationSections(navigation, baseUrl).Should().NotContain("Demo API");
@@ -197,7 +201,7 @@ public class FloatingHubNavigationTests
 	private sealed class AnchorLeaf : ILeafNavigationItem<DemoModel>
 	{
 		public DemoModel Model { get; } = new();
-		public string Url => "/api/doc/demo/group/endpoint-demo#intro";
+		public string Url => "/api/demo/group/endpoint-demo#intro";
 		public string NavigationTitle => "Intro";
 		public IRootNavigationItem<INavigationModel, INavigationItem> NavigationRoot => throw new NotSupportedException();
 		public INodeNavigationItem<INavigationModel, INavigationItem>? Parent { get; set; }
