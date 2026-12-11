@@ -290,7 +290,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 	internal static ChangelogPoolCandidate ParseCandidate(string fileName, string content)
 	{
-		var numbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
+		var numbers = ChangelogFileName.Parse(fileName).LeadingNumbers;
 		try
 		{
 			var checksum = ChangelogBundlingService.ComputeSha1(content);
@@ -499,7 +499,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		};
 
 		var yaml = ReleaseNotesSerialization.SerializeEntry(entryData);
-		var fileName = $"{pr.Number}.yaml";
+		var fileName = ChangelogFileName.Canonical(pr.Number);
 		var entry = new MatchedChangelogFile
 		{
 			Data = entryData,

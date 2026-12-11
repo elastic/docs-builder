@@ -1199,7 +1199,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	[Arguments("sturdier-snapshots.yaml", new int[0])]
 	[Arguments("1755000000-my-title.yaml", new[] { 1755000000 })]
 	public void ParseLeadingPrNumbers_CoversNamingSchemes(string fileName, int[] expected) =>
-		ChangelogPrIdentity.ParseLeadingPrNumbers(fileName).Should().Equal(expected);
+		Elastic.Documentation.ReleaseNotes.ChangelogFileName.Parse(fileName).LeadingNumbers.Should().Equal(expected);
 
 	private static HttpResponseMessage Json(string body) =>
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };

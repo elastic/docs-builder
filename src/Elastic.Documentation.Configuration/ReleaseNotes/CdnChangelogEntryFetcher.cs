@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Text.Json;
+using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Configuration.ReleaseNotes;
@@ -352,7 +353,7 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 	/// </summary>
 	public async Task<CdnChangelogEntry?> FetchPrEntryAsync(Uri baseUri, string org, string repo, string branch, int prNumber, Cancel ctx)
 	{
-		var fileName = $"{prNumber}.yaml";
+		var fileName = ChangelogFileName.Canonical(prNumber);
 		var poolSegments = ChangelogKeys.PoolSegments(org, repo, branch);
 		var uri = CombineSegments(baseUri, [.. poolSegments, fileName]);
 		var poolLabel = $"{org}/{repo}/{branch}";

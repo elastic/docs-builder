@@ -169,7 +169,7 @@ public class ChangelogEntryValidationService(
 			if (!isNote)
 			{
 				allFindings.AddRange(ChangelogEntryValidator.ValidateFilename(relPath));
-				if (ChangelogEntryValidator.TryParseFilenameAsPrNumber(relPath, out var fnPrNum))
+				if (ChangelogFileName.TryReadPrNumber(relPath, out var fnPrNum))
 					filenamePrNumbers[relPath] = fnPrNum;
 			}
 
@@ -482,7 +482,7 @@ public class ChangelogEntryValidationService(
 
 	private static bool IsNumberedAmend(string path) => BundleAmendMerger.GetAmendFileNumber(path) > 0;
 
-	private static bool IsNoteFile(string relPath) => Path.GetFileName(relPath).StartsWith("note-", StringComparison.OrdinalIgnoreCase);
+	private static bool IsNoteFile(string relPath) => ChangelogFileName.Parse(Path.GetFileName(relPath)) is NoteFile;
 
 	private IReadOnlyList<string> BundleScanDirectories(ChangelogConfiguration config) =>
 		ChangelogUploadService.CollectBundleScanDirectories(null, config, fileSystem);
@@ -538,9 +538,7 @@ public class ChangelogEntryValidationService(
 			NormalizeDirectory(changelogDir),
 			StringComparison.OrdinalIgnoreCase
 		);
-		return !inChangelogDirectory
-			|| (!ChangelogEntryValidator.TryParseFilenameAsPrNumber(name, out _)
-				&& !name.StartsWith("note-", StringComparison.OrdinalIgnoreCase));
+		return !inChangelogDirectory || ChangelogFileName.Parse(name) is OtherFile;
 	}
 
 	/// <summary>

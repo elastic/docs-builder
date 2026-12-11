@@ -130,10 +130,7 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 		foreach (var (markerFile, link) in markers)
 		{
 			var parent = entries.FirstOrDefault(
-				e => e.FileName.Equals($"{link}.yaml", StringComparison.OrdinalIgnoreCase) || e.FileName.Equals(
-					$"{link}.yml",
-					StringComparison.OrdinalIgnoreCase
-				)
+				e => ChangelogFileName.Spellings(link).Any(name => e.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))
 			);
 
 			if (parent == null)
@@ -297,7 +294,7 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 		HashSet<string> matchedPrs
 	)
 	{
-		var fileNumbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
+		var fileNumbers = ChangelogFileName.Parse(fileName).LeadingNumbers;
 		foreach (var pr in criteria.PrsToMatch)
 		{
 			var normalizedPrToMatch = PullRequestReference.Parse(pr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;

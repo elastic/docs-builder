@@ -55,7 +55,10 @@ public class PullRequestReferenceCharacterizationTests
 		"  https://github.com/elastic/kibana/pull/123  ",
 		"https://www.github.com/elastic/kibana/pull/123",
 		"https://github.com/a b/kibana/pull/123",
-		"https://github.com/%20/kibana/pull/123"
+		"https://github.com/%20/kibana/pull/123",
+		"FOO#12",
+		"Https://Github.com/Elastic/Kibana/Pulls/1",
+		"ABC"
 	];
 
 	private static readonly (string? Owner, string? Repo)[] Defaults =

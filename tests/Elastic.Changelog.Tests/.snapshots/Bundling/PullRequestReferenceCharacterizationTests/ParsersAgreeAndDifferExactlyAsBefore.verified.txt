@@ -38,6 +38,9 @@ https://github.com/elastic/kibana/pull/|extract=null|parse=(null, null, null)|no
 https://www.github.com/elastic/kibana/pull/123|extract=null|parse=(null, null, null)|normalize=https://www.github.com/elastic/kibana/pull/123
 https://github.com/a b/kibana/pull/123|extract=123|parse=(a%20b, kibana, 123)|normalize=a b/kibana#123
 https://github.com/%20/kibana/pull/123|extract=123|parse=(%20, kibana, 123)|normalize=%20/kibana#123
+FOO#12|extract=12|parse=(null, null, null)|normalize=foo#12
+Https://Github.com/Elastic/Kibana/Pulls/1|extract=null|parse=(null, null, null)|normalize=https://github.com/elastic/kibana/pulls/1
+ABC|extract=null|parse=(null, null, null)|normalize=abc
 ## defaults owner=elastic repo=kibana
 123|extract=123|parse=(elastic, kibana, 123)|normalize=elastic/kibana#123
 #123|extract=null|parse=(null, null, null)|normalize=#123
@@ -78,6 +81,9 @@ https://github.com/elastic/kibana/pull/|extract=null|parse=(null, null, null)|no
 https://www.github.com/elastic/kibana/pull/123|extract=null|parse=(null, null, null)|normalize=https://www.github.com/elastic/kibana/pull/123
 https://github.com/a b/kibana/pull/123|extract=123|parse=(a%20b, kibana, 123)|normalize=a b/kibana#123
 https://github.com/%20/kibana/pull/123|extract=123|parse=(%20, kibana, 123)|normalize=%20/kibana#123
+FOO#12|extract=12|parse=(null, null, null)|normalize=foo#12
+Https://Github.com/Elastic/Kibana/Pulls/1|extract=null|parse=(null, null, null)|normalize=https://github.com/elastic/kibana/pulls/1
+ABC|extract=null|parse=(null, null, null)|normalize=abc
 ## defaults owner=Elastic repo=Kibana
 123|extract=123|parse=(Elastic, Kibana, 123)|normalize=elastic/kibana#123
 #123|extract=null|parse=(null, null, null)|normalize=#123
@@ -118,6 +124,9 @@ https://github.com/elastic/kibana/pull/|extract=null|parse=(null, null, null)|no
 https://www.github.com/elastic/kibana/pull/123|extract=null|parse=(null, null, null)|normalize=https://www.github.com/elastic/kibana/pull/123
 https://github.com/a b/kibana/pull/123|extract=123|parse=(a%20b, kibana, 123)|normalize=a b/kibana#123
 https://github.com/%20/kibana/pull/123|extract=123|parse=(%20, kibana, 123)|normalize=%20/kibana#123
+FOO#12|extract=12|parse=(null, null, null)|normalize=foo#12
+Https://Github.com/Elastic/Kibana/Pulls/1|extract=null|parse=(null, null, null)|normalize=https://github.com/elastic/kibana/pulls/1
+ABC|extract=null|parse=(null, null, null)|normalize=abc
 ## defaults owner=  repo=kibana
 123|extract=null|parse=(null, null, null)|normalize=123
 #123|extract=null|parse=(null, null, null)|normalize=#123
@@ -158,6 +167,9 @@ https://github.com/elastic/kibana/pull/|extract=null|parse=(null, null, null)|no
 https://www.github.com/elastic/kibana/pull/123|extract=null|parse=(null, null, null)|normalize=https://www.github.com/elastic/kibana/pull/123
 https://github.com/a b/kibana/pull/123|extract=123|parse=(a%20b, kibana, 123)|normalize=a b/kibana#123
 https://github.com/%20/kibana/pull/123|extract=123|parse=(%20, kibana, 123)|normalize=%20/kibana#123
+FOO#12|extract=12|parse=(null, null, null)|normalize=foo#12
+Https://Github.com/Elastic/Kibana/Pulls/1|extract=null|parse=(null, null, null)|normalize=https://github.com/elastic/kibana/pulls/1
+ABC|extract=null|parse=(null, null, null)|normalize=abc
 ## defaults owner=elastic repo=
 123|extract=null|parse=(null, null, null)|normalize=123
 #123|extract=null|parse=(null, null, null)|normalize=#123
@@ -198,3 +210,6 @@ https://github.com/elastic/kibana/pull/|extract=null|parse=(null, null, null)|no
 https://www.github.com/elastic/kibana/pull/123|extract=null|parse=(null, null, null)|normalize=https://www.github.com/elastic/kibana/pull/123
 https://github.com/a b/kibana/pull/123|extract=123|parse=(a%20b, kibana, 123)|normalize=a b/kibana#123
 https://github.com/%20/kibana/pull/123|extract=123|parse=(%20, kibana, 123)|normalize=%20/kibana#123
+FOO#12|extract=12|parse=(null, null, null)|normalize=foo#12
+Https://Github.com/Elastic/Kibana/Pulls/1|extract=null|parse=(null, null, null)|normalize=https://github.com/elastic/kibana/pulls/1
+ABC|extract=null|parse=(null, null, null)|normalize=abc
