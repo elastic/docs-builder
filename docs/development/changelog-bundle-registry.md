@@ -79,7 +79,7 @@ narrowed reconciliation to the bundle tree):
   [](/cli/release/amend.md). Public copies track private-bucket create and delete
   events. Authors cannot issue those deletes through docs-builder today: `changelog ci upload`
   does not delete objects, and `changelog remove` is local-only. For the author-facing
-  add and exclude path, see [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
+  add and exclude path, see [](/data/release-notes/notes-and-amends.md).
 - **Notes index** — `changelog/{org}/{repo}/notes-{product}-{version}.json` (product-scoped) plus a dual-written
   legacy `changelog/{org}/{repo}/notes-{version}.json` (version union), **public bucket only**, produced by
   the scrubber Lambda's `NotesIndexReconciler`. See

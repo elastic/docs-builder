@@ -24,9 +24,9 @@ Specify at least one of `--add`, `--remove`, `--description`, `--description-fil
 
 Add a note to a version that has not shipped, or to one that has, with [](/cli/release/note.md). Notes need no amend.
 
-To create a bundle, use [](/cli/changelog/bundle.md).
-For details and examples, go to [](/data/release-notes/bundle.md).
-For changelog notes (`note-*.yml`) after a bundle has shipped, go to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
+Release automation creates the bundles; to create one by hand, refer to [](/data/release-notes/local-bundles.md).
+For details and examples, go to [](/data/release-notes/local-bundles.md).
+For changelog notes (`note-*.yml`) after a bundle has shipped, go to [](/data/release-notes/notes-and-amends.md).
 
 ## Output
 
@@ -83,7 +83,7 @@ Amend bundles created by older docs-builder versions may omit `products`; they a
 
 `rules.bundle` filtering does not apply to `release amend`. The command is a direct-injection escape hatch: the files you specify with `--add` are always included regardless of any product, type, or area filter configuration.
 
-`--add` and `--remove` use the same CDN-versus-local gate as [](/cli/changelog/bundle.md), except `bundle-amend` has no `--directory` or `--repo` flags: CDN by default when `bundle.repo` or the parent bundle's `repo` resolves; local disk when `--force-local` or `bundle.use_local_changelogs` is set, or when no authoring repo can be resolved. In CDN mode, only the file name is used (including CDN paths such as `/changelog/elastic/kibana/main/247279.yaml`). The GET uses the resolved authoring org/repo/branch from `changelog.yml` or the parent bundle, not the org/repo/branch segments in the path you pass. Use `--force-local` to read local changelogs from disk.
+`--add` and `--remove` use the same CDN-versus-local gate as the bundling commands, except `release amend` has no `--directory` or `--repo` flags: CDN by default when `bundle.repo` or the parent bundle's `repo` resolves; local disk when `--force-local` or `bundle.use_local_changelogs` is set, or when no authoring repo can be resolved. In CDN mode, only the file name is used (including CDN paths such as `/changelog/elastic/kibana/main/247279.yaml`). The GET uses the resolved authoring org/repo/branch from `changelog.yml` or the parent bundle, not the org/repo/branch segments in the path you pass. Use `--force-local` to read local changelogs from disk.
 
 The parent may be a local bundle file or a published CDN locator (`/bundle/{product}/{file}.yaml`, leading slash optional). A local parent writes `{parent}.amend-N` next to that file, using the parent's `.yaml` or `.yml` extension. A CDN parent fetches the published bundle and any existing `amend-N` sidecars, then writes only the new sidecar locally — it does not download-and-rewrite the parent, and it does not upload. `--output` (a directory, or the exact `{parent}.amend-N` name with the same extension as the parent for the next unused N) selects the write location for a CDN parent; when omitted, the command uses `bundle.output_directory` from `changelog.yml`, then the current directory. `--output` is ignored for a local parent.
 
@@ -148,7 +148,7 @@ docs-builder release amend \
 The CLI computes the checksum of the sourced YAML and matches it against the effective bundle (parent plus any existing amend files).
 If the bundle contains the file with a different checksum, or no YAML can be sourced (for example a git-ref entry that exists only in the bundle), the command fails unless you pass `--force` to remove by file name only. The same applies when products hold different versions of the file and the one you give is only one of them: pass `--force` to remove every version, so none stays in a product's release notes. A local `.amend-notes` copy next to the parent is not read when the published release notes list the sidecar of each product.
 
-`--remove` works the same for a changelog note (`note-*.yml`). That does not unpublish the pool file. For late notes and the scrubber-owned `.amend-notes` sidecar, refer to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
+`--remove` works the same for a changelog note (`note-*.yml`). That does not unpublish the pool file. For late notes and the scrubber-owned `.amend-notes` sidecar, refer to [](/data/release-notes/notes-and-amends.md).
 
 ```sh
 docs-builder release amend \

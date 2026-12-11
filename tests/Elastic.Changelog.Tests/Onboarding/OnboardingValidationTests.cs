@@ -16,7 +16,7 @@ using FakeItEasy;
 namespace Elastic.Changelog.Tests.Onboarding;
 
 /// <summary>
-/// Tests for <c>changelog validate-onboarding</c>: every product registered as
+/// Tests for <c>changelog admin validate-onboarding</c>: every product registered as
 /// <c>features.release-notes: dra</c> must carry the DRA scaffolding in its repository.
 /// </summary>
 public class OnboardingValidationTests() : ChangelogTestBase()

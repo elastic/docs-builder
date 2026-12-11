@@ -21,7 +21,7 @@ using SharpYaml;
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Service implementing the changelog evaluate-pr CI command.</summary>
+/// <summary>Service implementing the changelog validate command.</summary>
 public class ChangelogPrEvaluationService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
@@ -324,7 +324,7 @@ public class ChangelogPrEvaluationService(
 			_ = await SetOutputs(PrEvaluationResult.MissingEntry, changelogDir: changelogDir);
 			// Resolve products for the missing-entry snippet: prefer label-resolved; fall back to repo lookup.
 			var missingEntryProducts = resolvedProducts ?? ResolveProductsFromRepo(input.Repo);
-			// Write metadata so the github-comment step can render a missing-entry body.
+			// Write metadata so the comment step can render a missing-entry body.
 			await WriteDecisionMetadataAsync(
 				input,
 				"missing-entry",
@@ -492,7 +492,7 @@ public class ChangelogPrEvaluationService(
 		}
 	}
 
-	/// <summary>The evaluate-pr output value when evaluation succeeds and generation should proceed.</summary>
+	/// <summary>The changelog validate output value when evaluation succeeds and generation should proceed.</summary>
 	internal const string ProceedStatus = "proceed";
 
 	/// <summary>

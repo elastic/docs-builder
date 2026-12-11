@@ -82,7 +82,7 @@ public record CreateChangelogsFromReleaseArguments
 
 	/// <summary>
 	/// Whether to create a bundle file after creating individual changelog files. Defaults to true.
-	/// Set to false when called from 'changelog add --release-version' to skip bundle creation.
+	/// Set to false to skip bundle creation.
 	/// </summary>
 	public bool CreateBundle { get; init; } = true;
 }
@@ -212,7 +212,7 @@ public class GitHubReleaseChangelogService(
 			var productInfo = new ProductArgument { Product = product.Id, Target = targetVersion, Lifecycle = lifecycle };
 
 			// 7. Resolve CDN base URI for per-PR entry probing. Pool entries uploaded via
-			// changelog-upload take precedence over anything synthesized from PR metadata.
+			// changelog ci upload take precedence over anything synthesized from PR metadata.
 			// We probe per-PR (GET {pr}.yaml) rather than fetching a registry upfront —
 			// the pool registry was retired and is no longer written to S3.
 			var cdnBaseUri = config.Bundle?.UseLocalChangelogs == true ? null : ChangelogCdn.ResolveBaseUri();

@@ -327,7 +327,7 @@ internal sealed class ReleaseCommands(
 	/// as the parent. The parent may be a local file (the sidecar is written next to it) or a CDN locator
 	/// <c>/bundle/{product}/{file}.yaml</c> (the sidecar is written under <c>--output</c>,
 	/// <c>bundle.output_directory</c>, or the current directory).
-	/// Upload the sidecar separately with <c>changelog upload --artifact-type bundle</c>.
+	/// Upload the sidecar separately with <c>changelog ci upload bundle</c>.
 	/// </remarks>
 	/// <param name="bundlePath">Required: Local path to the parent bundle, or a CDN locator <c>/bundle/{product}/{file}.yaml</c> (leading slash optional; an absolute http(s) URL with that path is also accepted). Locator syntax takes precedence: prefix with <c>./</c> to force local resolution of a relative path that would otherwise match the locator shape. Local paths support tilde (~) expansion and must be a <c>.yml</c>/<c>.yaml</c> file that exists on disk.</param>
 	/// <param name="add">Optional: Changelog YAML paths to add. Repeat <c>--add</c> or pass a comma-separated list in one value (for example, <c>--add "file1.yaml,file2.yaml"</c>). Supports tilde (~) expansion and relative paths. When entries are sourced from the CDN (the default when bundle.repo or the parent bundle's repo resolves), paths are matched by file name and do not need to exist locally; with local sourcing (--force-local or bundle.use_local_changelogs) the paths must exist on disk.</param>

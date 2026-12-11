@@ -13,9 +13,9 @@
 # Filename strategy for generated changelog files.
 # Controls how files created by 'changelog add' are named.
 #   pr — use the PR number (e.g., 12345.yaml). Default, and the only supported value.
+# Validation accepts <pr>.yml and <pr>.yaml with an optional name after the number (<pr>-<name>.yml).
 # 'timestamp' and 'issue' are no longer supported: the configuration fails to load with either value.
 # Changelog entries are keyed by PR number; for items with no PR use 'release note'.
-# --use-pr-number selects this strategy per invocation. --use-issue-number is no longer supported.
 filename: pr
 
 # Products configuration (optional)
@@ -41,8 +41,8 @@ extract:
   # Can be overridden by CLI --no-extract-release-notes
   release_notes: true
   # Auto-extract linked references (default: true)
-  # When using --prs: looks for patterns like "Fixes #123", "Closes #456" in PR body to derive issues.
-  # When using --issues: looks for patterns like "Fixed by #123" in issue body to derive PRs.
+  # For pull requests: looks for patterns like "Fixes #123", "Closes #456" in PR body to derive issues.
+  # For issues (changelog add --issues): looks for patterns like "Fixed by #123" in issue body to derive PRs.
   # Can be overridden by CLI --no-extract-issues
   issues: true
   # Remove square-bracket prefixes from PR titles (default: false)
@@ -194,7 +194,7 @@ rules:
   #     'cloud-serverless':
   #       exclude: "ILM"
 
-  # Bundle — filtering applied during 'changelog bundle' and 'release adhoc'.
+  # Bundle — filtering applied when a bundle is created (release automation and 'release adhoc').
   # See https://github.com/elastic/docs-builder/blob/main/docs/contribute/configure-changelogs-ref.md#rules-bundle for Mode 1 / 2 / 3 behavior.
   #
   # Mode 2 (global content): use global lists only — no `products` key, or `products: {}`.
@@ -243,7 +243,7 @@ bundle:
   #   
   #   For more information, see the [release notes](https://www.elastic.co/docs/release-notes/product#product-{version}).
   # changelog-init-bundle-seed
-  # link_allow_repos is no longer read by 'changelog bundle'. Remove it from this file.
+  # link_allow_repos is no longer read when bundling. Remove it from this file.
   # Links in published bundles are scrubbed by the changelog scrubber Lambda, which builds its
   # allowlist from the public repositories in assembler.yml. The loader still rejects an entry
   # that is not exactly 'owner/repo'. `changelog init` still seeds the key; it is unused.
@@ -265,8 +265,7 @@ bundle:
   # release_dates: true
 
   # Named bundle profiles for different release scenarios.
-  # Profiles can be used with both 'changelog bundle' and 'changelog remove':
-  #   docs-builder changelog bundle elasticsearch-release 9.2.0
+  # Profiles are read by the bundling commands and by 'changelog remove':
   #   docs-builder changelog remove elasticsearch-release 9.2.0
   # When used with 'changelog remove', the 'products' filter selects the files to remove. When
   # 'products' is absent, the filter is derived from 'product' as '<product> {version} {lifecycle}',
@@ -297,7 +296,7 @@ bundle:
     #   # When true (default), auto-populate release dates. When false, equivalent to --no-release-date.
     #   # release_dates: true
     # Bundling from a GitHub release: the profile setting 'source: github_release' is removed.
-    # It warns at config load, and 'changelog bundle' stops with an error at runtime. Remove it.
+    # It warns at config load, and bundling stops with an error at runtime. Remove it.
     # Use 'release adhoc' instead; it creates the changelog files and the bundle in one step:
     #   docs-builder release adhoc elastic/elasticsearch v9.2.0
 

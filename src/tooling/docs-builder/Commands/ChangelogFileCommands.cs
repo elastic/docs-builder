@@ -275,7 +275,7 @@ internal sealed class ChangelogFileCommands(
 	/// <remarks>
 	/// Reads <c>metadata.json</c>, amends it with the commit step result, and writes it back.
 	/// Run by <c>submit/apply</c> after the git-push step so the downstream
-	/// <c>changelog github-comment</c> command knows which body to render.
+	/// <c>changelog ci comment</c> command knows which body to render.
 	/// </remarks>
 	/// <param name="metadata">Path to the decision metadata.json file</param>
 	/// <param name="commitOutcome">Outcome of the changelog commit step</param>

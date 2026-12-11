@@ -962,7 +962,7 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 
 	// -----------------------------------------------------------------------
 	// bundle section: repo, owner, directory
-	// (consumed by 'changelog add --release-version' and 'changelog gh-release' for config fallbacks)
+	// (consumed by release adhoc for config fallbacks)
 	// -----------------------------------------------------------------------
 
 	[Test]

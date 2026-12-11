@@ -4,7 +4,7 @@
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Arguments for the changelog evaluate-pr command.</summary>
+/// <summary>Arguments for the changelog validate command.</summary>
 public record EvaluatePrArguments
 {
 	public required string Config { get; init; }

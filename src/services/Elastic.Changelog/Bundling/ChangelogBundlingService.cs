@@ -140,7 +140,7 @@ public record BundleChangelogsArguments
 
 	/// <summary>
 	/// Feature IDs to mark as hidden in the bundle output.
-	/// When the bundle is rendered (by CLI render or {changelog} directive),
+	/// When the bundle is rendered (by the {changelog} directive),
 	/// entries with matching feature-id values will be commented out.
 	/// </summary>
 	public string[]? HideFeatures { get; init; }
@@ -2052,7 +2052,7 @@ public partial class ChangelogBundlingService(
 			collector.EmitError(
 				string.Empty,
 				$"Changelog entr{(missing.Count == 1 ? "y" : "ies")} not found in the CDN pool '{poolLabel}': {string.Join(", ", missing)}. " +
-					"Ensure the entries were uploaded (changelog upload), or pass --force-local / --directory to bundle local files instead."
+					"Ensure the entries were uploaded (changelog ci upload), or pass --force-local / --directory to bundle local files instead."
 			);
 			return null;
 		}

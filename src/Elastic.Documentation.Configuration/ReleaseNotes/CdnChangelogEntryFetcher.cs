@@ -263,7 +263,7 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 			// Explicit path-list request: a miss is a pipeline error (wrong name, not uploaded, or renamed).
 			emitError(
 				$"Changelog entry '{fileName}' for '{poolLabel}' could not be fetched from {entryUri}: {lastError}. " +
-					"Ensure the entry was uploaded (changelog upload), or pass --force-local / --directory to bundle local files instead."
+					"Ensure the entry was uploaded (changelog ci upload), or pass --force-local / --directory to bundle local files instead."
 			);
 			hasError = true;
 		}

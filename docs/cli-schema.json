@@ -2912,7 +2912,7 @@
               "name": "input-products",
               "type": "string",
               "required": false,
-              "summary": "Filter by products in format \"product target lifecycle, ...\" (for example, \"cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta\"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (changelog note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is bundle.profiles.<name>.products."
+              "summary": "Filter by products in format \"product target lifecycle, ...\" (for example, \"cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta\"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (release note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is bundle.profiles.<name>.products."
             },
             {
               "role": "flag",
@@ -3390,7 +3390,7 @@
           ],
           "name": "prepare-artifact",
           "summary": "(CI) Package changelog artifact for cross-workflow transfer.",
-          "notes": "Resolves final status from evaluate-pr + changelog add outcomes, copies generated YAML,\nwrites metadata.json, and sets GitHub Actions outputs. Always succeeds (exit 0) so the upload step runs.\n\n\nThe isFork, canCommit and maintainerCanModify parameters are declared\nas bool? so the generated CLI emits both --flag and --no-flag pairs\n(Argh convention). A plain bool would expose presence-only switches: passing\n--can-commit \"false\" would set canCommit = true (the flag is present) and\nsilently discard the literal \"false\" as a stray positional. Callers that forward a\ndynamic value (--can-commit \"$VAR\") would then misroute fork PRs into the\ncommit-and-push branch and die on a detached-HEAD push. See elastic/docs-actions#172\nfor the workflow-side fix.",
+          "notes": "Resolves final status from changelog validate + changelog add outcomes, copies generated YAML,\nwrites metadata.json, and sets GitHub Actions outputs. Always succeeds (exit 0) so the upload step runs.\n\n\nThe isFork, canCommit and maintainerCanModify parameters are declared\nas bool? so the generated CLI emits both --flag and --no-flag pairs\n(Argh convention). A plain bool would expose presence-only switches: passing\n--can-commit \"false\" would set canCommit = true (the flag is present) and\nsilently discard the literal \"false\" as a stray positional. Callers that forward a\ndynamic value (--can-commit \"$VAR\") would then misroute fork PRs into the\ncommit-and-push branch and die on a detached-HEAD push. See elastic/docs-actions#172\nfor the workflow-side fix.",
           "usage": "docs-builder changelog prepare-artifact --staging-dir <string> --output-dir <string> --evaluate-status <string> --generate-outcome <string> --pr-number <int> --head-ref <string> --head-sha <string> [options]",
           "examples": [],
           "parameters": [
@@ -3413,7 +3413,7 @@
               "name": "evaluate-status",
               "type": "string",
               "required": true,
-              "summary": "Status output from the evaluate-pr step"
+              "summary": "Status output from the changelog validate step"
             },
             {
               "role": "flag",
@@ -3479,21 +3479,21 @@
               "name": "label-table",
               "type": "string",
               "required": false,
-              "summary": "Optional: markdown label table from evaluate-pr"
+              "summary": "Optional: markdown label table from changelog validate"
             },
             {
               "role": "flag",
               "name": "product-label-table",
               "type": "string",
               "required": false,
-              "summary": "Optional: markdown product label table from evaluate-pr"
+              "summary": "Optional: markdown product label table from changelog validate"
             },
             {
               "role": "flag",
               "name": "skip-labels",
               "type": "string",
               "required": false,
-              "summary": "Optional: comma-separated skip labels from evaluate-pr"
+              "summary": "Optional: comma-separated skip labels from changelog validate"
             },
             {
               "role": "flag",
@@ -4441,7 +4441,7 @@
               ],
               "name": "backfill",
               "summary": "Backfill changelog entries, notes, and bundles from published release-notes pages.",
-              "notes": "Fetches every product's release-notes Markdown — either from the published elastic.co site page\nor from a pinned raw.githubusercontent.com ref for products whose published page is an empty\n<changelog> stub — parses it into typed bundle YAML, and writes all output to\n--output (default: .artifacts/release-notes-backfill/). Nothing is written to S3;\nuse changelog upload --directory <product>/changelog/bundles to publish.\n\nThe scope table (BackfillScope.All) covers 38 products (37 site-source + 1 repo-source); use --products to narrow\na run. Entries without a PR reference are emitted as note-*.yaml files. Sourced from a\nprototype (scripts/scrape-release-notes.py, 2026-08-25).",
+              "notes": "Fetches every product's release-notes Markdown — either from the published elastic.co site page\nor from a pinned raw.githubusercontent.com ref for products whose published page is an empty\n<changelog> stub — parses it into typed bundle YAML, and writes all output to\n--output (default: .artifacts/release-notes-backfill/). Nothing is written to S3;\nuse changelog ci upload bundle --directory <product>/changelog/bundles to publish.\n\nThe scope table (BackfillScope.All) covers 38 products (37 site-source + 1 repo-source); use --products to narrow\na run. Entries without a PR reference are emitted as note-*.yaml files. Sourced from a\nprototype (scripts/scrape-release-notes.py, 2026-08-25).",
               "usage": "docs-builder changelog admin backfill [options]",
               "examples": [],
               "parameters": [
@@ -5156,7 +5156,7 @@
                   ],
                   "name": "record",
                   "summary": "(CI, hidden) Record commit outcome into the decision metadata file.",
-                  "notes": "Reads metadata.json, amends it with the commit step result, and writes it back.\nRun by submit/apply after the git-push step so the downstream\nchangelog github-comment command knows which body to render.",
+                  "notes": "Reads metadata.json, amends it with the commit step result, and writes it back.\nRun by submit/apply after the git-push step so the downstream\nchangelog ci comment command knows which body to render.",
                   "usage": "docs-builder changelog ci changelog-file record <metadata> --commit-outcome <enum> [options]",
                   "examples": [],
                   "parameters": [
@@ -6581,7 +6581,7 @@
           ],
           "name": "amend",
           "summary": "Append or exclude changelog entries, or replace the bundle intro description, without modifying the parent file.",
-          "notes": "Creates an immutable .amend-N sidecar using the same .yaml or .yml extension\nas the parent. The parent may be a local file (the sidecar is written next to it) or a CDN locator\n/bundle/{product}/{file}.yaml (the sidecar is written under --output,\nbundle.output_directory, or the current directory).\nUpload the sidecar separately with changelog upload --artifact-type bundle.",
+          "notes": "Creates an immutable .amend-N sidecar using the same .yaml or .yml extension\nas the parent. The parent may be a local file (the sidecar is written next to it) or a CDN locator\n/bundle/{product}/{file}.yaml (the sidecar is written under --output,\nbundle.output_directory, or the current directory).\nUpload the sidecar separately with changelog ci upload bundle.",
           "usage": "docs-builder release amend <bundle-path> [options]",
           "examples": [],
           "parameters": [

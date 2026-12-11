@@ -242,7 +242,7 @@ internal static class ChangelogCommentRenderer
 	/// so the PR's release-notes status can be determined. Tone is "labels not set yet", not
 	/// "generation failed" — the author just hasn't told us what type of change this is.
 	/// <para>
-	/// Step 2 (changelog file invalid — <c>evaluate-pr</c>, <see cref="ValidationGate.File"/>)
+	/// Step 2 (changelog file invalid — <c>changelog validate</c>, <see cref="ValidationGate.File"/>)
 	/// and Step 3 (full require-changelog-file failure) will use separate render methods added
 	/// when those workflow paths are built.
 	/// </para>

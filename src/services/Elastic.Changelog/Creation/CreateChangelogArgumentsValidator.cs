@@ -27,7 +27,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 			&& (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo))
 		)
 		{
-			collector.EmitError(string.Empty, "When --prs is specified as just a number, both --owner and --repo must be provided");
+			collector.EmitError(string.Empty, "When a pull request is given as just a number, both --owner and --repo must be provided");
 			return false;
 		}
 
@@ -42,7 +42,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 		var anyAreNumbers = prs.Any(pr => int.TryParse(pr.Trim(), out _));
 		if (anyAreNumbers && (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo)))
 		{
-			collector.EmitError(string.Empty, "When --prs contains any bare number, both --owner and --repo must be provided");
+			collector.EmitError(string.Empty, "When a pull request is given as a bare number, both --owner and --repo must be provided");
 			return false;
 		}
 
@@ -102,7 +102,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 				);
 			else
 			{
-				var titleHint = fromIssue ? "specify --issues to derive it from the issue" : "specify --prs or --issues to derive it";
+				var titleHint = fromIssue ? "specify --issues to derive it from the issue" : "pass a pull request or --issues to derive it";
 				collector.EmitError(string.Empty, $"Title is required. Provide --title or {titleHint}.");
 				return false;
 			}
@@ -121,7 +121,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 				var source = fromIssue ? "issue" : "PR";
 				collector.EmitError(
 					string.Empty,
-					$"Type is required. Provide --type or specify --prs/--issues to derive it from {source} labels (requires pivot.types mapping in changelog.yml)."
+					$"Type is required. Provide --type or pass a pull request or --issues to derive it from {source} labels (requires pivot.types mapping in changelog.yml)."
 				);
 				return false;
 			}
@@ -138,7 +138,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 	}
 
 	/// <summary>
-	/// Validates that every product in a <c>changelog note</c> has at least one concrete version
+	/// Validates that every product in a <c>release note</c> has at least one concrete version
 	/// in its <see cref="ProductReference.Versions"/> list. The <c>target</c> field is obsolete and
 	/// must not be used; the CLI now parses the middle positional slot as a pipe-separated version
 	/// list into <see cref="ProductReference.Versions"/>.
@@ -151,7 +151,7 @@ public class CreateChangelogArgumentsValidator(IConfigurationContext configurati
 			{
 				collector.EmitError(
 					string.Empty,
-					$"Product '{product.Product}' must have at least one specific version for 'changelog note'. " +
+					$"Product '{product.Product}' must have at least one specific version for 'release note'. " +
 						"Use --products 'product version[|version2...] [lifecycle]' with a concrete version " +
 						"(for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
 				);

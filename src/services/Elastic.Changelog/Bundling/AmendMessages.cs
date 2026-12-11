@@ -8,7 +8,7 @@ using Elastic.Documentation.ReleaseNotes;
 namespace Elastic.Changelog.Bundling;
 
 /// <summary>
-/// The wording of the messages about amends, shared by <c>changelog bundle-amend</c> and the PR check so that an author sees the same
+/// The wording of the messages about amends, shared by <c>release amend</c> and the PR check so that an author sees the same
 /// sentence in the terminal and in the PR comment. Each message says what is wrong and how to fix it, with the release version
 /// and the file the author knows. Technical detail (URLs, HTTP status, exception text) goes to the verbose log, not here.
 /// </summary>
@@ -82,8 +82,8 @@ public static class AmendMessages
 
 	public static string NotPublishedYet(string file, bool canForce) =>
 		canForce
-			? $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local, or pass --force to remove it by file name only."
-			: $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local.";
+			? $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with docs-builder changelog ci upload bundle. To use a local copy instead, pass --force-local, or pass --force to remove it by file name only."
+			: $"'{file}' hasn't been published yet. Merge the pull request that adds it, or upload it with docs-builder changelog ci upload bundle. To use a local copy instead, pass --force-local.";
 
 	public static string EntryFetchFailed(string file, bool canRetry) =>
 		canRetry
@@ -97,13 +97,13 @@ public static class AmendMessages
 		$"{ChangelogCdn.BaseUrlEnvironmentVariable} isn't a valid URL. Unset it, or set it to a full https:// address.";
 
 	public static string NotesSidecarInPr(string file) =>
-		$"'{file}' is created automatically and can't be added by hand. Remove it from your PR. To add a note, use docs-builder changelog note.";
+		$"'{file}' is created automatically and can't be added by hand. Remove it from your PR. To add a note, use docs-builder release note.";
 
 	public static string BadAmendName(string file) =>
-		$"'{file}' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml.";
+		$"'{file}' isn't a valid amend name. Create amends with docs-builder release amend, which names them like 9.3.0.amend-1.yaml.";
 
 	public static string AmendWithoutProducts() =>
-		"This amend doesn't say which products it changes. Create it again with docs-builder changelog bundle-amend.";
+		"This amend doesn't say which products it changes. Create it again with docs-builder release amend.";
 
 	public static string AmendDoesNothing() => "This amend doesn't add or remove any entries or change the intro, so it does nothing.";
 
@@ -151,7 +151,7 @@ public static class AmendMessages
 		$"{version} already has an amend with the highest possible number, so a new amend can't be numbered. Ask the docs team to look at its amends.";
 
 	public static string Created(string file, int added, int removed) =>
-		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command.";
+		$"Created {file} (adds {added}, removes {removed}). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog ci upload bundle.";
 
 	/// <summary>The closing advice: retry only when a retry can help, since the other reasons already say what to change.</summary>
 	private static string Closing(IEnumerable<RegistryUnavailable> unavailable) =>

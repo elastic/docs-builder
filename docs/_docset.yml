@@ -266,7 +266,12 @@ toc:
       - folder: release-notes
         children:
           - file: index.md
-          - file: bundle.md
+          - file: onboarding.md
+          - file: changelog-files.md
+          - file: inferred-entries.md
+          - file: preview.md
+          - file: notes-and-amends.md
+          - file: local-bundles.md
           - file: configure-ref.md
 
   # Integrations

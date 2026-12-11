@@ -25,7 +25,7 @@ Learn more about the [distributed documentation model](./documentation/index.md)
 
 ### Release notes
 
-- **[Release notes](./data/release-notes/index.md)** — Create, bundle, and publish release documentation from structured changelog files.
+- **[Release notes](./data/release-notes/index.md)** — How release notes are built from pull requests, previewed, and published.
 
 ### Docs as data
 

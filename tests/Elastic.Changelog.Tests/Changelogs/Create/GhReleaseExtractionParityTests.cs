@@ -16,7 +16,7 @@ using Nullean.Snapshots;
 namespace Elastic.Changelog.Tests.Changelogs.Create;
 
 /// <summary>
-/// Tests for gh-release extraction parity (B5 — elastic/docs-builder#3775): the same fidelity
+/// Tests for release adhoc extraction parity (B5 — elastic/docs-builder#3775): the same fidelity
 /// ladder as commit-range bundling. A checked-in entry from the pool wins; otherwise release-note
 /// text from the PR body becomes the description and linked issues are carried over; title/link-only
 /// remains the last resort.
