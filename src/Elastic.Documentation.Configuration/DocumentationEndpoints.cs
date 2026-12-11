@@ -28,6 +28,12 @@ public class DocumentationEndpoints
 	/// </summary>
 	public string ResourceEnvironment => DocsInstance.ResourceEnvironment(Environment, Instance);
 
+	/// <summary>The search-time synonym set the indexer publishes and the index analyzers refer to.</summary>
+	public string SynonymSetName => $"docs-{BuildType}-{ResourceEnvironment}";
+
+	/// <summary>The query ruleset the indexer publishes and the search services apply.</summary>
+	public string RulesetName => $"docs-ruleset-{BuildType}-{ResourceEnvironment}";
+
 	/// <summary>
 	/// Build type identifier (assembler, isolated, codex). Controlled by DOCS_BUILD_TYPE env var.
 	/// </summary>

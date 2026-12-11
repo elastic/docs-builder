@@ -34,6 +34,8 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 	private readonly DistributedTransport _transport;
 	private readonly string _buildType;
 	private readonly string _environment;
+	private readonly string _synonymSetName;
+	private readonly string _rulesetName;
 
 	// Ingest: orchestrator for dual-index mode
 	private readonly IncrementalSyncOrchestrator<DocumentationDocument> _orchestrator;
@@ -80,6 +82,8 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		_endpoint = endpoints.Elasticsearch;
 		_buildType = endpoints.BuildType;
 		_environment = endpoints.ResourceEnvironment;
+		_synonymSetName = endpoints.SynonymSetName;
+		_rulesetName = endpoints.RulesetName;
 		_versionsConfiguration = context.Catalog.VersioningSystems;
 		_synonyms = context.SearchTuning.Synonyms;
 		_rules = context.SearchTuning.Rules;
@@ -93,7 +97,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		var indexTimeSynonyms = IndexTimeSynonyms.Docs;
 		_fixedSynonymsHash = HashedBulkUpdate.CreateHash(string.Join(",", indexTimeSynonyms));
 
-		var synonymSetName = $"docs-{_buildType}-{_environment}";
+		var synonymSetName = _synonymSetName;
 
 		_lexicalTypeContext = DocumentationMappingContext.DocumentationDocument.CreateContext(type: _buildType, env: _environment) with
 		{
@@ -331,7 +335,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 	private async Task PublishSynonymsAsync(Cancel ctx)
 	{
-		var setName = $"docs-{_buildType}-{_environment}";
+		var setName = _synonymSetName;
 		_logger.LogInformation("Publishing synonym set '{SetName}' to Elasticsearch", setName);
 
 		var synonymRules = ToSynonymRules(_synonyms);
@@ -369,7 +373,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 			return;
 		}
 
-		var rulesetName = $"docs-ruleset-{_buildType}-{_environment}";
+		var rulesetName = _rulesetName;
 		_logger.LogInformation("Publishing query ruleset '{RulesetName}' with {Count} rules to Elasticsearch", rulesetName, _rules.Count);
 
 		var rulesetRules = _rules.Select(

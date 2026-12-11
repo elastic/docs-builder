@@ -47,4 +47,24 @@ public class DocsInstanceTests
 	[Test]
 	public void ResourceEnvironment_WithInstance_JoinsEnvironmentAndInstance() =>
 		Endpoints("demo", "pr-a").ResourceEnvironment.Should().Be("demo_pr-a");
+
+	[Test]
+	public void ResourceNames_WithoutInstance_AreThoseOfTheEnvironment()
+	{
+		var endpoints = Endpoints("demo", instance: null);
+		endpoints.BuildType = "assembler";
+
+		endpoints.SynonymSetName.Should().Be("docs-assembler-demo");
+		endpoints.RulesetName.Should().Be("docs-ruleset-assembler-demo");
+	}
+
+	[Test]
+	public void ResourceNames_WithInstance_AreThoseOfTheInstance()
+	{
+		var endpoints = Endpoints("demo", "pr-a");
+		endpoints.BuildType = "assembler";
+
+		endpoints.SynonymSetName.Should().Be("docs-assembler-demo_pr-a");
+		endpoints.RulesetName.Should().Be("docs-ruleset-assembler-demo_pr-a");
+	}
 }

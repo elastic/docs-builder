@@ -59,7 +59,7 @@ public class ElasticsearchClientAccessor : IDisposable
 
 		SearchIndex = !string.IsNullOrEmpty(endpoints.SearchIndexOverride) ? endpoints.SearchIndexOverride : computedIndex;
 
-		RulesetName = searchConfiguration.Rules.Count > 0 ? $"docs-ruleset-{endpoints.BuildType}-{endpoints.ResourceEnvironment}" : null;
+		RulesetName = searchConfiguration.Rules.Count > 0 ? endpoints.RulesetName : null;
 
 		_nodePool = new SingleNodePool(endpoint.Uri);
 		var auth = endpoint.ApiKey is { } apiKey
