@@ -34,6 +34,8 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 	private readonly DistributedTransport _transport;
 	private readonly string _buildType;
 	private readonly string _environment;
+	private readonly string _synonymSetName;
+	private readonly string _rulesetName;
 
 	// Ingest: orchestrator for dual-index mode
 	private readonly IncrementalSyncOrchestrator<DocumentationDocument> _orchestrator;
@@ -79,7 +81,9 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		_logger = logFactory.CreateLogger<ElasticsearchMarkdownExporter>();
 		_endpoint = endpoints.Elasticsearch;
 		_buildType = endpoints.BuildType;
-		_environment = endpoints.Environment;
+		_environment = endpoints.ResourceEnvironment;
+		_synonymSetName = endpoints.SynonymSetName;
+		_rulesetName = endpoints.RulesetName;
 		_versionsConfiguration = context.Catalog.VersioningSystems;
 		_synonyms = context.SearchTuning.Synonyms;
 		_rules = context.SearchTuning.Rules;
@@ -87,18 +91,15 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 		_transport = ElasticsearchTransportFactory.Create(es);
 		_operations = new ElasticsearchOperations(_transport, _logger, collector);
-		_contentDateEnrichment = new ContentDateEnrichment(_transport, _operations, _logger, endpoints.BuildType, endpoints.Environment);
+		_contentDateEnrichment = new ContentDateEnrichment(_transport, _operations, _logger, endpoints.BuildType, _environment);
 
 		// Baked into the index-time analyzer (synonyms_fixed_filter) rather than the updateable search-time set.
 		var indexTimeSynonyms = IndexTimeSynonyms.Docs;
 		_fixedSynonymsHash = HashedBulkUpdate.CreateHash(string.Join(",", indexTimeSynonyms));
 
-		var synonymSetName = $"docs-{_buildType}-{_environment}";
+		var synonymSetName = _synonymSetName;
 
-		_lexicalTypeContext = DocumentationMappingContext.DocumentationDocument.CreateContext(
-			type: _buildType,
-			env: endpoints.Environment
-		) with
+		_lexicalTypeContext = DocumentationMappingContext.DocumentationDocument.CreateContext(type: _buildType, env: _environment) with
 		{
 			ConfigureAnalysis = a => SharedAnalysisFactory.BuildAnalysis(a, synonymSetName, indexTimeSynonyms),
 			IndexSettings = new Dictionary<string, string> { ["index.default_pipeline"] = _contentDateEnrichment.PipelineName }
@@ -106,7 +107,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 		_semanticTypeContext = DocumentationMappingContext.DocumentationDocumentSemantic.CreateContext(
 			type: _buildType,
-			env: endpoints.Environment
+			env: _environment
 		) with
 		{
 			ConfigureAnalysis = a => SharedAnalysisFactory.BuildAnalysis(a, synonymSetName, indexTimeSynonyms),
@@ -334,7 +335,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 	private async Task PublishSynonymsAsync(Cancel ctx)
 	{
-		var setName = $"docs-{_buildType}-{_environment}";
+		var setName = _synonymSetName;
 		_logger.LogInformation("Publishing synonym set '{SetName}' to Elasticsearch", setName);
 
 		var synonymRules = ToSynonymRules(_synonyms);
@@ -372,7 +373,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 			return;
 		}
 
-		var rulesetName = $"docs-ruleset-{_buildType}-{_environment}";
+		var rulesetName = _rulesetName;
 		_logger.LogInformation("Publishing query ruleset '{RulesetName}' with {Count} rules to Elasticsearch", rulesetName, _rules.Count);
 
 		var rulesetRules = _rules.Select(

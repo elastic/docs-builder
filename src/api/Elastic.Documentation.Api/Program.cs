@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation;
 using Elastic.Documentation.Api;
 using Elastic.Documentation.Api.OpenTelemetry;
 using Elastic.Documentation.Configuration;
@@ -43,7 +44,10 @@ try
 		});
 	}
 
-	builder.Services.AddElasticDocsApiServices(environment);
+	// An instance of an environment keeps its own state: it does not use the cache table or the feedback indices of the
+	// environment, which is what a name the API does not know (dev) gets.
+	var instance = DocsInstance.Parse(Environment.GetEnvironmentVariable(DocsInstance.Variable));
+	builder.Services.AddElasticDocsApiServices(instance is null ? environment : "dev");
 	var app = builder.Build();
 
 	var logger = app.Services.GetRequiredService<ILogger<Program>>();

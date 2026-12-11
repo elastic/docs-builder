@@ -49,10 +49,7 @@ public class AssemblerSitemapService(
 
 		var transport = ElasticsearchTransportFactory.Create(cfg);
 
-		var indexName = DocumentationMappingContext
-			.DocumentationDocumentSemantic
-			.CreateContext(type: "assembler", env: environment)
-			.ResolveReadTarget();
+		var indexName = ReadIndex(assembleContext.Endpoints);
 
 		_logger.LogInformation("Querying index {Index} for sitemap entries", indexName);
 
@@ -96,4 +93,11 @@ public class AssemblerSitemapService(
 		_logger.LogInformation("Sitemap written to {Path}", assembleContext.OutputWithPathPrefixDirectory.FullName);
 		return true;
 	}
+
+	/// <summary>The index <c>assembler index</c> wrote for this environment and, when one is named, its instance.</summary>
+	internal static string ReadIndex(DocumentationEndpoints endpoints) =>
+		DocumentationMappingContext
+			.DocumentationDocumentSemantic
+			.CreateContext(type: "assembler", env: endpoints.ResourceEnvironment)
+			.ResolveReadTarget();
 }

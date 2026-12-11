@@ -69,7 +69,8 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		IDiagnosticsCollector collector,
 		CheckoutsFileSystem fileSystem,
 		string? checkoutDirectory = null,
-		string? output = null
+		string? output = null,
+		IEnvironmentVariables? environmentVariables = null
 	)
 	{
 		Collector = collector;
@@ -87,7 +88,7 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 
 		if (!Configuration.Environments.TryGetValue(environment, out var env))
 			throw new Exception($"Could not find environment {environment}");
-		Environment = env;
+		Environment = ApplyInstance(env, environmentVariables ?? SystemEnvironmentVariables.Instance);
 
 		if (Environment.ToFeatureFlags().NavigationPreviewEnabled)
 			_ = ConfigurationFileProvider.UseNavigationPreview();
@@ -107,5 +108,25 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		OutputWithPathPrefixDirectory = string.IsNullOrEmpty(pathPrefix)
 			? OutputDirectory
 			: WriteFileSystem.DirectoryInfo.New(WriteFileSystem.Path.Join(OutputDirectory.FullName, pathPrefix));
+	}
+
+	private PublishEnvironment ApplyInstance(PublishEnvironment environment, IEnvironmentVariables variables)
+	{
+		switch (PublishEnvironmentInstance.Resolve(Configuration, environment, variables))
+		{
+			case InstanceNone:
+				return environment;
+			case InstanceApplied { Environment: var applied, Name: var instance }:
+				Endpoints.Instance = instance;
+				Collector.EmitHint(
+					ConfigurationPath.FullName,
+					$"Building instance '{instance}' of environment '{environment.Name}': it is served from {applied.Uri}, has its own search index, is not indexed by search engines and has no analytics."
+				);
+				return applied;
+			case InstanceRejected { Problem: var problem }:
+				throw new Exception(problem);
+			default:
+				throw new InvalidOperationException($"Unhandled instance resolution for {environment.Name}");
+		}
 	}
 }

@@ -13,15 +13,6 @@ namespace Elastic.Documentation.Configuration.Tests.Loading;
 
 public class AssemblyLoaderTests
 {
-	private sealed class FakeEnvironment(params (string Name, string Value)[] variables) : IEnvironmentVariables
-	{
-		private readonly Dictionary<string, string> _variables = variables.ToDictionary(v => v.Name, v => v.Value);
-
-		public string? GetEnvironmentVariable(string name) => _variables.GetValueOrDefault(name);
-
-		public bool IsRunningOnCI => _variables.ContainsKey("GITHUB_ACTIONS");
-	}
-
 	private const string Yaml =
 		"references:\n  elasticsearch:\n    path: ../elasticsearch\n  kibana:\n    repo: https://example.test/kibana.git\n";
 
