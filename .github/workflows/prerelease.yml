@@ -8,7 +8,7 @@ on:
 permissions: {}
 
 # Two pushes to main a few seconds apart start two runs. Without this they ran side by side, and the run for the older commit
-# could finish last and leave :edge, the digest that is attested, and the Pages site on the older commit.
+# could finish last and leave :edge and the digest that is attested on the older commit.
 # The next run now waits for the running one. GitHub keeps only the newest waiting run, so an in-between commit is skipped.
 concurrency:
   group: prerelease-main
@@ -55,123 +55,6 @@ jobs:
           echo "is-head=false" >> "$GITHUB_OUTPUT"
           echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
           exit 1
-
-  deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    needs: [build, notify]
-    concurrency: 
-      group: deploy-to-github-pages
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry-1.outputs.page_url || steps.deployment-retry-2.outputs.page_url || steps.deployment-retry-3.outputs.page_url }}
-    steps:
-      - name: Refuse to publish an older commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
-        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
-        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
-        # language=bash
-        run: |
-          set -euo pipefail
-          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
-            exit 0
-          fi
-          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
-            exit 1
-          fi
-
-      - id: repo-basename
-        env:
-          REPOSITORY: ${{ github.repository }}
-        run: echo "value=$(basename "$REPOSITORY")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v6.0.0
-      - name: Build documentation
-        uses: elastic/docs-builder@main
-        with:
-          prefix: '${{ steps.repo-basename.outputs.value }}'
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5.0.0
-        with:
-          path: .artifacts/docs/html
-          
-      # actions/deploy-pages can miss the artifact right after the upload (actions/deploy-pages#451).
-      # Upload once and retry only the deploy; remove the retries once the upstream fix (#455) is released.
-      # A missing artifact fails within a second. A deploy that ran longer (for example a Pages status timeout)
-      # is not retried, so a slow failure cannot hold the deploy concurrency slot for four attempts.
-      - name: Mark deploy start
-        id: deploy-start
-        run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - name: Deploy artifact
-        id: deployment
-        uses: actions/deploy-pages@v5.0.1
-        continue-on-error: true
-      - name: Wait before deploy retry 1
-        id: gate-1
-        if: steps.deployment.outcome == 'failure'
-        env:
-          STARTED: ${{ steps.deploy-start.outputs.t }}
-        run: |
-            elapsed=$(( $(date +%s) - STARTED ))
-            if [ "$elapsed" -ge 120 ]; then
-              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
-              exit 1
-            fi
-            sleep 5
-            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - name: Deploy artifact (retry 1)
-        id: deployment-retry-1
-        if: steps.gate-1.outcome == 'success'
-        uses: actions/deploy-pages@v5.0.1
-        continue-on-error: true
-      - name: Wait before deploy retry 2
-        id: gate-2
-        if: steps.deployment-retry-1.outcome == 'failure'
-        env:
-          STARTED: ${{ steps.gate-1.outputs.t }}
-        run: |
-            elapsed=$(( $(date +%s) - STARTED ))
-            if [ "$elapsed" -ge 120 ]; then
-              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
-              exit 1
-            fi
-            sleep 20
-            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - name: Deploy artifact (retry 2)
-        id: deployment-retry-2
-        if: steps.gate-2.outcome == 'success'
-        uses: actions/deploy-pages@v5.0.1
-        continue-on-error: true
-      - name: Wait before deploy retry 3
-        id: gate-3
-        if: steps.deployment-retry-2.outcome == 'failure'
-        env:
-          STARTED: ${{ steps.gate-2.outputs.t }}
-        run: |
-            elapsed=$(( $(date +%s) - STARTED ))
-            if [ "$elapsed" -ge 120 ]; then
-              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
-              exit 1
-            fi
-            sleep 60
-            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
-      - name: Deploy artifact (retry 3)
-        id: deployment-retry-3
-        if: steps.gate-3.outcome == 'success'
-        uses: actions/deploy-pages@v5.0.1
 
   # One job per image: each builds, pushes and attests its own image, so the images no longer queue behind one another.
   # The pre-release is done once every leg is, and no longer needs the sum of the five AOT publishes.
@@ -254,6 +137,13 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
         run: ./build.sh publish-containers --image "$IMAGE"
+
+      # `ci.yml` ran these two images before this moved here. The servers (`docs-builder-mcp`, `docs-builder-api`) would start, so they are left out.
+      - name: Run the pushed image
+        if: matrix.image == 'docs-builder' || matrix.image == 'website-search-essc'
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker run --rm "ghcr.io/elastic/${IMAGE}:edge" --help
 
       # Resolve the manifest digest of the pushed image so we can
       # mint a signed attestation against the immutable digest, not
@@ -379,7 +269,7 @@ jobs:
             -f client_payload[digest]="$DIGEST"
 
   notify-failure:
-    needs: [fresh, build, notify, deploy]
+    needs: [fresh, build, notify]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:
@@ -390,4 +280,4 @@ jobs:
           channel: docs-alerts
           status: failure
           mention: S028C66K5EX
-          description: Pre-release failed. Edge containers, GitHub Pages, or edge deploy dispatch did not complete.
+          description: Pre-release failed. Edge containers or the edge deploy dispatch did not complete.
