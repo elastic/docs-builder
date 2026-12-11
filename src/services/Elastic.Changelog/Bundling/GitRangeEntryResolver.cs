@@ -207,7 +207,10 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 		foreach (var pr in resolution.PullRequests)
 		{
-			var matches = parsedCandidates.Where(c => MatchesPr(c, pr.Number, options.Owner, options.Repo)).ToList();
+			// A checked-in file marked ignore: true counts as absent, so its PR is inferred from its metadata.
+			var matches = parsedCandidates.Where(
+				c => c.Entry?.Data.Ignore != true && MatchesPr(c, pr.Number, options.Owner, options.Repo)
+			).ToList();
 			if (matches.Count > 0)
 			{
 				var fileNames = new List<string>();
@@ -290,7 +293,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 	internal static ChangelogPoolCandidate ParseCandidate(string fileName, string content)
 	{
-		var numbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
+		var numbers = ChangelogFileName.Parse(fileName).LeadingNumbers;
 		try
 		{
 			var checksum = ChangelogBundlingService.ComputeSha1(content);
@@ -327,7 +330,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			return true;
 
 		var expected = $"{owner}/{repo}#{prNumber}".ToLowerInvariant();
-		return candidate.Prs.Any(pr => ChangelogBundlingService.NormalizePrForComparison(pr, owner, repo) == expected);
+		return candidate.Prs.Any(pr => PullRequestReference.Parse(pr, owner, repo).ComparisonKey == expected);
 	}
 
 	/// <summary>The pull requests of one range whose labels map to no type, counted while their entries are synthesized.</summary>
@@ -499,7 +502,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		};
 
 		var yaml = ReleaseNotesSerialization.SerializeEntry(entryData);
-		var fileName = $"{pr.Number}.yaml";
+		var fileName = ChangelogFileName.Canonical(pr.Number);
 		var entry = new MatchedChangelogFile
 		{
 			Data = entryData,

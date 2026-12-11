@@ -281,7 +281,7 @@ public sealed class NoteAmendReconciler(
 		// Amend-notes sidecar key.
 		var parentStem = Path.GetFileNameWithoutExtension(parentFile);
 		var parentExt = Path.GetExtension(parentFile);
-		var amendNotesFile = $"{parentStem}.amend-notes{parentExt}";
+		var amendNotesFile = BundleFileName.AmendNotesName(parentStem, parentExt);
 		var amendNotesKey = $"{ChangelogKeys.BundlePrefix}{product}/{amendNotesFile}";
 
 		var changed = false;
@@ -386,6 +386,12 @@ public sealed class NoteAmendReconciler(
 					ReleaseNotesSerialization.GetEntryDeserializerOptions(key)
 				)
 					?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+				if (dto.Ignore is true)
+				{
+					_logger.LogInformation("Late note {Key} is marked ignore: true; skipping", key);
+					continue;
+				}
+
 				var entry = ReleaseNotesSerialization.ConvertEntry(dto);
 				var checksum = ChangelogBundlingService.ComputeSha1(yaml);
 

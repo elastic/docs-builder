@@ -287,7 +287,7 @@ public class ChangelogBundleAmendService(
 				}
 			}
 
-			var amendFileName = $"{parent.BaseName}.amend-{nextAmendNumber}{parent.Extension}";
+			var amendFileName = BundleFileName.NumberedAmendName(parent.BaseName, nextAmendNumber, parent.Extension);
 			if (
 				!string.IsNullOrWhiteSpace(requestedAmendFileName)
 				&& !string.Equals(requestedAmendFileName, amendFileName, StringComparison.OrdinalIgnoreCase)
@@ -1367,10 +1367,9 @@ public class ChangelogBundleAmendService(
 			return true;
 
 		// A note has no PR number in its name and lists versions; an entry file starts with its PR number.
-		var isNote = source.FileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase);
-		int? filenamePrNumber = !isNote && ChangelogEntryValidator.TryParseFilenameAsPrNumber(source.FileName, out var prNumber)
-			? prNumber
-			: null;
+		var fileName = ChangelogFileName.Parse(source.FileName);
+		var isNote = fileName is NoteFile;
+		int? filenamePrNumber = !isNote && ChangelogFileName.TryReadPrNumber(source.FileName, out var prNumber) ? prNumber : null;
 
 		var dto = SharpYaml.YamlSerializer.Deserialize<ChangelogEntryDto>(
 			ReleaseNotesSerialization.NormalizeYaml(source.Content),

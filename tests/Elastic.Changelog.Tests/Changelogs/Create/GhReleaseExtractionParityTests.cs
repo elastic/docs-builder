@@ -63,6 +63,20 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 
+	/// <summary>Pool with a single ignored entry named after PR 12345.</summary>
+	private static StubHandler PoolWithIgnoredEntry() =>
+		new(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json(/*lang=json,strict*/
+					"""{ "schema_version": 1, "product": "elasticsearch", "bundles": [ { "file": "12345.yaml" } ] }"""
+				);
+			if (path.EndsWith("12345.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true");
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+
 	private static StubHandler EmptyPool() => new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
 
 	/// <summary>Pool with a single entry named after PR 12345 whose YAML fails to parse.</summary>
@@ -154,6 +168,32 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 		);
 
 		A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task PrWithAnIgnoredPoolEntry_IsNotWrittenVerbatimAndIsSynthesizedFromThePr()
+	{
+		ArrangeRelease();
+		_ = A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Fix query parsing edge case",
+			Body = "Just a description of the change, no release-note block.",
+			Labels = [],
+			LinkedIssues = []
+		});
+		var outputDir = OutputDir();
+
+		var result = await Service(PoolWithIgnoredEntry()).CreateChangelogsFromRelease(
+			Collector,
+			Input(outputDir),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Success.Should().BeTrue();
+		var files = FileSystem.Directory.GetFiles(outputDir, "*.yaml");
+		files.Should().ContainSingle("an ignored file counts as absent, so the PR is inferred from its metadata");
+		var content = await FileSystem.File.ReadAllTextAsync(files[0], TestContext.Current!.Execution.CancellationToken);
+		content.Should().Contain("title: Fix query parsing edge case").And.NotContain("ignore");
 	}
 
 	[Test]

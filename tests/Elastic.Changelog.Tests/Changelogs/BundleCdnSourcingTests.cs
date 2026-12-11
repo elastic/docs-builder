@@ -545,6 +545,40 @@ public class BundleCdnSourcingTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	[Arguments("pull/100")]
+	[Arguments("pull/200")]
+	public async Task IgnoredEntry_CountsAsAbsent_AndIsNotBundled(string requestedPr)
+	{
+		// 100 is ignored itself, or 200 is a marker whose parent 100 is ignored: either way the PR has no usable file.
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/100.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true\n" + EntryAlpha);
+			if (path.EndsWith("/200.yaml", StringComparison.Ordinal))
+				return Yaml(MarkerFor(100));
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var fetcher = new CdnChangelogEntryFetcher(new TestLoggerFactory(), handler, sleep: (_, _) => Task.CompletedTask);
+		var service = new ChangelogBundlingService(LoggerFactory, FileSystem, null, fetcher);
+
+		var output = OutputPath();
+		_ = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Prs = [$"https://github.com/elastic/elasticsearch/{requestedPr}"],
+				Output = output,
+				Repo = "elasticsearch"
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		FileSystem.File.Exists(output).Should().BeFalse("an ignored file is not bundled");
+		Collector.Diagnostics.Should().NotContain(d => d.Message.Contains("Alpha", StringComparison.Ordinal));
+	}
+
+	[Test]
 	public async Task MarkerEntry_DuplicateMarkersToSameParent_OneEntryInBundle()
 	{
 		// PRs 200 and 201 are both markers for PR 100. Bundling both should yield one Alpha entry.

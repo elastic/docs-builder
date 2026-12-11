@@ -26,8 +26,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Slow rollover fix",
 			Type = "bug-fix",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -74,8 +73,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0|9.4.0", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -116,8 +114,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -268,8 +265,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = versions, Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 	[Test]
@@ -282,8 +278,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "*", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -308,8 +303,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -336,7 +330,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
 			Output = outputDir,
-			IsNote = true,
 			NoteName = "tsdb-gap"
 		};
 
@@ -361,8 +354,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Fix slow rollover",
 			Type = "bug-fix",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -386,8 +378,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["12345"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -411,8 +402,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Issues = ["456"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -438,7 +428,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["https://github.com/elastic/elasticsearch/pull/12345"],
 			Output = outputDir,
-			IsNote = true,
 			NoteName = "known-limitation"
 		};
 
@@ -481,8 +470,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["12345", "https://github.com/elastic/elasticsearch/pull/999"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -506,8 +494,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Issues = ["456", "https://github.com/elastic/elasticsearch/issues/789"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -559,7 +546,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = outputDir,
-			IsNote = true,
 			ExtractReleaseNotes = false
 		};
 

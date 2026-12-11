@@ -306,7 +306,87 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task ProfileMode_NoBackportSetting_DoesNotTraceLabeledPullRequests()
+	public async Task ProfileMode_NoBackportSetting_TracesAPullRequestWhoseTitleReadsLikeABackport()
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+
+		// PR 300 is a backport of PR 100, which has a pool entry. The backport itself has none, so
+		// without tracing it would be synthesized from its own metadata.
+		var range = A.Fake<IGitHubCommitRangeService>();
+		_ = A.CallTo(
+			() => range.ResolvePullRequestsAsync(A<IDiagnosticsCollector>._, A<CommitRangeArguments>._, A<Cancel>._)
+		).Returns(new CommitRangeResolution
+		{
+			TotalCommits = 1,
+			PullRequests = [RangePr(300) with { Title = "Faster hosted search (backport #100)" }],
+			CommitsWithoutPullRequest = []
+		});
+		var backports = A.Fake<IGitHubBackportService>();
+		_ = A.CallTo(
+			() => backports.ResolveRootsAsync(
+				A<IDiagnosticsCollector>._,
+				"elastic",
+				"widget",
+				A<IReadOnlyCollection<int>>._,
+				A<IReadOnlyDictionary<int, DateTimeOffset>>._,
+				A<Cancel>._
+			)
+		).Returns(
+			(IReadOnlyDictionary<int, BackportRoots?>?)new Dictionary<int, BackportRoots?>
+			{
+				[300] = new BackportRoots([100], BackportRootRoute.Title, RoutesDisagree: false)
+			}
+		);
+		var prService = A.Fake<IGitHubPrService>();
+
+		var service = Service(PoolHandler(), range, prService, backports);
+		var input = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
+
+		var result = await service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue(
+			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
+		);
+		var bundle = await FileSystem.File.ReadAllTextAsync(
+			FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Single(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+		bundle.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			    repo: widget
+			    owner: elastic
+			release-date: {today}
+			git_ref: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2
+			entries:
+			  - file:
+			      name: 100.yaml
+			      checksum: {sha1}
+			    type: feature
+			    title: Faster hosted search
+			    products:
+			      - product: cloud-hosted
+			        versions:
+			          - 2026-08-13
+			        lifecycle: ga
+			"""
+		);
+		A.CallTo(prService).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task ProfileMode_NoBackportSetting_DoesNotTraceAPullRequestWithoutABackportTitle()
 	{
 		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
 		FileSystem.Directory.CreateDirectory(outputDir);
@@ -569,6 +649,69 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			        lifecycle: ga
 			"""
 		);
+	}
+
+	private async Task<string> BundleWithPool(StubHandler handler, params int[] prs)
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+		var input = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
+
+		var result = await Service(handler, RangeService(prs)).BundleChangelogs(
+			Collector,
+			input,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue(
+			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
+		);
+		return await FileSystem.File.ReadAllTextAsync(
+			FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Single(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+	}
+
+	[Test]
+	public async Task ProfileMode_IgnoredPoolFileAndIgnoredNote_AreNotBundledFromTheirFiles()
+	{
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json(RegistryJson);
+			if (path.EndsWith("100.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true");
+			if (path.EndsWith("sturdier-snapshots.yaml", StringComparison.Ordinal))
+				return Yaml(PoolEntryByPrs);
+			if (path.EndsWith("notes-2026-08-13.json", StringComparison.Ordinal))
+				return Json(/*lang=json,strict*/ """{"schema_version":1,"notes":[{"path":"main/note-heads-up.yml","bundle_seq":0}]}""");
+			if (path.EndsWith("note-heads-up.yml", StringComparison.Ordinal))
+				return Yaml(
+					"ignore: true\ntitle: Heads up\ntype: known-issue\nproducts:\n  - product: cloud-hosted\n    target: 2026-08-13\n"
+				);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+
+		var bundle = await BundleWithPool(handler, 100, 200);
+
+		bundle
+			.Should()
+			.NotContain("Faster hosted search")
+			.And
+			.NotContain("Heads up")
+			.And
+			.NotContain("name: 100.yaml")
+			.And
+			.Contain("name: sturdier-snapshots.yaml");
 	}
 
 	[Test]
@@ -1199,7 +1342,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	[Arguments("sturdier-snapshots.yaml", new int[0])]
 	[Arguments("1755000000-my-title.yaml", new[] { 1755000000 })]
 	public void ParseLeadingPrNumbers_CoversNamingSchemes(string fileName, int[] expected) =>
-		ChangelogPrIdentity.ParseLeadingPrNumbers(fileName).Should().Equal(expected);
+		Elastic.Documentation.ReleaseNotes.ChangelogFileName.Parse(fileName).LeadingNumbers.Should().Equal(expected);
 
 	private static HttpResponseMessage Json(string body) =>
 		new(HttpStatusCode.OK) { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };

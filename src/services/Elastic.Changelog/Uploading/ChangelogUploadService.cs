@@ -318,7 +318,7 @@ public class ChangelogUploadService(
 
 			var fileName = _fileSystem.Path.GetFileName(filePath);
 
-			if (fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase))
+			if (ChangelogFileName.Parse(fileName) is NoteFile)
 			{
 				targets.Add(new UploadTarget(filePath, ChangelogKeys.ChangelogFileKey(org, repo, branch, fileName)));
 				continue;
@@ -365,6 +365,10 @@ public class ChangelogUploadService(
 			.OrderBy(n => n)
 			.ToList();
 
+		// Ignoring a file is often just `ignore: true` in `{pr}-{name}.yml`: it must replace the entry the pool holds under `{pr}.yaml`.
+		if ((prNumbers is null or { Count: 0 }) && entry.Ignore && ChangelogFileName.Parse(fileName) is EntryFile named)
+			return (ChangelogFileName.Canonical(named.PrNumber), []);
+
 		if (prNumbers is null or { Count: 0 })
 		{
 			logger?.LogWarning("Entry {File} has no PR references; using filename as-is for key", fileName);
@@ -372,7 +376,7 @@ public class ChangelogUploadService(
 		}
 
 		var primaryPr = prNumbers[0]; // already sorted ascending, min is first
-		var canonicalFileName = $"{primaryPr}.yaml";
+		var canonicalFileName = ChangelogFileName.Canonical(primaryPr);
 
 		if (prNumbers.Count == 1)
 			return (canonicalFileName, []);
@@ -381,7 +385,7 @@ public class ChangelogUploadService(
 		{
 			Link = primaryPr.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		});
-		var markers = prNumbers.Skip(1).Select(pr => ($"{pr}.yaml", markerContent)).ToList();
+		var markers = prNumbers.Skip(1).Select(pr => (ChangelogFileName.Canonical(pr), markerContent)).ToList();
 
 		return (canonicalFileName, markers);
 	}

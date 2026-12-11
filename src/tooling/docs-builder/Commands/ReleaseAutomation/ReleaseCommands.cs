@@ -312,7 +312,6 @@ internal sealed class ReleaseCommands(
 			ExtractReleaseNotes = extractReleaseNotes,
 			ExtractIssues = extractIssues,
 			Concise = concise,
-			IsNote = true,
 			NoteName = name
 		};
 

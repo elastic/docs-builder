@@ -251,9 +251,6 @@ public partial class ChangelogBundlingService(
 	[GeneratedRegex(@"(\s+)version:", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	internal static partial Regex VersionToTargetRegex();
 
-	[GeneratedRegex(@"github\.com/([^/]+)/([^/]+)/pull/(\d+)", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
-	private static partial Regex GitHubPrUrlRegex();
-
 	[GeneratedRegex(@"github\.com/([^/]+)/([^/]+)/issues/(\d+)", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex GitHubIssueUrlRegex();
 
@@ -1051,23 +1048,15 @@ public partial class ChangelogBundlingService(
 		if (resolution == null)
 			return false;
 
-		var backportReport = string.Empty;
-		if (config?.Bundle?.Backports is { Labels.Count: > 0 } backports)
-		{
-			var trace = await BackportTracer.TraceAsync(
-				collector,
-				_backportService,
-				(owner, sourcing.Repo),
-				backports.Labels,
-				resolution,
-				ctx
-			);
-			if (trace == null)
-				return false;
-
-			resolution = trace.Resolution;
-			backportReport = trace.ToMarkdown();
-		}
+		var trace = await new BackportTracing(_backportService).TraceAsync(
+			collector,
+			(owner, sourcing.Repo),
+			config?.Bundle?.Backports,
+			resolution,
+			ctx
+		);
+		resolution = trace.Resolution;
+		var backportReport = trace.ToMarkdown();
 
 		var directory = input.Directory!;
 		var outputPath = ResolveResolvedOutputPath(collector, input, config);
@@ -1731,6 +1720,12 @@ public partial class ChangelogBundlingService(
 					ReleaseNotesSerialization.GetEntryDeserializerOptions()
 				)
 					?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+				if (dto.Ignore is true)
+				{
+					_logger.LogInformation("Skipping note '{FileName}': it is marked ignore: true", entry.FileName);
+					continue;
+				}
+
 				var data = ReleaseNotesSerialization.ConvertEntry(dto);
 				var checksum = ComputeSha1(entry.Content);
 				matchedNotes.Add(new MatchedChangelogFile
@@ -1947,6 +1942,12 @@ public partial class ChangelogBundlingService(
 			}
 
 			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
+			if (entry.Ignore)
+			{
+				_logger.LogInformation("PR {PrNumber}: its changelog entry is marked ignore: true, so it is treated as absent", prNumber);
+				continue;
+			}
+
 			if (!entry.IsMarker)
 			{
 				_ = entries.TryAdd(cdnEntry.Value.FileName, cdnEntry.Value.Content);
@@ -1982,6 +1983,16 @@ public partial class ChangelogBundlingService(
 			}
 
 			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Value.Content);
+			if (parentEntry.Ignore)
+			{
+				_logger.LogInformation(
+					"PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true, so it is treated as absent",
+					prNumber,
+					parentPr
+				);
+				continue;
+			}
+
 			if (parentEntry.IsMarker)
 			{
 				collector.EmitError(
@@ -2002,7 +2013,7 @@ public partial class ChangelogBundlingService(
 	{
 		prNumber = 0;
 		// Normalize to {owner}/{repo}#{number} form.
-		var normalized = NormalizePrForComparison(pr, authoringOwner, authoringRepo);
+		var normalized = PullRequestReference.Parse(pr, authoringOwner, authoringRepo).ComparisonKey;
 		var hashIndex = normalized.LastIndexOf('#');
 		if (hashIndex < 0)
 			return false;
@@ -2239,79 +2250,6 @@ public partial class ChangelogBundlingService(
 		var bytes = Encoding.UTF8.GetBytes(normalized);
 		var hash = SHA1.HashData(bytes);
 		return Convert.ToHexString(hash).ToLowerInvariant();
-	}
-
-	internal static string NormalizePrForComparison(string pr, string? defaultOwner, string? defaultRepo)
-	{
-		// Parse PR using the same logic as GitHubPrService.ParsePrUrl
-		// Return a normalized format (owner/repo#number) for comparison
-
-		// Trim whitespace first
-		pr = pr.Trim();
-
-		// Handle full URL: https://github.com/owner/repo/pull/123
-		if (
-			pr.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)
-			|| pr.StartsWith("http://github.com/", StringComparison.OrdinalIgnoreCase)
-		)
-		{
-			// Use regex to parse URL more reliably
-			var match = GitHubPrUrlRegex().Match(pr);
-			if (match is { Success: true, Groups.Count: >= 4 })
-			{
-				var owner = match.Groups[1].Value.Trim();
-				var repo = match.Groups[2].Value.Trim();
-				var prPart = match.Groups[3].Value.Trim();
-				if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo) && int.TryParse(prPart, out var prNum))
-					return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-			}
-
-			// Fallback to URI parsing if regex fails
-			try
-			{
-				var uri = new Uri(pr);
-				var segments = uri.Segments;
-				// segments[0] is "/", segments[1] is "owner/", segments[2] is "repo/", segments[3] is "pull/", segments[4] is "123"
-				if (segments.Length >= 5 && segments[3].Equals("pull/", StringComparison.OrdinalIgnoreCase))
-				{
-					var owner = segments[1].TrimEnd('/').Trim();
-					var repo = segments[2].TrimEnd('/').Trim();
-					var prPart = segments[4].TrimEnd('/').Trim();
-					if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo) && int.TryParse(prPart, out var prNum))
-						return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-				}
-			}
-			catch (UriFormatException)
-			{
-				// Invalid URI, fall through
-			}
-		}
-
-		// Handle short format: owner/repo#123
-		var hashIndex = pr.LastIndexOf('#');
-		if (hashIndex > 0 && hashIndex < pr.Length - 1)
-		{
-			var repoPart = pr[..hashIndex].Trim();
-			var prPart = pr[(hashIndex + 1)..].Trim();
-			if (int.TryParse(prPart, out var prNum))
-			{
-				var repoParts = repoPart.Split('/');
-				if (repoParts.Length == 2)
-				{
-					var owner = repoParts[0].Trim();
-					var repo = repoParts[1].Trim();
-					if (!string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo))
-						return $"{owner}/{repo}#{prNum}".ToLowerInvariant();
-				}
-			}
-		}
-
-		// Handle just a PR number when owner/repo are provided
-		if (int.TryParse(pr, out var prNumber) && !string.IsNullOrWhiteSpace(defaultOwner) && !string.IsNullOrWhiteSpace(defaultRepo))
-			return $"{defaultOwner}/{defaultRepo}#{prNumber}".ToLowerInvariant();
-
-		// Return as-is for comparison (fallback)
-		return pr.ToLowerInvariant();
 	}
 
 	internal static string NormalizeIssueForComparison(string issue, string? defaultOwner, string? defaultRepo)

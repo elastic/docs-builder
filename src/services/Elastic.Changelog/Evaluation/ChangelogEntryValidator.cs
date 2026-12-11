@@ -100,6 +100,10 @@ public static class ChangelogEntryValidator
 		if (entry.SourceRedirect is true)
 			findings.Add(Error(filePath, "source-redirect is written by the scrubber and must not appear in authored files"));
 
+		// An ignored file counts as absent: it needs no title, type or products, because no release notes read them.
+		if (entry.Ignore is true)
+			return findings;
+
 		// ── Title ────────────────────────────────────────────────────────────────────────────────
 		if (string.IsNullOrWhiteSpace(entry.Title))
 			findings.Add(Error(filePath, "title is required"));
@@ -286,28 +290,9 @@ public static class ChangelogEntryValidator
 	public static IReadOnlyList<EntryFileFinding> ValidateFilename(string filePath)
 	{
 		var filename = Path.GetFileName(filePath);
-		if (!TryParseFilenameAsPrNumber(filePath, out _))
+		if (!ChangelogFileName.TryReadPrNumber(filePath, out _))
 			return [Error(filePath, $"filename '{filename}' must start with a PR number (e.g. 14-my-feature.yaml or 14.yaml)")];
 		return [];
-	}
-
-	/// <summary>
-	/// Tries to parse the leading PR number from a changelog entry filename.
-	/// Valid formats: <c>&lt;digits&gt;.yaml</c>, <c>&lt;digits&gt;-&lt;name&gt;.yaml</c>.
-	/// </summary>
-	public static bool TryParseFilenameAsPrNumber(string filePath, out int prNumber)
-	{
-		prNumber = 0;
-		var stem = Path.GetFileNameWithoutExtension(filePath);
-		if (string.IsNullOrEmpty(stem))
-			return false;
-		var i = 0;
-		while (i < stem.Length && char.IsDigit(stem[i]))
-			i++;
-		// Must start with digits, followed by end-of-stem or a dash separator
-		if (i == 0 || (i < stem.Length && stem[i] != '-'))
-			return false;
-		return int.TryParse(stem[..i], out prNumber) && prNumber > 0;
 	}
 
 	private static EntryFileFinding Error(string file, string message) => new(file, FindingSeverity.Error, message);

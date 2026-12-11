@@ -700,7 +700,7 @@ public class ChangelogPrEvaluationService(
 	}
 
 	/// <summary>
-	/// Finds an existing changelog file for the given PR in the changelog directory.
+	/// Finds an existing changelog file for the given PR in the changelog directory: named for the PR (`<pr>.yaml`, `<pr>.yml`, `<pr>-<name>.yml`) or referencing it in its content.
 	/// Returns the filename (not the full path) if found, or null.
 	/// </summary>
 	internal string? FindExistingChangelog(string changelogDir, int prNumber)
@@ -708,12 +708,27 @@ public class ChangelogPrEvaluationService(
 		if (!_fileSystem.Directory.Exists(changelogDir))
 			return null;
 
-		var prFilename = $"{prNumber}.yaml";
-		if (_fileSystem.File.Exists(_fileSystem.Path.Join(changelogDir, prFilename)))
-			return prFilename;
+		foreach (var spelling in ChangelogFileName.Spellings(prNumber.ToString(CultureInfo.InvariantCulture)))
+		{
+			if (_fileSystem.File.Exists(_fileSystem.Path.Join(changelogDir, spelling)))
+				return spelling;
+		}
+
+		var yamlFiles = _fileSystem
+			.Directory
+			.GetFiles(changelogDir, "*.yaml")
+			.Concat(_fileSystem.Directory.GetFiles(changelogDir, "*.yml"))
+			.ToList();
+
+		// A file named for the PR counts even when its name carries a suffix, as in `<pr>-<name>.yml`.
+		var named = yamlFiles.Select(_fileSystem.Path.GetFileName).FirstOrDefault(
+			name => ChangelogFileName.Parse(name!) is EntryFile entry && entry.PrNumber == prNumber
+		);
+		if (named is not null)
+			return named;
 
 		var prString = prNumber.ToString(CultureInfo.InvariantCulture);
-		foreach (var filePath in _fileSystem.Directory.GetFiles(changelogDir, "*.yaml"))
+		foreach (var filePath in yamlFiles)
 		{
 			var content = _fileSystem.File.ReadAllText(filePath);
 			if (ContentReferencesPr(content, prString))
