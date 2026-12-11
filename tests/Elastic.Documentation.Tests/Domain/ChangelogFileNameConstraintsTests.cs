@@ -32,6 +32,17 @@ public class ChangelogFileNameConstraintsTests
 		Slugs.Select(Extensions, (s, e) => BundleFileName.Parse(BundleFileName.AmendNotesName(s, e)))
 	);
 
+	private static readonly Gen<ChangelogFileSet> FileSets = Gen
+		.Int[1, 999_999]
+		.List[0, 8]
+		.Select(
+			Slugs.List[8, 8],
+			Extensions.List[8, 8],
+			(numbers, slugs, extensions) => new ChangelogFileSet([
+				.. numbers.Distinct().Select((n, i) => $"docs/changelog/{n}-{slugs[i]}{extensions[i]}")
+			])
+		);
+
 	public static IEnumerable<Func<AxisCase>> ChangelogAxes() =>
 		AutoTest
 			.For(ChangelogFileNameConstraints.Instance, ChangelogNames)
@@ -48,6 +59,37 @@ public class ChangelogFileNameConstraintsTests
 			.Options(o => o.Use(BundleNames))
 			.CounterExample(BundleFileNameConstraints.AmendHasAParentBundle, _ => new NumberedAmendFile(".amend-1.yaml", 0, ".yaml", 1))
 			.AsDataSource();
+
+	public static IEnumerable<Func<AxisCase>> FileSetAxes() =>
+		AutoTest
+			.For(ChangelogFileSetConstraints.Instance, FileSets)
+			.Seed(RunSeed.Value)
+			.Options(o => o.Use(FileSets))
+			.CounterExample(
+				ChangelogFileSetConstraints.OneEntryFilePerPullRequest,
+				_ => new ChangelogFileSet(["docs/changelog/7-a.yaml", "docs/changelog/7-b.yml"])
+			)
+			.AsDataSource();
+
+	/// <summary>
+	/// Law: a pull request has at most one entry file in a directory; notes do not count.
+	/// Consequence if broken: two files upload to the same key and one entry is silently dropped.
+	/// </summary>
+	[Test]
+	[MethodDataSource(nameof(FileSetAxes))]
+	public Task FileSet_EveryDeclaredAxisHolds(AxisCase axis) => axis.RunAsync();
+
+	[Test]
+	public void FileSet_NotesAndOtherFilesNeverCountAsDuplicates() =>
+		new ChangelogFileSet(["a/note-x.yml", "a/note-x.yaml", "a/readme.yaml", "a/readme.yml"]).Duplicates().Should().BeEmpty();
+
+	[Test]
+	public void FileSet_ReportsTheFilesOfEveryNumberThatRepeats() =>
+		new ChangelogFileSet(["a/9-b.yml", "a/9-a.yaml", "a/3.yaml", "a/3.yml", "a/5.yaml", "a/9-a.yaml"])
+			.Duplicates()
+			.Select(d => $"{d.PrNumber}: {string.Join(" ", d.Paths)}")
+			.Should()
+			.Equal("3: a/3.yaml a/3.yml", "9: a/9-a.yaml a/9-b.yml");
 
 	/// <summary>
 	/// Law: an entry name starts with its pull request number, and a note starts with <c>note-</c>.

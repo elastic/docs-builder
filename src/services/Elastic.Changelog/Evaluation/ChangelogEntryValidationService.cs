@@ -212,6 +212,14 @@ public class ChangelogEntryValidationService(
 				amendSummaries.Add(amendResult.Summary);
 		}
 
+		// ── One entry file per pull request ───────────────────────────────────────────────────
+		allFindings.AddRange(
+			new ChangelogFileSet(EntryPathsInDirectory(changelogDir, filesToValidate))
+				.Check(changelogDir)
+				.Findings
+				.Select(f => new EntryFileFinding(string.Empty, FindingSeverity.Error, f.Message))
+		);
+
 		// ── Cross-repo PR existence check ────────────────────────────────────────────────────
 		// For each filename PR number, derive candidate repos from the entry's products field.
 		// Falls back to the submitting repo when products carry no Repository link.
@@ -298,8 +306,6 @@ public class ChangelogEntryValidationService(
 				allFindings.Add(new EntryFileFinding(relPath, FindingSeverity.Error, $"PR #{prNum} does not exist in {repos}"));
 			}
 		}
-
-		var ownRepoNumbers = new HashSet<int>(filenamePrNumbers.Values);
 
 		// ── Notes and amends: the PR itself should get no entry of its own ──────────────────
 		if (SkipLabelsForNotesOnly(changedFiles, discovered, config) is { } skipLabels)
@@ -442,6 +448,21 @@ public class ChangelogEntryValidationService(
 	}
 
 	private static bool IsNumberedAmend(string path) => BundleAmendMerger.GetAmendFileNumber(path) > 0;
+
+	/// <summary>The files this PR changes plus the files already in the changelog directory, so a new file is checked against the ones that are there.</summary>
+	private IReadOnlyList<string> EntryPathsInDirectory(string changelogDir, IReadOnlyList<string> changed)
+	{
+		var directory = fileSystem.Path.GetFullPath(changelogDir);
+		if (!fileSystem.Directory.Exists(directory))
+			return changed;
+
+		var onDisk = fileSystem
+			.Directory
+			.GetFiles(directory)
+			.Where(ChangelogFileName.HasYamlExtensionOn)
+			.Select(file => $"{changelogDir.TrimEnd('/')}/{fileSystem.Path.GetFileName(file)}");
+		return [.. changed.Concat(onDisk).Distinct(StringComparer.OrdinalIgnoreCase)];
+	}
 
 	private static bool IsNoteFile(string relPath) => ChangelogFileName.Parse(Path.GetFileName(relPath)) is NoteFile;
 

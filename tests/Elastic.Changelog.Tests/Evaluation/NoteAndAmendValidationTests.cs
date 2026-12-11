@@ -1371,6 +1371,50 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
 	}
 
+	[Test]
+	public async Task TwoEntryFilesForOnePr_InTheSamePr_Fail()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/42-b-fix.yml", EntryYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-a-fix.yaml", "docs/changelog/42-b-fix.yml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  PR #42 has more than one changelog file: docs/changelog/42-a-fix.yaml, docs/changelog/42-b-fix.yml. Each pull request has one entry, and only one of these files is kept in the release notes. Merge them into one file or delete all but one."
+			);
+	}
+
+	[Test]
+	public async Task AnEntryFile_ForAPrThatAlreadyHasOneInTheDirectory_Fails()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/42-b-fix.yaml", EntryYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-b-fix.yaml"]);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task EntryFilesForDifferentPrs_Pass()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/43-a-fix.yaml", EntryYaml.Replace("42", "43", StringComparison.Ordinal));
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-a-fix.yaml"]);
+
+		result.Should().BeTrue();
+	}
+
 	private const string NotePath = "docs/changelog/note-known-issue-aggregations.yml";
 
 	private IGitHubPrService PrServiceFor(

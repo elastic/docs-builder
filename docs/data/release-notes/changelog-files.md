@@ -18,6 +18,8 @@ You can commit the file in the same PR, or in a follow-up PR. The workflow valid
 
 A changelog file is named `{pr}.yaml` or `{pr}-{name}.yaml`, for example `1234.yaml` or `1234-fix-timeout.yaml`. The `.yml` extension works too. The number is the PR that the entry describes. It doesn't have to be the PR that adds the file, so a later PR can add the file for an earlier one. The number must be a pull request that exists in the repository.
 
+A pull request has one file. If two files in the changelog directory start with the same number, such as `1234-a.yaml` and `1234-b.yml`, validation fails and names both files. Merge them into one file or delete all but one.
+
 `changelog add` writes `{pr}.yaml`. The check for a file, and the require-changelog-file gate, find a file in either spelling, including one with a name suffix.
 
 For changes that have no PR, such as known issues, use [a note](/data/release-notes/notes-and-amends.md#notes).
