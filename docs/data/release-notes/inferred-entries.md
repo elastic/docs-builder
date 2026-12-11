@@ -1,6 +1,6 @@
 # Inferred entries
 
-When a release is bundled and a pull request has no uploaded changelog file, the release creates the entry from the PR. You don't have to do anything for this to work.
+When a release is bundled and a pull request has no uploaded changelog file, the release creates the entry from the PR. You don't have to do anything for this to work. A file marked `ignore: true` counts as no file, so its PR is inferred too. Refer to [](/data/release-notes/changelog-files.md#ignore).
 
 ## What the release reads
 

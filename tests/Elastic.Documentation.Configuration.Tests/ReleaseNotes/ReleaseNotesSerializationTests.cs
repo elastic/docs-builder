@@ -32,6 +32,29 @@ public class ReleaseNotesSerializationTests
 	}
 
 	[Test]
+	public void IgnoreTrue_IsReadFromYamlAndWrittenBack()
+	{
+		var entry = ReleaseNotesSerialization.DeserializeEntry("ignore: true");
+
+		entry.Ignore.Should().BeTrue();
+		ReleaseNotesSerialization.SerializeEntry(entry).Should().MatchInlineSnapshot("ignore: true");
+	}
+
+	[Test]
+	public void AnEntryWithoutIgnore_IsNotIgnoredAndWritesNoIgnoreKey()
+	{
+		var entry = new ChangelogEntry
+		{
+			Title = "A fix",
+			Type = ChangelogEntryType.BugFix,
+			Products = [new ProductReference { ProductId = "kibana", Lifecycle = Lifecycle.Ga }]
+		};
+
+		ReleaseNotesSerialization.DeserializeEntry(ReleaseNotesSerialization.SerializeEntry(entry)).Ignore.Should().BeFalse();
+		ReleaseNotesSerialization.SerializeEntry(entry).Should().NotContain("ignore");
+	}
+
+	[Test]
 	public void SerializeEntry_PlainTitle_DoesNotForceDoubleQuotes()
 	{
 		var entry = new ChangelogEntry

@@ -100,6 +100,10 @@ public static class ChangelogEntryValidator
 		if (entry.SourceRedirect is true)
 			findings.Add(Error(filePath, "source-redirect is written by the scrubber and must not appear in authored files"));
 
+		// An ignored file counts as absent: it needs no title, type or products, because no release notes read them.
+		if (entry.Ignore is true)
+			return findings;
+
 		// ── Title ────────────────────────────────────────────────────────────────────────────────
 		if (string.IsNullOrWhiteSpace(entry.Title))
 			findings.Add(Error(filePath, "title is required"));

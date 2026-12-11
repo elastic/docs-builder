@@ -16,15 +16,29 @@ You can commit the file in the same PR, or in a follow-up PR. The workflow valid
 
 ## File names
 
-A changelog file is named `{pr}.yaml` or `{pr}-{name}.yaml`, for example `1234.yaml` or `1234-fix-timeout.yaml`. The number is the PR that the entry describes. It doesn't have to be the PR that adds the file, so a later PR can add the file for an earlier one. The number must be a pull request that exists in the repository.
+A changelog file is named `{pr}.yaml` or `{pr}-{name}.yaml`, for example `1234.yaml` or `1234-fix-timeout.yaml`. The `.yml` extension works too. The number is the PR that the entry describes. It doesn't have to be the PR that adds the file, so a later PR can add the file for an earlier one. The number must be a pull request that exists in the repository.
 
-`changelog add` writes `{pr}.yaml`. If you write a file by hand, use the `.yaml` extension.
+A pull request has one file. If two files in the changelog directory start with the same number, such as `1234-a.yaml` and `1234-b.yml`, validation fails and names both files. Merge them into one file or delete all but one.
+
+`changelog add` writes `{pr}.yaml`. The check for a file, and the require-changelog-file gate, find a file in either spelling, including one with a name suffix.
 
 For changes that have no PR, such as known issues, use [a note](/data/release-notes/notes-and-amends.md#notes).
 
 ## When a file is uploaded
 
-When a PR that adds a file merges to the default branch, the workflow uploads the file to the changelog store. It's stored under the first PR in its `prs` list, as `{pr}.yaml`. After that upload, any later commit may delete the file from git. Deleting it from git doesn't change the uploaded copy or any bundle that already has the entry.
+When a PR that adds a file merges to the default branch, the workflow uploads the file to the changelog store. It's stored under the first PR in its `prs` list, as `{pr}.yaml`. After that upload, any later commit may delete the file from git. Deleting it from git doesn't change the uploaded copy or any bundle that already has the entry. To make future release notes stop using the file, [ignore it](#ignore).
+
+## Ignore an uploaded file [ignore]
+
+Deleting a file from git doesn't change the uploaded copy. To make the release notes stop using an uploaded file, add `ignore: true` to it, or replace the file with this line, and merge the PR:
+
+```yaml
+ignore: true
+```
+
+The file is uploaded like any other, so it replaces the uploaded copy. After that, bundles, previews and the changelog store treat the PR as if it had no file. The entry is then inferred from the title, labels and description of the PR again, so changing those is how you change what the release notes say. To leave a PR out of the release notes altogether, use a label that your [`rules.create`](/data/release-notes/configure-ref.md#rules-create) configuration skips.
+
+An ignored file needs no title, type or products. A note has no PR to infer from, so an ignored note is simply left out. A bundle that already includes the entry keeps it. To correct a published release, use [an amend](/data/release-notes/notes-and-amends.md#amends).
 
 ## Require a file
 

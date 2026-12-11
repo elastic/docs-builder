@@ -476,6 +476,77 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			);
 	}
 
+	// language=yaml
+	private const string BundleYaml =
+		"""
+		products:
+		  - product: elasticsearch
+		    target: 9.3.0
+		entries: []
+		""";
+
+	[Test]
+	public async Task Bundle_PublishedBundleChangedInThePr_FailsAndPointsToAmend()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", null));
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.yaml '9.3.0.yaml' is a published bundle of elasticsearch, and a published bundle never changes. To change a release that shipped, run `docs-builder release amend` and commit the amend file it writes instead of editing the bundle."
+			);
+	}
+
+	[Test]
+	public async Task Bundle_RegistryThatCannotBeRead_FailsInsteadOfLettingTheEditThrough()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(System.Net.HttpStatusCode.InternalServerError);
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.yaml Couldn't check whether '9.3.0.yaml' is a published bundle of elasticsearch because the release notes service didn't respond. Try again in a few minutes."
+			);
+	}
+
+	[Test]
+	public async Task Bundle_BundleThatIsNotPublished_Passes()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(("9.2.0.yaml", null));
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Bundle_ChangedWithoutAReleaseNotesService_IsNotChecked()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+
+		var result = await Validate((CdnChangelogFetcher?)null, "docs/releases/9.3.0.yaml");
+
+		result.Should().BeTrue();
+	}
+
 	[Test]
 	public async Task Amend_UnrelatedSiblingSidecarThatCannotBeRead_DoesNotBlock()
 	{
@@ -1369,6 +1440,50 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 
 		result.Should().BeTrue();
 		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task TwoEntryFilesForOnePr_InTheSamePr_Fail()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/42-b-fix.yml", EntryYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-a-fix.yaml", "docs/changelog/42-b-fix.yml"]);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error  PR #42 has more than one changelog file: docs/changelog/42-a-fix.yaml, docs/changelog/42-b-fix.yml. Each pull request has one entry, and only one of these files is kept in the release notes. Merge them into one file or delete all but one."
+			);
+	}
+
+	[Test]
+	public async Task AnEntryFile_ForAPrThatAlreadyHasOneInTheDirectory_Fails()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/42-b-fix.yaml", EntryYaml);
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-b-fix.yaml"]);
+
+		result.Should().BeFalse();
+		Collector.Errors.Should().Be(1);
+	}
+
+	[Test]
+	public async Task EntryFilesForDifferentPrs_Pass()
+	{
+		await WriteFile("changelog.yml", ConfigWithSkipLabels);
+		await WriteFile("docs/changelog/42-a-fix.yaml", EntryYaml);
+		await WriteFile("docs/changelog/43-a-fix.yaml", EntryYaml.Replace("42", "43", StringComparison.Ordinal));
+
+		var result = await Validate(null, null, [], ["docs/changelog/42-a-fix.yaml"]);
+
+		result.Should().BeTrue();
 	}
 
 	private const string NotePath = "docs/changelog/note-known-issue-aggregations.yml";

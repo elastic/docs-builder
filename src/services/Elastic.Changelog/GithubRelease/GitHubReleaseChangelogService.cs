@@ -576,6 +576,17 @@ public class GitHubReleaseChangelogService(
 			return false;
 		}
 
+		// An ignored entry counts as absent: it is not written, and returning false synthesizes the PR from its metadata.
+		if (candidate.Entry.Data.Ignore)
+		{
+			_logger.LogInformation(
+				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; inferring the entry from the PR",
+				pr.Number,
+				cdnEntry.FileName
+			);
+			return false;
+		}
+
 		var filePath = _fileSystem.Path.Join(context.OutputDir, cdnEntry.FileName);
 		var normalizedContent = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(cdnEntry.Content);
 		await _fileSystem.File.WriteAllTextAsync(filePath, normalizedContent, Utf8NoBom, ctx);

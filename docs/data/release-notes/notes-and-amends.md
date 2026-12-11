@@ -23,7 +23,7 @@ Commit the file to `bundle.directory` (default `docs/changelog`) as `note-{slug}
 
 ## Amends
 
-A published bundle never changes. To correct a release that shipped, create an amend with [`release amend`](/cli/release/amend.md). An amend adds entries, removes entries, or replaces the intro of the bundle:
+A published bundle never changes. A PR that adds or edits a bundle that is already published fails validation and points to `release amend`. The check also fails when the release notes service can't be reached, because it can't tell whether the bundle was published. Run the check again in a few minutes. To correct a release that shipped, create an amend with [`release amend`](/cli/release/amend.md). An amend adds entries, removes entries, or replaces the intro of the bundle:
 
 ```sh
 docs-builder release amend /bundle/kibana/9.3.0.yaml \

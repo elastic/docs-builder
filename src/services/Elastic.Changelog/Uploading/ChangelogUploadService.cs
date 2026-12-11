@@ -365,6 +365,10 @@ public class ChangelogUploadService(
 			.OrderBy(n => n)
 			.ToList();
 
+		// Ignoring a file is often just `ignore: true` in `{pr}-{name}.yml`: it must replace the entry the pool holds under `{pr}.yaml`.
+		if ((prNumbers is null or { Count: 0 }) && entry.Ignore && ChangelogFileName.Parse(fileName) is EntryFile named)
+			return (ChangelogFileName.Canonical(named.PrNumber), []);
+
 		if (prNumbers is null or { Count: 0 })
 		{
 			logger?.LogWarning("Entry {File} has no PR references; using filename as-is for key", fileName);

@@ -571,6 +571,69 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		);
 	}
 
+	private async Task<string> BundleWithPool(StubHandler handler, params int[] prs)
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+		var input = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
+
+		var result = await Service(handler, RangeService(prs)).BundleChangelogs(
+			Collector,
+			input,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue(
+			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
+		);
+		return await FileSystem.File.ReadAllTextAsync(
+			FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Single(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+	}
+
+	[Test]
+	public async Task ProfileMode_IgnoredPoolFileAndIgnoredNote_AreNotBundledFromTheirFiles()
+	{
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json(RegistryJson);
+			if (path.EndsWith("100.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true");
+			if (path.EndsWith("sturdier-snapshots.yaml", StringComparison.Ordinal))
+				return Yaml(PoolEntryByPrs);
+			if (path.EndsWith("notes-2026-08-13.json", StringComparison.Ordinal))
+				return Json(/*lang=json,strict*/ """{"schema_version":1,"notes":[{"path":"main/note-heads-up.yml","bundle_seq":0}]}""");
+			if (path.EndsWith("note-heads-up.yml", StringComparison.Ordinal))
+				return Yaml(
+					"ignore: true\ntitle: Heads up\ntype: known-issue\nproducts:\n  - product: cloud-hosted\n    target: 2026-08-13\n"
+				);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+
+		var bundle = await BundleWithPool(handler, 100, 200);
+
+		bundle
+			.Should()
+			.NotContain("Faster hosted search")
+			.And
+			.NotContain("Heads up")
+			.And
+			.NotContain("name: 100.yaml")
+			.And
+			.Contain("name: sturdier-snapshots.yaml");
+	}
+
 	[Test]
 	public async Task ProfileMode_DryRun_ResolvesButWritesNothing()
 	{

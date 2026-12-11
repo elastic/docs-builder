@@ -207,7 +207,10 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 		foreach (var pr in resolution.PullRequests)
 		{
-			var matches = parsedCandidates.Where(c => MatchesPr(c, pr.Number, options.Owner, options.Repo)).ToList();
+			// A checked-in file marked ignore: true counts as absent, so its PR is inferred from its metadata.
+			var matches = parsedCandidates.Where(
+				c => c.Entry?.Data.Ignore != true && MatchesPr(c, pr.Number, options.Owner, options.Repo)
+			).ToList();
 			if (matches.Count > 0)
 			{
 				var fileNames = new List<string>();

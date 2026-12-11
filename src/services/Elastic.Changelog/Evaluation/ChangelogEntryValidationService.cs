@@ -34,6 +34,7 @@ public class ChangelogEntryValidationService(
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogEntryValidationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
 	private readonly GithubDecisionMetadataWriter _metadataWriter = new(logFactory, fileSystem);
+	private readonly PublishedBundleGuard _bundleGuard = new(releaseStatusFetcher, logFactory.CreateLogger<PublishedBundleGuard>());
 	private readonly ChangelogAmendValidator _amendValidator = new(
 		releaseStatusFetcher,
 		logFactory.CreateLogger<ChangelogAmendValidator>()
@@ -111,35 +112,11 @@ public class ChangelogEntryValidationService(
 
 		var filesToValidate = discovered.EntriesAndNotes;
 		var amendFiles = discovered.Amends;
+		var bundleFiles = discovered.Bundles;
 
-		if (filesToValidate.Count == 0 && amendFiles.Count == 0)
+		if (filesToValidate.Count == 0 && amendFiles.Count == 0 && bundleFiles.Count == 0)
 		{
 			_logger.LogInformation("No changelog entry files to validate for PR #{PrNumber}", input.PrNumber);
-			if (input.RequireChangelogFile)
-			{
-				var expectedPath = $"{changelogDir}/{input.PrNumber}.yaml";
-				collector.EmitError(
-					string.Empty,
-					$"No changelog entry file found for PR #{input.PrNumber}. " +
-						$"Add one at {expectedPath}, or run 'docs-builder changelog pr' to generate it."
-				);
-				var resolvedProducts = matchedProducts.Count switch
-				{
-					0 => null,
-					1 => matchedProducts[0].Id,
-					_ => string.Join(", ", matchedProducts.Select(p => p.Id))
-				};
-				await WriteMetadataAsync(
-					input,
-					"missing-entry",
-					null,
-					defaultBranch,
-					ctx,
-					resolvedProducts: resolvedProducts,
-					summaries: FileSummaries.None
-				);
-				return false;
-			}
 			// Explicit empty summaries: a later revision that removes the last note or amend must not keep the old summary.
 			await WriteMetadataAsync(input, "ok", null, defaultBranch, ctx, summaries: FileSummaries.None);
 			return true;
@@ -237,6 +214,24 @@ public class ChangelogEntryValidationService(
 				amendSummaries.Add(amendResult.Summary);
 		}
 
+		// ── One entry file per pull request ───────────────────────────────────────────────────
+		allFindings.AddRange(
+			new ChangelogFileSet(EntryPathsInDirectory(changelogDir, filesToValidate))
+				.Check(changelogDir)
+				.Findings
+				.Select(f => new EntryFileFinding(string.Empty, FindingSeverity.Error, f.Message))
+		);
+
+		// ── Bundles: a published bundle never changes ──────────────────────────────────────────
+		foreach (var bundlePath in bundleFiles)
+		{
+			var bundleFullPath = fileSystem.Path.GetFullPath(bundlePath);
+			if (fileSystem.File.Exists(bundleFullPath))
+				allFindings.AddRange(
+					await _bundleGuard.ValidateAsync(bundlePath, await fileSystem.File.ReadAllTextAsync(bundleFullPath, ctx), ctx)
+				);
+		}
+
 		// ── Cross-repo PR existence check ────────────────────────────────────────────────────
 		// For each filename PR number, derive candidate repos from the entry's products field.
 		// Falls back to the submitting repo when products carry no Repository link.
@@ -324,28 +319,12 @@ public class ChangelogEntryValidationService(
 			}
 		}
 
-		var ownRepoNumbers = new HashSet<int>(filenamePrNumbers.Values);
-
 		// ── Notes and amends: the PR itself should get no entry of its own ──────────────────
 		if (SkipLabelsForNotesOnly(changedFiles, discovered, config) is { } skipLabels)
 		{
 			var problem = await SkipLabelProblemAsync(input, skipLabels, changelogDir, ctx);
 			if (problem is not null)
 				allFindings.Add(new EntryFileFinding(string.Empty, FindingSeverity.Error, problem));
-		}
-
-		// ── Presence check ────────────────────────────────────────────────────────────────────
-		if (input.RequireChangelogFile && !ownRepoNumbers.Contains(input.PrNumber))
-		{
-			var expectedPath = $"{changelogDir}/{input.PrNumber}.yaml";
-			allFindings.Add(
-				new EntryFileFinding(
-					string.Empty,
-					FindingSeverity.Error,
-					$"No changelog entry file references PR #{input.PrNumber}. " +
-						$"Add one at {expectedPath}, or run 'docs-builder changelog pr' to generate it."
-				)
-			);
 		}
 
 		// ── Write metadata and return ─────────────────────────────────────────────────────────
@@ -482,12 +461,31 @@ public class ChangelogEntryValidationService(
 
 	private static bool IsNumberedAmend(string path) => BundleAmendMerger.GetAmendFileNumber(path) > 0;
 
+	/// <summary>The files this PR changes plus the files already in the changelog directory, so a new file is checked against the ones that are there.</summary>
+	private IReadOnlyList<string> EntryPathsInDirectory(string changelogDir, IReadOnlyList<string> changed)
+	{
+		var directory = fileSystem.Path.GetFullPath(changelogDir);
+		if (!fileSystem.Directory.Exists(directory))
+			return changed;
+
+		var onDisk = fileSystem
+			.Directory
+			.GetFiles(directory)
+			.Where(ChangelogFileName.HasYamlExtensionOn)
+			.Select(file => $"{changelogDir.TrimEnd('/')}/{fileSystem.Path.GetFileName(file)}");
+		return [.. changed.Concat(onDisk).Distinct(StringComparer.OrdinalIgnoreCase)];
+	}
+
 	private static bool IsNoteFile(string relPath) => ChangelogFileName.Parse(Path.GetFileName(relPath)) is NoteFile;
 
 	private IReadOnlyList<string> BundleScanDirectories(ChangelogConfiguration config) =>
 		ChangelogUploadService.CollectBundleScanDirectories(null, config, fileSystem);
 
-	private readonly record struct DiscoveredFiles(IReadOnlyList<string> EntriesAndNotes, IReadOnlyList<string> Amends);
+	private readonly record struct DiscoveredFiles(
+		IReadOnlyList<string> EntriesAndNotes,
+		IReadOnlyList<string> Amends,
+		IReadOnlyList<string> Bundles
+	);
 
 	/// <summary>
 	/// Splits the changed files into mutually exclusive groups: amend files that sit directly in a bundle directory, and the entry and
@@ -500,6 +498,7 @@ public class ChangelogEntryValidationService(
 	{
 		var bundleDirectories = scanDirectories.Select(NormalizeDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var amends = new List<string>();
+		var bundles = new List<string>();
 		var others = new List<string>();
 		foreach (var file in files.Select(f => f.TrimStart('/')))
 		{
@@ -508,11 +507,23 @@ public class ChangelogEntryValidationService(
 				&& bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty))
 			)
 				amends.Add(file);
+			else if (IsBundleInBundleDirectory(file, changelogDir, bundleDirectories))
+				bundles.Add(file);
 			else
 				others.Add(file);
 		}
 
-		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends);
+		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends, bundles);
+	}
+
+	/// <summary>A YAML file directly in a bundle directory that is not an amend, and not in the changelog directory: a bundle, as far as the name says.</summary>
+	private static bool IsBundleInBundleDirectory(string file, string changelogDir, HashSet<string> bundleDirectories)
+	{
+		var directory = NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty);
+		return ChangelogFileName.HasYamlExtensionOn(file)
+			&& BundleFileName.Parse(file) is BundleFile
+			&& bundleDirectories.Contains(directory)
+			&& !directory.Equals(NormalizeDirectory(changelogDir), StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>

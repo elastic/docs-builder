@@ -275,7 +275,8 @@ public sealed class NotesIndexReconciler(
 			)
 				?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
 
-			if (dto.Products is not { Count: > 0 })
+			// An ignored note counts as absent: it is not listed for any version.
+			if (dto.Ignore is true || dto.Products is not { Count: > 0 })
 				return [];
 
 			var valid = new List<(string Product, string Version)>();

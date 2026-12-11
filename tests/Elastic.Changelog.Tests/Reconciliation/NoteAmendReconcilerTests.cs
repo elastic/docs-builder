@@ -134,6 +134,24 @@ public class NoteAmendReconcilerTests
 	}
 
 	[Test]
+	public async Task LateNote_MarkedIgnore_IsNotAddedToTheAmendNotesSidecar()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), "ignore: true\n" + NoteYaml);
+
+		await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		if (_s3.Exists(PublicBucket, AmendNotesKey(parent)))
+			_s3.ContentOf(PublicBucket, AmendNotesKey(parent)).Should().NotContain("CVE security fix");
+	}
+
+	[Test]
 	public async Task LateNote_ProductScopedIndexAlsoGetsBundleSeq()
 	{
 		const string parent = "elasticsearch-9.3.0.yaml";

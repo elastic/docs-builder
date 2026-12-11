@@ -1728,6 +1728,12 @@ public partial class ChangelogBundlingService(
 					ReleaseNotesSerialization.GetEntryDeserializerOptions()
 				)
 					?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+				if (dto.Ignore is true)
+				{
+					_logger.LogInformation("Skipping note '{FileName}': it is marked ignore: true", entry.FileName);
+					continue;
+				}
+
 				var data = ReleaseNotesSerialization.ConvertEntry(dto);
 				var checksum = ComputeSha1(entry.Content);
 				matchedNotes.Add(new MatchedChangelogFile
@@ -1944,6 +1950,12 @@ public partial class ChangelogBundlingService(
 			}
 
 			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
+			if (entry.Ignore)
+			{
+				_logger.LogInformation("PR {PrNumber}: its changelog entry is marked ignore: true, so it is treated as absent", prNumber);
+				continue;
+			}
+
 			if (!entry.IsMarker)
 			{
 				_ = entries.TryAdd(cdnEntry.Value.FileName, cdnEntry.Value.Content);
@@ -1979,6 +1991,16 @@ public partial class ChangelogBundlingService(
 			}
 
 			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Value.Content);
+			if (parentEntry.Ignore)
+			{
+				_logger.LogInformation(
+					"PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true, so it is treated as absent",
+					prNumber,
+					parentPr
+				);
+				continue;
+			}
+
 			if (parentEntry.IsMarker)
 			{
 				collector.EmitError(

@@ -47,6 +47,11 @@ public record ChangelogEntry
 	public bool? Highlight { get; init; }
 
 	/// <summary>
+	/// The file counts as absent: no release notes include this entry, and its pull request is inferred from PR metadata as if it had no file.
+	/// </summary>
+	public bool Ignore { get; init; }
+
+	/// <summary>
 	/// Marker reference: a bare PR number pointing to the authoritative entry in the same pool.
 	/// Non-null only on machine-written marker objects emitted by the pipeline for non-primary PRs
 	/// in a multi-PR entry. A marker carries <c>link:</c> and nothing else.

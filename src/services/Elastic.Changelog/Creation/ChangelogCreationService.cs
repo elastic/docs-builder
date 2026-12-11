@@ -64,7 +64,6 @@ public record CreateChangelogArguments
 	/// </summary>
 	public bool Concise { get; init; }
 
-	public bool IsNote { get; init; }
 	public string? NoteName { get; init; }
 }
 
@@ -271,54 +270,6 @@ public class ChangelogCreationService(
 			$"Couldn't check whether {release} is released because {unavailable.Reason}. This doesn't stop the note from being created.",
 		_ => $"Couldn't check whether {release} is released. This doesn't stop the note from being created."
 	};
-
-	/// <summary>
-	/// Writes a single changelog from fully populated fields without GitHub fetches or splitting
-	/// multi-PR inputs into one file per PR. Used so a shipped bundle
-	/// entry round-trips as one add-shaped file.
-	/// </summary>
-	public async Task<bool> CreatePreparedChangelog(IDiagnosticsCollector collector, CreateChangelogArguments input, Cancel ctx)
-	{
-		try
-		{
-			var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-			if (config == null)
-			{
-				collector.EmitError(string.Empty, "Failed to load changelog configuration");
-				return false;
-			}
-
-			input = ApplyConfigDefaults(input, config) with { ExtractReleaseNotes = false, ExtractIssues = false };
-
-			if (input.Prs is { Length: > 1 })
-			{
-				if (!_validator.ValidateMultiplePrFormat(collector, input.Prs, input.Owner, input.Repo))
-					return false;
-			}
-			else if (!_validator.ValidatePrFormat(collector, input.Prs?.FirstOrDefault(), input.Owner, input.Repo))
-				return false;
-
-			if (input.Issues is { Length: > 1 })
-			{
-				if (!_validator.ValidateMultipleIssueFormat(collector, input.Issues, input.Owner, input.Repo))
-					return false;
-			}
-			else if (!_validator.ValidateIssueFormat(collector, input.Issues?.FirstOrDefault(), input.Owner, input.Repo))
-				return false;
-
-			return await WriteValidatedChangelog(collector, input, config, ctx);
-		}
-		catch (IOException ioEx)
-		{
-			collector.EmitError(string.Empty, $"IO error creating changelog: {ioEx.Message}", ioEx);
-			return false;
-		}
-		catch (UnauthorizedAccessException uaEx)
-		{
-			collector.EmitError(string.Empty, $"Access denied creating changelog: {uaEx.Message}", uaEx);
-			return false;
-		}
-	}
 
 	internal static CreateChangelogArguments ApplyConfigDefaults(CreateChangelogArguments input, ChangelogConfiguration config) =>
 		input with
