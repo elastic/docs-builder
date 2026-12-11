@@ -84,4 +84,19 @@ public class RunnerTempFileSystem(
 			ciPaths.Add(outputDir);
 		return new RunnerTempFileSystem(workingRoot, ciPaths: ciPaths.Count > 0 ? ciPaths : null, inner: inner);
 	}
+
+	/// <summary>
+	/// Scope for <c>changelog ci changelog-file generate</c>: the prepare step's staging and output directories, plus the folder of the
+	/// configuration file, because the workflow can pass a copy of the base branch's configuration that sits outside the working directory.
+	/// </summary>
+	public static RunnerTempFileSystem ForGenerate(string stagingDir, string outputDir, string configPath, IFileSystem? inner = null)
+	{
+		var fs = inner ?? Physical;
+		var workingRoot = fs.DirectoryInfo.New(Paths.WorkingDirectoryRoot.FullName);
+		var ciPaths = new List<string> { stagingDir, outputDir };
+		var configDir = System.IO.Path.GetDirectoryName(configPath);
+		if (!string.IsNullOrWhiteSpace(configDir))
+			ciPaths.Add(configDir);
+		return new RunnerTempFileSystem(workingRoot, ciPaths, inner);
+	}
 }

@@ -1,5 +1,9 @@
 ## Description
 
+:::{note}
+This command is intended for CI automation: the release notes workflows call it with the S3 role they assume. It is not meant to be run by hand.
+:::
+
 Upload changelog entries or bundle artifacts to S3 or Elasticsearch. The command discovers `.yaml` and `.yml` files in a local directory and uploads only files whose content hash changed since the last run. Changelog entries are uploaded once under `changelog/{org}/{repo}/{branch}/{file}`, keyed by the authoring owner, repository, and branch; bundles are uploaded under `bundle/{product}/{file}`, product-scoped from the bundle YAML.
 
 A downstream scrubber copies published objects to the public bucket and removes pull request and issue links that are not on the allowlist (unlike bundle-time `# PRIVATE:` sentinels on the private side). Those public bundles are less likely to work with [`changelog unpack`](/cli/changelog/unpack.md).
@@ -58,8 +62,7 @@ export AWS_ACCESS_KEY_ID=...
 export AWS_SECRET_ACCESS_KEY=...
 export AWS_REGION=us-east-1
 
-docs-builder changelog upload \
-  --artifact-type bundle \
+docs-builder changelog ci upload bundle \
   --target s3 \
   --s3-bucket-name my-changelog-bundles
 ```
@@ -74,7 +77,7 @@ In Elastic's documentation pipeline, CI assumes an IAM role via GitHub Actions O
 
 ## Artifact types
 
-Use `--artifact-type` to choose what to upload:
+Pass the artifact type as the first argument to choose what to upload:
 
 | Value | Uploads | Default directory |
 | ----- | ------- | ----------------- |
@@ -84,7 +87,7 @@ Use `--artifact-type` to choose what to upload:
 Keying differs by artifact type:
 
 - **Changelog entries** are uploaded once under the authoring owner/repo/branch, regardless of how many products they list (or none). The owner is resolved from `--owner`, then `bundle.owner` in `changelog.yml`, then the git remote origin; the repo from `--repo`, then `bundle.repo`, then the git remote origin; the branch from `--branch`, then the current checkout's branch. The branch is stored verbatim, so a branch name containing `/` (for example `feature/foo`) becomes additional key segments.
-- **Bundles** are uploaded once per product listed in the bundle's `products[].product` field (a bundle that declares multiple products is written under each product prefix). Amend sidecars produced from a CDN parent (`changelog bundle-amend /bundle/{product}/{file}.yaml`) are uploaded like any other bundle YAML.
+- **Bundles** are uploaded once per product listed in the bundle's `products[].product` field (a bundle that declares multiple products is written under each product prefix). Amend sidecars produced from a CDN parent (`release amend /bundle/{product}/{file}.yaml`) are uploaded like any other bundle YAML.
 
 ## Upload targets
 
@@ -100,8 +103,8 @@ Use `--target` to choose the destination:
 For each discovered file, the command writes to:
 
 ```text
-s3://{bucket}/changelog/{org}/{repo}/{branch}/{filename}   # --artifact-type changelog
-s3://{bucket}/bundle/{product}/{filename}                  # --artifact-type bundle
+s3://{bucket}/changelog/{org}/{repo}/{branch}/{filename}   # changelog
+s3://{bucket}/bundle/{product}/{filename}                  # bundle
 ```
 
 Changelog entries are written once under the authoring org/repo/branch. A bundle that applies to multiple products is uploaded to multiple keys — one per product.
@@ -149,8 +152,7 @@ Use `--config` to point at a `changelog.yml` file other than `docs/changelog.yml
 Upload every bundle YAML in the default output directory (`docs/releases`):
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type bundle \
+docs-builder changelog ci upload bundle \
   --target s3 \
   --s3-bucket-name my-changelog-bundles
 ```
@@ -160,8 +162,7 @@ docs-builder changelog upload \
 Upload individual changelog YAML files from the default changelog directory (`docs/changelog`). Entries are written to `changelog/{org}/{repo}/{branch}/...`; pass `--owner`, `--repo`, and `--branch` when the authoring owner/repo can't be inferred from `bundle.owner`/`bundle.repo` or the git remote, or to override the current checkout's branch:
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type changelog \
+docs-builder changelog ci upload changelog \
   --target s3 \
   --s3-bucket-name my-changelog-bundles \
   --owner elastic \
@@ -174,8 +175,7 @@ docs-builder changelog upload \
 Upload bundles from a custom folder instead of reading the path from `changelog.yml`:
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type bundle \
+docs-builder changelog ci upload bundle \
   --target s3 \
   --s3-bucket-name my-changelog-bundles \
   --directory ./docs/changelog/bundles
@@ -186,8 +186,7 @@ docs-builder changelog upload \
 Read `bundle.directory` and `bundle.output_directory` from a non-default config file:
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type bundle \
+docs-builder changelog ci upload bundle \
   --target s3 \
   --s3-bucket-name my-changelog-bundles \
   --config ./config/changelog.yml
@@ -198,8 +197,7 @@ docs-builder changelog upload \
 Skip PutObject when the remote key already exists with different content (for example a `{pr}.yaml` that already lists `elasticsearch` while you are uploading a `cloud-serverless` variant). New keys still upload. The command prints the existing remote YAML and exits non-zero:
 
 ```sh
-docs-builder changelog upload \
-  --artifact-type changelog \
+docs-builder changelog ci upload changelog \
   --target s3 \
   --s3-bucket-name my-changelog-bundles \
   --no-overwrite

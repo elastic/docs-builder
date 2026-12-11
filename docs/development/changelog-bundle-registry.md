@@ -27,13 +27,13 @@ copies, no cross-repo file syncing.
 
 ```mermaid
 flowchart LR
-    CI["Client CI<br/>(docs-actions)"] -->|"changelog upload<br/>(YAML objects only)"| Private["Private S3 bucket<br/>bundle/{product}/*.yaml<br/>changelog/{org}/{repo}/{branch}/*.yaml"]
+    CI["Client CI<br/>(docs-actions)"] -->|"changelog ci upload<br/>(YAML objects only)"| Private["Private S3 bucket<br/>bundle/{product}/*.yaml<br/>changelog/{org}/{repo}/{branch}/*.yaml"]
     Private -->|"s3:ObjectCreated / ObjectRemoved<br/>→ SQS"| Scrubber["Changelog scrubber<br/>Lambda"]
     Scrubber -->|"scrub + copy/delete,<br/>then reconcile bundle registry.json<br/>+ shallow maps from public listing"| Public["Public S3 bucket<br/>+ CloudFront CDN<br/>(incl. registry.json)"]
     Public -->|"reads via CDN"| Directive["{changelog} directive<br/>(cdn: mode)"]
 ```
 
-1. **Uploader** — `changelog upload --target s3` (invoked by the docs-actions changelog
+1. **Uploader** — `changelog ci upload --target s3` (invoked by the docs-actions changelog
    upload workflow) writes bundle YAML to `bundle/{product}/{file}` and changelog-entry YAML
    to `changelog/{org}/{repo}/{branch}/{file}` in the **private** bucket. That is all it does:
    it never writes a `registry.json` (see [Ownership per tree](#ownership-per-tree)).
@@ -76,8 +76,8 @@ narrowed reconciliation to the bundle tree):
   `changelog render` merge this sidecar into the parent the same way as numbered `.amend-{N}`
   files, after those numbered amends. The `.amend-notes` suffix
   is **reserved** — do not create files with that suffix manually; see
-  [](/cli/changelog/bundle-amend.md). Public copies track private-bucket create and delete
-  events. Authors cannot issue those deletes through docs-builder today: `changelog upload`
+  [](/cli/release/amend.md). Public copies track private-bucket create and delete
+  events. Authors cannot issue those deletes through docs-builder today: `changelog ci upload`
   does not delete objects, and `changelog remove` is local-only. For the author-facing
   add and exclude path, see [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
 - **Notes index** — `changelog/{org}/{repo}/notes-{product}-{version}.json` (product-scoped) plus a dual-written
@@ -85,7 +85,7 @@ narrowed reconciliation to the bundle tree):
   the scrubber Lambda's `NotesIndexReconciler`. See
   [Notes-index format](#notes-index-format) below.
 - **Changelog-entry index** — `changelog/{org}/{repo}/{branch}/registry.json`, a **legacy
-  client-authored pass-through**: the current `changelog upload` never writes one, but manifests
+  client-authored pass-through**: the current `changelog ci upload` never writes one, but manifests
   written by older CLI versions are still mirrored verbatim from the private bucket, because
   [`changelog bundle` entry sourcing](#entry-sourcing) still enumerates a pool through its
   manifest. It is *not* reconciled — its `producer` is null and its recorded `etag` is the old

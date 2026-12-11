@@ -14,7 +14,7 @@
 # Controls how files created by 'changelog add' are named.
 #   pr — use the PR number (e.g., 12345.yaml). Default, and the only supported value.
 # 'timestamp' and 'issue' are no longer supported: the configuration fails to load with either value.
-# Changelog entries are keyed by PR number; for items with no PR use 'changelog note'.
+# Changelog entries are keyed by PR number; for items with no PR use 'release note'.
 # --use-pr-number selects this strategy per invocation. --use-issue-number is no longer supported.
 filename: pr
 
@@ -194,7 +194,7 @@ rules:
   #     'cloud-serverless':
   #       exclude: "ILM"
 
-  # Bundle — filtering applied during 'changelog bundle' and 'changelog gh-release'.
+  # Bundle — filtering applied during 'changelog bundle' and 'release adhoc'.
   # See https://github.com/elastic/docs-builder/blob/main/docs/contribute/configure-changelogs-ref.md#rules-bundle for Mode 1 / 2 / 3 behavior.
   #
   # Mode 2 (global content): use global lists only — no `products` key, or `products: {}`.
@@ -298,8 +298,8 @@ bundle:
     #   # release_dates: true
     # Bundling from a GitHub release: the profile setting 'source: github_release' is removed.
     # It warns at config load, and 'changelog bundle' stops with an error at runtime. Remove it.
-    # Use 'changelog gh-release' instead; it creates the changelog files and the bundle in one step:
-    #   docs-builder changelog gh-release elastic/elasticsearch v9.2.0
+    # Use 'release adhoc' instead; it creates the changelog files and the bundle in one step:
+    #   docs-builder release adhoc elastic/elasticsearch v9.2.0
 
     # Example: Serverless release profile (filter by promotion report, PR, or issue list)
     # serverless-release:

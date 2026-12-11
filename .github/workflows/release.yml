@@ -328,7 +328,7 @@ jobs:
       # The allowlist identity is attached only after update-function-code succeeded, so the
       # presence of this asset on a release attests that the release's allowlist was deployed.
       # Consumers resolve the deployed identity from the newest release carrying the asset
-      # (`docs-builder changelog scrubber-allowlist`, docs-eng-team#671).
+      # (`docs-builder changelog ci scrubber-allowlist`, docs-eng-team#671).
       - name: Attach Distribution to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -3,7 +3,7 @@
 Create a changelog file that describes a single item in the release documentation.
 For details and examples, go to [](/data/release-notes/index.md).
 
-For changelogs that don't need a PR link (for example, known issues or security advisories), use [`changelog note`](/cli/changelog/note.md) instead.
+For changelogs that don't need a PR link (for example, known issues or security advisories), use [`release note`](/cli/release/note.md) instead.
 
 ## Options
 
@@ -27,7 +27,7 @@ For changelogs that don't need a PR link (for example, known issues or security 
   Refer to [Filenames](#filenames).
 
 : `--use-issue-number`
-  No longer supported. The command stops with an error. Changelog entries are keyed by PR number; for items with no PR use `changelog note`.
+  No longer supported. The command stops with an error. Changelog entries are keyed by PR number; for items with no PR use `release note`.
 
 ## Filenames
 
@@ -37,7 +37,7 @@ Output files are named according to the `filename` strategy in `changelog.yml`. 
 |---|---|---|
 | `pr` (default) | `137431.yaml` | Uses the PR number. |
 
-`timestamp` and `issue` are no longer supported: the configuration fails to load with either value. Changelog entries are keyed by PR number. For items with no PR, use [`changelog note`](/cli/changelog/note.md).
+`timestamp` and `issue` are no longer supported: the configuration fails to load with either value. Changelog entries are keyed by PR number. For items with no PR, use [`release note`](/cli/release/note.md).
 
 Refer to [changelog.example.yml](https://github.com/elastic/docs-builder/blob/main/config/changelog.example.yml) or [](/data/release-notes/configure-ref.md).
 

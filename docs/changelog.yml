@@ -8,7 +8,7 @@
 #   release-notes-comments.yml      posts the sticky changelog comment on the PR
 #   release-notes-changelog-file.yml  commits docs/changelog/{pr}.yaml to the PR branch
 #
-# At release time, release.yml bundles the tag with `changelog gh-release` and uploads the
+# At release time, release.yml bundles the tag with `release adhoc` and uploads the
 # bundle to S3. A checked-in entry wins over synthesized PR text, so fork PRs (which get no
 # committed entry) still land in the bundle, just with less control over the wording.
 #
@@ -36,7 +36,7 @@ rules:
     exclude: "changelog:skip, chore, dependencies, automation, ci, redesign"
 
   # Controls what survives into a bundle. `rules.create` does not apply at bundle time, and
-  # `changelog gh-release` reads entry types from the release body's section headers, where
+  # `release adhoc` reads entry types from the release body's section headers, where
   # Maintenance, Chore, Automation, CI, and Redesign all map to `other`
   # (src/services/Elastic.Changelog/GitHub/ReleaseNoteParser.cs). Dropping `other` keeps
   # that churn out of the published notes.
@@ -46,7 +46,7 @@ rules:
 # Bundle defaults (owner/repo/link_allow_repos seeded by `changelog init`).
 bundle:
   # Bundles are written here at release time. The directory is not checked in (.gitignore
-  # matches `[Rr]eleases/`); `changelog upload` tolerates it being absent.
+  # matches `[Rr]eleases/`); `changelog ci upload` tolerates it being absent.
   output_directory: docs/releases
   # Entry pool. Scanned top-level only, so docs/changelog/examples and docs/changelog/bundles
   # are not picked up as entries.

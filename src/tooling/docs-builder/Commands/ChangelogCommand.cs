@@ -37,14 +37,14 @@ using Nullean.Argh.Documentation;
 
 namespace Documentation.Builder.Commands;
 
-/// <summary>Create, bundle, and publish changelog entries.</summary>
+/// <summary>Create and validate changelog entries.</summary>
 internal sealed partial class ChangelogCommands(
 	ILoggerFactory logFactory,
 	IDiagnosticsCollector collector,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
 	IEnvironmentVariables environmentVariables
-)
+) : ChangelogCommandBase
 {
 	[GeneratedRegex(@"^( *directory:\s*).+$", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex BundleDirectoryRegex();
@@ -52,8 +52,8 @@ internal sealed partial class ChangelogCommands(
 	[GeneratedRegex(@"^( *output_directory:\s*).+$", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex BundleOutputDirectoryRegex();
 
-	private readonly ChangelogFileSystem _fileSystem = ChangelogFileSystem.FromWorkingDirectory();
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogCommands>();
+
 	/// <summary>Create <c>changelog.yml</c> and the changelog/releases directory structure.</summary>
 	/// <remarks>
 	/// Discovers the docs folder via <c>docset.yml</c>; falls back to creating <c>PATH/docs</c>.
@@ -75,35 +75,35 @@ internal sealed partial class ChangelogCommands(
 	)
 	{
 		var rootPath = path?.FullName ?? Path.GetFullPath(".");
-		var rootDir = _fileSystem.DirectoryInfo.New(rootPath);
+		var rootDir = FileSystem.DirectoryInfo.New(rootPath);
 
 		IDirectoryInfo docsFolder;
-		if (Paths.TryFindDocsFolderFromKnownLocationsOnly(_fileSystem, rootDir, out var foundDocsFolder, out _))
+		if (Paths.TryFindDocsFolderFromKnownLocationsOnly(FileSystem, rootDir, out var foundDocsFolder, out _))
 		{
 			docsFolder = foundDocsFolder;
 		}
 		else
 		{
 			var docsFolderPath = Path.Join(rootPath, "docs");
-			if (!_fileSystem.Directory.Exists(docsFolderPath))
+			if (!FileSystem.Directory.Exists(docsFolderPath))
 			{
 				_logger.LogInformation("Creating docs folder at {DocsFolderPath}", docsFolderPath);
-				_ = _fileSystem.Directory.CreateDirectory(docsFolderPath);
+				_ = FileSystem.Directory.CreateDirectory(docsFolderPath);
 			}
 
-			docsFolder = _fileSystem.DirectoryInfo.New(docsFolderPath);
+			docsFolder = FileSystem.DirectoryInfo.New(docsFolderPath);
 		}
 
-		var configPath = _fileSystem.Path.Join(docsFolder.FullName, "changelog.yml");
-		var changelogPath = changelogDir?.FullName ?? _fileSystem.Path.Join(docsFolder.FullName, "changelog");
-		var bundlesPath = bundlesDir?.FullName ?? _fileSystem.Path.Join(docsFolder.FullName, "releases");
+		var configPath = FileSystem.Path.Join(docsFolder.FullName, "changelog.yml");
+		var changelogPath = changelogDir?.FullName ?? FileSystem.Path.Join(docsFolder.FullName, "changelog");
+		var bundlesPath = bundlesDir?.FullName ?? FileSystem.Path.Join(docsFolder.FullName, "releases");
 
 		var useNonDefaultChangelogDir = changelogDir != null;
 		var useNonDefaultBundlesDir = bundlesDir != null;
 		var repoRoot = Paths.FindGitRoot(docsFolder)?.FullName ?? docsFolder.FullName;
 
 		// Create changelog.yml from example if it does not exist
-		if (!_fileSystem.File.Exists(configPath))
+		if (!FileSystem.File.Exists(configPath))
 		{
 			byte[]? templateBytes = null;
 			using (var stream = typeof(ChangelogCommands).Assembly.GetManifestResourceStream("Documentation.Builder.changelog.example.yml"))
@@ -111,11 +111,11 @@ internal sealed partial class ChangelogCommands(
 				if (stream == null)
 				{
 					// Fallback: try config relative to current directory (for development)
-					var localConfigDir = _fileSystem.Path.Join(Directory.GetCurrentDirectory(), "config");
-					var localConfigPath = _fileSystem.Path.Join(localConfigDir, "changelog.example.yml");
-					if (_fileSystem.File.Exists(localConfigPath))
+					var localConfigDir = FileSystem.Path.Join(Directory.GetCurrentDirectory(), "config");
+					var localConfigPath = FileSystem.Path.Join(localConfigDir, "changelog.example.yml");
+					if (FileSystem.File.Exists(localConfigPath))
 					{
-						templateBytes = _fileSystem.File.ReadAllBytes(localConfigPath);
+						templateBytes = FileSystem.File.ReadAllBytes(localConfigPath);
 					}
 				}
 				else
@@ -151,7 +151,7 @@ internal sealed partial class ChangelogCommands(
 
 			try
 			{
-				_fileSystem.File.WriteAllBytes(configPath, Encoding.UTF8.GetBytes(content));
+				FileSystem.File.WriteAllBytes(configPath, Encoding.UTF8.GetBytes(content));
 				_logger.LogInformation("Created changelog configuration: {ConfigPath}", configPath);
 			}
 			catch (IOException ex)
@@ -164,7 +164,7 @@ internal sealed partial class ChangelogCommands(
 		{
 			try
 			{
-				var content = _fileSystem.File.ReadAllText(configPath);
+				var content = FileSystem.File.ReadAllText(configPath);
 				// Strip any leading BOM that might be present after reading
 				content = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(content);
 
@@ -182,7 +182,7 @@ internal sealed partial class ChangelogCommands(
 
 				// Ensure normalized content is written without BOM
 				var normalizedContent = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(content);
-				_fileSystem.File.WriteAllText(configPath, normalizedContent);
+				FileSystem.File.WriteAllText(configPath, normalizedContent);
 				_logger.LogInformation("Updated bundle paths in changelog configuration: {ConfigPath}", configPath);
 			}
 			catch (IOException ex)
@@ -199,11 +199,11 @@ internal sealed partial class ChangelogCommands(
 		// Create docs/changelog and docs/releases if they do not exist
 		foreach (var dir in new[] { changelogPath, bundlesPath })
 		{
-			if (!_fileSystem.Directory.Exists(dir))
+			if (!FileSystem.Directory.Exists(dir))
 			{
 				try
 				{
-					_ = _fileSystem.Directory.CreateDirectory(dir);
+					_ = FileSystem.Directory.CreateDirectory(dir);
 					_logger.LogInformation("Created directory: {Directory}", dir);
 				}
 				catch (IOException ex)
@@ -342,13 +342,13 @@ internal sealed partial class ChangelogCommands(
 		// Load changelog config and apply fallbacks for all modes.
 		// Precedence: CLI option > bundle section in changelog.yml > built-in default.
 		// This applies to --prs, --issues, --release-version, and --report alike.
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem).LoadChangelogConfiguration(
+		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			config?.FullName,
 			ctx
 		);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, _fileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
 		var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
 		var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
@@ -378,7 +378,7 @@ internal sealed partial class ChangelogCommands(
 			var releaseChangelogService = new GitHubReleaseChangelogService(
 				logFactory,
 				configurationContext,
-				_fileSystem,
+				FileSystem,
 				releaseService,
 				prService
 			);
@@ -407,7 +407,7 @@ internal sealed partial class ChangelogCommands(
 		var service = new ChangelogCreationService(
 			logFactory,
 			configurationContext,
-			_fileSystem,
+			FileSystem,
 			githubPrService,
 			env: SystemEnvironmentVariables.Instance
 		);
@@ -423,7 +423,7 @@ internal sealed partial class ChangelogCommands(
 			)
 				reportSource = NormalizePath(reportSource);
 
-			var reportParser = new PromotionReportParser(logFactory, _fileSystem);
+			var reportParser = new PromotionReportParser(logFactory, FileSystem);
 			parsedPrs = await reportParser.ParseReportToPrUrlsAsync(collector, reportSource, ctx);
 			if (parsedPrs == null)
 			{
@@ -443,12 +443,12 @@ internal sealed partial class ChangelogCommands(
 				var normalizedPath = NormalizePath(trimmedValue);
 
 				// Check if this is a file path
-				if (_fileSystem.File.Exists(normalizedPath))
+				if (FileSystem.File.Exists(normalizedPath))
 				{
 					// Read all lines from the file (newline-delimited)
 					try
 					{
-						var fileLines = await _fileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
+						var fileLines = await FileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
 						foreach (var line in fileLines)
 						{
 							if (!string.IsNullOrWhiteSpace(line))
@@ -486,11 +486,11 @@ internal sealed partial class ChangelogCommands(
 			foreach (var trimmedValue in validIssues.Select(i => i.Trim()))
 			{
 				var normalizedPath = NormalizePath(trimmedValue);
-				if (_fileSystem.File.Exists(normalizedPath))
+				if (FileSystem.File.Exists(normalizedPath))
 				{
 					try
 					{
-						var fileLines = await _fileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
+						var fileLines = await FileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
 						foreach (var line in fileLines)
 						{
 							if (!string.IsNullOrWhiteSpace(line))
@@ -564,747 +564,6 @@ internal sealed partial class ChangelogCommands(
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
 
-	/// <summary>Create a <c>note-*.yml</c> changelog fragment for items that have no associated PR.</summary>
-	/// <remarks>
-	/// Use this command for version-listed changelogs that are not tied to a specific pull request — for example, a
-	/// known issue or a security advisory. Every product listed must include at least one concrete version
-	/// (not a wildcard); <c>--prs</c> and <c>--issues</c> are still accepted as
-	/// optional citations but do not affect the output filename.
-	/// </remarks>
-	/// <param name="name">Explicit slug for the note filename. Defaults to a slug derived from the title.</param>
-	/// <param name="products">Products in format "product versions [lifecycle], ..." (for example, "elasticsearch 9.2.0|9.3.0 ga"). At least one concrete version is required for each product.</param>
-	/// <param name="action">Optional action text.</param>
-	/// <param name="areas">Optional area tags.</param>
-	/// <param name="concise">Omit schema reference comments from the generated YAML.</param>
-	/// <param name="config">Path to the changelog.yml configuration file.</param>
-	/// <param name="description">Entry description.</param>
-	/// <param name="noExtractReleaseNotes">Skip extracting release note text from PR/issue descriptions.</param>
-	/// <param name="noExtractIssues">Skip extracting linked issues/PRs from PR/issue body.</param>
-	/// <param name="featureId">Optional feature ID.</param>
-	/// <param name="highlight">Mark the entry as a highlight.</param>
-	/// <param name="impact">Optional impact text.</param>
-	/// <param name="issues">Optional issue URLs (cited but not used as anchor).</param>
-	/// <param name="owner">GitHub owner. Falls back to <c>bundle.owner</c> or "elastic".</param>
-	/// <param name="output">Output directory.</param>
-	/// <param name="prs">Optional PR URLs (cited but not used as anchor).</param>
-	/// <param name="repo">GitHub repository name.</param>
-	/// <param name="stripTitlePrefix">Strip a repo-name prefix from the title.</param>
-	/// <param name="strictFetch">Treat GitHub fetch failures as errors.</param>
-	/// <param name="subtype">Entry subtype.</param>
-	/// <param name="title">Entry title (required).</param>
-	/// <param name="type">Entry type (required).</param>
-	/// <param name="ct"></param>
-	[NoOptionsInjection]
-	public async Task<int> Note(
-		string? name = null,
-		[ArgumentParser(typeof(ProductInfoParser))] ProductArgumentList? products = null,
-		string? action = null,
-		string[]? areas = null,
-		bool concise = false,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
-		string? description = null,
-		bool noExtractReleaseNotes = false,
-		bool noExtractIssues = false,
-		string? featureId = null,
-		bool? highlight = null,
-		string? impact = null,
-		string[]? issues = null,
-		string? owner = null,
-		string? output = null,
-		string[]? prs = null,
-		string? repo = null,
-		bool stripTitlePrefix = false,
-		bool strictFetch = false,
-		string? subtype = null,
-		string? title = null,
-		string? type = null,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem).LoadChangelogConfiguration(
-			collector,
-			config?.FullName,
-			ctx
-		);
-#pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, _fileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-		var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-		var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
-#pragma warning restore CS0618
-		var resolvedOutput = !string.IsNullOrWhiteSpace(output) ? output : bundleConfig?.Bundle?.Directory;
-		var stripTitlePrefixResolved = stripTitlePrefix ? true : (bool?)null;
-		var extractReleaseNotes = noExtractReleaseNotes ? false : (bool?)null;
-		var extractIssues = noExtractIssues ? false : (bool?)null;
-
-		string[]? parsedPrs = null;
-		if (prs is { Length: > 0 })
-		{
-			var allPrs = new List<string>();
-			foreach (var trimmedValue in prs.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()))
-			{
-				var normalizedPath = NormalizePath(trimmedValue);
-				if (_fileSystem.File.Exists(normalizedPath))
-				{
-					try
-					{
-						var fileLines = await _fileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
-						foreach (var line in fileLines)
-						{
-							if (!string.IsNullOrWhiteSpace(line))
-								allPrs.Add(line.Trim());
-						}
-					}
-					catch (Exception ex) when (ex is IOException or SecurityException)
-					{
-						collector.EmitError(string.Empty, $"Failed to read PRs from file '{normalizedPath}': {ex.Message}", ex);
-						return 1;
-					}
-				}
-				else
-				{
-					allPrs.AddRange(trimmedValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-				}
-			}
-			parsedPrs = allPrs.ToArray();
-		}
-
-		string[]? parsedIssues = null;
-		if (issues is { Length: > 0 })
-		{
-			var allIssues = new List<string>();
-			foreach (var trimmedValue in issues.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()))
-			{
-				var normalizedPath = NormalizePath(trimmedValue);
-				if (_fileSystem.File.Exists(normalizedPath))
-				{
-					try
-					{
-						var fileLines = await _fileSystem.File.ReadAllLinesAsync(normalizedPath, ctx);
-						foreach (var line in fileLines)
-						{
-							if (!string.IsNullOrWhiteSpace(line))
-								allIssues.Add(line.Trim());
-						}
-					}
-					catch (Exception ex) when (ex is IOException or SecurityException)
-					{
-						collector.EmitError(string.Empty, $"Failed to read issues from file '{normalizedPath}': {ex.Message}", ex);
-						return 1;
-					}
-				}
-				else
-				{
-					allIssues.AddRange(trimmedValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-				}
-			}
-			parsedIssues = allIssues.ToArray();
-		}
-
-		var resolvedProducts = (IReadOnlyList<ProductArgument>?)products ?? [];
-
-		IGitHubPrService githubPrService = new GitHubPrService(logFactory);
-		var service = new ChangelogCreationService(
-			logFactory,
-			configurationContext,
-			_fileSystem,
-			githubPrService,
-			env: SystemEnvironmentVariables.Instance,
-			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, _fileSystem)
-		);
-
-		var input = new CreateChangelogArguments
-		{
-			Title = title,
-			Type = type,
-			Products = resolvedProducts,
-			Subtype = subtype,
-			Areas = areas ?? [],
-			Prs = parsedPrs,
-			Owner = resolvedOwner,
-			Repo = resolvedRepo,
-			Issues = parsedIssues ?? [],
-			Description = description,
-			Impact = impact,
-			Action = action,
-			FeatureId = featureId,
-			Highlight = highlight,
-			Output = resolvedOutput,
-			Config = config?.FullName,
-			StripTitlePrefix = stripTitlePrefixResolved,
-			ExtractReleaseNotes = extractReleaseNotes,
-			ExtractIssues = extractIssues,
-			Concise = concise,
-			StrictFetch = strictFetch,
-			IsNote = true,
-			NoteName = name
-		};
-
-		serviceInvoker.AddCommand(service, input, static async (s, collector, state, ctx) => await s.CreateNote(collector, state, ctx));
-
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Aggregate changelog entries matching a filter into a single bundle YAML.</summary>
-	/// <remarks>
-	/// <para><b>Profile-based commands</b> (<c>bundle &lt;profile&gt; &lt;version|report&gt; [report] [--plan]</c>): filters, paths, repo metadata,
-	/// description, hide-features, and release-date behaviour come from <c>changelog.yml</c>. <c>--description</c> and
-	/// <c>--description-file</c> are allowed in profile-based commands only when neither <c>bundle.description</c> nor
-	/// the profile's <c>description</c> is set. Only <c>--plan</c> is otherwise supported
-	/// alongside profile positional arguments; other flags documented below as unsupported in profile-based commands must be set in
-	/// configuration instead. Config is auto-discovered from <c>./changelog.yml</c> or <c>./docs/changelog.yml</c>. Use
-	/// <c>bundle.release_dates</c> or <c>bundle.profiles.&lt;name&gt;.release_dates</c> to control auto-population;
-	/// <c>--release-date</c> and <c>--no-release-date</c> require option-based mode.</para>
-	/// <para><b>Option-based mode</b> (no profile argument): exactly one filter must be specified —
-	/// <c>--all</c>, <c>--input-products</c>, <c>--prs</c>, <c>--issues</c>, <c>--release-version</c>, <c>--report</c>, or <c>--files</c>.</para>
-	/// </remarks>
-	/// <param name="profile">Profile name from <c>bundle.profiles</c> in config (for example, "elasticsearch-release"). Used as the first positional argument in profile-based commands. The equivalent configuration entry is <c>bundle.profiles.&lt;name&gt;</c>.</param>
-	/// <param name="profileArg">Version number or promotion report URL/path when using a profile (for example, "9.2.0" or "https://buildkite.../promotion-report.html"). Required second positional argument in profile-based commands.</param>
-	/// <param name="profileReport">Promotion report, URL list file, or changelog path list file when also providing a version. When provided, the second argument must be a version string and this is the filter source (for example, "bundle serverless-release 2026-02 ./report.html"). Optional third positional argument in profile-based commands.</param>
-	/// <param name="all">Include all changelogs in the directory. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products: "* * *"</c>.</param>
-	/// <param name="config">Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml' in option-based mode. This option is not supported in profile-based commands; configuration is auto-discovered.</param>
-	/// <param name="directory">Directory containing changelog YAML files. Uses config <c>bundle.directory</c> or defaults to current directory. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.directory</c>.</param>
-	/// <param name="description">Bundle description text with placeholder support ({version}, {lifecycle}, {owner}, {repo}). Overrides <c>bundle.description</c> from config. In option-based mode, placeholders require --output-products. In profile-based commands, allowed only when neither <c>bundle.description</c> nor the profile <c>description</c> is set. Mutually exclusive with --description-file.</param>
-	/// <param name="descriptionFile">Path to a UTF-8 file whose contents are the bundle description, or <c>-</c> to read from stdin. Same placeholder rules as --description. Mutually exclusive with --description. In profile-based commands, allowed only when neither <c>bundle.description</c> nor the profile <c>description</c> is set.</param>
-	/// <param name="hideFeatures">Feature IDs (comma-separated) or a path to a newline-delimited file. Entries with matching feature-id values are hidden when the bundle is rendered. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.hide_features</c>.</param>
-	/// <param name="noReleaseDate">Skip auto-population of release date in the bundle. Mutually exclusive with --release-date. This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.release_dates: false</c> or <c>bundle.profiles.&lt;name&gt;.release_dates: false</c>.</param>
-	/// <param name="releaseDate">Explicit release date for the bundle in YYYY-MM-DD format. Overrides auto-population behaviour. Mutually exclusive with --no-release-date. This option is not supported in profile-based commands; use option-based mode, or set <c>bundle.release_dates</c> in configuration to control auto-population.</param>
-	/// <param name="inputProducts">Filter by products in format "product target lifecycle, ..." (for example, "cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (changelog note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products</c>.</param>
-	/// <param name="issues">Filter by issue URLs (comma-separated), or a path to a newline-delimited file containing fully-qualified GitHub issue URLs. Can be specified multiple times. This option is not supported in profile-based commands. Pass a promotion report as the second or third positional argument instead, or set <c>source: github_release</c> on the profile.</param>
-	/// <param name="output">Output path for the bundled changelog. A .yml/.yaml file is used as-is. A directory, or omitting this option, writes <c>{repo}-{product}-{version}.yaml</c> (from --repo / bundle.repo / git origin, --output-products then --input-products, then --release-version). Warns and writes changelog-bundle.yaml if product or version cannot be resolved, or <c>{product}-{version}.yaml</c> if no repo resolves. Not supported in profile-based commands; the equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_directory</c> (directory only; same convention for the file name).</param>
-	/// <param name="outputProducts">Explicitly set the products array in the output file in format "product target lifecycle, ...". This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_products</c>.</param>
-	/// <param name="owner">GitHub repository owner for PR/issue numbers or --release-version. Falls back to <c>bundle.owner</c> or "elastic". This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.owner</c> or <c>bundle.profiles.&lt;name&gt;.owner</c>.</param>
-	/// <param name="branch">Branch whose CDN changelog entry pool (<c>changelog/{org}/{repo}/{branch}/...</c>) is sourced from. Falls back to <c>bundle.branch</c> or "main". This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.branch</c> or <c>bundle.profiles.&lt;name&gt;.branch</c>.</param>
-	/// <param name="prs">Filter by pull request URLs (comma-separated), or a path to a newline-delimited file containing fully-qualified GitHub PR URLs. Can be specified multiple times. This option is not supported in profile-based commands. Pass a promotion report as the second or third positional argument instead, or set <c>source: github_release</c> on the profile.</param>
-	/// <param name="files">Filter by changelog YAML paths (comma-separated), or a path to a newline-delimited file containing changelog paths. Can be specified multiple times. When entries are sourced from the CDN, paths are matched to pool entries by file name and do not need to exist locally; with local sourcing (--force-local, --directory, or bundle.use_local_changelogs) the paths must exist on disk. This option is not supported in profile-based commands; pass a path list file as the second or third positional argument instead.</param>
-	/// <param name="startGitRef">Start ref (exclusive) of a git commit range to bundle, for example the previously published endpoint ref. Must be provided together with --end-git-ref; the start ref is never inferred. The PR list is derived from the range itself (GitHub compare API + GraphQL associatedPullRequests), each PR's entry is sourced pool-first with PR-metadata fallback, and requires GITHUB_TOKEN. Supported in profile-based commands (for example, 'bundle serverless-release 2026-08-13 --start-git-ref abc123 --end-git-ref def456'); mutually exclusive with all other filter options.</param>
-	/// <param name="endGitRef">End ref (inclusive) of the git commit range to bundle — the currently published endpoint ref. Must be provided together with --start-git-ref. Recorded in the bundle output as the <c>git_ref</c> metadata field.</param>
-	/// <param name="dryRun">Resolve the commit range and print the run report (resolved PR list with per-PR entry source: pool, inferred, or missing) as Markdown without writing a bundle. Only valid together with --start-git-ref/--end-git-ref. Supported in profile-based commands.</param>
-	/// <param name="forceLocal">Force local entry sourcing for this run (equivalent to <c>bundle.use_local_changelogs: true</c> without editing config). Allowed in profile-based commands. Skips automatic inclusion of CDN changelog notes that match output_products.</param>
-	/// <param name="repo">GitHub repository name for PR/issue numbers or --release-version. Falls back to <c>bundle.repo</c> or the product ID. This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.repo</c> or <c>bundle.profiles.&lt;name&gt;.repo</c>.</param>
-	/// <param name="report">URL or file path to a promotion report; extracts PR URLs as the filter. This option is not supported in profile-based commands. Pass the report as the second or third positional argument instead.</param>
-	/// <param name="releaseVersion">GitHub release tag to use as a filter source (for example, "v9.2.0" or "latest"). Fetches PR references from release notes. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.source: github_release</c>.</param>
-	/// <param name="cacheDir">Directory of the cache that remembers, between runs, which pull request each commit of a range belongs to. Defaults to the application data of docs-builder. Anything unused for 30 days is dropped.</param>
-	/// <param name="noCache">Do not read or write the cache of commit ranges.</param>
-	/// <param name="plan">Emit GitHub Actions step outputs (<c>needs_network</c>, <c>needs_github_token</c>, <c>output_path</c>, and <c>cdn_url</c> when a product is resolvable) describing network requirements, the resolved output path, and the public CDN URL of the scrubbed bundle, then exit without generating the bundle. Intended for CI actions. Supported in profile-based commands.</param>
-	/// <param name="ctx"></param>
-	[NoOptionsInjection]
-	public async Task<int> Bundle(
-		[Argument] string? profile = null,
-		[Argument] string? profileArg = null,
-		[Argument] string? profileReport = null,
-		bool all = false,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? directory = null,
-		string? description = null,
-		string? descriptionFile = null,
-		string[]? hideFeatures = null,
-		bool noReleaseDate = false,
-		string? releaseDate = null,
-		[ArgumentParser(typeof(ProductInfoParser))] ProductArgumentList? inputProducts = null,
-		string? output = null,
-		[ArgumentParser(typeof(ProductInfoParser))] ProductArgumentList? outputProducts = null,
-		string[]? issues = null,
-		string[]? files = null,
-		bool forceLocal = false,
-		string? owner = null,
-		string? branch = null,
-		bool plan = false,
-		string[]? prs = null,
-		string? releaseVersion = null,
-		string? repo = null,
-		string? report = null,
-		string? startGitRef = null,
-		string? endGitRef = null,
-		bool dryRun = false,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? cacheDir = null,
-		bool noCache = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var cache = ChangelogCache.Create(cacheDir, noCache, _logger);
-		var service = new ChangelogBundlingService(logFactory, _fileSystem, configurationContext, cache: cache);
-
-		var isProfileMode = !string.IsNullOrWhiteSpace(profile);
-		var isGitRefMode = !string.IsNullOrWhiteSpace(startGitRef) || !string.IsNullOrWhiteSpace(endGitRef);
-
-		if (isGitRefMode && (string.IsNullOrWhiteSpace(startGitRef) || string.IsNullOrWhiteSpace(endGitRef)))
-		{
-			collector.EmitError(
-				string.Empty,
-				"--start-git-ref and --end-git-ref must be provided together; the start ref is never inferred from previous bundles."
-			);
-			return 1;
-		}
-
-		if (dryRun && !isGitRefMode)
-		{
-			collector.EmitError(
-				string.Empty,
-				"--dry-run is only supported when bundling a git commit range (--start-git-ref/--end-git-ref)."
-			);
-			return 1;
-		}
-
-		if (isGitRefMode && releaseVersion != null)
-		{
-			collector.EmitError(string.Empty, "--start-git-ref/--end-git-ref and --release-version are mutually exclusive.");
-			return 1;
-		}
-
-		// --release-version mode: resolve the release into a PR list and proceed as if --prs was specified
-		if (releaseVersion != null)
-		{
-			if (
-				all
-				|| (inputProducts is { Count: > 0 })
-				|| (prs is { Length: > 0 })
-				|| (issues is { Length: > 0 })
-				|| (files is { Length: > 0 })
-			)
-			{
-				collector.EmitError(
-					string.Empty,
-					"--release-version is mutually exclusive with --all, --input-products, --prs, --issues, and --files."
-				);
-				return 1;
-			}
-
-			if (!plan)
-			{
-				// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-				var bundleConfig = await new ChangelogConfigurationLoader(
-					logFactory,
-					configurationContext,
-					_fileSystem
-				).LoadChangelogConfiguration(collector, config?.FullName, ctx);
-#pragma warning disable CS0618
-				BundleOutputNaming.ValidateBundleRepo(collector, _fileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-				var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-				var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
-#pragma warning restore CS0618
-
-				if (string.IsNullOrWhiteSpace(resolvedRepo))
-				{
-					collector.EmitError(
-						string.Empty,
-						"--release-version requires --repo to be specified (or bundle.repo set in changelog.yml)."
-					);
-					return 1;
-				}
-
-				IGitHubReleaseService releaseService = new GitHubReleaseService(logFactory);
-				IGitHubCommitRangeService commitRangeService = new GitHubCommitRangeService(logFactory, cache: cache);
-				var release = await releaseService.FetchReleaseAsync(resolvedOwner, resolvedRepo, releaseVersion, ctx);
-				if (release == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"Failed to fetch release '{releaseVersion}' for {resolvedOwner}/{resolvedRepo}. Ensure the tag exists and credentials are set."
-					);
-					return 1;
-				}
-
-				var previousTagResult = await releaseService.FetchPreviousTagAsync(resolvedOwner, resolvedRepo, release.TagName, ctx);
-				if (previousTagResult.Tag == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"GitHub could not determine the previous release before '{release.TagName}' in {resolvedOwner}/{resolvedRepo}. Cannot derive PR list from commit range."
-					);
-					return 1;
-				}
-				var previousTag = previousTagResult.Tag;
-
-				var resolution = await commitRangeService.ResolvePullRequestsAsync(
-					collector,
-					new CommitRangeArguments
-					{
-						Owner = resolvedOwner,
-						Repo = resolvedRepo,
-						StartRef = previousTag,
-						EndRef = release.TagName
-					},
-					ctx
-				);
-				if (resolution == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"Failed to resolve PR list from commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}."
-					);
-					return 1;
-				}
-
-				if (resolution.PullRequests.Count == 0)
-				{
-					collector.EmitWarning(
-						string.Empty,
-						$"No PRs found in commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}. No bundle will be created."
-					);
-					return 0;
-				}
-
-				prs = resolution.PullRequests.Select(pr => pr.Url).ToArray();
-			}
-		}
-
-		var allPrs = ExpandCommaSeparated(prs);
-		var allIssues = ExpandCommaSeparated(issues);
-		var allFiles = ExpandCommaSeparated(files);
-
-		// Validate filter/output options against profile mode
-		if (isProfileMode)
-		{
-			var forbidden = new List<string>();
-			if (all)
-				forbidden.Add("--all");
-			if (inputProducts is { Count: > 0 })
-				forbidden.Add("--input-products");
-			if (outputProducts is { Count: > 0 })
-				forbidden.Add("--output-products");
-			if (allPrs.Count > 0)
-				forbidden.Add("--prs");
-			if (allIssues.Count > 0)
-				forbidden.Add("--issues");
-			if (allFiles.Count > 0)
-				forbidden.Add("--files");
-			if (!string.IsNullOrWhiteSpace(report))
-				forbidden.Add("--report");
-			if (!string.IsNullOrWhiteSpace(output))
-				forbidden.Add("--output");
-			if (!string.IsNullOrWhiteSpace(repo))
-				forbidden.Add("--repo");
-			if (!string.IsNullOrWhiteSpace(owner))
-				forbidden.Add("--owner");
-			if (hideFeatures is { Length: > 0 })
-				forbidden.Add("--hide-features");
-			if (config != null)
-				forbidden.Add("--config");
-			if (directory != null)
-				forbidden.Add("--directory");
-
-			if (forbidden.Count > 0)
-			{
-				collector.EmitError(
-					string.Empty,
-					$"When using a profile, the following options are not allowed: {string.Join(", ", forbidden)}. " +
-						"All paths and filters are derived from the changelog configuration file."
-				);
-				_ = collector.StartAsync(ctx);
-				await collector.WaitForDrain();
-				await collector.StopAsync(ctx);
-				return 1;
-			}
-		}
-		else
-		{
-			// profileReport (3rd positional arg) is only valid in profile mode
-			if (!string.IsNullOrWhiteSpace(profileReport))
-			{
-				collector.EmitError(
-					string.Empty,
-					"A third positional argument is only valid in profile mode (e.g., 'bundle my-profile 2026-02 ./report.html')."
-				);
-				_ = collector.StartAsync(ctx);
-				await collector.WaitForDrain();
-				await collector.StopAsync(ctx);
-				return 1;
-			}
-
-			// Raw mode: require exactly one filter option
-			var specifiedFilters = new List<string>();
-			if (all)
-				specifiedFilters.Add("--all");
-			if (inputProducts != null && inputProducts.Count > 0)
-				specifiedFilters.Add("--input-products");
-			if (allPrs.Count > 0)
-				specifiedFilters.Add("--prs");
-			if (allIssues.Count > 0)
-				specifiedFilters.Add("--issues");
-			if (allFiles.Count > 0)
-				specifiedFilters.Add("--files");
-			if (!string.IsNullOrWhiteSpace(report))
-				specifiedFilters.Add("--report");
-			if (isGitRefMode)
-				specifiedFilters.Add("--start-git-ref/--end-git-ref");
-
-			if (specifiedFilters.Count == 0)
-			{
-				// --plan with no filters and no profile: auto-resolve the release mode from the config.
-				// If the config has no profiles → gh-release mode; otherwise the caller must name a profile.
-				if (plan)
-				{
-					var bundleConfigLoader = new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem);
-					var bundleConfig = await bundleConfigLoader.LoadChangelogConfiguration(collector, config?.FullName, ctx);
-
-					var profiles = bundleConfig?.Bundle?.Profiles;
-					if (profiles is { Count: > 0 })
-					{
-						var profileNames = string.Join(", ", profiles.Keys);
-						collector.EmitError(
-							string.Empty,
-							$"--plan without a profile: the config has {profiles.Count} profile(s) ({profileNames}). " +
-								"Pass the profile name as the first argument (e.g. 'bundle my-profile 9.2.0 --plan')."
-						);
-						_ = collector.StartAsync(ctx);
-						await collector.WaitForDrain();
-						await collector.StopAsync(ctx);
-						return 1;
-					}
-
-					// No profiles → gh-release mode. Resolve the output path the same way gh-release would.
-					var ghReleaseOutput = bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory;
-
-					await githubActionsService.SetOutputAsync("mode", "gh-release");
-					await githubActionsService.SetOutputAsync("needs_network", "true");
-					await githubActionsService.SetOutputAsync("needs_github_token", "true");
-					if (ghReleaseOutput != null)
-						await githubActionsService.SetOutputAsync("output_path", ghReleaseOutput);
-					return 0;
-				}
-
-				collector.EmitError(
-					string.Empty,
-					"At least one filter option must be specified: --all, --input-products, --prs, --issues, --report, --files, --start-git-ref/--end-git-ref, or use a profile (e.g., 'bundle elasticsearch-release 9.2.0')"
-				);
-				_ = collector.StartAsync(ctx);
-				await collector.WaitForDrain();
-				await collector.StopAsync(ctx);
-				return 1;
-			}
-
-			if (specifiedFilters.Count > 1)
-			{
-				collector.EmitError(
-					string.Empty,
-					$"Multiple filter options cannot be specified together. You specified: {string.Join(", ", specifiedFilters)}. Please use only one filter option: --all, --input-products, --prs, --issues, --report, --files, or --start-git-ref/--end-git-ref"
-				);
-				_ = collector.StartAsync(ctx);
-				await collector.WaitForDrain();
-				await collector.StopAsync(ctx);
-				return 1;
-			}
-		}
-
-		// Validate that if inputProducts is provided, all three parts (product, target, lifecycle) are present for each entry
-		// They can be wildcards (*) but must be present
-		if (inputProducts != null && inputProducts.Count > 0)
-		{
-			foreach (var product in inputProducts)
-			{
-				if (string.IsNullOrWhiteSpace(product.Product))
-				{
-					collector.EmitError(string.Empty, "--input-products: product is required (use '*' for wildcard)");
-					_ = collector.StartAsync(ctx);
-					await collector.WaitForDrain();
-					await collector.StopAsync(ctx);
-					return 1;
-				}
-
-				// When --input-products is used, target and lifecycle are required (but can be "*")
-				// If they're null, it means they weren't provided in the input
-				if (product.Target == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"--input-products: target is required for product '{product.Product}' (use '*' for wildcard)"
-					);
-					_ = collector.StartAsync(ctx);
-					await collector.WaitForDrain();
-					await collector.StopAsync(ctx);
-					return 1;
-				}
-
-				if (product.Lifecycle == null)
-				{
-					collector.EmitError(
-						string.Empty,
-						$"--input-products: lifecycle is required for product '{product.Product}' (use '*' for wildcard)"
-					);
-					_ = collector.StartAsync(ctx);
-					await collector.WaitForDrain();
-					await collector.StopAsync(ctx);
-					return 1;
-				}
-			}
-
-			// Check if --input-products * * * is specified (equivalent to --all)
-			var isAllWildcard = inputProducts.Count == 1
-				&& inputProducts[0].Product == "*"
-				&& inputProducts[0].Target == "*"
-				&& inputProducts[0].Lifecycle == "*";
-
-			if (isAllWildcard)
-			{
-				all = true;
-				inputProducts = null; // Clear inputProducts so service treats it as --all
-			}
-		}
-
-		// Process and validate output parameter
-		string? processedOutput = null;
-		if (!string.IsNullOrWhiteSpace(output))
-		{
-			var outputLower = output.ToLowerInvariant();
-			var endsWithYml = outputLower.EndsWith(".yml", StringComparison.OrdinalIgnoreCase);
-			var endsWithYaml = outputLower.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase);
-
-			if (endsWithYml || endsWithYaml)
-			{
-				// It's a file path - use as-is
-				processedOutput = output;
-			}
-			else
-			{
-				// Check if it has a file extension (other than .yml/.yaml)
-				var extension = Path.GetExtension(output);
-				if (!string.IsNullOrEmpty(extension))
-				{
-					// Has an extension that's not .yml/.yaml - this is invalid
-					collector.EmitError(
-						string.Empty,
-						$"--output: If a filename is provided, it must end in .yml or .yaml. Found: {extension}"
-					);
-					_ = collector.StartAsync(ctx);
-					await collector.WaitForDrain();
-					await collector.StopAsync(ctx);
-					return 1;
-				}
-
-				// Directory: the service joins the conventional file name (or changelog-bundle.yaml).
-				processedOutput = output;
-			}
-		}
-
-		var descriptionResult = await ResolveBundleDescription(description, descriptionFile, clearDescription: false, ctx);
-		if (!descriptionResult.Success)
-		{
-			_ = collector.StartAsync(ctx);
-			await collector.WaitForDrain();
-			await collector.StopAsync(ctx);
-			return 1;
-		}
-		var resolvedDescription = descriptionResult.HasPatch ? descriptionResult.Value : null;
-
-		// --plan mode: resolve config/profile metadata and set CI outputs without executing
-		if (plan)
-		{
-			var planInput = new BundleChangelogsArguments
-			{
-				Output = processedOutput,
-				Profile = profile,
-				ProfileArgument = profileArg,
-				ProfileReport = isProfileMode ? profileReport : null,
-				Files = allFiles.Count > 0 ? allFiles.ToArray() : null,
-				ForceLocal = forceLocal,
-				Directory = directory?.FullName,
-				InputProducts = inputProducts,
-				OutputProducts = outputProducts,
-				Repo = repo,
-				ReleaseVersion = releaseVersion,
-				Config = config?.FullName,
-				Description = resolvedDescription,
-				StartGitRef = startGitRef,
-				EndGitRef = endGitRef
-			};
-			var planResult = await service.PlanBundleAsync(collector, planInput, releaseVersion != null, ctx);
-			if (planResult == null)
-				return 1;
-
-			await githubActionsService.SetOutputAsync("mode", planResult.Mode ?? "bundle");
-			await githubActionsService.SetOutputAsync("needs_network", planResult.NeedsNetwork ? "true" : "false");
-			await githubActionsService.SetOutputAsync("needs_github_token", planResult.NeedsGithubToken ? "true" : "false");
-			if (planResult.OutputPath != null)
-				await githubActionsService.SetOutputAsync("output_path", planResult.OutputPath);
-			if (planResult.CdnUrl != null)
-				await githubActionsService.SetOutputAsync("cdn_url", planResult.CdnUrl);
-			return 0;
-		}
-
-		// Validate release date flags
-		if (noReleaseDate && !string.IsNullOrWhiteSpace(releaseDate))
-		{
-			collector.EmitError(string.Empty, "--no-release-date and --release-date are mutually exclusive.");
-			return 1;
-		}
-
-		// Profile mode doesn't support release date CLI flags (use YAML configuration instead)
-		if (isProfileMode && (noReleaseDate || !string.IsNullOrWhiteSpace(releaseDate)))
-		{
-			var forbidden = new List<string>();
-			if (noReleaseDate)
-				forbidden.Add("--no-release-date");
-			if (!string.IsNullOrWhiteSpace(releaseDate))
-				forbidden.Add("--release-date");
-
-			collector.EmitError(
-				string.Empty,
-				$"Profile mode does not support {string.Join(" and ", forbidden)}. " +
-					"Use bundle.release_dates or bundle.profiles.<name>.release_dates in changelog.yml instead."
-			);
-			return 1;
-		}
-
-		// Validate release date format if provided
-		if (!string.IsNullOrWhiteSpace(releaseDate) && !DateOnly.TryParseExact(releaseDate, "yyyy-MM-dd", out _))
-		{
-			collector.EmitError(string.Empty, $"Invalid --release-date format '{releaseDate}'. Expected YYYY-MM-DD format.");
-			return 1;
-		}
-
-		var allFeatureIdsForBundle = ExpandCommaSeparated(hideFeatures);
-
-		var input = new BundleChangelogsArguments
-		{
-			Directory = directory?.FullName,
-			Output = processedOutput,
-			All = all,
-			InputProducts = inputProducts,
-			OutputProducts = outputProducts,
-			Prs = allPrs.Count > 0 ? allPrs.ToArray() : null,
-			Issues = allIssues.Count > 0 ? allIssues.ToArray() : null,
-			Files = allFiles.Count > 0 ? allFiles.ToArray() : null,
-			ForceLocal = forceLocal,
-			Owner = owner,
-			Repo = repo,
-			ReleaseVersion = releaseVersion,
-			Branch = branch,
-			Profile = profile,
-			ProfileArgument = profileArg,
-			ProfileReport = isProfileMode ? profileReport : null,
-			Report = !isProfileMode ? report : null,
-			Config = config?.FullName,
-			HideFeatures = allFeatureIdsForBundle.Count > 0 ? allFeatureIdsForBundle.ToArray() : null,
-			Description = resolvedDescription,
-			ReleaseDate = releaseDate,
-			SuppressReleaseDate = noReleaseDate,
-			StartGitRef = startGitRef,
-			EndGitRef = endGitRef,
-			DryRun = dryRun
-		};
-
-		string? bundlePath = null;
-		input = input with { OnBundlePathResolved = path => bundlePath = path };
-		serviceInvoker.AddCommand(
-			service,
-			input,
-			static async (s, collector, state, ctx) => await s.BundleChangelogs(collector, state, ctx)
-		);
-
-		var exitCode = await serviceInvoker.InvokeAsync(ctx);
-		if (cache is not null)
-			await cache.SaveAsync(ctx);
-		if (bundlePath != null)
-			await githubActionsService.SetOutputAsync("bundle_path", bundlePath);
-		return exitCode;
-	}
-
 	/// <summary>Delete changelog entry files matching a filter.</summary>
 	/// <param name="profile">Optional: Profile name from bundle.profiles in config (for example, "elasticsearch-release"). When specified, the second argument is the version or promotion report URL.</param>
 	/// <param name="profileArg">Optional: Version number or promotion report URL/path when using a profile (for example, "9.2.0" or "https://buildkite.../promotion-report.html")</param>
@@ -1347,7 +606,7 @@ internal sealed partial class ChangelogCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
-		var service = new ChangelogRemoveService(logFactory, _fileSystem, configurationContext);
+		var service = new ChangelogRemoveService(logFactory, FileSystem, configurationContext);
 
 		var isProfileMode = !string.IsNullOrWhiteSpace(profile);
 
@@ -1369,10 +628,10 @@ internal sealed partial class ChangelogCommands(
 			var bundleConfig = await new ChangelogConfigurationLoader(
 				logFactory,
 				configurationContext,
-				_fileSystem
+				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
 #pragma warning disable CS0618
-			BundleOutputNaming.ValidateBundleRepo(collector, _fileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
 			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
 			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
@@ -1586,6 +845,798 @@ internal sealed partial class ChangelogCommands(
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
 
+	/// <summary>
+	/// (CI and local) Check a pull request for the release notes. Runs the label check, then the check of the changelog
+	/// entry, note and amend files that the PR added or modified, then, when asked, the changelog-file and Impact/Action checks.
+	/// Stops at the first failing check. Exits non-zero on any error-level finding; warnings do not block.
+	/// </summary>
+	/// <remarks>
+	/// On GitHub Actions the command reads the pull request from the event payload that <c>GITHUB_EVENT_PATH</c> names.
+	/// An option overrides what the payload says. Anywhere else it asks GitHub, which needs <c>GITHUB_TOKEN</c>
+	/// unless you pass <c>--pr-labels</c> and <c>--files</c>.
+	/// </remarks>
+	/// <param name="prNumber">Pull request number to validate.</param>
+	/// <param name="config">Path to the changelog configuration file. Defaults to <c>docs/changelog.yml</c>.</param>
+	/// <param name="owner">GitHub repository owner. Defaults to the owner inferred from the git remote origin.</param>
+	/// <param name="repo">GitHub repository name. Defaults to the repo inferred from the git remote origin.</param>
+	/// <param name="prLabels">Comma-separated list of PR labels. Defaults to the labels in the event payload, then to the labels on GitHub. Also validates that <c>type:</c> in an entry matches the label-derived type.</param>
+	/// <param name="files">Explicit file list; bypasses GitHub API discovery. Useful for local runs without a token.</param>
+	/// <param name="require">Also fail when no changelog entry file references this PR number.</param>
+	/// <param name="requireChangelogFile">Fail when the PR has no changelog entry file. This is the changelog-file gate that the shared workflow enables with its <c>require-changelog-file</c> input.</param>
+	/// <param name="requireImpactAction">Fail when a breaking-change PR description lacks an Impact and/or Action section.</param>
+	/// <param name="stripTitlePrefix">Remove square-bracket prefixes from the PR title when the changelog-file and Impact/Action gates read it.</param>
+	/// <param name="headRef">PR head branch ref. Defaults to the event payload, then GitHub. Written to decision metadata when on CI.</param>
+	/// <param name="headSha">PR head commit SHA. Defaults to the event payload, then GitHub. Written to decision metadata when on CI.</param>
+	/// <param name="isFork">Whether the PR is from a fork. Defaults to the event payload.</param>
+	/// <param name="canCommit">Whether the commit strategy allows committing. Defaults to true unless the PR is from a fork that does not allow maintainer edits.</param>
+	/// <param name="maintainerCanModify">Whether the fork PR allows maintainer edits. Defaults to the event payload.</param>
+	/// <param name="headRepo">Fork repository full name (owner/repo). Defaults to the event payload.</param>
+	/// <param name="commentOnSuccess">Keep the release-note outcome comment when the checks pass.</param>
+	/// <param name="ct">Cancellation token.</param>
+	[NoOptionsInjection]
+	public async Task<int> Validate(
+		[Argument] int prNumber,
+		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
+		string? owner = null,
+		string? repo = null,
+		string? prLabels = null,
+		string[]? files = null,
+		bool require = false,
+		bool requireChangelogFile = false,
+		bool requireImpactAction = false,
+		bool stripTitlePrefix = false,
+		string? headRef = null,
+		string? headSha = null,
+		bool? isFork = null,
+		bool? canCommit = null,
+		bool? maintainerCanModify = null,
+		string? headRepo = null,
+		bool commentOnSuccess = false,
+		CancellationToken ct = default
+	)
+	{
+		var ctx = ct;
+		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		// Resolve owner/repo: CLI flag > git remote origin
+		var cwd = Directory.GetCurrentDirectory();
+		var repoRoot = Paths.FindGitRoot(FileSystem.DirectoryInfo.New(cwd))?.FullName ?? cwd;
+		string? gitOwner = null;
+		string? gitRepo = null;
+		if (GitRemoteConfigurationReader.TryReadOriginUrl(FileSystem, repoRoot, out var originUrl))
+			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
+		var resolvedOwner = owner ?? gitOwner ?? "";
+		var resolvedRepo = repo ?? gitRepo ?? "";
+
+		// Resolve config: CLI flag > docs/changelog.yml
+		var configPath = config?.FullName ?? FileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
+
+		var fileSystem = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
+		IGitHubPrService prService = new GitHubPrService(logFactory);
+		var overrides = new PrCheckOverrides
+		{
+			Labels = prLabels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+			HeadRef = string.IsNullOrEmpty(headRef) ? null : headRef,
+			HeadSha = string.IsNullOrEmpty(headSha) ? null : headSha,
+			HeadRepo = headRepo,
+			IsFork = isFork,
+			CanCommit = canCommit,
+			MaintainerCanModify = maintainerCanModify
+		};
+		var pr = await new PrCheckContextResolver(prService, environmentVariables, new FileSystem()).ResolveAsync(
+			prNumber,
+			resolvedOwner,
+			resolvedRepo,
+			overrides,
+			ctx
+		);
+
+		if (pr.LabelsKnown)
+		{
+			var labelService = new ChangelogLabelValidationService(
+				logFactory,
+				configurationContext,
+				githubActionsService,
+				fileSystem,
+				environmentVariables
+			);
+			var labelArgs = new ValidateLabelsArguments
+			{
+				Config = configPath,
+				PrLabels = pr.Labels,
+				PrNumber = prNumber,
+				HeadRef = pr.HeadRef,
+				HeadSha = pr.HeadSha,
+				IsFork = pr.IsFork,
+				CanCommit = pr.CanCommit,
+				MaintainerCanModify = pr.MaintainerCanModify,
+				HeadRepo = pr.HeadRepo,
+				ConfigFile = configPath,
+				CommentOnSuccess = commentOnSuccess
+			};
+			serviceInvoker.AddCommand(
+				labelService,
+				labelArgs,
+				static async (s, collector, state, ctx) => await s.ValidateLabels(collector, state, ctx)
+			);
+		}
+
+		var entryService = new ChangelogEntryValidationService(
+			logFactory,
+			configurationContext,
+			prService,
+			fileSystem,
+			environmentVariables,
+			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, new FileSystem())
+		);
+		var entryArgs = new ValidateEntriesArguments
+		{
+			ConfigFile = configPath,
+			Owner = resolvedOwner,
+			Repo = resolvedRepo,
+			PrNumber = prNumber,
+			PrLabels = pr.LabelsKnown ? pr.Labels : null,
+			Files = files,
+			RequireChangelogFile = require,
+			HeadRef = pr.HeadRef,
+			HeadSha = pr.HeadSha,
+			IsFork = pr.IsFork,
+			CanCommit = pr.CanCommit,
+			MaintainerCanModify = pr.MaintainerCanModify,
+			HeadRepo = pr.HeadRepo,
+			CommentOnSuccess = commentOnSuccess
+		};
+		serviceInvoker.AddCommand(
+			entryService,
+			entryArgs,
+			static async (s, collector, state, ctx) => await s.ValidateEntries(collector, state, ctx)
+		);
+
+		if (requireChangelogFile || requireImpactAction)
+			await AddPrGate(
+				serviceInvoker,
+				pr,
+				new PrGateRequest(
+					configPath,
+					resolvedOwner,
+					resolvedRepo,
+					requireChangelogFile,
+					requireImpactAction,
+					stripTitlePrefix,
+					commentOnSuccess
+				),
+				prService,
+				ctx
+			);
+
+		return await serviceInvoker.InvokeAsync(ctx);
+	}
+
+	private sealed record PrGateRequest(
+		string Config,
+		string Owner,
+		string Repo,
+		bool RequireChangelogFile,
+		bool RequireImpactAction,
+		bool StripTitlePrefix,
+		bool CommentOnSuccess
+	);
+
+	private async Task AddPrGate(
+		ServiceInvoker serviceInvoker,
+		PrCheckContext pr,
+		PrGateRequest request,
+		IGitHubPrService prService,
+		Cancel ctx
+	)
+	{
+		if (!pr.LabelsKnown)
+		{
+			collector.EmitGlobalError(
+				"Cannot run the changelog-file and Impact/Action checks: the pull request labels are unknown. Pass --pr-labels or set GITHUB_TOKEN."
+			);
+			return;
+		}
+
+		var fileSystem = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
+		var prBodyFile = environmentVariables.GetEnvironmentVariable("PR_BODY_FILE");
+		var prBody = !string.IsNullOrWhiteSpace(prBodyFile)
+			? await ChangelogPrBodyReader.ReadAsync(prBodyFile, collector, fileSystem, ctx)
+			: environmentVariables.GetEnvironmentVariable("PR_BODY") ?? pr.Body;
+
+		var service = new ChangelogPrEvaluationService(
+			logFactory,
+			configurationContext,
+			prService,
+			githubActionsService,
+			fileSystem,
+			environmentVariables
+		);
+		var args = new EvaluatePrArguments
+		{
+			Config = request.Config,
+			Owner = request.Owner,
+			Repo = request.Repo,
+			PrNumber = pr.PrNumber,
+			PrTitle = pr.Title,
+			PrBody = prBody,
+			PrLabels = pr.Labels,
+			HeadRef = pr.HeadRef,
+			HeadSha = pr.HeadSha,
+			EventAction = pr.EventAction,
+			TitleChanged = pr.TitleChanged,
+			BodyChanged = pr.BodyChanged,
+			StripTitlePrefix = request.StripTitlePrefix,
+			RequireChangelogFile = request.RequireChangelogFile,
+			RequireImpactAction = request.RequireImpactAction,
+			IsFork = pr.IsFork,
+			CanCommit = pr.CanCommit,
+			MaintainerCanModify = pr.MaintainerCanModify,
+			HeadRepo = pr.HeadRepo,
+			CommentOnSuccess = request.CommentOnSuccess
+		};
+		serviceInvoker.AddCommand(service, args, static async (s, collector, state, ctx) => await s.EvaluatePr(collector, state, ctx));
+	}
+
+	/// <summary>Aggregate changelog entries matching a filter into a single bundle YAML.</summary>
+	/// <remarks>
+	/// <para><b>Profile-based commands</b> (<c>bundle &lt;profile&gt; &lt;version|report&gt; [report] [--plan]</c>): filters, paths, repo metadata,
+	/// description, hide-features, and release-date behaviour come from <c>changelog.yml</c>. <c>--description</c> and
+	/// <c>--description-file</c> are allowed in profile-based commands only when neither <c>bundle.description</c> nor
+	/// the profile's <c>description</c> is set. Only <c>--plan</c> is otherwise supported
+	/// alongside profile positional arguments; other flags documented below as unsupported in profile-based commands must be set in
+	/// configuration instead. Config is auto-discovered from <c>./changelog.yml</c> or <c>./docs/changelog.yml</c>. Use
+	/// <c>bundle.release_dates</c> or <c>bundle.profiles.&lt;name&gt;.release_dates</c> to control auto-population;
+	/// <c>--release-date</c> and <c>--no-release-date</c> require option-based mode.</para>
+	/// <para><b>Option-based mode</b> (no profile argument): exactly one filter must be specified —
+	/// <c>--all</c>, <c>--input-products</c>, <c>--prs</c>, <c>--issues</c>, <c>--release-version</c>, <c>--report</c>, or <c>--files</c>.</para>
+	/// </remarks>
+	/// <param name="profile">Profile name from <c>bundle.profiles</c> in config (for example, "elasticsearch-release"). Used as the first positional argument in profile-based commands. The equivalent configuration entry is <c>bundle.profiles.&lt;name&gt;</c>.</param>
+	/// <param name="profileArg">Version number or promotion report URL/path when using a profile (for example, "9.2.0" or "https://buildkite.../promotion-report.html"). Required second positional argument in profile-based commands.</param>
+	/// <param name="profileReport">Promotion report, URL list file, or changelog path list file when also providing a version. When provided, the second argument must be a version string and this is the filter source (for example, "bundle serverless-release 2026-02 ./report.html"). Optional third positional argument in profile-based commands.</param>
+	/// <param name="all">Include all changelogs in the directory. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products: "* * *"</c>.</param>
+	/// <param name="config">Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml' in option-based mode. This option is not supported in profile-based commands; configuration is auto-discovered.</param>
+	/// <param name="directory">Directory containing changelog YAML files. Uses config <c>bundle.directory</c> or defaults to current directory. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.directory</c>.</param>
+	/// <param name="description">Bundle description text with placeholder support ({version}, {lifecycle}, {owner}, {repo}). Overrides <c>bundle.description</c> from config. In option-based mode, placeholders require --output-products. In profile-based commands, allowed only when neither <c>bundle.description</c> nor the profile <c>description</c> is set. Mutually exclusive with --description-file.</param>
+	/// <param name="descriptionFile">Path to a UTF-8 file whose contents are the bundle description, or <c>-</c> to read from stdin. Same placeholder rules as --description. Mutually exclusive with --description. In profile-based commands, allowed only when neither <c>bundle.description</c> nor the profile <c>description</c> is set.</param>
+	/// <param name="hideFeatures">Feature IDs (comma-separated) or a path to a newline-delimited file. Entries with matching feature-id values are hidden when the bundle is rendered. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.hide_features</c>.</param>
+	/// <param name="noReleaseDate">Skip auto-population of release date in the bundle. Mutually exclusive with --release-date. This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.release_dates: false</c> or <c>bundle.profiles.&lt;name&gt;.release_dates: false</c>.</param>
+	/// <param name="releaseDate">Explicit release date for the bundle in YYYY-MM-DD format. Overrides auto-population behaviour. Mutually exclusive with --no-release-date. This option is not supported in profile-based commands; use option-based mode, or set <c>bundle.release_dates</c> in configuration to control auto-population.</param>
+	/// <param name="inputProducts">Filter by products in format "product target lifecycle, ..." (for example, "cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (changelog note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products</c>.</param>
+	/// <param name="issues">Filter by issue URLs (comma-separated), or a path to a newline-delimited file containing fully-qualified GitHub issue URLs. Can be specified multiple times. This option is not supported in profile-based commands. Pass a promotion report as the second or third positional argument instead, or set <c>source: github_release</c> on the profile.</param>
+	/// <param name="output">Output path for the bundled changelog. A .yml/.yaml file is used as-is. A directory, or omitting this option, writes <c>{repo}-{product}-{version}.yaml</c> (from --repo / bundle.repo / git origin, --output-products then --input-products, then --release-version). Warns and writes changelog-bundle.yaml if product or version cannot be resolved, or <c>{product}-{version}.yaml</c> if no repo resolves. Not supported in profile-based commands; the equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_directory</c> (directory only; same convention for the file name).</param>
+	/// <param name="outputProducts">Explicitly set the products array in the output file in format "product target lifecycle, ...". This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_products</c>.</param>
+	/// <param name="owner">GitHub repository owner for PR/issue numbers or --release-version. Falls back to <c>bundle.owner</c> or "elastic". This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.owner</c> or <c>bundle.profiles.&lt;name&gt;.owner</c>.</param>
+	/// <param name="branch">Branch whose CDN changelog entry pool (<c>changelog/{org}/{repo}/{branch}/...</c>) is sourced from. Falls back to <c>bundle.branch</c> or "main". This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.branch</c> or <c>bundle.profiles.&lt;name&gt;.branch</c>.</param>
+	/// <param name="prs">Filter by pull request URLs (comma-separated), or a path to a newline-delimited file containing fully-qualified GitHub PR URLs. Can be specified multiple times. This option is not supported in profile-based commands. Pass a promotion report as the second or third positional argument instead, or set <c>source: github_release</c> on the profile.</param>
+	/// <param name="files">Filter by changelog YAML paths (comma-separated), or a path to a newline-delimited file containing changelog paths. Can be specified multiple times. When entries are sourced from the CDN, paths are matched to pool entries by file name and do not need to exist locally; with local sourcing (--force-local, --directory, or bundle.use_local_changelogs) the paths must exist on disk. This option is not supported in profile-based commands; pass a path list file as the second or third positional argument instead.</param>
+	/// <param name="startGitRef">Start ref (exclusive) of a git commit range to bundle, for example the previously published endpoint ref. Must be provided together with --end-git-ref; the start ref is never inferred. The PR list is derived from the range itself (GitHub compare API + GraphQL associatedPullRequests), each PR's entry is sourced pool-first with PR-metadata fallback, and requires GITHUB_TOKEN. Supported in profile-based commands (for example, 'bundle serverless-release 2026-08-13 --start-git-ref abc123 --end-git-ref def456'); mutually exclusive with all other filter options.</param>
+	/// <param name="endGitRef">End ref (inclusive) of the git commit range to bundle — the currently published endpoint ref. Must be provided together with --start-git-ref. Recorded in the bundle output as the <c>git_ref</c> metadata field.</param>
+	/// <param name="dryRun">Resolve the commit range and print the run report (resolved PR list with per-PR entry source: pool, inferred, or missing) as Markdown without writing a bundle. Only valid together with --start-git-ref/--end-git-ref. Supported in profile-based commands.</param>
+	/// <param name="forceLocal">Force local entry sourcing for this run (equivalent to <c>bundle.use_local_changelogs: true</c> without editing config). Allowed in profile-based commands. Skips automatic inclusion of CDN changelog notes that match output_products.</param>
+	/// <param name="repo">GitHub repository name for PR/issue numbers or --release-version. Falls back to <c>bundle.repo</c> or the product ID. This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.repo</c> or <c>bundle.profiles.&lt;name&gt;.repo</c>.</param>
+	/// <param name="report">URL or file path to a promotion report; extracts PR URLs as the filter. This option is not supported in profile-based commands. Pass the report as the second or third positional argument instead.</param>
+	/// <param name="releaseVersion">GitHub release tag to use as a filter source (for example, "v9.2.0" or "latest"). Fetches PR references from release notes. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.source: github_release</c>.</param>
+	/// <param name="cacheDir">Directory of the cache that remembers, between runs, which pull request each commit of a range belongs to. Defaults to the application data of docs-builder. Anything unused for 30 days is dropped.</param>
+	/// <param name="noCache">Do not read or write the cache of commit ranges.</param>
+	/// <param name="plan">Emit GitHub Actions step outputs (<c>needs_network</c>, <c>needs_github_token</c>, <c>output_path</c>, and <c>cdn_url</c> when a product is resolvable) describing network requirements, the resolved output path, and the public CDN URL of the scrubbed bundle, then exit without generating the bundle. Intended for CI actions. Supported in profile-based commands.</param>
+	/// <param name="ctx"></param>
+	[Hidden(Schema = true)]
+	[NoOptionsInjection]
+	public async Task<int> Bundle(
+		[Argument] string? profile = null,
+		[Argument] string? profileArg = null,
+		[Argument] string? profileReport = null,
+		bool all = false,
+		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
+		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? directory = null,
+		string? description = null,
+		string? descriptionFile = null,
+		string[]? hideFeatures = null,
+		bool noReleaseDate = false,
+		string? releaseDate = null,
+		[ArgumentParser(typeof(ProductInfoParser))] ProductArgumentList? inputProducts = null,
+		string? output = null,
+		[ArgumentParser(typeof(ProductInfoParser))] ProductArgumentList? outputProducts = null,
+		string[]? issues = null,
+		string[]? files = null,
+		bool forceLocal = false,
+		string? owner = null,
+		string? branch = null,
+		bool plan = false,
+		string[]? prs = null,
+		string? releaseVersion = null,
+		string? repo = null,
+		string? report = null,
+		string? startGitRef = null,
+		string? endGitRef = null,
+		bool dryRun = false,
+		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? cacheDir = null,
+		bool noCache = false,
+		CancellationToken ct = default
+	)
+	{
+		var ctx = ct;
+		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		var cache = ChangelogCache.Create(cacheDir, noCache, _logger);
+		var service = new ChangelogBundlingService(logFactory, FileSystem, configurationContext, cache: cache);
+
+		var isProfileMode = !string.IsNullOrWhiteSpace(profile);
+		var isGitRefMode = !string.IsNullOrWhiteSpace(startGitRef) || !string.IsNullOrWhiteSpace(endGitRef);
+
+		if (isGitRefMode && (string.IsNullOrWhiteSpace(startGitRef) || string.IsNullOrWhiteSpace(endGitRef)))
+		{
+			collector.EmitError(
+				string.Empty,
+				"--start-git-ref and --end-git-ref must be provided together; the start ref is never inferred from previous bundles."
+			);
+			return 1;
+		}
+
+		if (dryRun && !isGitRefMode)
+		{
+			collector.EmitError(
+				string.Empty,
+				"--dry-run is only supported when bundling a git commit range (--start-git-ref/--end-git-ref)."
+			);
+			return 1;
+		}
+
+		if (isGitRefMode && releaseVersion != null)
+		{
+			collector.EmitError(string.Empty, "--start-git-ref/--end-git-ref and --release-version are mutually exclusive.");
+			return 1;
+		}
+
+		// --release-version mode: resolve the release into a PR list and proceed as if --prs was specified
+		if (releaseVersion != null)
+		{
+			if (
+				all
+				|| (inputProducts is { Count: > 0 })
+				|| (prs is { Length: > 0 })
+				|| (issues is { Length: > 0 })
+				|| (files is { Length: > 0 })
+			)
+			{
+				collector.EmitError(
+					string.Empty,
+					"--release-version is mutually exclusive with --all, --input-products, --prs, --issues, and --files."
+				);
+				return 1;
+			}
+
+			if (!plan)
+			{
+				// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
+				var bundleConfig = await new ChangelogConfigurationLoader(
+					logFactory,
+					configurationContext,
+					FileSystem
+				).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+#pragma warning disable CS0618
+				BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
+				var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
+				var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+#pragma warning restore CS0618
+
+				if (string.IsNullOrWhiteSpace(resolvedRepo))
+				{
+					collector.EmitError(
+						string.Empty,
+						"--release-version requires --repo to be specified (or bundle.repo set in changelog.yml)."
+					);
+					return 1;
+				}
+
+				IGitHubReleaseService releaseService = new GitHubReleaseService(logFactory);
+				IGitHubCommitRangeService commitRangeService = new GitHubCommitRangeService(logFactory, cache: cache);
+				var release = await releaseService.FetchReleaseAsync(resolvedOwner, resolvedRepo, releaseVersion, ctx);
+				if (release == null)
+				{
+					collector.EmitError(
+						string.Empty,
+						$"Failed to fetch release '{releaseVersion}' for {resolvedOwner}/{resolvedRepo}. Ensure the tag exists and credentials are set."
+					);
+					return 1;
+				}
+
+				var previousTagResult = await releaseService.FetchPreviousTagAsync(resolvedOwner, resolvedRepo, release.TagName, ctx);
+				if (previousTagResult.Tag == null)
+				{
+					collector.EmitError(
+						string.Empty,
+						$"GitHub could not determine the previous release before '{release.TagName}' in {resolvedOwner}/{resolvedRepo}. Cannot derive PR list from commit range."
+					);
+					return 1;
+				}
+				var previousTag = previousTagResult.Tag;
+
+				var resolution = await commitRangeService.ResolvePullRequestsAsync(
+					collector,
+					new CommitRangeArguments
+					{
+						Owner = resolvedOwner,
+						Repo = resolvedRepo,
+						StartRef = previousTag,
+						EndRef = release.TagName
+					},
+					ctx
+				);
+				if (resolution == null)
+				{
+					collector.EmitError(
+						string.Empty,
+						$"Failed to resolve PR list from commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}."
+					);
+					return 1;
+				}
+
+				if (resolution.PullRequests.Count == 0)
+				{
+					collector.EmitWarning(
+						string.Empty,
+						$"No PRs found in commit range {previousTag}..{release.TagName} for {resolvedOwner}/{resolvedRepo}. No bundle will be created."
+					);
+					return 0;
+				}
+
+				prs = resolution.PullRequests.Select(pr => pr.Url).ToArray();
+			}
+		}
+
+		var allPrs = ExpandCommaSeparated(prs);
+		var allIssues = ExpandCommaSeparated(issues);
+		var allFiles = ExpandCommaSeparated(files);
+
+		// Validate filter/output options against profile mode
+		if (isProfileMode)
+		{
+			var forbidden = new List<string>();
+			if (all)
+				forbidden.Add("--all");
+			if (inputProducts is { Count: > 0 })
+				forbidden.Add("--input-products");
+			if (outputProducts is { Count: > 0 })
+				forbidden.Add("--output-products");
+			if (allPrs.Count > 0)
+				forbidden.Add("--prs");
+			if (allIssues.Count > 0)
+				forbidden.Add("--issues");
+			if (allFiles.Count > 0)
+				forbidden.Add("--files");
+			if (!string.IsNullOrWhiteSpace(report))
+				forbidden.Add("--report");
+			if (!string.IsNullOrWhiteSpace(output))
+				forbidden.Add("--output");
+			if (!string.IsNullOrWhiteSpace(repo))
+				forbidden.Add("--repo");
+			if (!string.IsNullOrWhiteSpace(owner))
+				forbidden.Add("--owner");
+			if (hideFeatures is { Length: > 0 })
+				forbidden.Add("--hide-features");
+			if (config != null)
+				forbidden.Add("--config");
+			if (directory != null)
+				forbidden.Add("--directory");
+
+			if (forbidden.Count > 0)
+			{
+				collector.EmitError(
+					string.Empty,
+					$"When using a profile, the following options are not allowed: {string.Join(", ", forbidden)}. " +
+						"All paths and filters are derived from the changelog configuration file."
+				);
+				_ = collector.StartAsync(ctx);
+				await collector.WaitForDrain();
+				await collector.StopAsync(ctx);
+				return 1;
+			}
+		}
+		else
+		{
+			// profileReport (3rd positional arg) is only valid in profile mode
+			if (!string.IsNullOrWhiteSpace(profileReport))
+			{
+				collector.EmitError(
+					string.Empty,
+					"A third positional argument is only valid in profile mode (e.g., 'bundle my-profile 2026-02 ./report.html')."
+				);
+				_ = collector.StartAsync(ctx);
+				await collector.WaitForDrain();
+				await collector.StopAsync(ctx);
+				return 1;
+			}
+
+			// Raw mode: require exactly one filter option
+			var specifiedFilters = new List<string>();
+			if (all)
+				specifiedFilters.Add("--all");
+			if (inputProducts != null && inputProducts.Count > 0)
+				specifiedFilters.Add("--input-products");
+			if (allPrs.Count > 0)
+				specifiedFilters.Add("--prs");
+			if (allIssues.Count > 0)
+				specifiedFilters.Add("--issues");
+			if (allFiles.Count > 0)
+				specifiedFilters.Add("--files");
+			if (!string.IsNullOrWhiteSpace(report))
+				specifiedFilters.Add("--report");
+			if (isGitRefMode)
+				specifiedFilters.Add("--start-git-ref/--end-git-ref");
+
+			if (specifiedFilters.Count == 0)
+			{
+				// --plan with no filters and no profile: auto-resolve the release mode from the config.
+				// If the config has no profiles → gh-release mode; otherwise the caller must name a profile.
+				if (plan)
+				{
+					var bundleConfigLoader = new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem);
+					var bundleConfig = await bundleConfigLoader.LoadChangelogConfiguration(collector, config?.FullName, ctx);
+
+					var profiles = bundleConfig?.Bundle?.Profiles;
+					if (profiles is { Count: > 0 })
+					{
+						var profileNames = string.Join(", ", profiles.Keys);
+						collector.EmitError(
+							string.Empty,
+							$"--plan without a profile: the config has {profiles.Count} profile(s) ({profileNames}). " +
+								"Pass the profile name as the first argument (e.g. 'bundle my-profile 9.2.0 --plan')."
+						);
+						_ = collector.StartAsync(ctx);
+						await collector.WaitForDrain();
+						await collector.StopAsync(ctx);
+						return 1;
+					}
+
+					// No profiles → gh-release mode. Resolve the output path the same way gh-release would.
+					var ghReleaseOutput = bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory;
+
+					await githubActionsService.SetOutputAsync("mode", "gh-release");
+					await githubActionsService.SetOutputAsync("needs_network", "true");
+					await githubActionsService.SetOutputAsync("needs_github_token", "true");
+					if (ghReleaseOutput != null)
+						await githubActionsService.SetOutputAsync("output_path", ghReleaseOutput);
+					return 0;
+				}
+
+				collector.EmitError(
+					string.Empty,
+					"At least one filter option must be specified: --all, --input-products, --prs, --issues, --report, --files, --start-git-ref/--end-git-ref, or use a profile (e.g., 'bundle elasticsearch-release 9.2.0')"
+				);
+				_ = collector.StartAsync(ctx);
+				await collector.WaitForDrain();
+				await collector.StopAsync(ctx);
+				return 1;
+			}
+
+			if (specifiedFilters.Count > 1)
+			{
+				collector.EmitError(
+					string.Empty,
+					$"Multiple filter options cannot be specified together. You specified: {string.Join(", ", specifiedFilters)}. Please use only one filter option: --all, --input-products, --prs, --issues, --report, --files, or --start-git-ref/--end-git-ref"
+				);
+				_ = collector.StartAsync(ctx);
+				await collector.WaitForDrain();
+				await collector.StopAsync(ctx);
+				return 1;
+			}
+		}
+
+		// Validate that if inputProducts is provided, all three parts (product, target, lifecycle) are present for each entry
+		// They can be wildcards (*) but must be present
+		if (inputProducts != null && inputProducts.Count > 0)
+		{
+			foreach (var product in inputProducts)
+			{
+				if (string.IsNullOrWhiteSpace(product.Product))
+				{
+					collector.EmitError(string.Empty, "--input-products: product is required (use '*' for wildcard)");
+					_ = collector.StartAsync(ctx);
+					await collector.WaitForDrain();
+					await collector.StopAsync(ctx);
+					return 1;
+				}
+
+				// When --input-products is used, target and lifecycle are required (but can be "*")
+				// If they're null, it means they weren't provided in the input
+				if (product.Target == null)
+				{
+					collector.EmitError(
+						string.Empty,
+						$"--input-products: target is required for product '{product.Product}' (use '*' for wildcard)"
+					);
+					_ = collector.StartAsync(ctx);
+					await collector.WaitForDrain();
+					await collector.StopAsync(ctx);
+					return 1;
+				}
+
+				if (product.Lifecycle == null)
+				{
+					collector.EmitError(
+						string.Empty,
+						$"--input-products: lifecycle is required for product '{product.Product}' (use '*' for wildcard)"
+					);
+					_ = collector.StartAsync(ctx);
+					await collector.WaitForDrain();
+					await collector.StopAsync(ctx);
+					return 1;
+				}
+			}
+
+			// Check if --input-products * * * is specified (equivalent to --all)
+			var isAllWildcard = inputProducts.Count == 1
+				&& inputProducts[0].Product == "*"
+				&& inputProducts[0].Target == "*"
+				&& inputProducts[0].Lifecycle == "*";
+
+			if (isAllWildcard)
+			{
+				all = true;
+				inputProducts = null; // Clear inputProducts so service treats it as --all
+			}
+		}
+
+		// Process and validate output parameter
+		string? processedOutput = null;
+		if (!string.IsNullOrWhiteSpace(output))
+		{
+			var outputLower = output.ToLowerInvariant();
+			var endsWithYml = outputLower.EndsWith(".yml", StringComparison.OrdinalIgnoreCase);
+			var endsWithYaml = outputLower.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase);
+
+			if (endsWithYml || endsWithYaml)
+			{
+				// It's a file path - use as-is
+				processedOutput = output;
+			}
+			else
+			{
+				// Check if it has a file extension (other than .yml/.yaml)
+				var extension = Path.GetExtension(output);
+				if (!string.IsNullOrEmpty(extension))
+				{
+					// Has an extension that's not .yml/.yaml - this is invalid
+					collector.EmitError(
+						string.Empty,
+						$"--output: If a filename is provided, it must end in .yml or .yaml. Found: {extension}"
+					);
+					_ = collector.StartAsync(ctx);
+					await collector.WaitForDrain();
+					await collector.StopAsync(ctx);
+					return 1;
+				}
+
+				// Directory: the service joins the conventional file name (or changelog-bundle.yaml).
+				processedOutput = output;
+			}
+		}
+
+		var descriptionResult = await ResolveBundleDescription(collector, description, descriptionFile, clearDescription: false, ctx);
+		if (!descriptionResult.Success)
+		{
+			_ = collector.StartAsync(ctx);
+			await collector.WaitForDrain();
+			await collector.StopAsync(ctx);
+			return 1;
+		}
+		var resolvedDescription = descriptionResult.HasPatch ? descriptionResult.Value : null;
+
+		// --plan mode: resolve config/profile metadata and set CI outputs without executing
+		if (plan)
+		{
+			var planInput = new BundleChangelogsArguments
+			{
+				Output = processedOutput,
+				Profile = profile,
+				ProfileArgument = profileArg,
+				ProfileReport = isProfileMode ? profileReport : null,
+				Files = allFiles.Count > 0 ? allFiles.ToArray() : null,
+				ForceLocal = forceLocal,
+				Directory = directory?.FullName,
+				InputProducts = inputProducts,
+				OutputProducts = outputProducts,
+				Repo = repo,
+				ReleaseVersion = releaseVersion,
+				Config = config?.FullName,
+				Description = resolvedDescription,
+				StartGitRef = startGitRef,
+				EndGitRef = endGitRef
+			};
+			var planResult = await service.PlanBundleAsync(collector, planInput, releaseVersion != null, ctx);
+			if (planResult == null)
+				return 1;
+
+			await githubActionsService.SetOutputAsync("mode", planResult.Mode ?? "bundle");
+			await githubActionsService.SetOutputAsync("needs_network", planResult.NeedsNetwork ? "true" : "false");
+			await githubActionsService.SetOutputAsync("needs_github_token", planResult.NeedsGithubToken ? "true" : "false");
+			if (planResult.OutputPath != null)
+				await githubActionsService.SetOutputAsync("output_path", planResult.OutputPath);
+			if (planResult.CdnUrl != null)
+				await githubActionsService.SetOutputAsync("cdn_url", planResult.CdnUrl);
+			return 0;
+		}
+
+		// Validate release date flags
+		if (noReleaseDate && !string.IsNullOrWhiteSpace(releaseDate))
+		{
+			collector.EmitError(string.Empty, "--no-release-date and --release-date are mutually exclusive.");
+			return 1;
+		}
+
+		// Profile mode doesn't support release date CLI flags (use YAML configuration instead)
+		if (isProfileMode && (noReleaseDate || !string.IsNullOrWhiteSpace(releaseDate)))
+		{
+			var forbidden = new List<string>();
+			if (noReleaseDate)
+				forbidden.Add("--no-release-date");
+			if (!string.IsNullOrWhiteSpace(releaseDate))
+				forbidden.Add("--release-date");
+
+			collector.EmitError(
+				string.Empty,
+				$"Profile mode does not support {string.Join(" and ", forbidden)}. " +
+					"Use bundle.release_dates or bundle.profiles.<name>.release_dates in changelog.yml instead."
+			);
+			return 1;
+		}
+
+		// Validate release date format if provided
+		if (!string.IsNullOrWhiteSpace(releaseDate) && !DateOnly.TryParseExact(releaseDate, "yyyy-MM-dd", out _))
+		{
+			collector.EmitError(string.Empty, $"Invalid --release-date format '{releaseDate}'. Expected YYYY-MM-DD format.");
+			return 1;
+		}
+
+		var allFeatureIdsForBundle = ExpandCommaSeparated(hideFeatures);
+
+		var input = new BundleChangelogsArguments
+		{
+			Directory = directory?.FullName,
+			Output = processedOutput,
+			All = all,
+			InputProducts = inputProducts,
+			OutputProducts = outputProducts,
+			Prs = allPrs.Count > 0 ? allPrs.ToArray() : null,
+			Issues = allIssues.Count > 0 ? allIssues.ToArray() : null,
+			Files = allFiles.Count > 0 ? allFiles.ToArray() : null,
+			ForceLocal = forceLocal,
+			Owner = owner,
+			Repo = repo,
+			ReleaseVersion = releaseVersion,
+			Branch = branch,
+			Profile = profile,
+			ProfileArgument = profileArg,
+			ProfileReport = isProfileMode ? profileReport : null,
+			Report = !isProfileMode ? report : null,
+			Config = config?.FullName,
+			HideFeatures = allFeatureIdsForBundle.Count > 0 ? allFeatureIdsForBundle.ToArray() : null,
+			Description = resolvedDescription,
+			ReleaseDate = releaseDate,
+			SuppressReleaseDate = noReleaseDate,
+			StartGitRef = startGitRef,
+			EndGitRef = endGitRef,
+			DryRun = dryRun
+		};
+
+		string? bundlePath = null;
+		input = input with { OnBundlePathResolved = path => bundlePath = path };
+		serviceInvoker.AddCommand(
+			service,
+			input,
+			static async (s, collector, state, ctx) => await s.BundleChangelogs(collector, state, ctx)
+		);
+
+		var exitCode = await serviceInvoker.InvokeAsync(ctx);
+		if (cache is not null)
+			await cache.SaveAsync(ctx);
+		if (bundlePath != null)
+			await githubActionsService.SetOutputAsync("bundle_path", bundlePath);
+		return exitCode;
+	}
+
 	/// <summary>Render one or more changelog bundles to Markdown or AsciiDoc.</summary>
 	/// <param name="input">Required: Bundle input(s) in format "bundle-file-path|repo|link-visibility" (use pipe as delimiter). To merge multiple bundles, separate them with commas. Only bundle-file-path is required. link-visibility can be "hide-links" or "keep-links" (default). Use "hide-links" for private repositories; when set, all PR and issue links for each affected entry are hidden (entries may have multiple links via the prs and issues arrays). Paths support tilde (~) expansion and relative paths.</param>
 	/// <param name="config">Optional: Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml'</param>
@@ -1597,6 +1648,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="noDescriptions">Optional: Hide changelog descriptions from output. When enabled, entry titles, PR/issue links, impact, and action sections remain visible. Bundle-level descriptions are unaffected. Defaults to false</param>
 	/// <param name="title">Optional: Title to use for section headers in output files. Defaults to version from first bundle</param>
 	/// <param name="ctx"></param>
+	[Hidden(Schema = true)]
 	[NoOptionsInjection]
 	public async Task<int> Render(
 		string[]? input = null,
@@ -1614,7 +1666,7 @@ internal sealed partial class ChangelogCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
-		var service = new ChangelogRenderingService(logFactory, _fileSystem, configurationContext);
+		var service = new ChangelogRenderingService(logFactory, FileSystem, configurationContext);
 
 		var allFeatureIds = ExpandCommaSeparated(hideFeatures);
 
@@ -1670,6 +1722,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="output">Directory for written changelog files. Defaults to bundle.directory in changelog.yml, then the current directory.</param>
 	/// <param name="concise">Omit schema reference comments from generated YAML, matching changelog add --concise.</param>
 	/// <param name="ct">Cancellation token</param>
+	[Hidden(Schema = true)]
 	[NoOptionsInjection]
 	public async Task<int> Unpack(
 		[Argument, Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo bundle,
@@ -1682,14 +1735,14 @@ internal sealed partial class ChangelogCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem).LoadChangelogConfiguration(
+		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			config?.FullName,
 			ctx
 		);
 		var resolvedOutput = !string.IsNullOrWhiteSpace(output) ? NormalizePath(output) : bundleConfig?.Bundle?.Directory;
 
-		var service = new ChangelogUnpackService(logFactory, _fileSystem, configurationContext);
+		var service = new ChangelogUnpackService(logFactory, FileSystem, configurationContext);
 		var input = new UnpackBundleArguments
 		{
 			BundleFile = bundle.FullName,
@@ -1699,184 +1752,6 @@ internal sealed partial class ChangelogCommands(
 		};
 
 		serviceInvoker.AddCommand(service, input, static async (s, c, state, token) => await s.UnpackBundle(c, state, token));
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Create changelog entries from the PRs referenced in a GitHub release.</summary>
-	/// <param name="repo">Optional: GitHub repository in owner/repo format (e.g., "elastic/elasticsearch" or just "elasticsearch"). When omitted, falls back to bundle.repo in changelog.yml, then the GITHUB_REPOSITORY env var, then the git remote origin.</param>
-	/// <param name="version">Optional: Version tag to fetch (e.g., "v9.0.0", "9.0.0"). Defaults to "latest"</param>
-	/// <param name="config">Optional: Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml'</param>
-	/// <param name="description">Optional: Bundle description text with placeholder support. Supports VERSION, LIFECYCLE, OWNER, and REPO placeholders. Overrides bundle.description from config.</param>
-	/// <param name="output">Optional: Output directory for changelog files. Falls back to bundle.directory in changelog.yml when not specified. Defaults to './changelogs'</param>
-	/// <param name="releaseDate">Optional: Explicit release date for the bundle in YYYY-MM-DD format. Overrides GitHub release published date.</param>
-	/// <param name="stripTitlePrefix">Optional: Remove square brackets and text within them from the beginning of PR titles (e.g., "[Inference API] Title" becomes "Title")</param>
-	/// <param name="warnOnTypeMismatch">Optional: Warn when the type inferred from release notes section headers doesn't match the type derived from PR labels. Defaults to true</param>
-	/// <param name="ctx"></param>
-	[NoOptionsInjection]
-	public async Task<int> GhRelease(
-		[Argument] string repo = "",
-		[Argument] string version = "latest",
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
-		string? description = null,
-		string? output = null,
-		string? releaseDate = null,
-		bool stripTitlePrefix = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		// --output CLI > bundle.output_directory > bundle.directory > ./changelogs (service default)
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem).LoadChangelogConfiguration(
-			collector,
-			config?.FullName,
-			ctx
-		);
-		var resolvedOutput = !string.IsNullOrWhiteSpace(output)
-			? output
-			: (bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory);
-
-		// Validate bundle.repo if set — mismatch with running repo is a hard error.
-#pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, _fileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-#pragma warning restore CS0618
-
-		// Repo precedence: positional arg > bundle.repo > GITHUB_REPOSITORY env var > git remote origin
-#pragma warning disable CS0618
-		var resolvedRepo = BundleOutputNaming.ResolveRepo(_fileSystem, config?.FullName, repo, bundleConfig?.Bundle?.Repo);
-#pragma warning restore CS0618
-		if (string.IsNullOrWhiteSpace(resolvedRepo))
-		{
-			collector.EmitError(
-				string.Empty,
-				"changelog gh-release could not determine the repository. " +
-					"Pass <repo> as the first argument, set bundle.repo in changelog.yml, " +
-					"or run where GITHUB_REPOSITORY or a git remote (github.com) is available."
-			);
-			_ = collector.StartAsync(ctx);
-			await collector.WaitForDrain();
-			await collector.StopAsync(ctx);
-			return 1;
-		}
-
-		IGitHubReleaseService releaseService = new GitHubReleaseService(logFactory);
-		IGitHubPrService prService = new GitHubPrService(logFactory);
-		var service = new GitHubReleaseChangelogService(logFactory, configurationContext, _fileSystem, releaseService, prService);
-
-		// Validate release date format if provided
-		if (!string.IsNullOrWhiteSpace(releaseDate) && !DateOnly.TryParseExact(releaseDate, "yyyy-MM-dd", out _))
-		{
-			collector.EmitError(string.Empty, $"Invalid --release-date format '{releaseDate}'. Expected YYYY-MM-DD format.");
-			return 1;
-		}
-
-		// Resolve stripTitlePrefix: CLI flag true → explicit true; otherwise null (use config default)
-		var stripTitlePrefixResolved = stripTitlePrefix ? true : (bool?)null;
-
-		var input = new CreateChangelogsFromReleaseArguments
-		{
-			Repository = resolvedRepo,
-			Version = version,
-			Config = config?.FullName,
-			Output = resolvedOutput,
-			StripTitlePrefix = stripTitlePrefixResolved,
-			Description = description,
-			ReleaseDate = releaseDate
-		};
-
-		string? bundlePath = null;
-		serviceInvoker.AddCommand(service, input, async (s, collector, state, ctx) =>
-		{
-			var result = await s.CreateChangelogsFromRelease(collector, state, ctx);
-			bundlePath = result.BundlePath;
-			return result.Success;
-		});
-
-		var exitCode = await serviceInvoker.InvokeAsync(ctx);
-		if (bundlePath != null)
-			await githubActionsService.SetOutputAsync("bundle_path", bundlePath);
-		return exitCode;
-	}
-
-	/// <summary>Append or exclude changelog entries, or replace the bundle intro description, without modifying the parent file.</summary>
-	/// <remarks>
-	/// Creates an immutable <c>.amend-N</c> sidecar using the same <c>.yaml</c> or <c>.yml</c> extension
-	/// as the parent. The parent may be a local file (the sidecar is written next to it) or a CDN locator
-	/// <c>/bundle/{product}/{file}.yaml</c> (the sidecar is written under <c>--output</c>,
-	/// <c>bundle.output_directory</c>, or the current directory).
-	/// Upload the sidecar separately with <c>changelog upload --artifact-type bundle</c>.
-	/// </remarks>
-	/// <param name="bundlePath">Required: Local path to the parent bundle, or a CDN locator <c>/bundle/{product}/{file}.yaml</c> (leading slash optional; an absolute http(s) URL with that path is also accepted). Locator syntax takes precedence: prefix with <c>./</c> to force local resolution of a relative path that would otherwise match the locator shape. Local paths support tilde (~) expansion and must be a <c>.yml</c>/<c>.yaml</c> file that exists on disk.</param>
-	/// <param name="add">Optional: Changelog YAML paths to add. Repeat <c>--add</c> or pass a comma-separated list in one value (for example, <c>--add "file1.yaml,file2.yaml"</c>). Supports tilde (~) expansion and relative paths. When entries are sourced from the CDN (the default when bundle.repo or the parent bundle's repo resolves), paths are matched by file name and do not need to exist locally; with local sourcing (--force-local or bundle.use_local_changelogs) the paths must exist on disk.</param>
-	/// <param name="remove">Optional: Changelog YAML paths to exclude from the effective bundle. Repeat <c>--remove</c> or pass a comma-separated list in one value. Supports tilde (~) expansion and relative paths. When entries are sourced from the CDN, paths are matched by file name and do not need to exist locally; with local sourcing the paths must exist on disk unless <c>--force</c> is used to exclude by file name.</param>
-	/// <param name="force">Optional: When removing, match by file name even if the bundle checksum differs from the sourced changelog, or when no YAML can be sourced (inferred git-ref entries).</param>
-	/// <param name="forceLocal">Optional: Force local entry sourcing for this run (equivalent to <c>bundle.use_local_changelogs: true</c> without editing config).</param>
-	/// <param name="dryRun">Optional: Preview changes without writing an amend file.</param>
-	/// <param name="output">Optional: Where to write the new sidecar when the parent is a CDN locator. A directory, or a <c>.yaml</c>/<c>.yml</c> path whose file name must be <c>{parent}.amend-N</c> plus the same extension as the parent for the next unused N. Falls back to <c>bundle.output_directory</c> in changelog.yml, then the current directory. Ignored for a local parent.</param>
-	/// <param name="description">Optional: Replace the parent bundle's intro description. Supports {version}, {lifecycle}, {owner}, and {repo} from the parent products. Mutually exclusive with --description-file and --clear-description. May be used without --add/--remove.</param>
-	/// <param name="descriptionFile">Optional: Path to a UTF-8 file whose contents replace the parent intro, or <c>-</c> to read from stdin. Same placeholders as --description. Mutually exclusive with --description and --clear-description.</param>
-	/// <param name="clearDescription">Optional: Remove the effective bundle intro. Mutually exclusive with --description and --description-file. May be used without --add/--remove.</param>
-	[NoOptionsInjection]
-	public async Task<int> BundleAmend(
-		[Argument] string bundlePath,
-		string[]? add = null,
-		string[]? remove = null,
-		bool force = false,
-		bool forceLocal = false,
-		bool dryRun = false,
-		string? output = null,
-		string? description = null,
-		string? descriptionFile = null,
-		bool clearDescription = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var service = new ChangelogBundleAmendService(logFactory, _fileSystem, configurationContext: configurationContext);
-
-		var normalizedAddFiles = add != null ? ExpandCommaSeparated(add).Select(NormalizePath).ToList() : [];
-		var normalizedRemoveFiles = remove != null ? ExpandCommaSeparated(remove).Select(NormalizePath).ToList() : [];
-
-		var descriptionResult = await ResolveBundleDescription(description, descriptionFile, clearDescription, ctx);
-		if (!descriptionResult.Success)
-		{
-			_ = collector.StartAsync(ctx);
-			await collector.WaitForDrain();
-			await collector.StopAsync(ctx);
-			return 1;
-		}
-
-		if (normalizedAddFiles.Count == 0 && normalizedRemoveFiles.Count == 0 && !descriptionResult.HasPatch)
-		{
-			collector.EmitError(string.Empty, BundleDescriptionInput.AmendRequiresChange);
-			_ = collector.StartAsync(ctx);
-			await collector.WaitForDrain();
-			await collector.StopAsync(ctx);
-			return 1;
-		}
-
-		var trimmedBundlePath = bundlePath.Trim();
-		var normalizedBundlePath = ChangelogKeys.TryParseBundleLocator(trimmedBundlePath, out _, out _)
-			? trimmedBundlePath
-			: NormalizePath(trimmedBundlePath);
-
-		var input = new AmendBundleArguments
-		{
-			BundlePath = normalizedBundlePath,
-			AddFiles = normalizedAddFiles,
-			RemoveFiles = normalizedRemoveFiles,
-			Force = force,
-			ForceLocal = forceLocal,
-			DryRun = dryRun,
-			Output = string.IsNullOrWhiteSpace(output) ? null : NormalizePath(output),
-			Description = descriptionResult.HasPatch ? descriptionResult.Value : null
-		};
-
-		serviceInvoker.AddCommand(service, input, static async (s, collector, state, ctx) => await s.AmendBundle(collector, state, ctx));
-
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
 
@@ -1903,6 +1778,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="botName">Bot login name for loop detection</param>
 	/// <param name="commentOnSuccess">Also comment when the check passes, saying whether the PR will be part of the release notes</param>
 	/// <param name="ctx"></param>
+	[Hidden(Schema = true)]
 	[NoOptionsInjection]
 	public async Task<int> EvaluatePr(
 		[FileExtensions(Extensions = "yml,yaml")] FileInfo config,
@@ -2001,6 +1877,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="headRepo">Fork repository full name (owner/repo).</param>
 	/// <param name="commentOnSuccess">Also comment when the check passes, saying whether the PR will be part of the release notes.</param>
 	/// <param name="ct">Cancellation token</param>
+	[Hidden(Schema = true)]
 	[NoOptionsInjection]
 	public async Task<int> ValidateLabels(
 		[FileExtensions(Extensions = "yml,yaml")] FileInfo config,
@@ -2047,94 +1924,6 @@ internal sealed partial class ChangelogCommands(
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
 
-	/// <summary>
-	/// (CI and local) Validate changelog entry files that a PR added or modified.
-	/// Checks YAML validity, required fields, config-value membership, PR existence, and entry hygiene.
-	/// Exits non-zero on any error-level finding; warnings do not block.
-	/// </summary>
-	/// <param name="prNumber">Pull request number to validate.</param>
-	/// <param name="config">Path to the changelog configuration file. Defaults to <c>docs/changelog.yml</c>.</param>
-	/// <param name="owner">GitHub repository owner. Defaults to the owner inferred from the git remote origin.</param>
-	/// <param name="repo">GitHub repository name. Defaults to the repo inferred from the git remote origin.</param>
-	/// <param name="prLabels">Comma-separated list of PR labels. When supplied, validates that <c>type:</c> matches the label-derived type (use <c>${{ join(github.event.pull_request.labels.*.name, ',') }}</c> in Actions). When omitted, the check that a PR with only notes or amends has a skip label reads the labels from GitHub.</param>
-	/// <param name="files">Explicit file list; bypasses GitHub API discovery. Useful for local runs without a token.</param>
-	/// <param name="require">Also fail when no changelog entry file references this PR number.</param>
-	/// <param name="headRef">PR head branch ref — written to decision metadata when on CI.</param>
-	/// <param name="headSha">PR head commit SHA — written to decision metadata when on CI.</param>
-	/// <param name="isFork">Whether the PR is from a fork.</param>
-	/// <param name="canCommit">Whether the commit strategy allows committing.</param>
-	/// <param name="maintainerCanModify">Whether the fork PR allows maintainer edits.</param>
-	/// <param name="headRepo">Fork repository full name (owner/repo).</param>
-	/// <param name="commentOnSuccess">Keep the release-note outcome comment when entry validation passes.</param>
-	/// <param name="ct">Cancellation token.</param>
-	[NoOptionsInjection]
-	public async Task<int> Validate(
-		[Argument] int prNumber,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
-		string? owner = null,
-		string? repo = null,
-		string? prLabels = null,
-		string[]? files = null,
-		bool require = false,
-		string headRef = "",
-		string headSha = "",
-		bool isFork = false,
-		bool canCommit = false,
-		bool maintainerCanModify = false,
-		string? headRepo = null,
-		bool commentOnSuccess = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		// Resolve owner/repo: CLI flag > git remote origin
-		var cwd = Directory.GetCurrentDirectory();
-		var repoRoot = Paths.FindGitRoot(_fileSystem.DirectoryInfo.New(cwd))?.FullName ?? cwd;
-		string? gitOwner = null;
-		string? gitRepo = null;
-		if (GitRemoteConfigurationReader.TryReadOriginUrl(_fileSystem, repoRoot, out var originUrl))
-			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
-		var resolvedOwner = owner ?? gitOwner ?? "";
-		var resolvedRepo = repo ?? gitRepo ?? "";
-
-		// Resolve config: CLI flag > docs/changelog.yml
-		var configPath = config?.FullName ?? _fileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
-
-		var fileSystem = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
-		IGitHubPrService prService = new GitHubPrService(logFactory);
-		var service = new ChangelogEntryValidationService(
-			logFactory,
-			configurationContext,
-			prService,
-			fileSystem,
-			environmentVariables,
-			releaseStatusFetcher: new CdnChangelogFetcher(logFactory, new FileSystem())
-		);
-
-		var args = new ValidateEntriesArguments
-		{
-			ConfigFile = configPath,
-			Owner = resolvedOwner,
-			Repo = resolvedRepo,
-			PrNumber = prNumber,
-			PrLabels = prLabels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-			Files = files,
-			RequireChangelogFile = require,
-			HeadRef = headRef,
-			HeadSha = headSha,
-			IsFork = isFork,
-			CanCommit = canCommit,
-			MaintainerCanModify = maintainerCanModify,
-			HeadRepo = headRepo,
-			CommentOnSuccess = commentOnSuccess
-		};
-
-		serviceInvoker.AddCommand(service, args, static async (s, collector, state, ctx) => await s.ValidateEntries(collector, state, ctx));
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
 	/// <summary>(CI) Package changelog artifact for cross-workflow transfer.</summary>
 	/// <remarks>
 	/// Resolves final status from evaluate-pr + changelog add outcomes, copies generated YAML,
@@ -2167,6 +1956,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="skipLabels">Optional: comma-separated skip labels from evaluate-pr</param>
 	/// <param name="config">Optional: path to changelog.yml</param>
 	/// <param name="existingChangelogFilename">Optional: filename of a previously committed changelog for this PR</param>
+	[Hidden(Schema = true)]
 	[NoOptionsInjection]
 	public async Task<int> PrepareArtifact(
 		string stagingDir,
@@ -2219,120 +2009,6 @@ internal sealed partial class ChangelogCommands(
 		return await serviceInvoker.InvokeAsync(ctx);
 	}
 
-	/// <summary>(CI) Evaluate downloaded artifact in the resolving workflow.</summary>
-	/// <remarks>
-	/// Reads metadata, validates PR state (SHA, labels), and sets GitHub Actions outputs
-	/// for downstream steps (commit, comment).
-	/// </remarks>
-	/// <param name="metadata">Path to the downloaded metadata.json file</param>
-	/// <param name="owner">GitHub repository owner</param>
-	/// <param name="repo">GitHub repository name</param>
-	[NoOptionsInjection]
-	public async Task<int> EvaluateArtifact(string metadata, string owner, string repo, CancellationToken ct = default)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
-		IGitHubPrService prService = new GitHubPrService(logFactory);
-		var service = new ChangelogArtifactEvaluationService(logFactory, prService, githubActionsService, fs);
-
-		var args = new EvaluateArtifactArguments { MetadataPath = metadata, Owner = owner, Repo = repo };
-
-		serviceInvoker.AddCommand(
-			service,
-			args,
-			static async (s, collector, state, ctx) => await s.EvaluateArtifact(collector, state, ctx)
-		);
-
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>(CI, hidden) Record commit outcome into the decision metadata file.</summary>
-	/// <remarks>
-	/// Reads <c>metadata.json</c>, amends it with the commit step result, and writes it back.
-	/// Run by <c>submit/apply</c> after the git-push step so the downstream
-	/// <c>changelog github-comment</c> command knows which body to render.
-	/// </remarks>
-	/// <param name="metadata">Path to the decision metadata.json file</param>
-	/// <param name="commitOutcome">Outcome of the changelog commit step</param>
-	/// <param name="committedFile">Repo-relative path to the committed file (when <paramref name="commitOutcome"/> is Committed)</param>
-	[Hidden(Schema = true)]
-	[NoOptionsInjection]
-	public async Task<int> GithubDecision(
-		string metadata,
-		CommitOutcome commitOutcome,
-		string? committedFile = null,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
-		var service = new ChangelogGithubDecisionService(logFactory, fs);
-
-		var args = new GithubDecisionArguments { MetadataPath = metadata, CommitOutcome = commitOutcome, CommittedFile = committedFile };
-
-		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.RecordDecision(state, ctx));
-
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>(CI, hidden) Post or update the sticky changelog comment on the PR.</summary>
-	/// <remarks>
-	/// Reads the decision metadata and renders the appropriate body based on the validation status
-	/// and commit outcome. Owner and repo are resolved from the <c>GITHUB_REPOSITORY</c> environment
-	/// variable (always set by GitHub Actions). This command is only meaningful under
-	/// <c>GITHUB_ACTIONS</c> and must only be invoked from a job with <c>pull-requests: write</c>.
-	/// </remarks>
-	/// <param name="metadata">Path to the decision metadata.json file</param>
-	[Hidden(Schema = true)]
-	[NoOptionsInjection]
-	public async Task<int> GithubComment(string metadata, CancellationToken ct = default)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		// Parse owner/repo from GITHUB_REPOSITORY ("owner/repo").
-		var githubRepository = environmentVariables.GetEnvironmentVariable("GITHUB_REPOSITORY") ?? "";
-		var repoParts = githubRepository.Split('/', 2);
-		var owner = repoParts.Length == 2 ? repoParts[0] : githubRepository;
-		var repo = repoParts.Length == 2 ? repoParts[1] : githubRepository;
-
-		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
-		IGitHubCommentService commentSvc = new GitHubCommentService(logFactory);
-		var service = new ChangelogGithubCommentService(logFactory, commentSvc, fs);
-
-		var args = new GithubCommentArguments
-		{
-			MetadataPath = metadata,
-			MetadataDir = Path.GetDirectoryName(metadata) ?? ".",
-			Owner = owner,
-			Repo = repo
-		};
-
-		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.PostComment(state, ctx));
-
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	private static List<string> ExpandCommaSeparated(string[]? values)
-	{
-		if (values is not { Length: > 0 })
-			return [];
-
-		var result = new List<string>();
-		foreach (var value in values.Where(v => !string.IsNullOrWhiteSpace(v)))
-		{
-			if (value.Contains(','))
-				result.AddRange(value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-			else
-				result.Add(value);
-		}
-		return result;
-	}
-
 	private static string GetPathForConfig(string repoPath, string targetPath)
 	{
 		var relativePath = Path.GetRelativePath(repoPath, targetPath);
@@ -2356,356 +2032,9 @@ internal sealed partial class ChangelogCommands(
 	{
 		string? gitOwner = null;
 		string? gitRepo = null;
-		if (GitRemoteConfigurationReader.TryReadOriginUrl(_fileSystem, repoRoot, out var originUrl))
+		if (GitRemoteConfigurationReader.TryReadOriginUrl(FileSystem, repoRoot, out var originUrl))
 			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
 
 		return ChangelogTemplateSeeder.ApplyBundleRepoSeed(content, ownerCli, repoCli, gitOwner, gitRepo);
-	}
-
-	private async Task<BundleDescriptionInputResult> ResolveBundleDescription(
-		string? description,
-		string? descriptionFile,
-		bool clearDescription,
-		Cancel ctx
-	)
-	{
-		var request = new BundleDescriptionRequest(
-			description,
-			NormalizeDescriptionFile(descriptionFile),
-			ClearDescription: clearDescription,
-			Stdin: Console.In
-		);
-		return await BundleDescriptionInput.ResolveAsync(collector, _fileSystem, request, ctx);
-	}
-
-	/// <summary>
-	/// A whitespace-only path stays non-null so the resolver still sees the flag as supplied and rejects it,
-	/// instead of treating the run as if no description source was given.
-	/// </summary>
-	private string? NormalizeDescriptionFile(string? descriptionFile)
-	{
-		if (string.IsNullOrWhiteSpace(descriptionFile))
-			return descriptionFile;
-
-		return descriptionFile.Trim() == BundleDescriptionInput.StdinPath
-			? BundleDescriptionInput.StdinPath
-			: NormalizePath(descriptionFile);
-	}
-
-	/// <summary>Upload changelog entries or bundle artifacts to S3 or Elasticsearch.</summary>
-	/// <remarks>
-	/// Uses content-hash–based incremental transfer — only changed files are uploaded.
-	/// <para>
-	/// Changelog entries are uploaded once under <c>changelog/{org}/{repo}/{branch}/{file}</c>, keyed by the
-	/// authoring owner (<c>--owner</c> &gt; <c>bundle.owner</c> &gt; git remote), repository (<c>--repo</c>
-	/// &gt; <c>bundle.repo</c> &gt; git remote), and branch (<c>--branch</c> &gt; the current checkout's
-	/// branch). The branch is stored verbatim, so a branch's <c>/</c> become real key separators. Bundles
-	/// are uploaded under <c>bundle/{product}/{file}</c>, product-scoped from the bundle YAML, and do not
-	/// require an owner/repo/branch.
-	/// </para>
-	/// </remarks>
-	/// <param name="artifactType">Artifact type to upload: 'changelog' (individual entries) or 'bundle' (consolidated bundles).</param>
-	/// <param name="target">Upload destination: 's3' or 'elasticsearch'.</param>
-	/// <param name="s3BucketName">S3 bucket name (required when target is 's3').</param>
-	/// <param name="config">Path to changelog.yml configuration file. Defaults to docs/changelog.yml.</param>
-	/// <param name="directory">Override changelog directory instead of reading it from config.</param>
-	/// <param name="repo">GitHub repository name, the second segment of changelog entry keys (changelog/{org}/{repo}/{branch}/...). Falls back to bundle.repo in changelog.yml, then the git remote origin. Required for changelog uploads; ignored for bundle uploads.</param>
-	/// <param name="owner">GitHub owner (org), the first segment of changelog entry keys (changelog/{org}/{repo}/{branch}/...). Falls back to bundle.owner in changelog.yml, then the git remote origin. Required for changelog uploads; ignored for bundle uploads.</param>
-	/// <param name="branch">Branch, the third segment of changelog entry keys (changelog/{org}/{repo}/{branch}/...), stored verbatim. Falls back to the current checkout's branch. Required for changelog uploads; ignored for bundle uploads.</param>
-	/// <param name="skipEtagCheck">Upload every discovered file even when its content hash matches the remote object. Use to re-trigger downstream scrubbers without changing file content. Mutually exclusive with --no-overwrite.</param>
-	/// <param name="noOverwrite">When a remote object already exists with different content, skip PutObject, warn with the existing YAML, and exit non-zero. New keys are still uploaded. Mutually exclusive with --skip-etag-check.</param>
-	[NoOptionsInjection]
-	public async Task<int> Upload(
-		string artifactType,
-		string target,
-		string s3BucketName = "",
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? directory = null,
-		string? repo = null,
-		string? owner = null,
-		string? branch = null,
-		bool skipEtagCheck = false,
-		bool noOverwrite = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-
-		if (skipEtagCheck && noOverwrite)
-		{
-			collector.EmitError(string.Empty, "--no-overwrite cannot be combined with --skip-etag-check");
-			return 1;
-		}
-
-		// Accept a comma-separated list of artifact types (e.g. "changelog,amend")
-		var artifactTypeList = artifactType.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-		var parsedArtifactTypes = new List<ArtifactType>(artifactTypeList.Length);
-		foreach (var typeStr in artifactTypeList)
-		{
-			if (!Enum.TryParse<ArtifactType>(typeStr, ignoreCase: true, out var parsed))
-			{
-				collector.EmitError(string.Empty, $"Invalid artifact type '{typeStr}'. Valid values: changelog, bundle, amend");
-				return 1;
-			}
-			parsedArtifactTypes.Add(parsed);
-		}
-
-		if (parsedArtifactTypes.Count == 0)
-		{
-			collector.EmitError(string.Empty, "--artifact-type must not be empty");
-			return 1;
-		}
-
-		if (!Enum.TryParse<UploadTargetKind>(target, ignoreCase: true, out var parsedTarget))
-		{
-			collector.EmitError(string.Empty, $"Invalid target '{target}'. Valid values: s3, elasticsearch");
-			return 1;
-		}
-
-		if (parsedTarget == UploadTargetKind.S3 && string.IsNullOrWhiteSpace(s3BucketName))
-		{
-			collector.EmitError(string.Empty, "--s3-bucket-name is required when target is 's3'");
-			return 1;
-		}
-
-		var resolvedDirectory = directory != null ? directory?.FullName : null;
-		var resolvedConfig = config != null ? config?.FullName : null;
-
-		// Resolve the authoring owner/repo/branch for entry keys: CLI flags > bundle.{owner,repo}
-		// (changelog.yml) > git. The repo is reduced to a single path segment (owner/repo -> repo) for the
-		// changelog/{org}/{repo}/{branch}/ key.
-		var (resolvedRepo, resolvedOwner, resolvedBranch) = await ResolveUploadRepoOwnerBranch(
-			repo,
-			owner,
-			branch,
-			resolvedConfig,
-			resolvedDirectory,
-			ctx
-		);
-
-		await using var serviceInvoker = new ServiceInvoker(collector);
-		var service = new ChangelogUploadService(logFactory, _fileSystem, configurationContext);
-
-		// Run one upload per requested artifact type; all failures are collected
-		foreach (var parsedArtifactType in parsedArtifactTypes)
-		{
-			var args = new ChangelogUploadArguments
-			{
-				ArtifactType = parsedArtifactType,
-				Target = parsedTarget,
-				S3BucketName = s3BucketName,
-				Config = resolvedConfig,
-				Directory = resolvedDirectory,
-				Repo = resolvedRepo,
-				Owner = resolvedOwner,
-				Branch = resolvedBranch,
-				SkipEtagCheck = skipEtagCheck,
-				NoOverwrite = noOverwrite
-			};
-			serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.Upload(c, state, ct));
-		}
-
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Validate that every product registered with <c>features.release-notes: dra</c> or <c>on-release</c> has the required onboarding files in its repository.</summary>
-	/// <remarks>
-	/// Probes each DRA or on-release product's repository (resolved from <c>products.yml</c>: the product key
-	/// or its <c>repository:</c> override) via the GitHub contents API for the changelog
-	/// configuration (<c>docs/changelog.yml</c> or <c>changelog.yml</c>) and the
-	/// <c>release-notes.yml</c> workflow. Exits non-zero when anything is missing, so CI can
-	/// gate on registration drift. Set <c>GITHUB_TOKEN</c> to probe private repositories.
-	/// </remarks>
-	/// <param name="owner">GitHub owner (org) the product repositories live under.</param>
-	/// <param name="products">Comma-separated product ids to validate. Defaults to every <c>dra</c> and <c>on-release</c> product. A pull request that registers a product passes the products it adds or changes.</param>
-	/// <param name="ct">Cancellation token</param>
-	[NoOptionsInjection]
-	public async Task<int> ValidateOnboarding(string owner = "elastic", string? products = null, CancellationToken ct = default)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-		var service = new ChangelogOnboardingValidationService(logFactory, configurationContext);
-		var ids = (products ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-		var args = new ValidateOnboardingArguments { Owner = owner, Products = ids };
-		serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.ValidateOnboardingAsync(c, state, ct));
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Resolve the link allowlist identity of the deployed changelog scrubber.</summary>
-	/// <remarks>
-	/// The scrubber Lambda embeds its link allowlist from <c>config/assembler.yml</c> at build time, so the
-	/// deployed allowlist can differ from any local checkout. The release pipeline attaches a
-	/// <c>changelog-scrubber-allowlist.json</c> asset to the GitHub release after each successful scrubber
-	/// deploy; this command resolves the identity from that asset. Without a <c>--tag</c>, the newest release
-	/// carrying the asset wins — the most recent deploy that passed the gated pipeline. Exits non-zero when
-	/// no identity can be resolved: backfill plans must pin this identity and cannot be approved without it.
-	/// </remarks>
-	/// <param name="tag">Release tag to resolve the identity from (e.g., "v5.7.0"). Defaults to the newest release carrying the identity asset.</param>
-	/// <param name="assembler">Path to a local assembler.yml to compare against the deployed allowlist. Defaults to <c>config/assembler.yml</c> when it exists; a mismatch is reported as a warning, not an error.</param>
-	/// <param name="owner">GitHub owner of the repository whose releases carry the identity asset.</param>
-	/// <param name="repo">GitHub repository whose releases carry the identity asset.</param>
-	/// <param name="ct">Cancellation token</param>
-	[NoOptionsInjection]
-	public async Task<int> ScrubberAllowlist(
-		string? tag = null,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? assembler = null,
-		string owner = "elastic",
-		string repo = "docs-builder",
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		// Default the local comparison to config/assembler.yml relative to cwd when present.
-		var assemblerPath = assembler?.FullName;
-		if (assemblerPath is null)
-		{
-			var candidate = _fileSystem.Path.Join(Directory.GetCurrentDirectory(), "config", "assembler.yml");
-			if (_fileSystem.File.Exists(candidate))
-				assemblerPath = candidate;
-		}
-
-		var service = new ScrubberAllowlistIdentityService(logFactory, new GitHubReleaseService(logFactory), _fileSystem);
-		var args = new ResolveScrubberAllowlistArguments { Owner = owner, Repo = repo, Tag = tag, AssemblerPath = assemblerPath };
-		serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.ResolveDeployedAsync(c, state, ct) is not null);
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Backfill changelog entries, notes, and bundles from published release-notes pages.</summary>
-	/// <remarks>
-	/// <para>Fetches every product's release-notes Markdown — either from the published elastic.co site page
-	/// or from a pinned raw.githubusercontent.com ref for products whose published page is an empty
-	/// &lt;changelog&gt; stub — parses it into typed bundle YAML, and writes all output to
-	/// <c>--output</c> (default: <c>.artifacts/release-notes-backfill/</c>). Nothing is written to S3;
-	/// use <c>changelog upload --directory &lt;product&gt;/changelog/bundles</c> to publish.</para>
-	/// <para>The scope table (<c>BackfillScope.All</c>) covers 38 products (37 site-source + 1 repo-source); use <c>--products</c> to narrow
-	/// a run. Entries without a PR reference are emitted as <c>note-*.yaml</c> files. Sourced from a
-	/// prototype (<c>scripts/scrape-release-notes.py</c>, 2026-08-25).</para>
-	/// </remarks>
-	/// <param name="products">Restrict the run to specific product ids (comma-separated or repeated). Defaults to every product in the scope table.</param>
-	/// <param name="versions">Restrict the run to specific versions (comma-separated or repeated).</param>
-	/// <param name="output">Output directory. Defaults to <c>.artifacts/release-notes-backfill/</c> under the checkout root.</param>
-	/// <param name="concurrency">Maximum number of pages fetched concurrently (1–16, default 4).</param>
-	/// <param name="dryRun">Fetch and parse every page but write nothing to disk.</param>
-	/// <param name="ct">Cancellation token</param>
-	[NoOptionsInjection]
-	public async Task<int> Backfill(
-		string[]? products = null,
-		string[]? versions = null,
-		string? output = null,
-		int concurrency = 4,
-		[DryRun] bool dryRun = false,
-		CancellationToken ct = default
-	)
-	{
-		var ctx = ct;
-		await using var serviceInvoker = new ServiceInvoker(collector);
-
-		var checkout = Paths.WorkingDirectoryRoot;
-		var resolved = string.IsNullOrWhiteSpace(output)
-			? Path.Join(checkout.FullName, ".artifacts", "release-notes-backfill")
-			: Path.GetFullPath(output);
-
-		var physical = new System.IO.Abstractions.FileSystem();
-		var fs = new CheckoutsFileSystem(physical.DirectoryInfo.New(checkout.FullName), physical.DirectoryInfo.New(resolved)).Write;
-
-		var service = new ChangelogBackfillService(logFactory, fs);
-		var args = new BackfillArguments
-		{
-			Products = ExpandCommaSeparated(products),
-			Versions = ExpandCommaSeparated(versions),
-			Output = resolved,
-			Concurrency = concurrency,
-			DryRun = dryRun
-		};
-
-		serviceInvoker.AddCommand(service, args, static async (s, c, state, ct) => await s.Backfill(c, state, ct));
-		return await serviceInvoker.InvokeAsync(ctx);
-	}
-
-	/// <summary>Resolves the authoring repo/owner/branch for uploads (CLI flags &gt; <c>bundle.{repo,owner}</c> &gt; git); owner falls back to the <c>owner/</c> prefix of repo (<see cref="ChangelogRepoOwnerResolver"/>) before git, reducing the repo to a single path segment.</summary>
-	private async Task<(string? Repo, string? Owner, string? Branch)> ResolveUploadRepoOwnerBranch(
-		string? repoCli,
-		string? ownerCli,
-		string? branchCli,
-		string? configPath,
-		string? uploadDirectory,
-		CancellationToken ctx
-	)
-	{
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, _fileSystem).LoadChangelogConfiguration(
-			collector,
-			configPath,
-			ctx
-		);
-
-		// Anchor the git fallbacks to the upload source (config file or changelog directory), not the
-		// process cwd, so an out-of-tree --config/--directory resolves the right origin and branch. Both
-		// values are absolute (FileInfo/DirectoryInfo FullName) when present.
-		string? anchor = null;
-		if (!string.IsNullOrWhiteSpace(configPath))
-		{
-			var configDir = _fileSystem.Path.GetDirectoryName(configPath);
-			if (!string.IsNullOrWhiteSpace(configDir) && _fileSystem.Directory.Exists(configDir))
-				anchor = configDir;
-		}
-		if (anchor is null && !string.IsNullOrWhiteSpace(uploadDirectory) && _fileSystem.Directory.Exists(uploadDirectory))
-			anchor = uploadDirectory;
-		anchor ??= Directory.GetCurrentDirectory();
-
-		string? gitOwner = null;
-		string? gitRepo = null;
-		var repoRoot = Paths.FindGitRoot(_fileSystem.DirectoryInfo.New(anchor))?.FullName ?? anchor;
-		if (GitRemoteConfigurationReader.TryReadOriginUrl(_fileSystem, repoRoot, out var originUrl))
-			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
-
-#pragma warning disable CS0618
-		var explicitRepo = !string.IsNullOrWhiteSpace(repoCli) ? repoCli : bundleConfig?.Bundle?.Repo;
-		var resolvedRepo = explicitRepo ?? gitRepo;
-		var resolvedOwner = ChangelogRepoOwnerResolver.ResolveOwner(ownerCli ?? bundleConfig?.Bundle?.Owner, explicitRepo, gitOwner);
-#pragma warning restore CS0618
-
-		// The producer branch is the branch being published: --branch, else the current checkout's branch.
-		// bundle.branch is intentionally not consulted here — it selects which pool to read when bundling.
-		var resolvedBranch = branchCli;
-		if (string.IsNullOrWhiteSpace(resolvedBranch))
-		{
-			var checkout = GitCheckoutInformationFactory.Create(_fileSystem.DirectoryInfo.New(anchor), _fileSystem);
-			resolvedBranch = checkout.Branch;
-		}
-
-		resolvedRepo = ChangelogRepoOwnerResolver.NormalizeRepo(resolvedRepo);
-
-		return (resolvedRepo, resolvedOwner, resolvedBranch);
-	}
-
-	/// <summary>
-	/// Normalizes a file path by expanding tilde (~) to the user's home directory
-	/// and converting relative paths to absolute paths.
-	/// </summary>
-	/// <param name="path">The path to normalize</param>
-	/// <returns>The normalized absolute path</returns>
-	private static string NormalizePath(string path)
-	{
-		if (string.IsNullOrWhiteSpace(path))
-			return path;
-
-		var trimmedPath = path.Trim();
-
-		// Expand tilde to user's home directory
-		if (trimmedPath.StartsWith("~/", StringComparison.Ordinal) || trimmedPath.StartsWith("~\\", StringComparison.Ordinal))
-		{
-			var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-			homeDirectory = homeDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-			trimmedPath = homeDirectory + Path.DirectorySeparatorChar + trimmedPath[2..];
-		}
-		else if (trimmedPath == "~")
-		{
-			trimmedPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		}
-
-		// Convert to absolute path (handles relative paths like ./file or ../file)
-		return Path.GetFullPath(trimmedPath);
 	}
 }
