@@ -5,14 +5,16 @@ navigation_title: Schemas
 # Schemas
 
 The `{schema}` directive renders structured schemas as expandable field trees.
-Use `arrow` for JSON produced by Apache Arrow Java's `Schema.toJson()` method.
+Use `arrow-json` for JSON produced by Apache Arrow Java's `Schema.toJson()` method.
+This is Arrow's JSON text form (the one its integration tests use), not the binary
+FlatBuffers schema, which the directive does not read.
 The JSON must contain a non-empty `fields` array; each field has a `name`,
 `nullable`, `type`, and `children`. Field `metadata` entries are shown alongside
 the field. Wrap the JSON in a fenced `json` block so Markdown does not interpret
 its indentation or punctuation.
 
 ````markdown
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {
   "fields": [{
@@ -32,7 +34,7 @@ its indentation or punctuation.
 :::
 ````
 
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {
   "fields": [{
@@ -58,7 +60,7 @@ anchors when a page holds more than one schema (the default is based on the bloc
 line number).
 
 ```markdown
-:::{schema} arrow
+:::{schema} arrow-json
 :id: esql-values
 ...
 :::

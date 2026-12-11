@@ -17,14 +17,14 @@ public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context)
 
 	public override void FinalizeAndValidate(ParserContext context)
 	{
-		if (!string.Equals(Arguments?.Trim(), "arrow", StringComparison.OrdinalIgnoreCase))
+		if (!string.Equals(Arguments?.Trim(), "arrow-json", StringComparison.OrdinalIgnoreCase))
 		{
-			this.EmitError("schema requires a supported format (arrow).");
+			this.EmitError("schema requires a supported format (arrow-json).");
 			return;
 		}
 		if (Count != 1 || this[0] is not FencedCodeBlock { Info: "json" } code)
 		{
-			this.EmitError("schema arrow requires one fenced json code block containing Arrow Schema.toJson() output.");
+			this.EmitError("schema arrow-json requires one fenced json code block containing Arrow Schema.toJson() output.");
 			return;
 		}
 		try
