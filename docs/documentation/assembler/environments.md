@@ -34,30 +34,34 @@ environments:
 | `content_source` | Which content source phase to use (`current` or `next`) |
 | `allow_indexing` | Whether search engines should index this environment |
 
-## Derived environments
+## Instances
 
-`--environment <name>` must name a block in `assembler.yml`, unless the process sets `ASSEMBLER_BASE_ENVIRONMENT`. A name that has no block is then derived from that base block for this run, so a long-lived preview needs no change to `assembler.yml` and no release.
+An environment can have several **instances**: sites that build from the same `assembler.yml` environment and each keep their own search index. Use them for long-lived previews, so a new preview needs no change to `assembler.yml` and no release.
+
+Set `DOCS_INSTANCE` to name the instance. Without it, nothing changes.
 
 ```shell
-ASSEMBLER_BASE_ENVIRONMENT=demo \
-ASSEMBLER_ENVIRONMENT_URI=https://pr-a.preview.example \
-docs-builder assemble --environment pr-a -c embedded
+DOCS_INSTANCE=pr-a \
+DOCS_INSTANCE_URI=https://pr-a.preview.example \
+DOCS_INSTANCE_PATH_PREFIX=docs \
+docs-builder assemble --environment preview -c embedded
 ```
 
-| Variable | Description |
-|----------|-------------|
-| `ASSEMBLER_BASE_ENVIRONMENT` | The `assembler.yml` block to copy the content source, path prefix, feature flags and search script URLs from |
-| `ASSEMBLER_ENVIRONMENT_URI` | The absolute `http` or `https` URI the environment is served from. Defaults to the `uri` of the base |
+| Variable | Read by | Description |
+|----------|---------|-------------|
+| `DOCS_INSTANCE` | `docs-builder` assembler commands, the API and the MCP server | The instance name |
+| `DOCS_INSTANCE_URI` | `docs-builder` | The absolute `http` or `https` URI the instance is served from. Defaults to the `uri` of the environment |
+| `DOCS_INSTANCE_PATH_PREFIX` | `docs-builder` | The path prefix of the instance. Defaults to the `path_prefix` of the environment |
 
-A derived environment is a preview. Whatever its base does, it asks search engines not to index it and sends no Google Tag Manager or Optimizely analytics. `FEATURE_<KEY>` variables still override its feature flags.
+The Elasticsearch resources of an instance are named after the environment and the instance. An instance `pr-a` of `preview` uses the index alias `docs-assembler.semantic-preview-pr-a-latest`, the synonym set `docs-assembler-preview-pr-a` and the query ruleset `docs-ruleset-assembler-preview-pr-a`. Without an instance the names are those of the environment, as before.
 
-The name becomes part of the Elasticsearch resources the indexer creates, so each derived environment has its own index, synonym set and query ruleset. The API and MCP find them from the same name in `ENVIRONMENT` (with `DOCS_BUILD_TYPE=assembler`). Run `assemble` and `assembler index` with the same name and variables.
+Set the same `DOCS_INSTANCE` for `assemble`, for `assembler index`, and for the API and the MCP server next to `ENVIRONMENT`. They then agree on the names.
 
-A name is valid when it has 1 to 40 lowercase letters, digits and hyphens, and starts and ends with a letter or digit.
+An instance takes its content source and feature flags from its environment. `FEATURE_<KEY>` variables still override the flags. Whatever its environment does, an instance asks search engines not to index it and sends no Google Tag Manager or Optimizely analytics. The API of an instance does not use the cache table or the feedback indices of its environment.
 
-A name that has a block in `assembler.yml` is always used as it is. The base variable is ignored for it, with a hint in the output. Without the variable, behavior is unchanged.
+A name is valid when it has 1 to 40 lowercase letters, digits and hyphens, and starts and ends with a letter or digit. An invalid name is an error.
 
-Removing an environment does not remove its Elasticsearch resources. Delete them yourself.
+Removing an instance does not remove its Elasticsearch resources. Delete them yourself.
 
 ## Content sources
 

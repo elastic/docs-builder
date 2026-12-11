@@ -79,7 +79,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 		_logger = logFactory.CreateLogger<ElasticsearchMarkdownExporter>();
 		_endpoint = endpoints.Elasticsearch;
 		_buildType = endpoints.BuildType;
-		_environment = endpoints.Environment;
+		_environment = endpoints.ResourceEnvironment;
 		_versionsConfiguration = context.Catalog.VersioningSystems;
 		_synonyms = context.SearchTuning.Synonyms;
 		_rules = context.SearchTuning.Rules;
@@ -87,7 +87,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 		_transport = ElasticsearchTransportFactory.Create(es);
 		_operations = new ElasticsearchOperations(_transport, _logger, collector);
-		_contentDateEnrichment = new ContentDateEnrichment(_transport, _operations, _logger, endpoints.BuildType, endpoints.Environment);
+		_contentDateEnrichment = new ContentDateEnrichment(_transport, _operations, _logger, endpoints.BuildType, _environment);
 
 		// Baked into the index-time analyzer (synonyms_fixed_filter) rather than the updateable search-time set.
 		var indexTimeSynonyms = IndexTimeSynonyms.Docs;
@@ -95,10 +95,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 		var synonymSetName = $"docs-{_buildType}-{_environment}";
 
-		_lexicalTypeContext = DocumentationMappingContext.DocumentationDocument.CreateContext(
-			type: _buildType,
-			env: endpoints.Environment
-		) with
+		_lexicalTypeContext = DocumentationMappingContext.DocumentationDocument.CreateContext(type: _buildType, env: _environment) with
 		{
 			ConfigureAnalysis = a => SharedAnalysisFactory.BuildAnalysis(a, synonymSetName, indexTimeSynonyms),
 			IndexSettings = new Dictionary<string, string> { ["index.default_pipeline"] = _contentDateEnrichment.PipelineName }
@@ -106,7 +103,7 @@ public partial class ElasticsearchMarkdownExporter : IMarkdownExporter, IDisposa
 
 		_semanticTypeContext = DocumentationMappingContext.DocumentationDocumentSemantic.CreateContext(
 			type: _buildType,
-			env: endpoints.Environment
+			env: _environment
 		) with
 		{
 			ConfigureAnalysis = a => SharedAnalysisFactory.BuildAnalysis(a, synonymSetName, indexTimeSynonyms),

@@ -191,36 +191,36 @@ public class AssemblerBuildStampTests
 	}
 
 	[Test]
-	public void Compute_DerivedEnvironmentWithAnotherUri_ChangesTheConfigurationHash()
+	public void Compute_InstanceWithAnotherUri_ChangesTheConfigurationHash()
 	{
-		var first = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
-		var second = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://two.example" });
+		var first = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://two.example" });
 
 		second.ConfigurationHash.Should().NotBe(first.ConfigurationHash);
 		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeFalse();
 	}
 
 	[Test]
-	public void Compute_SameDerivedEnvironment_KeepsTheConfigurationHash()
+	public void Compute_SameInstance_KeepsTheConfigurationHash()
 	{
-		var first = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
-		var second = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
+		var first = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var second = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
 
 		second.ConfigurationHash.Should().Be(first.ConfigurationHash);
 		AssemblerBuildStampService.IsUpToDate(first.ToRecord(), second).IsUpToDate.Should().BeTrue();
 	}
 
 	[Test]
-	public void Compute_DefinedEnvironment_HashesDifferentlyFromADerivedOneAndStaysStable()
+	public void Compute_NoInstance_HashesDifferentlyFromAnInstanceAndStaysStable()
 	{
-		var derived = ComputeFor(new PublishEnvironment { Name = "pr-a", Uri = "https://one.example" });
-		var defined = ComputeFor(derivedEnvironment: null);
+		var instance = ComputeFor(new PublishEnvironment { Name = "demo", Uri = "https://one.example" });
+		var plain = ComputeFor(instanceEnvironment: null);
 
-		defined.ConfigurationHash.Should().NotBe(derived.ConfigurationHash);
-		ComputeFor(derivedEnvironment: null).ConfigurationHash.Should().Be(defined.ConfigurationHash);
+		plain.ConfigurationHash.Should().NotBe(instance.ConfigurationHash);
+		ComputeFor(instanceEnvironment: null).ConfigurationHash.Should().Be(plain.ConfigurationHash);
 	}
 
-	private static AssemblerBuildStamp ComputeFor(PublishEnvironment? derivedEnvironment)
+	private static AssemblerBuildStamp ComputeFor(PublishEnvironment? instanceEnvironment)
 	{
 		var fileSystem = new MockFileSystem();
 		var configContext = TestHelpers.CreateConfigurationContext(fileSystem);
@@ -234,11 +234,11 @@ public class AssemblerBuildStampTests
 			}
 		};
 		return AssemblerBuildStampService.Compute(
-			"pr-a",
+			"demo-pr-a",
 			checkouts,
 			configContext.ConfigurationFileProvider,
 			new HashSet<Exporter> { Exporter.Html },
-			derivedEnvironment
+			instanceEnvironment
 		)!;
 	}
 

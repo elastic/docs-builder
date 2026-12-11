@@ -62,8 +62,8 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 	/// <inheritdoc cref="IDocsSyncContext.EnvironmentName"/>
 	public string EnvironmentName => Environment.Name;
 
-	/// <summary>The environment as derived for this run, or <c>null</c> when <c>assembler.yml</c> defines it.</summary>
-	public PublishEnvironment? DerivedEnvironment { get; private set; }
+	/// <summary>The instance of the environment this run builds, or <c>null</c> when <c>DOCS_INSTANCE</c> names none.</summary>
+	public string? Instance { get; private set; }
 
 	public AssembleContext(
 		AssemblyConfiguration configuration,
@@ -89,7 +89,9 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 		Endpoints = configurationContext.Endpoints;
 		Endpoints.BuildType = "assembler";
 
-		Environment = ResolveEnvironment(environment, environmentVariables ?? SystemEnvironmentVariables.Instance);
+		if (!Configuration.Environments.TryGetValue(environment, out var env))
+			throw new Exception($"Could not find environment {environment}");
+		Environment = ApplyInstance(env, environmentVariables ?? SystemEnvironmentVariables.Instance);
 
 		if (Environment.ToFeatureFlags().NavigationPreviewEnabled)
 			_ = ConfigurationFileProvider.UseNavigationPreview();
@@ -111,25 +113,24 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 			: WriteFileSystem.DirectoryInfo.New(WriteFileSystem.Path.Join(OutputDirectory.FullName, pathPrefix));
 	}
 
-	private PublishEnvironment ResolveEnvironment(string name, IEnvironmentVariables variables)
+	private PublishEnvironment ApplyInstance(PublishEnvironment environment, IEnvironmentVariables variables)
 	{
-		switch (PublishEnvironmentResolver.Resolve(Configuration, name, variables))
+		switch (PublishEnvironmentInstance.Resolve(Configuration, environment, variables))
 		{
-			case EnvironmentConfigured { Environment: var configured, Notice: var notice }:
-				if (notice is not null)
-					Collector.EmitHint(ConfigurationPath.FullName, notice);
-				return configured;
-			case EnvironmentDerived { Environment: var derived, BaseName: var baseName }:
+			case InstanceNone:
+				return environment;
+			case InstanceApplied { Environment: var applied, Name: var instance }:
+				Endpoints.Instance = instance;
+				Instance = instance;
 				Collector.EmitHint(
 					ConfigurationPath.FullName,
-					$"Deriving environment '{name}' from '{baseName}': it is served from {derived.Uri}, is not indexed by search engines and has no analytics."
+					$"Building instance '{instance}' of environment '{environment.Name}': it is served from {applied.Uri}, has its own search index, is not indexed by search engines and has no analytics."
 				);
-				DerivedEnvironment = derived;
-				return derived;
-			case EnvironmentRejected { Problem: var problem }:
+				return applied;
+			case InstanceRejected { Problem: var problem }:
 				throw new Exception(problem);
 			default:
-				throw new InvalidOperationException($"Unhandled environment resolution for {name}");
+				throw new InvalidOperationException($"Unhandled instance resolution for {environment.Name}");
 		}
 	}
 }

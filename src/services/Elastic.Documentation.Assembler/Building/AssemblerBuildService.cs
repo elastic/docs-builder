@@ -89,11 +89,11 @@ public class AssemblerBuildService(
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
 			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
 			var currentStamp = AssemblerBuildStampService.Compute(
-				environment,
+				assembleContext.Endpoints.ResourceEnvironment,
 				checkouts,
 				configurationContext.ConfigurationFileProvider,
 				exporters,
-				assembleContext.DerivedEnvironment
+				assembleContext.Instance is null ? null : assembleContext.Environment
 			);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
@@ -219,11 +219,11 @@ public class AssemblerBuildService(
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
 			var stamp = AssemblerBuildStampService.Compute(
-				environment,
+				assembleContext.Endpoints.ResourceEnvironment,
 				checkouts,
 				configurationContext.ConfigurationFileProvider,
 				exporters,
-				assembleContext.DerivedEnvironment
+				assembleContext.Instance is null ? null : assembleContext.Environment
 			);
 			if (stamp is not null)
 			{
