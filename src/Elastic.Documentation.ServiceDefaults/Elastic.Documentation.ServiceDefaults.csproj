@@ -25,4 +25,8 @@
     <ProjectReference Include="..\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Elastic.Documentation.Api.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -55,7 +55,7 @@ docs-builder assemble --environment preview -c embedded
 
 The Elasticsearch resources of an instance are named after the environment and the instance, joined by an underscore. An instance `pr-a` of `preview` uses the index alias `docs-assembler.semantic-preview_pr-a-latest`, the synonym set `docs-assembler-preview_pr-a` and the query ruleset `docs-ruleset-assembler-preview_pr-a`. Without an instance the names are those of the environment, as before.
 
-Set the same `DOCS_INSTANCE` for `assemble`, for `assembler index`, and for the API and the MCP server next to `ENVIRONMENT`. They then agree on the names.
+Set the same `DOCS_INSTANCE` for `assemble`, for `assembler index`, and for the API and the MCP server next to `ENVIRONMENT`. They then agree on the names. The API and the MCP server accept the environments `dev`, `edge`, `staging`, `prod`, `preview` and `demo`. Any other `ENVIRONMENT` falls back to `dev`, so name a new site with `DOCS_INSTANCE`, not with a new environment.
 
 An instance takes its content source and feature flags from its environment. `FEATURE_<KEY>` variables still override the flags. Whatever its environment does, an instance asks search engines not to index it and sends no Google Tag Manager or Optimizely analytics. The API of an instance does not use the cache table or the feedback indices of its environment.
 
