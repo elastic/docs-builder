@@ -43,6 +43,8 @@ internal static class SchemaTreeText
 	private static string CodeSpan(string value)
 	{
 		value = SingleLine(value);
+		if (value.Length == 0)
+			return "`\"\"`";
 		var longestRun = 0;
 		var run = 0;
 		foreach (var c in value)
