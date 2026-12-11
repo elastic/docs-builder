@@ -1048,23 +1048,15 @@ public partial class ChangelogBundlingService(
 		if (resolution == null)
 			return false;
 
-		var backportReport = string.Empty;
-		if (config?.Bundle?.Backports is { Labels.Count: > 0 } backports)
-		{
-			var trace = await BackportTracer.TraceAsync(
-				collector,
-				_backportService,
-				(owner, sourcing.Repo),
-				backports.Labels,
-				resolution,
-				ctx
-			);
-			if (trace == null)
-				return false;
-
-			resolution = trace.Resolution;
-			backportReport = trace.ToMarkdown();
-		}
+		var trace = await new BackportTracing(_backportService).TraceAsync(
+			collector,
+			(owner, sourcing.Repo),
+			config?.Bundle?.Backports,
+			resolution,
+			ctx
+		);
+		resolution = trace.Resolution;
+		var backportReport = trace.ToMarkdown();
 
 		var directory = input.Directory!;
 		var outputPath = ResolveResolvedOutputPath(collector, input, config);

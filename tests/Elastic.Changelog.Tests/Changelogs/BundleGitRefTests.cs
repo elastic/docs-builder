@@ -306,7 +306,87 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task ProfileMode_NoBackportSetting_DoesNotTraceLabeledPullRequests()
+	public async Task ProfileMode_NoBackportSetting_TracesAPullRequestWhoseTitleReadsLikeABackport()
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+
+		// PR 300 is a backport of PR 100, which has a pool entry. The backport itself has none, so
+		// without tracing it would be synthesized from its own metadata.
+		var range = A.Fake<IGitHubCommitRangeService>();
+		_ = A.CallTo(
+			() => range.ResolvePullRequestsAsync(A<IDiagnosticsCollector>._, A<CommitRangeArguments>._, A<Cancel>._)
+		).Returns(new CommitRangeResolution
+		{
+			TotalCommits = 1,
+			PullRequests = [RangePr(300) with { Title = "Faster hosted search (backport #100)" }],
+			CommitsWithoutPullRequest = []
+		});
+		var backports = A.Fake<IGitHubBackportService>();
+		_ = A.CallTo(
+			() => backports.ResolveRootsAsync(
+				A<IDiagnosticsCollector>._,
+				"elastic",
+				"widget",
+				A<IReadOnlyCollection<int>>._,
+				A<IReadOnlyDictionary<int, DateTimeOffset>>._,
+				A<Cancel>._
+			)
+		).Returns(
+			(IReadOnlyDictionary<int, BackportRoots?>?)new Dictionary<int, BackportRoots?>
+			{
+				[300] = new BackportRoots([100], BackportRootRoute.Title, RoutesDisagree: false)
+			}
+		);
+		var prService = A.Fake<IGitHubPrService>();
+
+		var service = Service(PoolHandler(), range, prService, backports);
+		var input = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
+
+		var result = await service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeTrue(
+			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
+		);
+		var bundle = await FileSystem.File.ReadAllTextAsync(
+			FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Single(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+		bundle.Should().MatchInlineSnapshot(
+			"""
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			    repo: widget
+			    owner: elastic
+			release-date: {today}
+			git_ref: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2
+			entries:
+			  - file:
+			      name: 100.yaml
+			      checksum: {sha1}
+			    type: feature
+			    title: Faster hosted search
+			    products:
+			      - product: cloud-hosted
+			        versions:
+			          - 2026-08-13
+			        lifecycle: ga
+			"""
+		);
+		A.CallTo(prService).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task ProfileMode_NoBackportSetting_DoesNotTraceAPullRequestWithoutABackportTitle()
 	{
 		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
 		FileSystem.Directory.CreateDirectory(outputDir);

@@ -4,6 +4,7 @@
 
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.ReleaseNotes;
 
 namespace Elastic.Changelog.Bundling;
 
@@ -40,24 +41,26 @@ public sealed record BackportTrace(CommitRangeResolution Resolution, IReadOnlyLi
 }
 
 /// <summary>
-/// Replaces the backports in a commit range by the pull requests they were made from, so release notes describe
-/// a change once, where it was authored. Only pull requests with one of the configured labels are traced.
+/// The one way every bundling path (release adhoc, serverless, unified and preview bundles) replaces the backports in a
+/// commit range by the pull requests they were made from, so release notes describe a change once, where it was authored.
+/// A pull request is looked at when its title reads like a backport, or when it carries one of the labels in
+/// <c>bundle.backports.labels</c>. The labels add support for repositories whose titles give no hint; they are not a switch.
 /// </summary>
-public static class BackportTracer
+public sealed class BackportTracing(IGitHubBackportService service)
 {
 	/// <summary>
-	/// Traces the labeled pull requests of <paramref name="resolution"/>. Returns <c>null</c> after an error
-	/// when GitHub cannot be queried.
+	/// Traces the backports of <paramref name="resolution"/>. Tracing never fails the run: when GitHub cannot be
+	/// queried, the problem is reported as a warning and the range stays as it is.
 	/// </summary>
-	public static async Task<BackportTrace?> TraceAsync(
+	public async Task<BackportTrace> TraceAsync(
 		IDiagnosticsCollector collector,
-		IGitHubBackportService service,
 		(string Owner, string Repo) repository,
-		IReadOnlyCollection<string> labels,
+		BackportsConfiguration? configuration,
 		CommitRangeResolution resolution,
 		Cancel ctx
 	)
 	{
+		var labels = configuration?.Labels ?? [];
 		var backports = resolution.PullRequests.Where(pr => IsBackport(pr, labels)).Select(pr => pr.Number).ToList();
 		if (backports.Count == 0)
 			return new BackportTrace(resolution, [], []);
@@ -66,11 +69,17 @@ public static class BackportTracer
 			.PullRequests
 			.Where(pr => pr.UpdatedAt is not null)
 			.ToDictionary(pr => pr.Number, pr => pr.UpdatedAt!.Value);
-		var roots = await service.ResolveRootsAsync(collector, repository.Owner, repository.Repo, backports, updatedAt, ctx).ConfigureAwait(
+
+		var problems = new ProblemsAsWarnings();
+		var roots = await service.ResolveRootsAsync(problems, repository.Owner, repository.Repo, backports, updatedAt, ctx).ConfigureAwait(
 			false
 		);
 		if (roots == null)
-			return null;
+		{
+			foreach (var message in problems.Messages)
+				collector.EmitWarning(string.Empty, $"Backports were not traced, so they are listed as they are. {message}");
+			return new BackportTrace(resolution, [], []);
+		}
 
 		var traced = new List<TracedBackport>();
 		var unresolved = new List<int>();
@@ -104,7 +113,20 @@ public static class BackportTracer
 	}
 
 	private static bool IsBackport(CommitRangePullRequest pr, IReadOnlyCollection<string> labels) =>
-		pr.Labels.Any(l => labels.Contains(l, StringComparer.OrdinalIgnoreCase));
+		pr.Labels.Any(l => labels.Contains(l, StringComparer.OrdinalIgnoreCase))
+			|| BackportReferences.TitleLooksLikeBackport(pr.Number, pr.Title);
+
+	/// <summary>Keeps what the backport lookup reports, so the caller can show it as a warning instead of an error.</summary>
+	private sealed class ProblemsAsWarnings() : DiagnosticsCollector([])
+	{
+		public List<string> Messages { get; } = [];
+
+		public override void Write(Diagnostic diagnostic)
+		{
+			if (diagnostic.Severity is Severity.Error or Severity.Warning)
+				Messages.Add(diagnostic.Message);
+		}
+	}
 
 	/// <summary>Keeps the first appearance of each pull request and collects the commits of all its appearances.</summary>
 	private static List<CommitRangePullRequest> Merge(IEnumerable<CommitRangePullRequest> pullRequests)
