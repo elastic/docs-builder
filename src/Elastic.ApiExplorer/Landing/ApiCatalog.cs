@@ -16,7 +16,13 @@ namespace Elastic.ApiExplorer.Landing;
 
 public sealed record ApiCatalogEntry(string Key, string Title, string Url, string? ProductId = null, string? Description = null)
 {
-	public string? IconSvg => ProductIcons.Get(ProductId ?? Key);
+	// A code mark for an API whose product has no logo, such as the docs API, so the catalog, the API menu and the landing page all show one.
+	private const string FallbackIconSvg =
+		"""<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5 10.5 19"/></svg>""";
+
+	public string IconSvg => IconFor(ProductId ?? Key);
+
+	public static string IconFor(string? productId) => ProductIcons.Get(productId) ?? FallbackIconSvg;
 }
 
 public class ApiCatalog : IApiGroupingModel

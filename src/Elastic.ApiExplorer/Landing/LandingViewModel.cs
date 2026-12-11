@@ -50,7 +50,7 @@ public class LandingViewModel(ApiRenderContext context) : ApiViewModel(context)
 
 	public IReadOnlyList<ApiServerDisplay> Servers => field ??= StructuralViewModel.ReadServers(Document);
 
-	public string? IconSvg { get; } = ProductIcons.Get(context.Product?.Id ?? context.CurrentApiKey);
+	public string IconSvg { get; } = ApiCatalogEntry.IconFor(context.Product?.Id ?? context.CurrentApiKey);
 
 	protected override string? LayoutPageDescription => RenderContext.LandingDescription;
 
