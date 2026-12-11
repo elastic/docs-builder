@@ -29,7 +29,6 @@ jobs:
     needs: [changes]
     permissions:
       contents: read
-      deployments: write
       id-token: write
       pull-requests: read
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
@@ -72,14 +71,6 @@ jobs:
         with:
           ref: ${{ steps.pr-details.outputs.result || github.event.pull_request.head.sha }}
           persist-credentials: false
-
-      - name: Create Deployment
-        id: deployment
-        uses: $/.github/actions/deployment-start
-        with:
-          environment: assembler-preview
-          pr-number: ${{ env.PR_NUMBER }}
-          ref: ${{ steps.pr-details.outputs.result || github.event.pull_request.head.sha }}
 
       - name: Bootstrap Action Workspace
         uses: elastic/docs-builder/.github/actions/bootstrap@main
@@ -138,10 +129,34 @@ jobs:
           DOCS_PREVIEW_BASE_URL: https://docs-v3-preview.elastic.dev/${{ env.ASSEMBLER_PREVIEW_PATH_PREFIX }}
         run: npm run synthetics:test:accessibility
 
-      - name: Update Deployment Status
-        if: always() && steps.deployment.outputs.id
-        uses: $/.github/actions/deployment-finish
+  # A separate job so the job that builds PR code never holds a write token.
+  comment:
+    needs: [build]
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment assembler preview link on PR
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          BUILD_RESULT: ${{ needs.build.result }}
         with:
-          deployment-id: ${{ steps.deployment.outputs.id }}
-          state: ${{ steps.s3-upload.outcome == 'success' && steps.synthetics.outcome != 'failure' && steps.synthetics-accessibility.outcome != 'failure' && 'success' || 'failure' }}
-          environment-url: https://docs-v3-preview.elastic.dev/${{ env.ASSEMBLER_PREVIEW_PATH_PREFIX }}
+          script: |
+            const title = '## Assembler preview'
+            const { owner, repo } = context.repo
+            const issue_number = Number(process.env.PR_NUMBER)
+            const url = `https://docs-v3-preview.elastic.dev/${owner}/${repo}/docs/${issue_number}`
+            const run = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`
+            const status = process.env.BUILD_RESULT === 'success'
+              ? `**Preview:** ${url}`
+              : `The preview build or its synthetics failed. See the [workflow run](${run}).`
+            const body = [title, '', status].join('\n')
+
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const existing = comments.find((c) => c.user.type === 'Bot' && c.body.startsWith(title))
+            if (existing)
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body })
+            else
+              await github.rest.issues.createComment({ owner, repo, issue_number, body })

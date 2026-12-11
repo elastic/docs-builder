@@ -18,7 +18,6 @@ permissions:
   contents: read
   id-token: write
   pull-requests: read
-  deployments: write
 
 # PR number avoids grouping disparate PRs that share the same head.ref (e.g. forks).
 concurrency:
@@ -34,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: none
-      deployments: none
       pull-requests: none
       id-token: none
     outputs:
@@ -84,7 +82,6 @@ jobs:
       - match
     permissions:
       contents: read
-      deployments: none
       id-token: none
       pull-requests: read
     env:
@@ -205,7 +202,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      deployments: write
       id-token: write
       pull-requests: none
     outputs:
@@ -229,21 +225,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
           persist-credentials: false
-
-      - name: Create Deployment
-        if: >
-          env.MATCH == 'true'
-          && needs.check.outputs.any_modified != 'false'
-          && (
-            github.event_name == 'push'
-            || github.event_name == 'pull_request'
-          )
-        id: deployment
-        uses: $/.github/actions/deployment-start
-        with:
-          environment: docs-preview
-          pr-number: ${{ github.event.pull_request.number }}
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref_name }}
 
       - name: Generate env.PATH_PREFIX
         id: generate-path-prefix
@@ -364,17 +345,6 @@ jobs:
           )
         uses: elastic/docs-builder/actions/update-link-index@main
 
-      - name: Update deployment status
-        if: >
-          env.MATCH == 'true'
-          && always()
-          && steps.deployment.outputs.id
-        uses: $/.github/actions/deployment-finish
-        with:
-          deployment-id: ${{ steps.deployment.outputs.id }}
-          state: ${{ steps.internal-docs-build.outputs.skip == 'true' && 'inactive' || (steps.s3-upload.outcome == 'success' && 'success' || 'failure') }}
-          environment-url: https://docs-v3-preview.elastic.dev${{ env.PATH_PREFIX }}
-
   comment:
     if: >
       github.event_name == 'pull_request'
@@ -387,7 +357,6 @@ jobs:
       - build
     permissions:
       contents: none
-      deployments: none
       id-token: none
       pull-requests: write
     steps:
