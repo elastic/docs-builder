@@ -1164,6 +1164,8 @@ describe('syncStripHeight', () => {
                     <div class="api-code-carousel-card-body"${maxHeight ? ` style="max-height: ${maxHeight}px"` : ''}></div>
                 </section>
             </div>`
+        // A detached element has no computed style, so the max-height cap would read as "".
+        document.body.replaceChildren(carousel)
         const body = carousel.querySelector('.api-code-carousel-card-body')!
         for (const [key, value] of [
             ['scrollHeight', 100],
