@@ -1,0 +1,204 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using AwesomeAssertions;
+using Elastic.Documentation.Testing;
+using Elastic.Markdown.Exporters;
+using Elastic.Markdown.Myst.Directives.SchemaTree;
+using Nullean.Snapshots;
+using Nullean.Snapshots.Html;
+
+namespace Elastic.Markdown.Tests.Directives;
+
+[InheritsTests]
+public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} arrow
+```json
+{
+  "fields": [{
+    "name": "value",
+    "nullable": true,
+    "type": {"name": "list"},
+    "children": [{
+      "name": "$data$",
+      "nullable": false,
+      "type": {"name": "struct"},
+      "children": [{
+        "name": "from",
+        "nullable": true,
+        "type": {"name": "timestamp", "unit": "MILLISECOND", "timezone": null},
+        "children": []
+      }]
+    }],
+    "metadata": [{"key": "elastic:type", "value": "date_range"}]
+  }]
+}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Render_NestedFields_UsesNativeDisclosures() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+
+	[Test]
+	public void Export_Search_PreservesTheFieldList() =>
+		PlainTextExporter.ConvertToPlainText(Document, Set.Context).Should().MatchSnapshot();
+
+	[Test]
+	public void Export_Markdown_PreservesTheFieldList() =>
+		LlmMarkdownExporter.ConvertToLlmMarkdown(Document, Set.Context).Should().MatchSnapshot();
+
+	[Test]
+	public void Export_Markdown_EmptyFieldName_DoesNotBreakAdjacentCodeSpans() =>
+		SchemaTreeText
+			.Lines([new SchemaField("", "custom[detail=\"a`b\"]", true, [], [])], [], markdown: true)
+			.Single()
+			.Should()
+			.MatchInlineSnapshot("""- `""` — ``custom[detail="a`b"]`` — nullable""");
+
+	[Test]
+	public void Parse_ArrowJson_EmitsNoErrors() => Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+
+	[Test]
+	public void Parse_ArrowPhysicalTypes_PreservesWidthAndPrecision()
+	{
+		const string json =
+			"""
+			{"fields":[
+			  {"name":"unsigned","nullable":false,"type":{"name":"int","bitWidth":64,"isSigned":false},"children":[]},
+			  {"name":"float","nullable":true,"type":{"name":"floatingpoint","precision":"DOUBLE"},"children":[]},
+			  {"name":"timestamp","nullable":true,"type":{"name":"timestamp","unit":"NANOSECOND","timezone":null},"children":[]},
+			  {"name":"decimal128","nullable":true,"type":{"name":"decimal","precision":18,"scale":2,"bitWidth":128},"children":[]},
+			  {"name":"decimal256","nullable":true,"type":{"name":"decimal","precision":18,"scale":2,"bitWidth":256},"children":[]}
+			]}
+			""";
+
+		ArrowSchemaParser
+			.Parse(json)
+			.Fields
+			.Select(field => field.Type)
+			.Should()
+			.Equal("UInt64", "Float64", "TimeStampNano", "Decimal[18, 2, 128]", "Decimal[18, 2, 256]");
+	}
+
+	[Test]
+	public void Parse_ArrowSchema_PreservesDictionaryMapTimezoneAndMetadata()
+	{
+		const string json =
+			"""
+			{"fields":[
+			  {"name":"event","nullable":true,"type":{"name":"timestamp","unit":"MILLISECOND","timezone":"America/New_York"},"children":[]},
+			  {"name":"naive","nullable":true,"type":{"name":"timestamp","unit":"MILLISECOND","timezone":""},"children":[]},
+			  {"name":"tags","nullable":true,"type":{"name":"map","keysSorted":true},"children":[]},
+			  {"name":"encoded","nullable":false,"type":{"name":"utf8"},"children":[],"dictionary":{"id":42,"indexType":{"name":"int","bitWidth":16,"isSigned":true},"isOrdered":true}}
+			],"metadata":[{"key":"owner","value":"analytics"}]}
+			""";
+
+		var schema = ArrowSchemaParser.Parse(json);
+		schema
+			.Fields
+			.Select(field => field.Type)
+			.Should()
+			.Equal(
+				"TimeStampMilliTZ[America/New_York]",
+				"TimeStampMilli",
+				"Map[keysSorted=true]",
+				"VarChar [dictionary: id=42, indexType=Int16, isOrdered=true]"
+			);
+		schema.Metadata.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, string>("owner", "analytics"));
+	}
+
+	[Test]
+	public void Parse_InvalidTimezone_ReportsAnError()
+	{
+		const string json =
+			"""
+			{"fields":[{"name":"event","nullable":true,"type":{"name":"timestamp","unit":"MILLISECOND","timezone":12},"children":[]}]}
+			""";
+
+		Action parse = () => ArrowSchemaParser.Parse(json);
+		parse.Should().Throw<System.Text.Json.JsonException>().WithMessage("*timezone must be a string or null*");
+	}
+}
+
+[InheritsTests]
+public class SchemaTreeEscapingTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} arrow
+```json
+{"fields":[{"name":"<img src=x onerror=alert(1)>","nullable":false,"type":{"name":"utf8"},"children":[],"metadata":[{"key":"<script>key</script>","value":"<script>value</script>"}]}]}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Render_FieldAndMetadata_EncodeHtml() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+}
+
+[InheritsTests]
+public class SchemaTreeLiteralJsonTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} arrow
+```json subs=true
+{"fields":[{"name":"a`b\nsecond","nullable":false,"type":{"name":"utf8"},"children":[],"metadata":[{"key":"<script>key</script>","value":"<script>value</script>\nnext"}]},{"name":"{{a-variable}}","nullable":true,"type":{"name":"utf8"},"children":[]},{"name":"future","nullable":true,"type":{"name":"custom","detail":"a`b"},"children":[]}],"metadata":[{"key":"source","value":"raw`json"}]}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Parse_CodeBlockSubstitutions_DoNotChangeSchemaData()
+	{
+		Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+		Block!.Fields[1].Name.Should().Be("{{a-variable}}");
+	}
+
+	[Test]
+	public void Render_SchemaMetadata_IsVisible() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+
+	[Test]
+	public void Export_Markdown_EncodesSpecialCharacters() =>
+		LlmMarkdownExporter.ConvertToLlmMarkdown(Document, Set.Context).Should().MatchSnapshot();
+
+	[Test]
+	public void Export_Search_KeepsEachFieldOnOneLine() =>
+		PlainTextExporter.ConvertToPlainText(Document, Set.Context).Should().MatchSnapshot();
+}
+
+[InheritsTests]
+public class SchemaTreeValidationTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} avro
+```json
+{"fields":[]}
+```
+:::
+
+:::{schema} arrow
+{"fields":[]}
+:::
+
+:::{schema} arrow
+```json
+{"fields":[{"name":"value","nullable":"yes","type":{"name":"list"},"children":[]}]}
+```
+:::
+
+:::{schema} arrow
+```json
+{"fields":[{"name":"value","nullable":true,"type":{"name":"int","isSigned":true,"bitWidth":32},"children":[}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Parse_InvalidArrowJson_EmitsErrors() => Collector.Diagnostics.ToSnapshotText().Should().MatchSnapshot();
+
+	[Test]
+	public void Render_InvalidArrowJson_DoesNotAddEmptyCards() => Html.Should().NotContain("class=\"schema-tree\"");
+}

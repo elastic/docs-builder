@@ -1,0 +1,43 @@
+@inherits RazorSlice<Elastic.Markdown.Myst.Directives.SchemaTree.SchemaField>
+@using Elastic.Documentation.Site.Components.Primitives.Icon
+<li class="schema-tree__node">
+	@if (Model.Children.Count > 0)
+	{
+		<details class="schema-tree__branch" open>
+			<summary class="schema-tree__row">
+				<span class="schema-tree__label"><code>@Model.Name</code> — <code>@Model.Type</code> — @(Model.Nullable ? "nullable" : "non-null")</span>
+				@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_down", Size = IconSize.Small }))
+			</summary>
+			<div class="schema-tree__body">
+				@if (Model.Metadata.Count > 0)
+				{
+					<div class="schema-tree__description">
+						@foreach (var entry in Model.Metadata)
+						{
+							<p>Metadata: <code>@entry.Key = "@entry.Value"</code></p>
+						}
+					</div>
+				}
+				<ul class="schema-tree__nodes">
+					@foreach (var child in Model.Children)
+					{
+						@await RenderPartialAsync(Elastic.Markdown.Myst.Directives.SchemaTree.SchemaTreeNodeView.Create(child))
+					}
+				</ul>
+			</div>
+		</details>
+	}
+	else
+	{
+		<div class="schema-tree__row"><span class="schema-tree__label"><code>@Model.Name</code> — <code>@Model.Type</code> — @(Model.Nullable ? "nullable" : "non-null")</span></div>
+		@if (Model.Metadata.Count > 0)
+		{
+			<div class="schema-tree__description">
+				@foreach (var entry in Model.Metadata)
+				{
+					<p>Metadata: <code>@entry.Key = "@entry.Value"</code></p>
+				}
+			</div>
+		}
+	}
+</li>

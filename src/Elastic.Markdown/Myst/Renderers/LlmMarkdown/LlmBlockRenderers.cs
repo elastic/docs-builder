@@ -17,6 +17,7 @@ using Elastic.Markdown.Myst.Directives.Image;
 using Elastic.Markdown.Myst.Directives.Include;
 using Elastic.Markdown.Myst.Directives.Math;
 using Elastic.Markdown.Myst.Directives.RelatedLearning;
+using Elastic.Markdown.Myst.Directives.SchemaTree;
 using Elastic.Markdown.Myst.Directives.Settings;
 using Elastic.Markdown.Myst.Directives.Storybook;
 using Markdig.Extensions.DefinitionLists;
@@ -464,6 +465,14 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 	{
 		switch (obj)
 		{
+			case SchemaTreeBlock schemaBlock:
+				if (schemaBlock.Fields.Count == 0)
+					return;
+				renderer.EnsureBlockSpacing();
+				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, schemaBlock.Metadata, markdown: true))
+					renderer.WriteLine(line);
+				renderer.EnsureLine();
+				return;
 			case ImageBlock imageBlock:
 				WriteImageBlock(renderer, imageBlock);
 				return;

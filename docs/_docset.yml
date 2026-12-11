@@ -162,6 +162,7 @@ toc:
       - file: task-lists.md
       - file: line_breaks.md
       - file: storybook.md
+      - file: schemas.md
       - file: links.md
       - file: list-sub-pages.md
       - file: page-card.md

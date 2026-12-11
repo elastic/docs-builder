@@ -10,6 +10,7 @@ using Elastic.Markdown.Diagnostics;
 using Elastic.Markdown.Helpers;
 using Elastic.Markdown.Myst.Directives.AppliesTo;
 using Elastic.Markdown.Myst.Directives.Contributors;
+using Elastic.Markdown.Myst.Directives.SchemaTree;
 using Markdig.Helpers;
 using Markdig.Parsers;
 using Markdig.Syntax;
@@ -112,7 +113,8 @@ public class EnhancedCodeBlockParser : FencedBlockParserBase<EnhancedCodeBlock>
 			ProcessAppliesToDirective(appliesToDirective, lines);
 		else if (codeBlock is ContributorsBlock contributorsBlock)
 			ProcessContributorsDirective(contributorsBlock, lines, context);
-		else
+		// A schema's fenced JSON is data; substitutions and callouts must not change its contents.
+		else if (codeBlock.Parent is not SchemaTreeBlock)
 			ProcessCodeBlock(lines, language, codeBlock, context);
 
 		return base.Close(processor, block);
