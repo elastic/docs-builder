@@ -505,6 +505,25 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task Bundle_RegistryThatCannotBeRead_FailsInsteadOfLettingTheEditThrough()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(System.Net.HttpStatusCode.InternalServerError);
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.yaml Couldn't check whether '9.3.0.yaml' is a published bundle of elasticsearch because the release notes service didn't respond. Try again in a few minutes."
+			);
+	}
+
+	[Test]
 	public async Task Bundle_BundleThatIsNotPublished_Passes()
 	{
 		await WriteFile("changelog.yml", Config);

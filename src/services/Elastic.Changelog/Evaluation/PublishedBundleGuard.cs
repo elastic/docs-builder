@@ -38,7 +38,7 @@ public class PublishedBundleGuard(CdnChangelogFetcher? fetcher, ILogger? logger 
 					return [new EntryFileFinding(filePath, FindingSeverity.Error, Message(fileName, product))];
 				case RegistryUnavailable unavailable:
 					findings.Add(
-						new EntryFileFinding(filePath, FindingSeverity.Warning, UnknownMessage(fileName, product, unavailable.Reason))
+						new EntryFileFinding(filePath, FindingSeverity.Error, UnknownMessage(fileName, product, unavailable.Reason))
 					);
 					break;
 			}
