@@ -41,7 +41,7 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 )
 {
 	[Test]
-	public void Render_NestedFields_UsesNativeDisclosures() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+	public void Render_NestedFields_UsesThePropertyList() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
 
 	[Test]
 	public void Export_Search_PreservesTheFieldList() =>
@@ -69,9 +69,10 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 			""";
 
 		ArrowSchemaParser
-			.Parse(json)
-			.Fields
-			.Select(field => field.Type)
+			.Parse(json, "schema")
+			.Tree
+			.Items
+			.Select(field => field.Type.Text)
 			.Should()
 			.Equal("UInt64", "Float64", "TimeStampNano", "Decimal[18, 2, 128]", "Decimal[18, 2, 256]");
 	}
@@ -89,10 +90,11 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 			],"metadata":[{"key":"owner","value":"analytics"}]}
 			""";
 
-		var schema = ArrowSchemaParser.Parse(json);
+		var schema = ArrowSchemaParser.Parse(json, "schema");
 		schema
-			.Fields
-			.Select(field => field.Type)
+			.Tree
+			.Items
+			.Select(field => field.Type.Text)
 			.Should()
 			.Equal(
 				"TimeStampMilliTZ[America/New_York]",
@@ -111,9 +113,32 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 			{"fields":[{"name":"event","nullable":true,"type":{"name":"timestamp","unit":"MILLISECOND","timezone":12},"children":[]}]}
 			""";
 
-		Action parse = () => ArrowSchemaParser.Parse(json);
+		Action parse = () => ArrowSchemaParser.Parse(json, "schema");
 		parse.Should().Throw<System.Text.Json.JsonException>().WithMessage("*timezone must be a string or null*");
 	}
+}
+
+[InheritsTests]
+public class SchemaTreeAnchorTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} arrow
+:id: first
+```json
+{"fields":[{"name":"value","nullable":true,"type":{"name":"struct"},"children":[{"name":"inner","nullable":false,"type":{"name":"utf8"},"children":[]}]}]}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Parse_IdOption_PrefixesEveryAnchor() =>
+		Block!
+			.Tree
+			.Items
+			.SelectMany(row => row.Children.NestedRows.Prepend(row))
+			.Select(row => row.AnchorId)
+			.Should()
+			.Equal("first-value", "first-value-inner");
 }
 
 [InheritsTests]
@@ -146,7 +171,7 @@ public class SchemaTreeLiteralJsonTests() : DirectiveTest<SchemaTreeBlock>(
 	public void Parse_CodeBlockSubstitutions_DoNotChangeSchemaData()
 	{
 		Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
-		Block!.Fields[1].Name.Should().Be("{{a-variable}}");
+		Block!.Tree.Items[1].Name.Should().Be("{{a-variable}}");
 	}
 
 	[Test]

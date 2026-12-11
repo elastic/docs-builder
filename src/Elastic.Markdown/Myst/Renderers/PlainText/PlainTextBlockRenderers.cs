@@ -226,11 +226,10 @@ public class PlainTextDirectiveRenderer : MarkdownObjectRenderer<PlainTextRender
 		switch (obj)
 		{
 			case SchemaTreeBlock schemaBlock:
-				if (schemaBlock.Fields.Count == 0)
+				if (schemaBlock.Tree.Items.Count == 0)
 					return;
 				renderer.EnsureBlockSpacing();
-				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, schemaBlock.Metadata, markdown: false))
-					renderer.WriteLine(line);
+				renderer.Write(SchemaTreeText.Render(schemaBlock.Tree, schemaBlock.Metadata));
 				return;
 			case ImageBlock imageBlock:
 				// Just output alt text
