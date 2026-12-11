@@ -90,8 +90,8 @@ api:
     - spec: logstash.yaml
       product: logstash
       repository: elastic/logstash
-  # docs-builder's own API, not a fixture: docs-api.json is the document the API serves at
-  # /docs/_api/v1/openapi.json, copied in by hand until a workflow publishes it.
+  # docs-builder's own API, not a fixture: openapi-publish.yml uploads the document the API serves at
+  # /docs/_api/v1/openapi.json to the spec bucket, and the version index resolves docs-api.json from there.
   docs-builder-docs-api:
     - spec: docs-api.json
       product: docs-builder
