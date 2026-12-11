@@ -62,11 +62,17 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 			{"fields":[
 			  {"name":"unsigned","nullable":false,"type":{"name":"int","bitWidth":64,"isSigned":false},"children":[]},
 			  {"name":"float","nullable":true,"type":{"name":"floatingpoint","precision":"DOUBLE"},"children":[]},
-			  {"name":"timestamp","nullable":true,"type":{"name":"timestamp","unit":"NANOSECOND","timezone":null},"children":[]}
+			  {"name":"timestamp","nullable":true,"type":{"name":"timestamp","unit":"NANOSECOND","timezone":null},"children":[]},
+			  {"name":"decimal128","nullable":true,"type":{"name":"decimal","precision":18,"scale":2,"bitWidth":128},"children":[]},
+			  {"name":"decimal256","nullable":true,"type":{"name":"decimal","precision":18,"scale":2,"bitWidth":256},"children":[]}
 			]}
 			""";
 
-		ArrowSchemaParser.Parse(json).Select(field => field.Type).Should().Equal("UInt64", "Float64", "TimeStampNano");
+		ArrowSchemaParser
+			.Parse(json)
+			.Select(field => field.Type)
+			.Should()
+			.Equal("UInt64", "Float64", "TimeStampNano", "Decimal[18, 2, 128]", "Decimal[18, 2, 256]");
 	}
 }
 

@@ -98,7 +98,14 @@ internal static class ArrowSchemaParser
 			"duration" => "Duration[" + String(type, "unit") + "]",
 			"fixedsizebinary" => "FixedSizeBinary[" + Require(type, "byteWidth").GetInt32() + "]",
 			"fixedsizelist" => "FixedSizeList[" + Require(type, "listSize").GetInt32() + "]",
-			"decimal" => "Decimal[" + Require(type, "precision").GetInt32() + ", " + Require(type, "scale").GetInt32() + "]",
+			"decimal" =>
+				"Decimal["
+					+ Require(type, "precision").GetInt32()
+					+ ", "
+					+ Require(type, "scale").GetInt32()
+					+ ", "
+					+ Require(type, "bitWidth").GetInt32()
+					+ "]",
 			_ => FormatOtherType(type, name)
 		};
 	}
