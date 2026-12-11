@@ -58,6 +58,16 @@ public static partial class BackportReferences
 	[GeneratedRegex(@"(?:backport(?:s|ed)?\s+of(?:\s+pull\s+request)?|automatic\s+backport\s+of\s+pull\s+request)\s*#(\d+)", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex BodyMarkerRegex();
 
+	/// <summary>
+	/// Whether a pull request title reads like a backport: it says "backport", or it ends with the original's
+	/// <c>(#N)</c>. A title that only mentions a pull request ("Follow up on #10") does not count. Only these pull
+	/// requests are looked at when no label marks them.
+	/// </summary>
+	public static bool TitleLooksLikeBackport(int number, string? title) =>
+		!string.IsNullOrWhiteSpace(title)
+			&& (title.Contains("backport", StringComparison.OrdinalIgnoreCase)
+				|| Numbers(TrailingReference(title.TrimEnd()), number).Count > 0);
+
 	/// <summary>Reads every route from the text of a pull request. Nothing here is checked against GitHub.</summary>
 	public static BackportCandidates Extract(
 		string owner,
