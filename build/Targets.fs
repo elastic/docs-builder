@@ -343,7 +343,10 @@ let Run (argv: string[]) =
             sh $"dotnet clean -c release"
             for folder in [ "package"; "release-notes"; "tests"; "docs-builder" ] do
                 cleanDir (Paths.ArtifactPath folder).FullName }
-        | Compile -> step [] { sh $"dotnet build -c release" }
+        | Compile -> step [] {
+            // CI sets MSBUILD_BINLOG to profile the compile. A list expands to nothing when it is empty.
+            let binlog = match envVarOrNone "MSBUILD_BINLOG" with Some path -> [ $"-bl:%s{path}" ] | None -> []
+            sh $"dotnet build -c release {binlog}" }
         | Build -> target [Clean; Lint; Compile] { printfn "build" }
 
         | Test o -> target [Compile] { do! runTests (defaultArg o.Suite TestSuite.Unit) o.Parallelism }
