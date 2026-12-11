@@ -74,7 +74,7 @@
           "name": "metadata-only",
           "type": "boolean",
           "required": false,
-          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
         },
         {
           "role": "flag",
@@ -230,7 +230,7 @@
           "name": "metadata-only",
           "type": "boolean",
           "required": false,
-          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
         },
         {
           "role": "flag",
@@ -1248,7 +1248,7 @@
               "name": "metadata-only",
               "type": "boolean",
               "required": false,
-              "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+              "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
             },
             {
               "role": "flag",

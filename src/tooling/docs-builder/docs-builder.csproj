@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <PackageReference Include="Nullean.Argh.Hosting" />
+    <PackageReference Include="Nullean.Entities.Argh" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
     <PackageReference Include="Westwind.AspNetCore.LiveReload" />
     <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
