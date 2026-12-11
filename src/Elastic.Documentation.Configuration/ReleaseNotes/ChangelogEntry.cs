@@ -29,8 +29,8 @@ public record ChangelogEntryDto
 	public bool? Highlight { get; set; }
 
 	/// <summary>
-	/// Soft delete. An entry with <c>ignore: true</c> stays in the pool, so the file can be removed from git, but no release notes include it,
-	/// and the pull request it is for is not inferred from its metadata either.
+	/// An entry with <c>ignore: true</c> stays in the pool, but counts as absent: no release notes read it,
+	/// and the pull request it is for is inferred from its metadata as if it had no file.
 	/// </summary>
 	public bool? Ignore { get; set; }
 

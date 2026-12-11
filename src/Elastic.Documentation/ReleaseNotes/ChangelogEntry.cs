@@ -47,7 +47,7 @@ public record ChangelogEntry
 	public bool? Highlight { get; init; }
 
 	/// <summary>
-	/// Soft delete: no release notes include this entry, and its pull request is not inferred from PR metadata either.
+	/// The file counts as absent: no release notes include this entry, and its pull request is inferred from PR metadata as if it had no file.
 	/// </summary>
 	public bool Ignore { get; init; }
 

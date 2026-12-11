@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
-/// <summary>An entry marked <c>ignore: true</c> is a soft delete: no bundle includes it, and its pull request is not inferred from metadata.</summary>
+/// <summary>A file marked <c>ignore: true</c> counts as absent: no bundle includes it, and its pull request is inferred from its metadata.</summary>
 public class IgnoredEntryTests
 {
 	private const string Normal =
@@ -45,7 +45,14 @@ public class IgnoredEntryTests
 		};
 
 	private static GitRangeEntryResolutionOptions Options =>
-		new() { Owner = "elastic", Repo = "elasticsearch", StartRef = "v1", EndRef = "v2" };
+		new()
+		{
+			Owner = "elastic",
+			Repo = "elasticsearch",
+			StartRef = "v1",
+			EndRef = "v2",
+			FallbackProducts = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }]
+		};
 
 	private static async Task<(GitRangeEntryResolutionResult Result, IPullRequestSummaryProvider Summaries)> Resolve(
 		int[] numbers,
@@ -53,6 +60,10 @@ public class IgnoredEntryTests
 	)
 	{
 		var summaries = A.Fake<IPullRequestSummaryProvider>();
+		var known = numbers.ToDictionary(
+			n => n,
+			n => (PullRequestSummary?)new PullRequestSummary(n, $"Inferred title {n}", [], new ReleaseNoteExtractionResult(null, false), [])
+		);
 		A.CallTo(
 			() => summaries.GetAsync(
 				A<IDiagnosticsCollector>._,
@@ -61,7 +72,7 @@ public class IgnoredEntryTests
 				A<IReadOnlyCollection<CommitRangePullRequest>>._,
 				A<Cancel>._
 			)
-		).Returns(Task.FromResult<IReadOnlyDictionary<int, PullRequestSummary?>?>(new Dictionary<int, PullRequestSummary?>()));
+		).Returns(Task.FromResult<IReadOnlyDictionary<int, PullRequestSummary?>?>(known));
 		using var decisions = new DecisionLog(NullLogger.Instance);
 		await using var collector = new DiagnosticsCollector([]);
 		var result = await new GitRangeEntryResolver(summaries, decisions).ResolveAsync(
@@ -76,30 +87,21 @@ public class IgnoredEntryTests
 	}
 
 	[Test]
-	public async Task GitRange_IgnoredPoolEntry_IsNotBundledAndThePrIsNotInferred()
+	public async Task GitRange_IgnoredPoolEntry_IsNotBundledAndThePrIsInferred()
 	{
-		var (result, summaries) = await Resolve([100], ("100.yaml", "ignore: true"));
+		var (result, _) = await Resolve([100], ("100.yaml", "ignore: true"));
 
-		result.Entries.Should().BeEmpty();
-		result.Report.Rows.Should().ContainSingle().Which.Source.Should().Be(GitRangePrSourceKind.Ignored);
-		A.CallTo(
-			() => summaries.GetAsync(
-				A<IDiagnosticsCollector>._,
-				A<string>._,
-				A<string>._,
-				A<IReadOnlyCollection<CommitRangePullRequest>>.That.Matches(prs => prs.Count == 0),
-				A<Cancel>._
-			)
-		).MustHaveHappenedOnceExactly();
+		result.Entries.Should().ContainSingle().Which.Data.Title.Should().Be("Inferred title 100");
+		result.Report.Rows.Should().ContainSingle().Which.Source.Should().Be(GitRangePrSourceKind.InferredTitle);
 	}
 
 	[Test]
-	public async Task GitRange_IgnoreOnAnEntryNamedForAnotherPr_IgnoresThePrsItLists()
+	public async Task GitRange_IgnoreOnAnEntryNamedForAnotherPr_InfersThePrsItLists()
 	{
 		var (result, _) = await Resolve([100], ("7-follow-up.yml", "ignore: true\n" + Normal));
 
-		result.Entries.Should().BeEmpty();
-		result.Report.Rows.Should().ContainSingle().Which.Source.Should().Be(GitRangePrSourceKind.Ignored);
+		result.Entries.Should().ContainSingle().Which.Data.Title.Should().Be("Inferred title 100");
+		result.Report.Rows.Should().ContainSingle().Which.Source.Should().Be(GitRangePrSourceKind.InferredTitle);
 	}
 
 	[Test]
@@ -109,29 +111,5 @@ public class IgnoredEntryTests
 
 		result.Entries.Should().ContainSingle();
 		result.Report.Rows.Should().ContainSingle().Which.Source.Should().Be(GitRangePrSourceKind.Pool);
-	}
-
-	[Test]
-	public void GitRange_Report_NamesAnIgnoredRow()
-	{
-		var report = new GitRangeBundleReport
-		{
-			StartRef = "v1",
-			EndRef = "v2",
-			TotalCommits = 1,
-			Rows =
-			[
-				new GitRangePrReportRow
-				{
-					Number = 100,
-					Url = "https://github.com/elastic/elasticsearch/pull/100",
-					Source = GitRangePrSourceKind.Ignored,
-					EntryFileNames = ["100.yaml"]
-				}
-			],
-			CommitsWithoutPullRequest = []
-		};
-
-		report.ToMarkdown().Should().Contain("| ignored (ignore: true) | `100.yaml` |");
 	}
 }

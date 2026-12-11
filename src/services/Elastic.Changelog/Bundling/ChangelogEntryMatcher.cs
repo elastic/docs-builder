@@ -191,6 +191,13 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 			var yamlDto = YamlSerializer.Deserialize<ChangelogEntryDto>(normalizedYaml, deserializerOptions with { SourceName = filePath })
 				?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
 
+			// An ignored file counts as absent: it matches no PR, so the PR is inferred from its metadata.
+			if (yamlDto.Ignore is true)
+			{
+				logger.LogInformation("Skipping {FileName}: it is marked ignore: true", fileName);
+				return null;
+			}
+
 			// Check for duplicates (using checksum)
 			if (seenChangelogs.Contains(checksum))
 			{
@@ -203,13 +210,6 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 
 			// Add to seen set
 			_ = seenChangelogs.Add(checksum);
-
-			// A soft-deleted entry still counts as the entry of its PR, so the PR is not inferred, but it is not bundled.
-			if (yamlDto.Ignore is true)
-			{
-				logger.LogInformation("Skipping {FileName}: it is marked ignore: true", fileName);
-				return null;
-			}
 
 			// Convert to domain type
 			var data = ReleaseNotesSerialization.ConvertEntry(yamlDto);

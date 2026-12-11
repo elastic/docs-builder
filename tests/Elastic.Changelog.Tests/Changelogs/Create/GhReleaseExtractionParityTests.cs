@@ -63,7 +63,7 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 
-	/// <summary>Pool with a single soft-deleted entry named after PR 12345.</summary>
+	/// <summary>Pool with a single ignored entry named after PR 12345.</summary>
 	private static StubHandler PoolWithIgnoredEntry() =>
 		new(req =>
 		{
@@ -171,9 +171,16 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task PrWithAnIgnoredPoolEntry_IsLeftOutAndNotSynthesized()
+	public async Task PrWithAnIgnoredPoolEntry_IsNotWrittenVerbatimAndIsSynthesizedFromThePr()
 	{
 		ArrangeRelease();
+		_ = A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Fix query parsing edge case",
+			Body = "Just a description of the change, no release-note block.",
+			Labels = [],
+			LinkedIssues = []
+		});
 		var outputDir = OutputDir();
 
 		var result = await Service(PoolWithIgnoredEntry()).CreateChangelogsFromRelease(
@@ -183,8 +190,10 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 		);
 
 		result.Success.Should().BeTrue();
-		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty("a soft-deleted entry is not written and its PR is not inferred");
-		A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).MustNotHaveHappened();
+		var files = FileSystem.Directory.GetFiles(outputDir, "*.yaml");
+		files.Should().ContainSingle("an ignored file counts as absent, so the PR is inferred from its metadata");
+		var content = await FileSystem.File.ReadAllTextAsync(files[0], TestContext.Current!.Execution.CancellationToken);
+		content.Should().Contain("title: Fix query parsing edge case").And.NotContain("ignore");
 	}
 
 	[Test]

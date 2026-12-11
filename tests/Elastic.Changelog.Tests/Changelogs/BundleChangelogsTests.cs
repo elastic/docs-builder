@@ -90,6 +90,48 @@ public class BundleChangelogsTests : ChangelogTestBase
 	}
 
 	[Test]
+	public async Task BundleChangelogs_PrWhoseOnlyFileIsIgnored_CountsAsHavingNoFile()
+	{
+		// language=yaml
+		const string ignored =
+			"""
+			ignore: true
+			title: Dropped
+			type: feature
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			    lifecycle: ga
+			prs:
+			  - https://github.com/elastic/elasticsearch/pull/200
+			""";
+		await FileSystem.File.WriteAllTextAsync(
+			FileSystem.Path.Join(_changelogDir, "200.yaml"),
+			ignored,
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var input = new BundleChangelogsArguments
+		{
+			Directory = _changelogDir,
+			Prs = ["https://github.com/elastic/elasticsearch/pull/200"],
+			Output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "bundle.yaml")
+		};
+
+		_ = await Service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning  No changelog file found for PR: https://github.com/elastic/elasticsearch/pull/200
+			error  No changelog entries matched the filter criteria
+			"""
+			);
+	}
+
+	[Test]
 	public async Task BundleChangelogs_WithAllOption_CreatesValidBundle()
 	{
 		// language=yaml

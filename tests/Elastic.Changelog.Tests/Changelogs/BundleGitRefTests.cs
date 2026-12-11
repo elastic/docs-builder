@@ -601,7 +601,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task ProfileMode_IgnoredPoolEntryAndIgnoredNote_AreLeftOutOfTheBundle()
+	public async Task ProfileMode_IgnoredPoolFileAndIgnoredNote_AreNotBundledFromTheirFiles()
 	{
 		var handler = new StubHandler(req =>
 		{
@@ -623,7 +623,15 @@ public class BundleGitRefTests() : ChangelogTestBase()
 
 		var bundle = await BundleWithPool(handler, 100, 200);
 
-		bundle.Should().NotContain("Faster hosted search").And.NotContain("Heads up").And.Contain("name: sturdier-snapshots.yaml");
+		bundle
+			.Should()
+			.NotContain("Faster hosted search")
+			.And
+			.NotContain("Heads up")
+			.And
+			.NotContain("name: 100.yaml")
+			.And
+			.Contain("name: sturdier-snapshots.yaml");
 	}
 
 	[Test]

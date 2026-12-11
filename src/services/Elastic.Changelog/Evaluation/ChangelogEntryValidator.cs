@@ -100,7 +100,7 @@ public static class ChangelogEntryValidator
 		if (entry.SourceRedirect is true)
 			findings.Add(Error(filePath, "source-redirect is written by the scrubber and must not appear in authored files"));
 
-		// An ignored entry is a soft delete: it needs no title, type or products, because no release notes include it.
+		// An ignored file counts as absent: it needs no title, type or products, because no release notes read them.
 		if (entry.Ignore is true)
 			return findings;
 

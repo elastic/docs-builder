@@ -576,15 +576,15 @@ public class GitHubReleaseChangelogService(
 			return false;
 		}
 
-		// A soft-deleted entry is not written, and returning true keeps the PR from being synthesized from its metadata.
+		// An ignored entry counts as absent: it is not written, and returning false synthesizes the PR from its metadata.
 		if (candidate.Entry.Data.Ignore)
 		{
 			_logger.LogInformation(
-				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; leaving the PR out",
+				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; inferring the entry from the PR",
 				pr.Number,
 				cdnEntry.FileName
 			);
-			return true;
+			return false;
 		}
 
 		var filePath = _fileSystem.Path.Join(context.OutputDir, cdnEntry.FileName);

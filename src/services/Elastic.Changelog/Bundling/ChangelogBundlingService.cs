@@ -1120,9 +1120,7 @@ public partial class ChangelogBundlingService(
 			result.Report.Rows.Count,
 			sources.GetValueOrDefault(GitRangePrSourceKind.Pool),
 			sources.GetValueOrDefault(GitRangePrSourceKind.InferredPrBody) + sources.GetValueOrDefault(GitRangePrSourceKind.InferredTitle),
-			sources.GetValueOrDefault(GitRangePrSourceKind.Excluded) + sources.GetValueOrDefault(
-				GitRangePrSourceKind.ExcludedBaseBranch
-			) + sources.GetValueOrDefault(GitRangePrSourceKind.Ignored),
+			sources.GetValueOrDefault(GitRangePrSourceKind.Excluded) + sources.GetValueOrDefault(GitRangePrSourceKind.ExcludedBaseBranch),
 			sources.GetValueOrDefault(GitRangePrSourceKind.Missing)
 		);
 		_logger.LogDebug("Commit-range bundle report:\n{Report}", report);
@@ -1187,13 +1185,7 @@ public partial class ChangelogBundlingService(
 	}
 
 	private static bool RangeHasNoNotes(GitRangeEntryResolutionResult result) =>
-		result
-			.Report
-			.Rows
-			.All(
-				row =>
-					row.Source is GitRangePrSourceKind.Excluded or GitRangePrSourceKind.ExcludedBaseBranch or GitRangePrSourceKind.Ignored
-			);
+		result.Report.Rows.All(row => row.Source is GitRangePrSourceKind.Excluded or GitRangePrSourceKind.ExcludedBaseBranch);
 
 	/// <summary>
 	/// An entry that a bundle rule leaves out. A run with a decision log records it there, because a range bundle can leave out
@@ -1960,7 +1952,7 @@ public partial class ChangelogBundlingService(
 			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
 			if (entry.Ignore)
 			{
-				_logger.LogInformation("Skipping PR {PrNumber}: its changelog entry is marked ignore: true", prNumber);
+				_logger.LogInformation("PR {PrNumber}: its changelog entry is marked ignore: true, so it is treated as absent", prNumber);
 				continue;
 			}
 
@@ -2002,7 +1994,7 @@ public partial class ChangelogBundlingService(
 			if (parentEntry.Ignore)
 			{
 				_logger.LogInformation(
-					"Skipping PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true",
+					"PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true, so it is treated as absent",
 					prNumber,
 					parentPr
 				);

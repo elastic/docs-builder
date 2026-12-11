@@ -73,9 +73,6 @@ public enum GitRangePrSourceKind
 	/// <summary>Excluded by <c>rules.create</c> label rules.</summary>
 	Excluded,
 
-	/// <summary>The checked-in entry is marked <c>ignore: true</c>: no entry is bundled and the PR is not inferred from its metadata.</summary>
-	Ignored,
-
 	/// <summary>Merged into a branch other than the requested base branch (for example a feature branch).</summary>
 	ExcludedBaseBranch,
 
@@ -126,7 +123,6 @@ public record GitRangeBundleReport
 				GitRangePrSourceKind.InferredPrBody => "inferred (PR body)",
 				GitRangePrSourceKind.InferredTitle => "inferred (title)",
 				GitRangePrSourceKind.Excluded => "excluded (rules)",
-				GitRangePrSourceKind.Ignored => "ignored (ignore: true)",
 				GitRangePrSourceKind.ExcludedBaseBranch => "excluded (base branch)",
 				_ => "missing"
 			};
@@ -211,22 +207,12 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 		foreach (var pr in resolution.PullRequests)
 		{
-			var matches = parsedCandidates.Where(c => MatchesPr(c, pr.Number, options.Owner, options.Repo)).ToList();
+			// A checked-in file marked ignore: true counts as absent, so its PR is inferred from its metadata.
+			var matches = parsedCandidates.Where(
+				c => c.Entry?.Data.Ignore != true && MatchesPr(c, pr.Number, options.Owner, options.Repo)
+			).ToList();
 			if (matches.Count > 0)
 			{
-				if (matches.Any(m => m.Entry?.Data.Ignore == true))
-				{
-					rows.Add(new GitRangePrReportRow
-					{
-						Number = pr.Number,
-						Url = pr.Url,
-						Source = GitRangePrSourceKind.Ignored,
-						EntryFileNames = [.. matches.Select(m => m.FileName)]
-					});
-					decisions.Record("entries", "ignored", $"#{pr.Number}");
-					continue;
-				}
-
 				var fileNames = new List<string>();
 				foreach (var match in matches)
 				{
