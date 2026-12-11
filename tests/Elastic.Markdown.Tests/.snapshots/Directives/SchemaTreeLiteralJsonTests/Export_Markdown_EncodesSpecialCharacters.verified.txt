@@ -1,5 +1,4 @@
-Schema metadata: ``source = "raw`json"``
-- ``a`b\nsecond`` — `VarChar` — non-null
-  Metadata: `<script>key</script> = "<script>value</script>\nnext"`
-- `{{a-variable}}` — `VarChar` — nullable
-- `future` — ``custom[detail="a`b"]`` — nullable
+Schema metadata: source = "raw`json"
+- ``a`b\nsecond`` (VarChar · <script>key</script>: <script>value</script>\nnext)
+- `{{a-variable}}` (VarChar) — nullable
+- `future` (custom[detail="a`b"]) — nullable

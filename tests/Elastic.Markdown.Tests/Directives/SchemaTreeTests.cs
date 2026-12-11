@@ -159,7 +159,7 @@ public class SchemaTreeEscapingTests() : DirectiveTest<SchemaTreeBlock>(
 [InheritsTests]
 public class SchemaTreeLiteralJsonTests() : DirectiveTest<SchemaTreeBlock>(
 	"""
-:::{schema} arrow
+:::{schema} arrow-json
 ```json subs=true
 {"fields":[{"name":"a`b\nsecond","nullable":false,"type":{"name":"utf8"},"children":[],"metadata":[{"key":"<script>key</script>","value":"<script>value</script>\nnext"}]},{"name":"{{a-variable}}","nullable":true,"type":{"name":"utf8"},"children":[]},{"name":"future","nullable":true,"type":{"name":"custom","detail":"a`b"},"children":[]}],"metadata":[{"key":"source","value":"raw`json"}]}
 ```

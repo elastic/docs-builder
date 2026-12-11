@@ -3,11 +3,11 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.ApiExplorer.Components.PropertyTree;
-	public IReadOnlyList<KeyValuePair<string, string>> Metadata => ((SchemaTreeBlock)DirectiveBlock).Metadata;
 
 namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 
 public class SchemaTreeViewModel : DirectiveViewModel
 {
 	public ApiPropertyList Tree => ((SchemaTreeBlock)DirectiveBlock).Tree;
+	public IReadOnlyList<KeyValuePair<string, string>> Metadata => ((SchemaTreeBlock)DirectiveBlock).Metadata;
 }

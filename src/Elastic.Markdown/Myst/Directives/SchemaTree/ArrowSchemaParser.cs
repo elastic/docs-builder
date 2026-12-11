@@ -21,7 +21,10 @@ internal static class ArrowSchemaParser
 			var fields = Require(document.RootElement, "fields");
 			if (fields.ValueKind != JsonValueKind.Array || fields.GetArrayLength() == 0)
 				throw new JsonException("Arrow schema requires a non-empty fields array.");
-			return new ArrowSchema(new ApiPropertyList(ParseFields(fields, new FieldScope(anchorPrefix, "", 0))), ParseMetadata(document.RootElement));
+			return new ArrowSchema(
+				new ApiPropertyList(ParseFields(fields, new FieldScope(anchorPrefix, "", 0))),
+				ParseMetadata(document.RootElement)
+			);
 		}
 		catch (InvalidOperationException e)
 		{
@@ -54,7 +57,9 @@ internal static class ArrowSchemaParser
 		if (children.ValueKind != JsonValueKind.Array)
 			throw new JsonException($"Field '{name}' requires a children array.");
 
-		var metadata = ParseMetadata(field).Select(entry => new ConstraintDisplay($"{entry.Key}: ", entry.Value)).ToArray();
+		var metadata = ParseMetadata(field)
+			.Select(entry => new ConstraintDisplay($"{SingleLine(entry.Key)}: ", SingleLine(entry.Value)))
+			.ToArray();
 
 		var path = scope.Path.Length == 0 ? name : $"{scope.Path}.{name}";
 		var anchorId = $"{scope.AnchorPrefix}-{name.Slugify()}";
@@ -62,7 +67,7 @@ internal static class ArrowSchemaParser
 		var nested = ParseFields(children, new FieldScope(anchorId, path, scope.Depth + 1));
 		return new ApiProperty
 		{
-			Name = name,
+			Name = SingleLine(name),
 			AnchorId = anchorId,
 			JsonPath = path,
 			Depth = scope.Depth,
@@ -71,7 +76,9 @@ internal static class ArrowSchemaParser
 			IsLast = isLast,
 			IsRecursive = false,
 			IsRequest = false,
-			Type = new TypeAnnotation([new TypeSpan(FormatType(type) + FormatDictionary(field), CssClassOf(typeName))]).WithConstraints(metadata),
+			Type = new TypeAnnotation([
+				new TypeSpan(SingleLine(FormatType(type) + FormatDictionary(field)), CssClassOf(typeName))
+			]).WithConstraints(metadata),
 			DescriptionHtml = HtmlString.Empty,
 			DescriptionMarkdown = null,
 			ShowDeprecatedBadge = false,
@@ -83,6 +90,9 @@ internal static class ArrowSchemaParser
 				: new ApiPropertyChildren { Kind = ChildKind.PropertyList, UseHidden = false, Properties = new ApiPropertyList(nested) }
 		};
 	}
+
+	// A field stays on one line in every output, so line breaks in schema data are shown escaped.
+	private static string SingleLine(string value) => value.Replace("\r", "\\r").Replace("\n", "\\n");
 
 	private static IReadOnlyList<KeyValuePair<string, string>> ParseMetadata(JsonElement owner)
 	{

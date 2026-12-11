@@ -14,7 +14,7 @@ internal static class SchemaTreeText
 	{
 		var markdown = new StringBuilder();
 		foreach (var entry in metadata)
-			markdown.AppendLine($"Schema metadata: {entry.Key} = \"{entry.Value}\"".Replace("\r", "\\r").Replace("\n", "\\n"));
+			_ = markdown.AppendLine($"Schema metadata: {entry.Key} = \"{entry.Value}\"".Replace("\r", "\\r").Replace("\n", "\\n"));
 		ApiPropertyMarkdown.WriteList(markdown, properties, apiBaseUrl: "");
 		return markdown.ToString();
 	}
