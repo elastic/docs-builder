@@ -173,23 +173,13 @@ jobs:
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
           echo "Resolved ${ref} -> ${digest}"
 
+      # Retries on its own and fails the job when every attempt failed: docs-internal-workflows checks the attestation before it deploys.
       - name: Attest image
-        id: attest
         if: matrix.attest
-        continue-on-error: true
-        uses: actions/attest-build-provenance@v4
+        uses: $/.github/actions/attest-image
         with:
           subject-name: ghcr.io/elastic/${{ matrix.image }}
           subject-digest: ${{ steps.digest.outputs.digest }}
-          push-to-registry: true
-
-      - name: Attest image (retry)
-        if: steps.attest.outcome == 'failure'
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/${{ matrix.image }}
-          subject-digest: ${{ steps.digest.outputs.digest }}
-          push-to-registry: true
 
       # The docs-environments dispatch in `notify` carries this digest.
       - name: Keep the docs-builder digest for notify
