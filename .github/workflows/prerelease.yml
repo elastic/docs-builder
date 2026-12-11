@@ -62,7 +62,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    needs: [build]
+    needs: [build, notify]
     concurrency: 
       group: deploy-to-github-pages
 
@@ -173,11 +173,28 @@ jobs:
         if: steps.gate-3.outcome == 'success'
         uses: actions/deploy-pages@v5.0.1
 
+  # One job per image: each builds, pushes and attests its own image, so the images no longer queue behind one another.
+  # The pre-release is done once every leg is, and no longer needs the sum of the five AOT publishes.
   build:
     needs: [fresh]
     if: needs.fresh.outputs.is-head == 'true'
+    name: build (${{ matrix.image }})
     # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: docs-builder
+            attest: true
+          - image: docs-builder-mcp
+            attest: true
+          - image: docs-builder-api
+            attest: true
+          - image: website-search-essc
+            attest: false
+          - image: docs-builder-journeys
+            attest: true
     permissions:
       contents: read
       packages: write
@@ -185,9 +202,6 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    outputs:
-      full-version: ${{ steps.bootstrap.outputs.full-version }}
-      major-version: ${{ steps.bootstrap.outputs.major-version }}
 
     steps:
       - name: Refuse to publish an older commit
@@ -214,13 +228,15 @@ jobs:
           persist-credentials: false
 
       - name: Bootstrap Action Workspace
-        id: bootstrap
         uses: $/.github/actions/bootstrap
 
-      # Restore npm dependencies explicitly for supply-chain checks
+      # Restore npm dependencies explicitly for supply-chain checks.
+      # The stamp is the one the Site project's NpmInstall target checks, so the build does not run `npm ci` a second time.
       - name: Restore npm dependencies
         working-directory: src/Elastic.Documentation.Site
-        run: npm ci
+        run: |
+          npm ci
+          touch node_modules/.install-stamp
 
       - name: Check shai-hulud supply-chain hashes
         uses: $/.github/actions/check-shai-hulud
@@ -235,103 +251,105 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish Containers
-        run: ./build.sh publish-containers
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: ./build.sh publish-containers --image "$IMAGE"
 
-      # Resolve the manifest digest of each pushed image so we can
+      # Resolve the manifest digest of the pushed image so we can
       # mint a signed attestation against the immutable digest, not
       # the mutable :edge tag. Consumers verify with:
       #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
       #     -R elastic/docs-builder
-      - name: Resolve pushed image digests
-        id: digests
+      - name: Resolve the pushed image digest
+        id: digest
+        env:
+          IMAGE: ${{ matrix.image }}
         # language=bash
         run: |
           set -euo pipefail
-          for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
-            ref="ghcr.io/elastic/${image}:edge"
-            # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
-            digest=""
-            for attempt in 1 2 3 4 5; do
-              digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
-              [ -n "$digest" ] && break
-              echo "Attempt ${attempt}: ${ref} is not resolvable yet"
-              sleep $((attempt * 5))
-            done
-            if [ -z "$digest" ]; then
-              echo "::error::Could not resolve manifest digest for ${ref}"
-              exit 1
-            fi
-            echo "${image}=${digest}" >> "$GITHUB_OUTPUT"
-            echo "Resolved ${ref} -> ${digest}"
+          ref="ghcr.io/elastic/${IMAGE}:edge"
+          # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
+          digest=""
+          for attempt in 1 2 3 4 5; do
+            digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
+            [ -n "$digest" ] && break
+            echo "Attempt ${attempt}: ${ref} is not resolvable yet"
+            sleep $((attempt * 5))
           done
+          if [ -z "$digest" ]; then
+            echo "::error::Could not resolve manifest digest for ${ref}"
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "Resolved ${ref} -> ${digest}"
 
-      - name: Attest docs-builder image
-        id: attest-docs-builder
+      - name: Attest image
+        id: attest
+        if: matrix.attest
         continue-on-error: true
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: ghcr.io/elastic/docs-builder
-          subject-digest: ${{ steps.digests.outputs.docs-builder }}
+          subject-name: ghcr.io/elastic/${{ matrix.image }}
+          subject-digest: ${{ steps.digest.outputs.digest }}
           push-to-registry: true
 
-      - name: Attest docs-builder image (retry)
-        if: steps.attest-docs-builder.outcome == 'failure'
+      - name: Attest image (retry)
+        if: steps.attest.outcome == 'failure'
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: ghcr.io/elastic/docs-builder
-          subject-digest: ${{ steps.digests.outputs.docs-builder }}
+          subject-name: ghcr.io/elastic/${{ matrix.image }}
+          subject-digest: ${{ steps.digest.outputs.digest }}
           push-to-registry: true
 
-      - name: Attest docs-builder-mcp image
-        id: attest-docs-builder-mcp
-        continue-on-error: true
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-mcp
-          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
-          push-to-registry: true
+      # The docs-environments dispatch in `notify` carries this digest.
+      - name: Keep the docs-builder digest for notify
+        if: matrix.image == 'docs-builder'
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: echo "$DIGEST" > docs-builder-digest.txt
 
-      - name: Attest docs-builder-mcp image (retry)
-        if: steps.attest-docs-builder-mcp.outcome == 'failure'
-        uses: actions/attest-build-provenance@v4
+      - name: Upload the docs-builder digest
+        if: matrix.image == 'docs-builder'
+        uses: actions/upload-artifact@v7
         with:
-          subject-name: ghcr.io/elastic/docs-builder-mcp
-          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
-          push-to-registry: true
+          name: docs-builder-digest
+          path: docs-builder-digest.txt
+          retention-days: 1
+          if-no-files-found: error
 
-      - name: Attest docs-builder-api image
-        id: attest-docs-builder-api
-        continue-on-error: true
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-api
-          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
-          push-to-registry: true
+  # Runs once every image is pushed and attested, so a dispatch never points at a half-published pre-release.
+  notify:
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # Same check as in `build`: a retry of failed jobs must not dispatch for an older commit.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Notifying for this commit would point the environments at an older pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
 
-      - name: Attest docs-builder-api image (retry)
-        if: steps.attest-docs-builder-api.outcome == 'failure'
-        uses: actions/attest-build-provenance@v4
+      - name: Download the docs-builder digest
+        uses: actions/download-artifact@v8
         with:
-          subject-name: ghcr.io/elastic/docs-builder-api
-          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
-          push-to-registry: true
+          name: docs-builder-digest
 
-      - name: Attest docs-builder-journeys image
-        id: attest-docs-builder-journeys
-        continue-on-error: true
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-journeys
-          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-journeys image (retry)
-        if: steps.attest-docs-builder-journeys.outcome == 'failure'
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-journeys
-          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
-          push-to-registry: true
+      - name: Read the docs-builder digest
+        id: digest
+        # language=bash
+        run: echo "docs-builder=$(cat docs-builder-digest.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Fetch ephemeral GitHub token
         id: fetch-ephemeral-token
@@ -354,14 +372,14 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
-          DIGEST: ${{ steps.digests.outputs.docs-builder }}
+          DIGEST: ${{ steps.digest.outputs.docs-builder }}
         run: |
           gh api repos/elastic/docs-environments/dispatches \
             -f event_type=docs-builder-prereleased \
             -f client_payload[digest]="$DIGEST"
 
   notify-failure:
-    needs: [fresh, build, deploy]
+    needs: [fresh, build, notify, deploy]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:

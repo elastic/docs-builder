@@ -29,6 +29,10 @@ type TestOptions =
       /// Test projects to run at once. Local runs only: CI always runs them one at a time. Default: the number of cores
       Parallelism: int option }
 
+type PublishContainersOptions =
+    { /// Build only this image, such as docs-builder-mcp. Default: every image
+      Image: string option }
+
 type ServeOptions =
     { /// Passed to docs-builder serve, such as --port 3001
       [<Rest>] Rest: string list }
@@ -81,8 +85,8 @@ type Target =
     | Publish
     /// Publish the docs-builder binary
     | PublishBinaries
-    /// Publish the container images
-    | PublishContainers
+    /// Publish the container images (--image <name> for one of them)
+    | PublishContainers of PublishContainersOptions
     /// Zip the published docs-builder and docs-journeys binaries
     | PublishZip
     /// Run the container images with --help
@@ -373,14 +377,23 @@ let Run (argv: string[]) =
         | Release -> command {
             requires [PristineCheck; Build]
             composes [ValidateLicenses] }
-        | Publish -> command { composes [PublishBinaries; PublishContainers] }
+        | Publish -> command { composes [PublishBinaries; PublishContainers { Image = None }] }
 
         | PublishBinaries -> step [] { sh $"dotnet publish src/tooling/docs-builder/docs-builder.csproj" }
         | PublishZip -> step [] {
             for tool in [ "docs-builder"; "docs-journeys" ] do
                 sh $"dotnet publish src/tooling/{tool}/{tool}.csproj"
                 zipTool tool }
-        | PublishContainers -> step [] {
+        | PublishContainers o -> step [] {
+            let projects =
+                match o.Image with
+                | None -> containerProjects
+                | Some image ->
+                    match containerProjects |> List.filter (fun (_, name) -> name = image) with
+                    | [] ->
+                        let known = containerProjects |> List.map snd |> String.concat ", "
+                        failBuild $"Unknown image '%s{image}'. Images: %s{known}"
+                    | selected -> selected
             let! onTag = succeeds $"git describe --tags --exact-match HEAD"
             let labels = imageTags onTag
             let ci = envVarOrNone "GITHUB_ACTIONS"
@@ -392,7 +405,7 @@ let Run (argv: string[]) =
             let baseImage = "mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled"
             // The quotes stay part of the value, as they always did.
             let tags = $"ContainerImageTags=\"%s{labels};%s{Software.Version.Semantic}\""
-            for project, name in containerProjects do
+            for project, name in projects do
                 let publish =
                     sh $"dotnet publish {project} /t:PublishContainer -p DebugType=none -p ContainerBaseImage={baseImage} -p {tags} -p ContainerRepository=elastic/{name} {registry}"
                 // A push to the registry is retried; a local image is not.
