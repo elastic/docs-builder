@@ -10,7 +10,8 @@ name: changes
 # - docs-journeys: the docs-journeys tool changed, so its container image is built and smoke-tested
 # - frontend-toolchain: npm dependencies or the Vite/Tailwind config changed, so Windows and macOS build the
 #   frontend natively instead of reusing the `frontend` job's output. Native npm packages (esbuild, rolldown,
-#   lightningcss, tailwind oxide) can break on one OS only.
+#   lightningcss, tailwind oxide) can break on one OS only. Only pull requests set it: the pull request that
+#   changed the toolchain already built it natively, and `npm ci` takes up to a minute on a runner.
 #
 # Matrix jobs that are required checks must gate per step instead of per job: a matrix job skipped
 # by `if` keeps its unexpanded name (e.g. `build (${{ matrix.os }})`), so the required check never reports.
@@ -57,7 +58,7 @@ jobs:
       link-index-lambda: ${{ github.event_name != 'pull_request' || steps.files.outputs.link_index_lambda_any_modified == 'true' }}
       openapi-index-lambda: ${{ github.event_name != 'pull_request' || steps.files.outputs.openapi_index_lambda_any_modified == 'true' }}
       dotnet: ${{ github.event_name != 'pull_request' || steps.files.outputs.dotnet_any_modified == 'true' }}
-      frontend-toolchain: ${{ github.event_name != 'pull_request' || steps.files.outputs.frontend_toolchain_any_modified == 'true' }}
+      frontend-toolchain: ${{ github.event_name == 'pull_request' && steps.files.outputs.frontend_toolchain_any_modified == 'true' }}
       journeys: ${{ github.event_name != 'pull_request' || steps.files.outputs.journeys_any_modified == 'true' }}
       journey-files: ${{ github.event_name != 'pull_request' || steps.files.outputs.journey_files_any_modified == 'true' }}
       docs-journeys: ${{ github.event_name != 'pull_request' || steps.files.outputs.docs_journeys_any_modified == 'true' }}

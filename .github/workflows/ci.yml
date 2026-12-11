@@ -215,7 +215,7 @@ jobs:
         uses: $/.github/actions/bootstrap
 
       # Linux always reuses the `frontend` job's output, which is itself a native Linux build.
-      # Windows and macOS reuse it unless the frontend toolchain changed (always the case on pushes to main).
+      # Windows and macOS reuse it unless the frontend toolchain changed in the pull request.
       - name: Download frontend assets
         id: frontend
         if: ${{ needs.changes.outputs.code == 'true' && (matrix.os == 'ubuntu-latest' || needs.changes.outputs.frontend-toolchain != 'true') }}
