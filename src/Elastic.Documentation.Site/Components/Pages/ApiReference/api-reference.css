@@ -1743,6 +1743,17 @@ a.type-linked:hover {
 	color: var(--color-important);
 }
 
+/* Muted, unlike required: it describes the value rather than asking the reader for something. */
+.nullable-badge.type-status {
+	color: var(--color-text-muted);
+	padding: 0;
+	background-color: transparent;
+	border-radius: 0;
+	font-size: 0.8125rem;
+	font-weight: var(--weight-regular, 400);
+	line-height: 1rem;
+}
+
 /* Auth scheme link — compact outlined button with a leading icon */
 .api-page-intro .api-security-badges .api-auth-button {
 	display: inline-flex;

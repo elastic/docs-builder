@@ -13,6 +13,33 @@ The JSON must contain a non-empty `fields` array; each field has a `name`,
 the field. Wrap the JSON in a fenced `json` block so Markdown does not interpret
 its indentation or punctuation.
 
+::::::{tab-set}
+
+:::::{tab-item} Output
+
+::::{schema} arrow-json
+```json
+{
+  "fields": [{
+    "name": "value",
+    "nullable": true,
+    "type": {"name": "list"},
+    "children": [{
+      "name": "$data$",
+      "nullable": false,
+      "type": {"name": "int", "bitWidth": 32, "isSigned": true},
+      "children": []
+    }],
+    "metadata": [{"key": "elastic:type", "value": "integer"}]
+  }]
+}
+```
+::::
+
+:::::
+
+:::::{tab-item} Markdown
+
 ````markdown
 :::{schema} arrow-json
 ```json
@@ -34,24 +61,9 @@ its indentation or punctuation.
 :::
 ````
 
-:::{schema} arrow-json
-```json
-{
-  "fields": [{
-    "name": "value",
-    "nullable": true,
-    "type": {"name": "list"},
-    "children": [{
-      "name": "$data$",
-      "nullable": false,
-      "type": {"name": "int", "bitWidth": 32, "isSigned": true},
-      "children": []
-    }],
-    "metadata": [{"key": "elastic:type", "value": "integer"}]
-  }]
-}
-```
-:::
+:::::
+
+::::::
 
 The tree uses the same property list as the API reference. Nullable fields carry a
 `nullable` badge, field metadata shows as inline chips after the type, and branches
