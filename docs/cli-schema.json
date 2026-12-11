@@ -3084,6 +3084,211 @@
           "path": [
             "changelog"
           ],
+          "name": "evaluate-pr",
+          "summary": "(CI) Evaluate a pull request for changelog generation eligibility and set GitHub Actions outputs.",
+          "notes": "Runs pre-flight checks (body-only edit, bot loop, manual edit), applies label rules from\nchangelog.yml, and resolves the entry type and title. Designed to be called from a\nGitHub Actions workflow step.",
+          "usage": "docs-builder changelog evaluate-pr --config <file> --owner <string> --repo <string> --pr-number <int> --pr-title <string> --pr-labels <string> --head-ref <string> --head-sha <string> [options]",
+          "examples": [],
+          "parameters": [
+            {
+              "role": "flag",
+              "name": "config",
+              "type": "string",
+              "required": true,
+              "summary": "Path to the changelog.yml configuration file",
+              "validations": [
+                {
+                  "kind": "fileExtensions",
+                  "values": [
+                    "yml",
+                    "yaml"
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "owner",
+              "type": "string",
+              "required": true,
+              "summary": "GitHub repository owner"
+            },
+            {
+              "role": "flag",
+              "name": "repo",
+              "type": "string",
+              "required": true,
+              "summary": "GitHub repository name"
+            },
+            {
+              "role": "flag",
+              "name": "pr-number",
+              "type": "integer",
+              "required": true,
+              "summary": "Pull request number"
+            },
+            {
+              "role": "flag",
+              "name": "pr-title",
+              "type": "string",
+              "required": true,
+              "summary": "Pull request title"
+            },
+            {
+              "role": "flag",
+              "name": "pr-labels",
+              "type": "string",
+              "required": true,
+              "summary": "Comma-separated PR labels"
+            },
+            {
+              "role": "flag",
+              "name": "head-ref",
+              "type": "string",
+              "required": true,
+              "summary": "PR head branch ref"
+            },
+            {
+              "role": "flag",
+              "name": "head-sha",
+              "type": "string",
+              "required": true,
+              "summary": "PR head commit SHA"
+            },
+            {
+              "role": "flag",
+              "name": "event-action",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: GitHub event action (e.g., opened, synchronize, edited). When omitted, body-only-edit and bot-loop checks are skipped."
+            },
+            {
+              "role": "flag",
+              "name": "title-changed",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the PR title changed (for edited events)",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "body-changed",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the PR body changed (for edited events)",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "strip-title-prefix",
+              "type": "boolean",
+              "required": false,
+              "summary": "Remove square-bracket prefixes from the PR title",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "require-changelog-file",
+              "type": "boolean",
+              "required": false,
+              "summary": "Fail when no changelog entry file exists for the PR",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "require-impact-action",
+              "type": "boolean",
+              "required": false,
+              "summary": "Fail when a breaking-change PR description lacks an Impact and/or Action section",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "bot-name",
+              "type": "string",
+              "required": false,
+              "summary": "Bot login name for loop detection",
+              "defaultValue": "github-actions[bot]"
+            },
+            {
+              "role": "flag",
+              "name": "is-fork",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "can-commit",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "maintainer-can-modify",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "head-repo",
+              "type": "string",
+              "required": false
+            },
+            {
+              "role": "flag",
+              "name": "comment-on-success",
+              "type": "boolean",
+              "required": false,
+              "summary": "Also comment when the check passes, saying whether the PR will be part of the release notes",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "log-level",
+              "shortName": "l",
+              "type": "enum",
+              "required": false,
+              "summary": "Minimum log level. Default: information",
+              "enumValues": [
+                "trace",
+                "debug",
+                "information",
+                "warning",
+                "error",
+                "critical",
+                "none"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "config-source",
+              "shortName": "c",
+              "type": "enum",
+              "required": false,
+              "summary": "Override the configuration source: local, remote",
+              "enumValues": [
+                "local",
+                "remote",
+                "embedded"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "skip-private-repositories",
+              "type": "boolean",
+              "required": false,
+              "summary": "Skip cloning private repositories"
+            }
+          ],
+          "hidden": true
+        },
+        {
+          "path": [
+            "changelog"
+          ],
           "name": "init",
           "summary": "Create changelog.yml and the changelog/releases directory structure.",
           "notes": "Discovers the docs folder via docset.yml; falls back to creating PATH/docs.\nWhen changelog.yml already exists, updates only the paths specified via  or .\nSeeds bundle.owner, bundle.repo, and bundle.link_allow_repos from the git remote origin when available.",
@@ -3178,6 +3383,171 @@
               "summary": "Skip cloning private repositories"
             }
           ]
+        },
+        {
+          "path": [
+            "changelog"
+          ],
+          "name": "prepare-artifact",
+          "summary": "(CI) Package changelog artifact for cross-workflow transfer.",
+          "notes": "Resolves final status from evaluate-pr + changelog add outcomes, copies generated YAML,\nwrites metadata.json, and sets GitHub Actions outputs. Always succeeds (exit 0) so the upload step runs.\n\n\nThe isFork, canCommit and maintainerCanModify parameters are declared\nas bool? so the generated CLI emits both --flag and --no-flag pairs\n(Argh convention). A plain bool would expose presence-only switches: passing\n--can-commit \"false\" would set canCommit = true (the flag is present) and\nsilently discard the literal \"false\" as a stray positional. Callers that forward a\ndynamic value (--can-commit \"$VAR\") would then misroute fork PRs into the\ncommit-and-push branch and die on a detached-HEAD push. See elastic/docs-actions#172\nfor the workflow-side fix.",
+          "usage": "docs-builder changelog prepare-artifact --staging-dir <string> --output-dir <string> --evaluate-status <string> --generate-outcome <string> --pr-number <int> --head-ref <string> --head-sha <string> [options]",
+          "examples": [],
+          "parameters": [
+            {
+              "role": "flag",
+              "name": "staging-dir",
+              "type": "string",
+              "required": true,
+              "summary": "Directory where changelog add wrote the generated YAML"
+            },
+            {
+              "role": "flag",
+              "name": "output-dir",
+              "type": "string",
+              "required": true,
+              "summary": "Directory to write the artifact (metadata.json + YAML)"
+            },
+            {
+              "role": "flag",
+              "name": "evaluate-status",
+              "type": "string",
+              "required": true,
+              "summary": "Status output from the evaluate-pr step"
+            },
+            {
+              "role": "flag",
+              "name": "generate-outcome",
+              "type": "string",
+              "required": true,
+              "summary": "Outcome of the changelog add step (success/failure)"
+            },
+            {
+              "role": "flag",
+              "name": "pr-number",
+              "type": "integer",
+              "required": true,
+              "summary": "Pull request number"
+            },
+            {
+              "role": "flag",
+              "name": "head-ref",
+              "type": "string",
+              "required": true,
+              "summary": "PR head branch ref"
+            },
+            {
+              "role": "flag",
+              "name": "head-sha",
+              "type": "string",
+              "required": true,
+              "summary": "PR head commit SHA"
+            },
+            {
+              "role": "flag",
+              "name": "is-fork",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the PR is from a fork (pass --is-fork / --no-is-fork; omit to leave null which is treated as false)",
+              "defaultValue": "default"
+            },
+            {
+              "role": "flag",
+              "name": "can-commit",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the commit strategy allows committing (pass --can-commit / --no-can-commit; omit to leave null which is treated as false)",
+              "defaultValue": "default"
+            },
+            {
+              "role": "flag",
+              "name": "maintainer-can-modify",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the fork PR allows maintainer edits (pass --maintainer-can-modify / --no-maintainer-can-modify; omit to leave null which is treated as false)",
+              "defaultValue": "default"
+            },
+            {
+              "role": "flag",
+              "name": "head-repo",
+              "type": "string",
+              "required": false,
+              "summary": "Fork repository full name (owner/repo)"
+            },
+            {
+              "role": "flag",
+              "name": "label-table",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: markdown label table from evaluate-pr"
+            },
+            {
+              "role": "flag",
+              "name": "product-label-table",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: markdown product label table from evaluate-pr"
+            },
+            {
+              "role": "flag",
+              "name": "skip-labels",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: comma-separated skip labels from evaluate-pr"
+            },
+            {
+              "role": "flag",
+              "name": "config",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: path to changelog.yml"
+            },
+            {
+              "role": "flag",
+              "name": "existing-changelog-filename",
+              "type": "string",
+              "required": false,
+              "summary": "Optional: filename of a previously committed changelog for this PR"
+            },
+            {
+              "role": "flag",
+              "name": "log-level",
+              "shortName": "l",
+              "type": "enum",
+              "required": false,
+              "summary": "Minimum log level. Default: information",
+              "enumValues": [
+                "trace",
+                "debug",
+                "information",
+                "warning",
+                "error",
+                "critical",
+                "none"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "config-source",
+              "shortName": "c",
+              "type": "enum",
+              "required": false,
+              "summary": "Override the configuration source: local, remote",
+              "enumValues": [
+                "local",
+                "remote",
+                "embedded"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "skip-private-repositories",
+              "type": "boolean",
+              "required": false,
+              "summary": "Skip cloning private repositories"
+            }
+          ],
+          "hidden": true
         },
         {
           "path": [
@@ -3549,6 +3919,140 @@
               "summary": "Skip cloning private repositories"
             }
           ]
+        },
+        {
+          "path": [
+            "changelog"
+          ],
+          "name": "validate-labels",
+          "summary": "(CI) Validate PR labels against the changelog config without writing any files or calling the GitHub API.",
+          "notes": "A lightweight label-only gate intended for the pull_request event. Resolves\npivot.types, pivot.products, and rules.create skip labels against the PR's\nlabel set and exits non-zero on no-label. Does not perform title resolution, bot-loop\ndetection, or changelog-file lookup — use EvaluatePr when those are needed.\n\n\nOutputs: status (ok | no-label | skipped), type, products,\nlabel-table (shown on failure), product-label-table (shown on product failure),\nskip-labels.",
+          "usage": "docs-builder changelog validate-labels --config <file> --pr-labels <string> [options]",
+          "examples": [],
+          "parameters": [
+            {
+              "role": "flag",
+              "name": "config",
+              "type": "string",
+              "required": true,
+              "summary": "Path to the changelog.yml configuration file.",
+              "validations": [
+                {
+                  "kind": "fileExtensions",
+                  "values": [
+                    "yml",
+                    "yaml"
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "pr-labels",
+              "type": "string",
+              "required": true,
+              "summary": "Comma-separated list of PR labels (use ${{ join(github.event.pull_request.labels.*.name, ',') }} in actions)."
+            },
+            {
+              "role": "flag",
+              "name": "pr-number",
+              "type": "integer",
+              "required": false,
+              "summary": "PR number — required for decision metadata written when running on CI.",
+              "defaultValue": "0"
+            },
+            {
+              "role": "flag",
+              "name": "head-ref",
+              "type": "string",
+              "required": false,
+              "summary": "PR head branch ref — written to decision metadata when on CI."
+            },
+            {
+              "role": "flag",
+              "name": "head-sha",
+              "type": "string",
+              "required": false,
+              "summary": "PR head commit SHA — written to decision metadata when on CI."
+            },
+            {
+              "role": "flag",
+              "name": "is-fork",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the PR is from a fork.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "can-commit",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the commit strategy allows committing.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "maintainer-can-modify",
+              "type": "boolean",
+              "required": false,
+              "summary": "Whether the fork PR allows maintainer edits.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "head-repo",
+              "type": "string",
+              "required": false,
+              "summary": "Fork repository full name (owner/repo)."
+            },
+            {
+              "role": "flag",
+              "name": "comment-on-success",
+              "type": "boolean",
+              "required": false,
+              "summary": "Also comment when the check passes, saying whether the PR will be part of the release notes.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "log-level",
+              "shortName": "l",
+              "type": "enum",
+              "required": false,
+              "summary": "Minimum log level. Default: information",
+              "enumValues": [
+                "trace",
+                "debug",
+                "information",
+                "warning",
+                "error",
+                "critical",
+                "none"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "config-source",
+              "shortName": "c",
+              "type": "enum",
+              "required": false,
+              "summary": "Override the configuration source: local, remote",
+              "enumValues": [
+                "local",
+                "remote",
+                "embedded"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "skip-private-repositories",
+              "type": "boolean",
+              "required": false,
+              "summary": "Skip cloning private repositories"
+            }
+          ],
+          "hidden": true
         }
       ],
       "namespaces": [
