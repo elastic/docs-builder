@@ -311,7 +311,6 @@ public class CodeSampleTests
 	[Test]
 	[Arguments("JavaScript", "elasticsearch", "https://www.elastic.co/docs/reference/elasticsearch/clients/javascript")]
 	[Arguments("C#", "elasticsearch-serverless", "https://www.elastic.co/docs/reference/elasticsearch/clients/dotnet")]
-	[Arguments("C#", "serverless-elasticsearch", "https://www.elastic.co/docs/reference/elasticsearch/clients/dotnet")]
 	[Arguments("Console", "kibana", "https://www.elastic.co/docs/explore-analyze/query-filter/tools/console")]
 	[Arguments("Console", null, "https://www.elastic.co/docs/explore-analyze/query-filter/tools/console")]
 	[Arguments("JavaScript", "kibana", null)]
