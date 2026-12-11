@@ -7,7 +7,7 @@ using Elastic.Documentation.Publishing;
 namespace Elastic.Documentation.Configuration.Assembler;
 
 /// <summary>No instance is named: the environment is used as <c>assembler.yml</c> defines it.</summary>
-public sealed record InstanceNone(PublishEnvironment Environment);
+public sealed record InstanceNone;
 
 /// <summary>The environment as the instance <paramref name="Name"/> builds it.</summary>
 public sealed record InstanceApplied(PublishEnvironment Environment, string Name);
@@ -36,12 +36,12 @@ public static class PublishEnvironmentInstance
 		IEnvironmentVariables variables
 	)
 	{
-		var name = variables.GetEnvironmentVariable(DocsInstance.Variable)?.Trim();
-		if (string.IsNullOrEmpty(name))
-			return new InstanceNone(environment);
+		var name = DocsInstance.Normalize(variables.GetEnvironmentVariable(DocsInstance.Variable));
+		if (name is null)
+			return new InstanceNone();
 
 		if (!DocsInstance.IsValidName(name))
-			return new InstanceRejected($"{DocsInstance.Variable} '{name}' is not a valid instance name. {DocsInstance.NameRule}");
+			return new InstanceRejected(DocsInstance.InvalidName(name));
 
 		// The search resources of an instance must not be those of another environment.
 		var resourceEnvironment = DocsInstance.ResourceEnvironment(environment.Name, name);

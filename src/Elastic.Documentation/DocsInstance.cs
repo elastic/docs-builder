@@ -33,9 +33,12 @@ public static partial class DocsInstance
 	/// <summary>The instance name in <paramref name="value"/>, or <c>null</c> when it names none. An invalid name throws: falling back would use the shared index of the environment.</summary>
 	public static string? Parse(string? value)
 	{
-		if (string.IsNullOrWhiteSpace(value))
-			return null;
-		var name = value.Trim();
-		return IsValidName(name) ? name : throw new ArgumentException($"{Variable} '{name}' is not a valid instance name. {NameRule}");
+		var name = Normalize(value);
+		return name is null || IsValidName(name) ? name : throw new ArgumentException(InvalidName(name));
 	}
+
+	/// <summary>The trimmed name, or <c>null</c> when <paramref name="value"/> names no instance.</summary>
+	public static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+	public static string InvalidName(string name) => $"{Variable} '{name}' is not a valid instance name. {NameRule}";
 }

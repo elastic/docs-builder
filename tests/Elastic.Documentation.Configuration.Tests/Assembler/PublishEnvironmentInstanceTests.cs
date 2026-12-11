@@ -11,15 +11,6 @@ namespace Elastic.Documentation.Configuration.Tests.Assembler;
 
 public class PublishEnvironmentInstanceTests
 {
-	private sealed class FakeEnvironment(params (string Name, string Value)[] variables) : IEnvironmentVariables
-	{
-		private readonly Dictionary<string, string> _variables = variables.ToDictionary(v => v.Name, v => v.Value);
-
-		public string? GetEnvironmentVariable(string name) => _variables.GetValueOrDefault(name);
-
-		public bool IsRunningOnCI => false;
-	}
-
 	private const string Yaml =
 		"""
 		environments:
@@ -54,15 +45,7 @@ public class PublishEnvironmentInstanceTests
 	[Test]
 	[Arguments("prod")]
 	[Arguments("preview")]
-	public void Resolve_WithoutInstance_ReturnsTheBlockUnchanged(string environment) =>
-		Resolve(environment)
-			.Value
-			.Should()
-			.BeOfType<InstanceNone>()
-			.Which
-			.Environment
-			.Should()
-			.BeSameAs(Configuration.Environments[environment]);
+	public void Resolve_WithoutInstance_IsNoInstance(string environment) => Resolve(environment).Value.Should().BeOfType<InstanceNone>();
 
 	[Test]
 	public void Resolve_OverridesWithoutInstance_AreIgnored() =>
@@ -70,7 +53,7 @@ public class PublishEnvironmentInstanceTests
 			"prod",
 			(PublishEnvironmentInstance.UriVariable, "https://other.example"),
 			(PublishEnvironmentInstance.PathPrefixVariable, "other")
-		).Value.Should().BeOfType<InstanceNone>().Which.Environment.Should().BeSameAs(Configuration.Environments["prod"]);
+		).Value.Should().BeOfType<InstanceNone>();
 
 	[Test]
 	public void Resolve_BlankInstance_IsNoInstance() =>

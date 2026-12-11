@@ -88,13 +88,7 @@ public class AssemblerBuildService(
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
 			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
-			var currentStamp = AssemblerBuildStampService.Compute(
-				assembleContext.Endpoints.ResourceEnvironment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters,
-				assembleContext.Instance is null ? null : assembleContext.Environment
-			);
+			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
 			if (isUpToDate)
@@ -218,13 +212,7 @@ public class AssemblerBuildService(
 		if (success && !elasticsearchExportOnly && effectiveAssumeBuild)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var stamp = AssemblerBuildStampService.Compute(
-				assembleContext.Endpoints.ResourceEnvironment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters,
-				assembleContext.Instance is null ? null : assembleContext.Environment
-			);
+			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
 				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
@@ -258,4 +246,18 @@ public class AssemblerBuildService(
 
 		await context.WriteFileSystem.File.WriteAllTextAsync(llmsTxtPath, enhancedContent, Encoding.UTF8, ctx);
 	}
+
+	// The stamp is keyed on the environment and its instance. The settings of an instance come from env vars, so they are hashed too.
+	private static AssemblerBuildStamp? ComputeStamp(
+		AssembleContext context,
+		IEnumerable<Checkout> checkouts,
+		IReadOnlySet<Exporter> exporters
+	) =>
+		AssemblerBuildStampService.Compute(
+			context.Endpoints.ResourceEnvironment,
+			checkouts,
+			context.ConfigurationFileProvider,
+			exporters,
+			context.Endpoints.Instance is null ? null : context.Environment
+		);
 }

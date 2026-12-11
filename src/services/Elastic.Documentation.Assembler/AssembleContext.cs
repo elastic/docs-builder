@@ -62,9 +62,6 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 	/// <inheritdoc cref="IDocsSyncContext.EnvironmentName"/>
 	public string EnvironmentName => Environment.Name;
 
-	/// <summary>The instance of the environment this run builds, or <c>null</c> when <c>DOCS_INSTANCE</c> names none.</summary>
-	public string? Instance { get; private set; }
-
 	public AssembleContext(
 		AssemblyConfiguration configuration,
 		IConfigurationContext configurationContext,
@@ -121,7 +118,6 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 				return environment;
 			case InstanceApplied { Environment: var applied, Name: var instance }:
 				Endpoints.Instance = instance;
-				Instance = instance;
 				Collector.EmitHint(
 					ConfigurationPath.FullName,
 					$"Building instance '{instance}' of environment '{environment.Name}': it is served from {applied.Uri}, has its own search index, is not indexed by search engines and has no analytics."
