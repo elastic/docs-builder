@@ -65,7 +65,7 @@ public class AgentBuilderAskAiGateway(
 		// Agent Builder already returns SSE format, just return the stream directly
 		// The conversation ID will be extracted from the stream by the transformer
 		var stream = await response.Content.ReadAsStreamAsync(ctx);
-		return new AskAiGatewayResponse(stream, GeneratedConversationId: null);
+		return new AskAiGatewayResponse(stream);
 	}
 }
 
