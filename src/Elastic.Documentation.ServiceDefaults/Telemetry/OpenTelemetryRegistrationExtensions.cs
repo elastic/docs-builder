@@ -40,6 +40,11 @@ public static class OpenTelemetryRegistrationExtensions
 			return builder;
 
 		var environment = builder.Configuration["ENVIRONMENT"];
+		// An instance reports as its own environment, named like its search index, so the instances of one environment can be told apart
+		var deploymentEnvironment = DocsInstance.ResourceEnvironment(
+			!string.IsNullOrWhiteSpace(environment) ? environment : builder.Environment.EnvironmentName,
+			DocsInstance.Parse(builder.Configuration[DocsInstance.Variable])
+		);
 		var serviceName = registration.ServiceName;
 
 		var options = new ElasticOpenTelemetryOptions
@@ -64,17 +69,11 @@ public static class OpenTelemetryRegistrationExtensions
 		_ = builder.AddElasticOpenTelemetry(options, edotBuilder =>
 		{
 			_ = edotBuilder.ConfigureResource(
-				r => ResourceBuilderExtensions
-					.AddService(r, serviceName: serviceName, serviceVersion: VersionHelper.InformationalVersion)
-					.AddAttributes(new Dictionary<string, object>
-					{
-						["deployment.environment"] = !string.IsNullOrWhiteSpace(environment)
-							? environment
-							: builder.Environment.EnvironmentName,
-					})
-					// The values above are defaults. A later detector wins, so OTEL_SERVICE_NAME and
-					// OTEL_RESOURCE_ATTRIBUTES override them, as the OpenTelemetry specification expects.
-					.AddEnvironmentVariableDetector()
+				r => ResourceBuilderExtensions.AddService(
+					r,
+					serviceName: serviceName,
+					serviceVersion: VersionHelper.InformationalVersion
+				).AddAttributes(new Dictionary<string, object> { ["deployment.environment"] = deploymentEnvironment })
 			);
 			_ = edotBuilder
 				.WithLogging(logging =>

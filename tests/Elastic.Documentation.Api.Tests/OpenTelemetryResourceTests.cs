@@ -27,7 +27,7 @@ public class OpenTelemetryResourceTests
 	}
 
 	[Test]
-	public void UsesTheRegisteredNameAndTheEnvironmentByDefault()
+	public void ReportsTheEnvironmentWithoutAnInstance()
 	{
 		var attributes = ResourceAttributes(new() { ["ENVIRONMENT"] = "preview" });
 
@@ -36,17 +36,11 @@ public class OpenTelemetryResourceTests
 	}
 
 	[Test]
-	public void StandardVariablesOverrideTheDefaults()
+	public void ReportsAnInstanceAsItsOwnEnvironment()
 	{
-		var attributes = ResourceAttributes(new()
-		{
-			["ENVIRONMENT"] = "preview",
-			["OTEL_SERVICE_NAME"] = "docs-api-custom",
-			["OTEL_RESOURCE_ATTRIBUTES"] = "deployment.environment=demo,docs.extra=yes"
-		});
+		var attributes = ResourceAttributes(new() { ["ENVIRONMENT"] = "preview", ["DOCS_INSTANCE"] = "demo" });
 
-		attributes["service.name"].Should().Be("docs-api-custom");
-		attributes["deployment.environment"].Should().Be("demo");
-		attributes["docs.extra"].Should().Be("yes");
+		attributes["service.name"].Should().Be("docs-api");
+		attributes["deployment.environment"].Should().Be("preview_demo");
 	}
 }
