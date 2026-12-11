@@ -24,6 +24,9 @@ jobs:
   sync:
     if: github.repository == 'elastic/docs-builder'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,22 +48,20 @@ jobs:
             echo "The icons already match EUI main, nothing to do"
           fi
 
-      - name: Get token
-        id: get_token
+      # The push and the PR must come from a token other than GITHUB_TOKEN, or CI does not run on the PR.
+      # The token policy token-policy-docs-builder-sync-eui-icons grants contents and pull_requests write on this repository.
+      - name: Fetch ephemeral GitHub token
+        id: fetch-ephemeral-token
         if: steps.changes.outputs.changed == 'true'
-        uses: actions/create-github-app-token@v3
+        uses: elastic/ci-gh-actions/fetch-github-token@v1
         with:
-          app-id: ${{ secrets.OBS_AUTOMATION_APP_ID }}
-          private-key: ${{ secrets.OBS_AUTOMATION_APP_PEM }}
-          permission-contents: write
-          permission-pull-requests: write
-          repositories: docs-builder
+          vault-instance: "ci-prod"
 
       # Only this workflow writes the branch, so each run replaces it with a fresh commit on top of main.
       - name: Push the branch
         if: steps.changes.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ steps.get_token.outputs.token }}
+          GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
           git config user.name "github-actions[bot]"
@@ -72,7 +73,7 @@ jobs:
       - name: Open or update the pull request
         if: steps.changes.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ steps.get_token.outputs.token }}
+          GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
         run: |
           number=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')
           if [ -n "${number}" ]; then
