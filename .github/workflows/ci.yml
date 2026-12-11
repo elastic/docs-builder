@@ -237,11 +237,24 @@ jobs:
         # already passed them before the merge. Empty leaves the project defaults alone.
         env:
           Curb_Bypass: true
+          MSBUILD_BINLOG: .artifacts/compile.binlog
           EnforceCodeStyleInBuild: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
           EnableTrimAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
           EnableAotAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
           EnableSingleFileAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
         run: dotnet run --project build -c release -- compile
+
+      # The binary log shows where the compile spends its time on this runner, see the Msbuild Structured Log Viewer.
+      # Artifacts of a public repository can be downloaded by anyone signed in to GitHub. This job has no secrets,
+      # and the log holds project files, paths and the runner environment, so it is kept for three days.
+      - name: Upload the compile binary log
+        if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: compile-binlog-${{ matrix.os }}
+          path: .artifacts/compile.binlog
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Check CLI schema is up to date
         if: ${{ needs.changes.outputs.code == 'true' && (matrix.os == 'ubuntu-latest') }}
