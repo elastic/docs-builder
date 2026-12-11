@@ -16,6 +16,9 @@ preserved. Wrap the JSON in a fenced `json` block so Markdown does not interpret
 its indentation or punctuation. The JSON is treated as literal data, without
 code-block substitutions or callouts.
 
+The example below mixes scalar fields, a struct, lists, a list of structs and a fixed-size list.
+Struct and list fields expand to show their children.
+
 ::::::{tab-set}
 
 :::::{tab-item} Output
@@ -23,18 +26,52 @@ code-block substitutions or callouts.
 ::::{schema} arrow-json
 ```json
 {
-  "fields": [{
-    "name": "value",
-    "nullable": true,
-    "type": {"name": "list"},
-    "children": [{
-      "name": "$data$",
-      "nullable": false,
-      "type": {"name": "int", "bitWidth": 32, "isSigned": true},
-      "children": []
-    }],
-    "metadata": [{"key": "elastic:type", "value": "integer"}]
-  }]
+  "fields": [
+    {"name": "@timestamp", "nullable": false, "type": {"name": "timestamp", "unit": "MILLISECOND", "timezone": null}, "children": [], "metadata": [{"key": "elastic:type", "value": "date"}]},
+    {"name": "message", "nullable": true, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "text"}]},
+    {"name": "bytes", "nullable": true, "type": {"name": "int", "bitWidth": 64, "isSigned": true}, "children": [], "metadata": [{"key": "elastic:type", "value": "long"}]},
+    {"name": "price", "nullable": true, "type": {"name": "decimal", "precision": 18, "scale": 2, "bitWidth": 128}, "children": []},
+    {"name": "host", "nullable": true, "type": {"name": "struct"},
+      "children": [
+        {"name": "name", "nullable": false, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "keyword"}]},
+        {"name": "ip", "nullable": true, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "ip"}]},
+        {"name": "cpu", "nullable": true, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": [], "metadata": [{"key": "elastic:type", "value": "double"}]}
+      ]
+    },
+    {"name": "location", "nullable": true, "type": {"name": "struct"},
+      "children": [
+        {"name": "lat", "nullable": false, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": []},
+        {"name": "lon", "nullable": false, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": []}
+      ],
+      "metadata": [{"key": "elastic:type", "value": "geo_point"}]
+    },
+    {"name": "tags", "nullable": true, "type": {"name": "list"},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "utf8"}, "children": []}
+      ],
+      "metadata": [{"key": "elastic:type", "value": "keyword"}]
+    },
+    {"name": "scores", "nullable": true, "type": {"name": "fixedsizelist", "listSize": 3},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "floatingpoint", "precision": "SINGLE"}, "children": []}
+      ]
+    },
+    {"name": "events", "nullable": true, "type": {"name": "list"},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "struct"},
+          "children": [
+            {"name": "action", "nullable": false, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "keyword"}]},
+            {"name": "took", "nullable": true, "type": {"name": "duration", "unit": "MILLISECOND"}, "children": []},
+            {"name": "labels", "nullable": true, "type": {"name": "list"},
+              "children": [
+                {"name": "$data$", "nullable": false, "type": {"name": "utf8"}, "children": []}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
 ```
 ::::
@@ -47,18 +84,52 @@ code-block substitutions or callouts.
 :::{schema} arrow-json
 ```json
 {
-  "fields": [{
-    "name": "value",
-    "nullable": true,
-    "type": {"name": "list"},
-    "children": [{
-      "name": "$data$",
-      "nullable": false,
-      "type": {"name": "int", "bitWidth": 32, "isSigned": true},
-      "children": []
-    }],
-    "metadata": [{"key": "elastic:type", "value": "integer"}]
-  }]
+  "fields": [
+    {"name": "@timestamp", "nullable": false, "type": {"name": "timestamp", "unit": "MILLISECOND", "timezone": null}, "children": [], "metadata": [{"key": "elastic:type", "value": "date"}]},
+    {"name": "message", "nullable": true, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "text"}]},
+    {"name": "bytes", "nullable": true, "type": {"name": "int", "bitWidth": 64, "isSigned": true}, "children": [], "metadata": [{"key": "elastic:type", "value": "long"}]},
+    {"name": "price", "nullable": true, "type": {"name": "decimal", "precision": 18, "scale": 2, "bitWidth": 128}, "children": []},
+    {"name": "host", "nullable": true, "type": {"name": "struct"},
+      "children": [
+        {"name": "name", "nullable": false, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "keyword"}]},
+        {"name": "ip", "nullable": true, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "ip"}]},
+        {"name": "cpu", "nullable": true, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": [], "metadata": [{"key": "elastic:type", "value": "double"}]}
+      ]
+    },
+    {"name": "location", "nullable": true, "type": {"name": "struct"},
+      "children": [
+        {"name": "lat", "nullable": false, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": []},
+        {"name": "lon", "nullable": false, "type": {"name": "floatingpoint", "precision": "DOUBLE"}, "children": []}
+      ],
+      "metadata": [{"key": "elastic:type", "value": "geo_point"}]
+    },
+    {"name": "tags", "nullable": true, "type": {"name": "list"},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "utf8"}, "children": []}
+      ],
+      "metadata": [{"key": "elastic:type", "value": "keyword"}]
+    },
+    {"name": "scores", "nullable": true, "type": {"name": "fixedsizelist", "listSize": 3},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "floatingpoint", "precision": "SINGLE"}, "children": []}
+      ]
+    },
+    {"name": "events", "nullable": true, "type": {"name": "list"},
+      "children": [
+        {"name": "$data$", "nullable": false, "type": {"name": "struct"},
+          "children": [
+            {"name": "action", "nullable": false, "type": {"name": "utf8"}, "children": [], "metadata": [{"key": "elastic:type", "value": "keyword"}]},
+            {"name": "took", "nullable": true, "type": {"name": "duration", "unit": "MILLISECOND"}, "children": []},
+            {"name": "labels", "nullable": true, "type": {"name": "list"},
+              "children": [
+                {"name": "$data$", "nullable": false, "type": {"name": "utf8"}, "children": []}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
 ```
 :::
