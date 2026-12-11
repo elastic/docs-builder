@@ -467,8 +467,7 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 		{
 			case SchemaTreeBlock schemaBlock:
 				renderer.EnsureBlockSpacing();
-				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, markdown: true))
-					renderer.WriteLine(line);
+				renderer.Write(SchemaTreeText.Render(schemaBlock.Tree));
 				renderer.EnsureLine();
 				return;
 			case ImageBlock imageBlock:

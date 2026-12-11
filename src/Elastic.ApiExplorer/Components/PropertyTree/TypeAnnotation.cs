@@ -29,5 +29,26 @@ public record TypeSpan(
 /// </summary>
 public record TypeAnnotation(IReadOnlyList<TypeSpan> Spans)
 {
+	/// <summary>A constraint longer than this shows its full text as a tooltip.</summary>
+	public const int MaxInlineConstraintLength = 40;
+
 	public string Text => string.Concat(Spans.Select(s => s.Lead + s.Text)).Trim();
+
+	/// <summary>This annotation followed by one inline chip per constraint.</summary>
+	public TypeAnnotation WithConstraints(IReadOnlyList<ConstraintDisplay> constraints)
+	{
+		if (constraints.Count == 0)
+			return this;
+
+		var spans = new List<TypeSpan>(Spans.Count + constraints.Count);
+		spans.AddRange(Spans);
+		foreach (var constraint in constraints)
+		{
+			var label = constraint.Code is null ? constraint.Text : $"{constraint.Text}{constraint.Code}";
+			var title = label.Length > MaxInlineConstraintLength ? label : null;
+			spans.Add(new TypeSpan(label, SchemaHelpers.ConstraintCssClass, title, Lead: " · "));
+		}
+
+		return new TypeAnnotation(spans);
+	}
 }

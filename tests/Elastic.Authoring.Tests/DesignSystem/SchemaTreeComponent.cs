@@ -8,7 +8,7 @@ public class SchemaTreeComponent : DesignSystemDirectiveTest
 {
 	protected override string Markdown =>
 		"""
-		:::{schema} arrow
+		:::{schema} arrow-json
 		```json
 		{"fields":[{"name":"value","nullable":true,"type":{"name":"struct"},"children":[{"name":"child","nullable":false,"type":{"name":"utf8"},"children":[]}]}]}
 		```
