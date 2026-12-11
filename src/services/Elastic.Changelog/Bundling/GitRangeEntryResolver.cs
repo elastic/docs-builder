@@ -327,7 +327,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			return true;
 
 		var expected = $"{owner}/{repo}#{prNumber}".ToLowerInvariant();
-		return candidate.Prs.Any(pr => ChangelogBundlingService.NormalizePrForComparison(pr, owner, repo) == expected);
+		return candidate.Prs.Any(pr => PullRequestReference.Parse(pr, owner, repo).ComparisonKey == expected);
 	}
 
 	/// <summary>The pull requests of one range whose labels map to no type, counted while their entries are synthesized.</summary>

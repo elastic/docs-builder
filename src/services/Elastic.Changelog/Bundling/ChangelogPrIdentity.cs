@@ -39,7 +39,7 @@ internal static class ChangelogPrIdentity
 
 	/// <summary>
 	/// Extracts the PR number from a value already normalized by
-	/// <see cref="ChangelogBundlingService.NormalizePrForComparison"/> (<c>owner/repo#n</c>).
+	/// <see cref="Elastic.Documentation.ReleaseNotes.PullRequestReference.ComparisonKey"/> (<c>owner/repo#n</c>).
 	/// </summary>
 	public static bool TryParseNumberFromNormalized(string normalized, out int number)
 	{

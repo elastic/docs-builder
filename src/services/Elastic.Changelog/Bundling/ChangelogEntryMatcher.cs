@@ -300,7 +300,7 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 		var fileNumbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
 		foreach (var pr in criteria.PrsToMatch)
 		{
-			var normalizedPrToMatch = ChangelogBundlingService.NormalizePrForComparison(pr, criteria.DefaultOwner, criteria.DefaultRepo);
+			var normalizedPrToMatch = PullRequestReference.Parse(pr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 			if (ChangelogPrIdentity.TryParseNumberFromNormalized(normalizedPrToMatch, out var prNumber) && fileNumbers.Contains(prNumber))
 			{
 				_ = matchedPrs.Add(pr);
@@ -314,14 +314,10 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 
 		foreach (var dataPr in prs.Where(pr => !string.IsNullOrWhiteSpace(pr)))
 		{
-			var normalizedPr = ChangelogBundlingService.NormalizePrForComparison(dataPr, criteria.DefaultOwner, criteria.DefaultRepo);
+			var normalizedPr = PullRequestReference.Parse(dataPr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 			foreach (var pr in criteria.PrsToMatch)
 			{
-				var normalizedPrToMatch = ChangelogBundlingService.NormalizePrForComparison(
-					pr,
-					criteria.DefaultOwner,
-					criteria.DefaultRepo
-				);
+				var normalizedPrToMatch = PullRequestReference.Parse(pr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 				if (normalizedPr == normalizedPrToMatch)
 				{
 					_ = matchedPrs.Add(pr);
