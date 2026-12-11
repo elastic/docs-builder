@@ -1,0 +1,69 @@
+name: openapi-publish
+
+# Publishes the docs API's OpenAPI document to the spec bucket that API Explorer reads, as
+# elastic/docs-builder/main/docs-api.json, the same way elastic/elasticsearch-specification publishes its specs.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.github/workflows/openapi-publish.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'elastic/docs-builder'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The API starts without Elasticsearch or LLM settings, and serves the document it describes itself with.
+      - name: Generate the OpenAPI document
+        env:
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+        # language=bash
+        run: |
+          set -euo pipefail
+          mkdir -p .artifacts/openapi
+          # Without --no-launch-profile, launchSettings.json picks another port and the Development environment.
+          dotnet run --no-launch-profile --project src/api/Elastic.Documentation.Api > .artifacts/openapi/api.log 2>&1 &
+          api=$!
+          trap 'pkill -P "$api"; kill "$api" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 90); do
+            if curl -sf -o .artifacts/openapi/docs-api.json http://127.0.0.1:5080/docs/_api/v1/openapi.json; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat .artifacts/openapi/api.log
+          echo "::error::The docs API did not serve /docs/_api/v1/openapi.json"
+          exit 1
+
+      - name: Lint the document
+        uses: elastic/docs-actions/openapi/lint@v1
+        with:
+          spec-path: .artifacts/openapi/docs-api.json
+
+      - name: Publish the document
+        uses: elastic/docs-actions/openapi/upload@v1
+        with:
+          spec-path: .artifacts/openapi/docs-api.json
+          spec-name: docs-api
