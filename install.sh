@@ -16,6 +16,10 @@ VERSION="${DOCS_BUILDER_VERSION:-latest}"
 
 # Determine binary to download based on OS
 if [ "$OS" = "darwin" ]; then
+  if [ "$ARCH" = "x64" ]; then
+    echo "docs-builder no longer ships a macOS build for Intel processors. Use the Docker image ghcr.io/elastic/docs-builder instead."
+    exit 1
+  fi
   BINARY="docs-builder-mac-$ARCH.zip"
   DEFAULT_INSTALL_DIR="/usr/local/bin"
 elif [ "$OS" = "linux" ]; then

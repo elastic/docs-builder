@@ -339,7 +339,7 @@ jobs:
       fail-fast: false
       matrix:
         # Native AOT links against the host glibc; keep ubuntu in sync with the noble-chiseled base image (build/Targets.fs).
-        os: [ ubuntu-24.04, windows-latest, macos-latest, macos-latest-large ]
+        os: [ ubuntu-24.04, windows-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
