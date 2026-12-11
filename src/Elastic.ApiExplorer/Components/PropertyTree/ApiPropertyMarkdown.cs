@@ -8,7 +8,7 @@ using Elastic.ApiExplorer.Infrastructure;
 namespace Elastic.ApiExplorer.Components.PropertyTree;
 
 /// <summary>Serializes a property tree to readable CommonMark.</summary>
-internal static class ApiPropertyMarkdown
+public static class ApiPropertyMarkdown
 {
 	public static void WriteList(StringBuilder markdown, ApiPropertyList? properties, string apiBaseUrl, int depth = 0)
 	{

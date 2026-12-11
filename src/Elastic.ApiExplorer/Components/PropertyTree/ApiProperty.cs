@@ -9,7 +9,6 @@ using Elastic.ApiExplorer.Types;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Site.ApplicabilityBadges;
 using Microsoft.AspNetCore.Html;
-using Microsoft.OpenApi;
 
 namespace Elastic.ApiExplorer.Components.PropertyTree;
 
@@ -172,8 +171,9 @@ public record ApiPropertyChildren
 }
 
 /// <summary>
-/// A single renderable property row: wraps the underlying <see cref="IOpenApiSchema"/> for verbatim
-/// scalar reads and precomputes every structural and display decision the view needs.
+/// A single renderable property row, with every structural and display decision the view needs precomputed. It does not
+/// depend on where the fields come from: <see cref="ApiPropertyTreeBuilder"/> builds it from OpenAPI schemas, and other
+/// schema formats (Arrow) build it from their own, so they share the views and styles.
 /// </summary>
 public record ApiProperty
 {
@@ -193,9 +193,6 @@ public record ApiProperty
 
 	/// <summary>The name the page shows for a row called <paramref name="name"/>.</summary>
 	public static string DisplayNameOf(string name) => name == ApiPropertyPath.MapKeyMarker ? MapKeyDisplayName : name;
-
-	/// <summary>The underlying OpenAPI schema; views read scalar values off it directly.</summary>
-	public required IOpenApiSchema Schema { get; init; }
 
 	public required string AnchorId { get; init; }
 
