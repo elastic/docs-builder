@@ -7,4 +7,5 @@ namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 public class SchemaTreeViewModel : DirectiveViewModel
 {
 	public IReadOnlyList<SchemaField> Nodes => ((SchemaTreeBlock)DirectiveBlock).Fields;
+	public IReadOnlyList<KeyValuePair<string, string>> Metadata => ((SchemaTreeBlock)DirectiveBlock).Metadata;
 }

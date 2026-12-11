@@ -466,8 +466,10 @@ public class LlmDirectiveRenderer : MarkdownObjectRenderer<LlmMarkdownRenderer, 
 		switch (obj)
 		{
 			case SchemaTreeBlock schemaBlock:
+				if (schemaBlock.Fields.Count == 0)
+					return;
 				renderer.EnsureBlockSpacing();
-				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, markdown: true))
+				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, schemaBlock.Metadata, markdown: true))
 					renderer.WriteLine(line);
 				renderer.EnsureLine();
 				return;

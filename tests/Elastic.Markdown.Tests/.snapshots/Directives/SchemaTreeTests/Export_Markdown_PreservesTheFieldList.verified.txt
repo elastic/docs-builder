@@ -1,4 +1,4 @@
 - `value` — `List` — nullable
-  Metadata: elastic:type = "date_range"
+  Metadata: `elastic:type = "date_range"`
   - `$data$` — `Struct` — non-null
     - `from` — `TimeStampMilli` — nullable

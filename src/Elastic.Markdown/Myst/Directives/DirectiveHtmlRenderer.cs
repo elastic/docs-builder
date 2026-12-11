@@ -101,7 +101,8 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 					WriteIncludeBlock(renderer, includeBlock);
 				return;
 			case SchemaTreeBlock tree:
-				RenderRazorSlice(SchemaTreeView.Create(new SchemaTreeViewModel { DirectiveBlock = tree }), renderer);
+				if (tree.Fields.Count > 0)
+					RenderRazorSlice(SchemaTreeView.Create(new SchemaTreeViewModel { DirectiveBlock = tree }), renderer);
 				return;
 			case SettingsBlock settingsBlock:
 				WriteSettingsBlock(renderer, settingsBlock);

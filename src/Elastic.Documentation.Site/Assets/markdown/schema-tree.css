@@ -68,10 +68,12 @@
 }
 
 /* Preserve the docs' monospace font while removing inline-code chrome within the field diagram. */
-.schema-tree code {
+.schema-tree .schema-tree__node code,
+.schema-tree .schema-tree__description code {
 	padding: 0;
 	border: 0;
 	background: none;
+	color: inherit;
 	font-size: inherit;
 }
 

@@ -9,7 +9,7 @@ namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 /// <summary>Adapts the JSON produced by Arrow Java's Schema.toJson() to renderable fields.</summary>
 internal static class ArrowSchemaParser
 {
-	public static IReadOnlyList<SchemaField> Parse(string json)
+	public static ArrowSchema Parse(string json)
 	{
 		using var document = JsonDocument.Parse(json);
 		try
@@ -17,7 +17,7 @@ internal static class ArrowSchemaParser
 			var fields = Require(document.RootElement, "fields");
 			if (fields.ValueKind != JsonValueKind.Array || fields.GetArrayLength() == 0)
 				throw new JsonException("Arrow schema requires a non-empty fields array.");
-			return fields.EnumerateArray().Select(ParseField).ToArray();
+			return new ArrowSchema(fields.EnumerateArray().Select(ParseField).ToArray(), ParseMetadata(document.RootElement));
 		}
 		catch (InvalidOperationException e)
 		{
@@ -40,22 +40,35 @@ internal static class ArrowSchemaParser
 		if (children.ValueKind != JsonValueKind.Array)
 			throw new JsonException($"Field '{name}' requires a children array.");
 
-		var metadata = new List<KeyValuePair<string, string>>();
-		if (field.TryGetProperty("metadata", out var entries))
-		{
-			if (entries.ValueKind != JsonValueKind.Array)
-				throw new JsonException($"Field '{name}' requires a metadata array.");
-			foreach (var entry in entries.EnumerateArray())
-				metadata.Add(new KeyValuePair<string, string>(String(entry, "key"), String(entry, "value")));
-		}
-
 		return new SchemaField(
 			name,
-			FormatType(type),
+			FormatType(type) + FormatDictionary(field),
 			nullable.GetBoolean(),
-			metadata,
+			ParseMetadata(field),
 			children.EnumerateArray().Select(ParseField).ToArray()
 		);
+	}
+
+	private static IReadOnlyList<KeyValuePair<string, string>> ParseMetadata(JsonElement owner)
+	{
+		if (!owner.TryGetProperty("metadata", out var entries))
+			return [];
+		if (entries.ValueKind != JsonValueKind.Array)
+			throw new JsonException("Arrow schema requires a metadata array.");
+		return entries
+			.EnumerateArray()
+			.Select(entry => new KeyValuePair<string, string>(String(entry, "key"), String(entry, "value")))
+			.ToArray();
+	}
+
+	private static string FormatDictionary(JsonElement field)
+	{
+		if (!field.TryGetProperty("dictionary", out var dictionary) || dictionary.ValueKind == JsonValueKind.Null)
+			return "";
+		var id = Require(dictionary, "id").GetInt64();
+		var indexType = FormatType(Require(dictionary, "indexType"));
+		var ordered = Require(dictionary, "isOrdered").GetBoolean();
+		return $" [dictionary: id={id}, indexType={indexType}, isOrdered={ordered.ToString().ToLowerInvariant()}]";
 	}
 
 	private static string FormatType(JsonElement type)
@@ -68,7 +81,7 @@ internal static class ArrowSchemaParser
 			"list" => "List",
 			"largelist" => "LargeList",
 			"listview" => "ListView",
-			"map" => "Map",
+			"map" => "Map[keysSorted=" + Require(type, "keysSorted").GetBoolean().ToString().ToLowerInvariant() + "]",
 			"bool" => "Boolean",
 			"utf8" => "VarChar",
 			"largeutf8" => "LargeVarChar",
@@ -84,10 +97,7 @@ internal static class ArrowSchemaParser
 				"DOUBLE" => "Float64",
 				var precision => throw new JsonException($"Unknown Arrow floating-point precision '{precision}'.")
 			},
-			"timestamp" =>
-				"TimeStamp"
-					+ TimeUnit(type)
-					+ (type.TryGetProperty("timezone", out var zone) && zone.ValueKind == JsonValueKind.String ? "TZ" : ""),
+			"timestamp" => FormatTimestamp(type),
 			"date" => String(type, "unit") switch
 			{
 				"DAY" => "DateDay",
@@ -108,6 +118,17 @@ internal static class ArrowSchemaParser
 					+ "]",
 			_ => FormatOtherType(type, name)
 		};
+	}
+
+	private static string FormatTimestamp(JsonElement type)
+	{
+		var timestamp = "TimeStamp" + TimeUnit(type);
+		if (!type.TryGetProperty("timezone", out var zone) || zone.ValueKind == JsonValueKind.Null)
+			return timestamp;
+		if (zone.ValueKind != JsonValueKind.String)
+			throw new JsonException("Arrow timestamp timezone must be a string or null.");
+		var timezone = zone.GetString();
+		return string.IsNullOrEmpty(timezone) ? timestamp : $"{timestamp}TZ[{timezone}]";
 	}
 
 	// Preserve unfamiliar Arrow type parameters rather than silently presenting a different physical type.
@@ -143,3 +164,5 @@ internal static class ArrowSchemaParser
 			: throw new JsonException($"Arrow schema '{name}' must be a string.");
 	}
 }
+
+internal sealed record ArrowSchema(IReadOnlyList<SchemaField> Fields, IReadOnlyList<KeyValuePair<string, string>> Metadata);

@@ -13,6 +13,7 @@ public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context)
 {
 	public override string Directive => "schema";
 	public IReadOnlyList<SchemaField> Fields { get; private set; } = [];
+	public IReadOnlyList<KeyValuePair<string, string>> Metadata { get; private set; } = [];
 
 	public override void FinalizeAndValidate(ParserContext context)
 	{
@@ -28,7 +29,9 @@ public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context)
 		}
 		try
 		{
-			Fields = ArrowSchemaParser.Parse(code.Lines.ToString());
+			var schema = ArrowSchemaParser.Parse(code.Lines.ToString());
+			Fields = schema.Fields;
+			Metadata = schema.Metadata;
 		}
 		catch (JsonException e)
 		{
