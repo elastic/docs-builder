@@ -128,7 +128,7 @@ public class DirectiveBlockParser : FencedBlockParserBase<DirectiveBlock>
 		if (info.IndexOf("{literalinclude}") > 0)
 			return new LiteralIncludeBlock(this, context);
 
-		if (info.IndexOf("{schema-tree}") > 0)
+		if (info.IndexOf("{schema}") > 0)
 			return new SchemaTreeBlock(this, context);
 
 		if (info.IndexOf("{settings}") > 0)

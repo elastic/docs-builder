@@ -15,6 +15,7 @@ using Elastic.Markdown.Myst.Directives.Image;
 using Elastic.Markdown.Myst.Directives.Include;
 using Elastic.Markdown.Myst.Directives.Math;
 using Elastic.Markdown.Myst.Directives.RelatedLearning;
+using Elastic.Markdown.Myst.Directives.SchemaTree;
 using Elastic.Markdown.Myst.Directives.Settings;
 using Elastic.Markdown.Myst.Directives.Tabs;
 using Elastic.Markdown.Myst.Renderers.LlmMarkdown;
@@ -236,6 +237,11 @@ public class PlainTextDirectiveRenderer : MarkdownObjectRenderer<PlainTextRender
 	{
 		switch (obj)
 		{
+			case SchemaTreeBlock schemaBlock:
+				renderer.EnsureBlockSpacing();
+				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, markdown: false))
+					renderer.WriteLine(line);
+				return;
 			case ImageBlock imageBlock:
 				// Just output alt text
 				if (!string.IsNullOrEmpty(imageBlock.Alt))

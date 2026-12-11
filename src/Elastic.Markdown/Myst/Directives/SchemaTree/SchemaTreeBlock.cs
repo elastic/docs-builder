@@ -2,42 +2,37 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Text.Json;
 using Elastic.Markdown.Diagnostics;
 using Markdig.Syntax;
 
 namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 
-/// <summary>Renders an ordinary Markdown field list as an expandable tree.</summary>
+/// <summary>Adapts a structured schema to the shared field-tree representation.</summary>
 public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context) : DirectiveBlock(parser, context)
 {
-	public override string Directive => "schema-tree";
-	public ListBlock? Tree { get; private set; }
+	public override string Directive => "schema";
+	public IReadOnlyList<SchemaField> Fields { get; private set; } = [];
 
 	public override void FinalizeAndValidate(ParserContext context)
 	{
-		if (Count != 1 || this[0] is not ListBlock { IsOrdered: false } list)
+		if (!string.Equals(Arguments?.Trim(), "arrow", StringComparison.OrdinalIgnoreCase))
 		{
-			this.EmitError("schema-tree requires one unordered Markdown list.");
+			this.EmitError("schema requires a supported format (arrow).");
 			return;
 		}
-
-		Tree = list;
-		ValidateFields(list);
-	}
-
-	// Match the view's traversal: description blocks can contain unrelated lists.
-	private void ValidateFields(ListBlock list)
-	{
-		foreach (var item in list.OfType<ListItemBlock>())
+		if (Count != 1 || this[0] is not FencedCodeBlock { Info: "json" } code)
 		{
-			if (item.Count == 0 || item[0] is not ParagraphBlock)
-				this.EmitError("Each schema-tree item requires a label paragraph.");
-			foreach (var child in item.OfType<ListBlock>())
-			{
-				if (child.IsOrdered)
-					this.EmitError("schema-tree child lists must be unordered.");
-				ValidateFields(child);
-			}
+			this.EmitError("schema arrow requires one fenced json code block containing Arrow Schema.toJson() output.");
+			return;
+		}
+		try
+		{
+			Fields = ArrowSchemaParser.Parse(code.Lines.ToString());
+		}
+		catch (JsonException e)
+		{
+			this.EmitError($"Invalid Arrow schema JSON: {e.Message}");
 		}
 	}
 }
