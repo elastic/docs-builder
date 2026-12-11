@@ -60,4 +60,4 @@ jobs:
           PRODUCTS: ${{ steps.products.outputs.ids }}
         run: >
           dotnet run --project src/tooling/docs-builder -c release --no-build --
-          changelog admin validate-onboarding --config-source local --products "$PRODUCTS"
+          changelog admin validate-onboarding --config-source local "$PRODUCTS"

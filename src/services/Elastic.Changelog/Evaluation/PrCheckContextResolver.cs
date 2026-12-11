@@ -11,6 +11,7 @@ namespace Elastic.Changelog.Evaluation;
 /// <summary>Values the caller passed on the command line. A null value means "not passed".</summary>
 public sealed record PrCheckOverrides
 {
+	public string? Title { get; init; }
 	public string[]? Labels { get; init; }
 	public string? HeadRef { get; init; }
 	public string? HeadSha { get; init; }
@@ -66,7 +67,7 @@ public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVari
 			PrNumber = prNumber,
 			LabelsKnown = labels is not null,
 			Labels = labels ?? [],
-			Title = payload?.Title ?? api?.Title ?? string.Empty,
+			Title = overrides.Title ?? payload?.Title ?? api?.Title ?? string.Empty,
 			Body = payload?.Body ?? api?.Body,
 			HeadRef = overrides.HeadRef ?? payload?.HeadRef ?? api?.HeadRef ?? string.Empty,
 			HeadSha = overrides.HeadSha ?? payload?.HeadSha ?? api?.HeadSha ?? string.Empty,
@@ -81,5 +82,5 @@ public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVari
 	}
 
 	private static bool NeedsApi(PrCheckOverrides overrides) =>
-		overrides.Labels is null || overrides.HeadRef is null || overrides.HeadSha is null;
+		overrides.Labels is null || overrides.HeadRef is null || overrides.HeadSha is null || overrides.Title is null;
 }

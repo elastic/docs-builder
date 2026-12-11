@@ -55,13 +55,13 @@ internal sealed class ChangelogFileCommands(
 	/// <c>changelog ci changelog-file read</c>.
 	/// </remarks>
 	/// <param name="prNumber">Pull request number.</param>
-	/// <param name="config">Path to the changelog.yml configuration file</param>
-	/// <param name="owner">GitHub repository owner</param>
-	/// <param name="repo">GitHub repository name</param>
-	/// <param name="prTitle">Pull request title</param>
-	/// <param name="prLabels">Comma-separated PR labels</param>
-	/// <param name="headRef">PR head branch ref</param>
-	/// <param name="headSha">PR head commit SHA</param>
+	/// <param name="config">Path to the changelog.yml configuration file. Defaults to <c>docs/changelog.yml</c> in the git root.</param>
+	/// <param name="owner">GitHub repository owner. Defaults to <c>GITHUB_REPOSITORY</c>, then the git remote.</param>
+	/// <param name="repo">GitHub repository name. Defaults to <c>GITHUB_REPOSITORY</c>, then the git remote.</param>
+	/// <param name="prTitle">Pull request title. Defaults to the event payload, then GitHub.</param>
+	/// <param name="prLabels">Comma-separated PR labels. Defaults to the event payload, then GitHub.</param>
+	/// <param name="headRef">PR head branch ref. Defaults to the event payload, then GitHub.</param>
+	/// <param name="headSha">PR head commit SHA. Defaults to the event payload, then GitHub.</param>
 	/// <param name="stagingDir">Directory that receives the generated entry before it is packaged</param>
 	/// <param name="outputDir">Directory that receives the packaged entry and <c>metadata.json</c></param>
 	/// <param name="stripTitlePrefix">Remove square-bracket prefixes from the PR title</param>
@@ -72,19 +72,19 @@ internal sealed class ChangelogFileCommands(
 	[NoOptionsInjection]
 	public async Task<int> Generate(
 		[Argument] int prNumber,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo config,
-		string owner,
-		string repo,
-		string prTitle,
-		string prLabels,
-		string headRef,
-		string headSha,
+		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo? config = null,
+		string? owner = null,
+		string? repo = null,
+		string? prTitle = null,
+		string? prLabels = null,
+		string? headRef = null,
+		string? headSha = null,
 		string stagingDir = ".artifacts/changelog-staging",
 		string outputDir = ".artifacts/changelog-artifact",
 		bool stripTitlePrefix = false,
-		bool isFork = false,
-		bool canCommit = false,
-		bool maintainerCanModify = false,
+		bool? isFork = null,
+		bool? canCommit = null,
+		bool? maintainerCanModify = null,
 		string? headRepo = null,
 		CancellationToken ct = default
 	)
@@ -92,19 +92,47 @@ internal sealed class ChangelogFileCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
+		var (resolvedOwner, resolvedRepo, repoRoot) = ResolveOwnerRepo(owner, repo, environmentVariables);
+		var configPath = config?.FullName ?? FileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
+		var pr = await new PrCheckContextResolver(new GitHubPrService(logFactory), environmentVariables, new FileSystem()).ResolveAsync(
+			prNumber,
+			resolvedOwner,
+			resolvedRepo,
+			new PrCheckOverrides
+			{
+				Title = prTitle,
+				Labels = prLabels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+				HeadRef = string.IsNullOrEmpty(headRef) ? null : headRef,
+				HeadSha = string.IsNullOrEmpty(headSha) ? null : headSha,
+				HeadRepo = headRepo,
+				IsFork = isFork,
+				CanCommit = canCommit,
+				MaintainerCanModify = maintainerCanModify
+			},
+			ctx
+		);
+		if (!pr.LabelsKnown)
+		{
+			collector.EmitGlobalError("The pull request labels are unknown. Pass --pr-labels, run in GitHub Actions, or set GITHUB_TOKEN.");
+			_ = collector.StartAsync(ctx);
+			await collector.WaitForDrain();
+			await collector.StopAsync(ctx);
+			return 1;
+		}
+
 		var evaluateFs = RunnerTempFileSystem.ForEvaluatePr(environmentVariables);
 		var prBodyFile = environmentVariables.GetEnvironmentVariable("PR_BODY_FILE");
 		var prBody = !string.IsNullOrWhiteSpace(prBodyFile)
 			? await ChangelogPrBodyReader.ReadAsync(prBodyFile, collector, evaluateFs, ctx)
-			: environmentVariables.GetEnvironmentVariable("PR_BODY");
+			: environmentVariables.GetEnvironmentVariable("PR_BODY") ?? pr.Body;
 
 		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
-			config.FullName,
+			configPath,
 			ctx
 		);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config.FullName, bundleConfig?.Bundle?.Repo);
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig?.Bundle?.Repo);
 		var entryRepo = bundleConfig?.Bundle?.Repo;
 		var entryOwner = bundleConfig?.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
@@ -113,27 +141,27 @@ internal sealed class ChangelogFileCommands(
 		{
 			Evaluate = new EvaluatePrArguments
 			{
-				Config = config.FullName,
-				Owner = owner,
-				Repo = repo,
+				Config = configPath,
+				Owner = resolvedOwner,
+				Repo = resolvedRepo,
 				PrNumber = prNumber,
-				PrTitle = prTitle,
+				PrTitle = pr.Title,
 				PrBody = prBody,
-				PrLabels = prLabels.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-				HeadRef = headRef,
-				HeadSha = headSha,
+				PrLabels = pr.Labels,
+				HeadRef = pr.HeadRef,
+				HeadSha = pr.HeadSha,
 				StripTitlePrefix = stripTitlePrefix,
-				IsFork = isFork,
-				CanCommit = canCommit,
-				MaintainerCanModify = maintainerCanModify,
-				HeadRepo = headRepo
+				IsFork = pr.IsFork,
+				CanCommit = pr.CanCommit,
+				MaintainerCanModify = pr.MaintainerCanModify,
+				HeadRepo = pr.HeadRepo
 			},
 			Create = new CreateChangelogArguments
 			{
 				Owner = entryOwner,
 				Repo = entryRepo,
 				Output = stagingDir,
-				Config = config.FullName,
+				Config = configPath,
 				Concise = true,
 				Areas = [],
 				Issues = [],
@@ -146,13 +174,13 @@ internal sealed class ChangelogFileCommands(
 				EvaluateStatus = string.Empty,
 				GenerateOutcome = "skipped",
 				PrNumber = prNumber,
-				HeadRef = headRef,
-				HeadSha = headSha,
-				IsFork = isFork,
-				HeadRepo = headRepo,
-				CanCommit = canCommit,
-				MaintainerCanModify = maintainerCanModify,
-				Config = config.FullName
+				HeadRef = pr.HeadRef,
+				HeadSha = pr.HeadSha,
+				IsFork = pr.IsFork,
+				HeadRepo = pr.HeadRepo,
+				CanCommit = pr.CanCommit,
+				MaintainerCanModify = pr.MaintainerCanModify,
+				Config = configPath
 			}
 		};
 
@@ -169,13 +197,13 @@ internal sealed class ChangelogFileCommands(
 			configurationContext,
 			FileSystem,
 			new GitHubPrService(logFactory),
-			env: new ChangelogOutputsEnvironment(environmentVariables, state.Outputs, prNumber, owner, repo)
+			env: new ChangelogOutputsEnvironment(environmentVariables, state.Outputs, prNumber, resolvedOwner, resolvedRepo)
 		);
 		var prepareService = new ChangelogPrepareArtifactService(
 			logFactory,
 			configurationContext,
 			githubActionsService,
-			RunnerTempFileSystem.ForGenerate(stagingDir, outputDir, config.FullName)
+			RunnerTempFileSystem.ForGenerate(stagingDir, outputDir, configPath)
 		);
 
 		serviceInvoker.AddCommand(
@@ -218,19 +246,21 @@ internal sealed class ChangelogFileCommands(
 	/// for downstream steps (commit, comment).
 	/// </remarks>
 	/// <param name="metadata">Path to the downloaded metadata.json file</param>
-	/// <param name="owner">GitHub repository owner</param>
-	/// <param name="repo">GitHub repository name</param>
+	/// <param name="owner">GitHub repository owner. Defaults to <c>GITHUB_REPOSITORY</c>, then the git remote.</param>
+	/// <param name="repo">GitHub repository name. Defaults to <c>GITHUB_REPOSITORY</c>, then the git remote.</param>
 	[NoOptionsInjection]
-	public async Task<int> Read([Argument] string metadata, string owner, string repo, CancellationToken ct = default)
+	public async Task<int> Read([Argument] string metadata, string? owner = null, string? repo = null, CancellationToken ct = default)
 	{
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
+
+		var (resolvedOwner, resolvedRepo, _) = ResolveOwnerRepo(owner, repo, environmentVariables);
 
 		var fs = RunnerTempFileSystem.ForEvaluateArtifact(metadata);
 		IGitHubPrService prService = new GitHubPrService(logFactory);
 		var service = new ChangelogArtifactEvaluationService(logFactory, prService, githubActionsService, fs);
 
-		var args = new EvaluateArtifactArguments { MetadataPath = metadata, Owner = owner, Repo = repo };
+		var args = new EvaluateArtifactArguments { MetadataPath = metadata, Owner = resolvedOwner, Repo = resolvedRepo };
 
 		serviceInvoker.AddCommand(
 			service,

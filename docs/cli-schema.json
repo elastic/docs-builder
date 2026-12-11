@@ -3061,7 +3061,7 @@
           ],
           "name": "bundle",
           "summary": "Aggregate changelog entries matching a filter into a single bundle YAML.",
-          "notes": "Profile-based commands (bundle <profile> <version|report> [report] [--plan]): filters, paths, repo metadata,\ndescription, hide-features, and release-date behaviour come from changelog.yml. --description and\n--description-file are allowed in profile-based commands only when neither bundle.description nor\nthe profile's description is set. Only --plan is otherwise supported\nalongside profile positional arguments; other flags documented below as unsupported in profile-based commands must be set in\nconfiguration instead. Config is auto-discovered from ./changelog.yml or ./docs/changelog.yml. Use\nbundle.release_dates or bundle.profiles.<name>.release_dates to control auto-population;\n--release-date and --no-release-date require option-based mode.\n\nOption-based mode (no profile argument): exactly one filter must be specified —\n--all, --input-products, --prs, --issues, --release-version, --report, or --files.",
+          "notes": "Profile-based commands (bundle <profile> <version|report> [report]): filters, paths, repo metadata,\ndescription, hide-features, and release-date behaviour come from changelog.yml. --description and\n--description-file are allowed in profile-based commands only when neither bundle.description nor\nthe profile's description is set. Flags documented below as unsupported in profile-based commands must be set in\nconfiguration instead. Config is auto-discovered from ./changelog.yml or ./docs/changelog.yml. Use\nbundle.release_dates or bundle.profiles.<name>.release_dates to control auto-population;\n--release-date and --no-release-date require option-based mode.\n\nOption-based mode (no profile argument): exactly one filter must be specified —\n--all, --input-products, --prs, --issues, --release-version, --report, or --files.",
           "usage": "docs-builder changelog bundle [<profile>] [<profile-arg>] [<profile-report>] [options]",
           "examples": [],
           "parameters": [
@@ -3229,14 +3229,6 @@
             },
             {
               "role": "flag",
-              "name": "plan",
-              "type": "boolean",
-              "required": false,
-              "summary": "Emit GitHub Actions step outputs (needs_network, needs_github_token, output_path, and cdn_url when a product is resolvable) describing network requirements, the resolved output path, and the public CDN URL of the scrubbed bundle, then exit without generating the bundle. Intended for CI actions. Supported in profile-based commands.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
               "name": "prs",
               "type": "array",
               "required": false,
@@ -3354,11 +3346,11 @@
           "name": "init",
           "summary": "Create changelog.yml and the changelog/releases directory structure.",
           "notes": "Discovers the docs folder via docset.yml; falls back to creating PATH/docs.\nWhen changelog.yml already exists, updates only the paths specified via  or .\nSeeds bundle.owner, bundle.repo, and bundle.link_allow_repos from the git remote origin when available.",
-          "usage": "docs-builder changelog init [options]",
+          "usage": "docs-builder changelog init [<path>] [options]",
           "examples": [],
           "parameters": [
             {
-              "role": "flag",
+              "role": "positional",
               "name": "path",
               "type": "string",
               "required": false,
@@ -3703,14 +3695,6 @@
             },
             {
               "role": "flag",
-              "name": "require",
-              "type": "boolean",
-              "required": false,
-              "summary": "Also fail when no changelog entry file references this PR number.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
               "name": "require-changelog-file",
               "type": "boolean",
               "required": false,
@@ -3931,9 +3915,16 @@
               "name": "validate-onboarding",
               "summary": "Validate that every product registered with features.release-notes: dra or on-release has the required onboarding files in its repository.",
               "notes": "Probes each DRA or on-release product's repository (resolved from products.yml: the product key\nor its repository: override) via the GitHub contents API for the changelog\nconfiguration (docs/changelog.yml or changelog.yml) and the\nrelease-notes.yml workflow. Exits non-zero when anything is missing, so CI can\ngate on registration drift. Set GITHUB_TOKEN to probe private repositories.",
-              "usage": "docs-builder changelog admin validate-onboarding [options]",
+              "usage": "docs-builder changelog admin validate-onboarding [<products>] [options]",
               "examples": [],
               "parameters": [
+                {
+                  "role": "positional",
+                  "name": "products",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product. A pull request that registers a product passes the products it adds or changes."
+                },
                 {
                   "role": "flag",
                   "name": "owner",
@@ -3941,13 +3932,6 @@
                   "required": false,
                   "summary": "GitHub owner (org) the product repositories live under.",
                   "defaultValue": "elastic"
-                },
-                {
-                  "role": "flag",
-                  "name": "products",
-                  "type": "string",
-                  "required": false,
-                  "summary": "Comma-separated product ids to validate. Defaults to every dra and on-release product. A pull request that registers a product passes the products it adds or changes."
                 },
                 {
                   "role": "flag",
@@ -4306,7 +4290,7 @@
                   "name": "generate",
                   "summary": "(CI) Evaluate a pull request, generate its changelog entry and package the result for the workflow that commits it.",
                   "notes": "Runs three steps in one process and stops at the first failure: the pull request evaluation (labels, bot loop, manual edit,\ntitle and type), changelog add into the staging directory when the evaluation says to generate, and the packaging\nof the entry and its decision metadata into the output directory. The privileged workflow reads that directory with\nchangelog ci changelog-file read.",
-                  "usage": "docs-builder changelog ci changelog-file generate <pr-number> --config <file> --owner <string> --repo <string> --pr-title <string> --pr-labels <string> --head-ref <string> --head-sha <string> [options]",
+                  "usage": "docs-builder changelog ci changelog-file generate <pr-number> [options]",
                   "examples": [],
                   "parameters": [
                     {
@@ -4320,8 +4304,8 @@
                       "role": "flag",
                       "name": "config",
                       "type": "string",
-                      "required": true,
-                      "summary": "Path to the changelog.yml configuration file",
+                      "required": false,
+                      "summary": "Path to the changelog.yml configuration file. Defaults to docs/changelog.yml in the git root.",
                       "validations": [
                         {
                           "kind": "rejectSymbolicLinks"
@@ -4342,43 +4326,43 @@
                       "role": "flag",
                       "name": "owner",
                       "type": "string",
-                      "required": true,
-                      "summary": "GitHub repository owner"
+                      "required": false,
+                      "summary": "GitHub repository owner. Defaults to GITHUB_REPOSITORY, then the git remote."
                     },
                     {
                       "role": "flag",
                       "name": "repo",
                       "type": "string",
-                      "required": true,
-                      "summary": "GitHub repository name"
+                      "required": false,
+                      "summary": "GitHub repository name. Defaults to GITHUB_REPOSITORY, then the git remote."
                     },
                     {
                       "role": "flag",
                       "name": "pr-title",
                       "type": "string",
-                      "required": true,
-                      "summary": "Pull request title"
+                      "required": false,
+                      "summary": "Pull request title. Defaults to the event payload, then GitHub."
                     },
                     {
                       "role": "flag",
                       "name": "pr-labels",
                       "type": "string",
-                      "required": true,
-                      "summary": "Comma-separated PR labels"
+                      "required": false,
+                      "summary": "Comma-separated PR labels. Defaults to the event payload, then GitHub."
                     },
                     {
                       "role": "flag",
                       "name": "head-ref",
                       "type": "string",
-                      "required": true,
-                      "summary": "PR head branch ref"
+                      "required": false,
+                      "summary": "PR head branch ref. Defaults to the event payload, then GitHub."
                     },
                     {
                       "role": "flag",
                       "name": "head-sha",
                       "type": "string",
-                      "required": true,
-                      "summary": "PR head commit SHA"
+                      "required": false,
+                      "summary": "PR head commit SHA. Defaults to the event payload, then GitHub."
                     },
                     {
                       "role": "flag",
@@ -4410,7 +4394,7 @@
                       "type": "boolean",
                       "required": false,
                       "summary": "Whether the PR is from a fork",
-                      "defaultValue": "false"
+                      "defaultValue": "default"
                     },
                     {
                       "role": "flag",
@@ -4418,7 +4402,7 @@
                       "type": "boolean",
                       "required": false,
                       "summary": "Whether the commit strategy allows committing",
-                      "defaultValue": "false"
+                      "defaultValue": "default"
                     },
                     {
                       "role": "flag",
@@ -4426,7 +4410,7 @@
                       "type": "boolean",
                       "required": false,
                       "summary": "Whether the fork PR allows maintainer edits",
-                      "defaultValue": "false"
+                      "defaultValue": "default"
                     },
                     {
                       "role": "flag",
@@ -4483,7 +4467,7 @@
                   "name": "read",
                   "summary": "(CI) Evaluate downloaded artifact in the resolving workflow.",
                   "notes": "Reads metadata, validates PR state (SHA, labels), and sets GitHub Actions outputs\nfor downstream steps (commit, comment).",
-                  "usage": "docs-builder changelog ci changelog-file read <metadata> --owner <string> --repo <string>",
+                  "usage": "docs-builder changelog ci changelog-file read <metadata> [options]",
                   "examples": [],
                   "parameters": [
                     {
@@ -4497,15 +4481,15 @@
                       "role": "flag",
                       "name": "owner",
                       "type": "string",
-                      "required": true,
-                      "summary": "GitHub repository owner"
+                      "required": false,
+                      "summary": "GitHub repository owner. Defaults to GITHUB_REPOSITORY, then the git remote."
                     },
                     {
                       "role": "flag",
                       "name": "repo",
                       "type": "string",
-                      "required": true,
-                      "summary": "GitHub repository name"
+                      "required": false,
+                      "summary": "GitHub repository name. Defaults to GITHUB_REPOSITORY, then the git remote."
                     },
                     {
                       "role": "flag",

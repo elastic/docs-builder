@@ -42,6 +42,41 @@ internal abstract class ChangelogCommandBase
 {
 	protected readonly ChangelogFileSystem FileSystem = ChangelogFileSystem.FromWorkingDirectory();
 
+	/// <summary>
+	/// Resolves the repository owner and name: an option, then <c>GITHUB_REPOSITORY</c> (set on every GitHub Actions runner),
+	/// then the git remote <c>origin</c>.
+	/// </summary>
+	protected (string Owner, string Repo, string RepoRoot) ResolveOwnerRepo(
+		string? owner,
+		string? repo,
+		IEnvironmentVariables environmentVariables
+	)
+	{
+		var cwd = Directory.GetCurrentDirectory();
+		var repoRoot = Paths.FindGitRoot(FileSystem.DirectoryInfo.New(cwd))?.FullName ?? cwd;
+
+		string? envOwner = null;
+		string? envRepo = null;
+		var slug = environmentVariables.GetEnvironmentVariable("GITHUB_REPOSITORY");
+		var slash = slug?.IndexOf('/') ?? -1;
+		if (slug is not null && slash > 0 && slash < slug.Length - 1)
+		{
+			envOwner = slug[..slash];
+			envRepo = slug[(slash + 1)..];
+		}
+
+		string? gitOwner = null;
+		string? gitRepo = null;
+		if (
+			(owner is null || repo is null)
+			&& (envOwner is null || envRepo is null)
+			&& GitRemoteConfigurationReader.TryReadOriginUrl(FileSystem, repoRoot, out var originUrl)
+		)
+			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
+
+		return (owner ?? envOwner ?? gitOwner ?? "", repo ?? envRepo ?? gitRepo ?? "", repoRoot);
+	}
+
 	protected static List<string> ExpandCommaSeparated(string[]? values)
 	{
 		if (values is not { Length: > 0 })
