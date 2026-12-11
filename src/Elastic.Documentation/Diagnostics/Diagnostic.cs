@@ -21,4 +21,23 @@ public readonly record struct Diagnostic
 
 	/// <summary>The id of the domain constraint that produced this diagnostic (<c>"environment-uri-required"</c>), when one did.</summary>
 	public string? RuleId { get; init; }
+
+	/// <summary>A short grouping for the diagnostic (<c>"links"</c>). Null when absent.</summary>
+	public string? Category { get; init; }
+
+	/// <summary>How to fix it, separate from <see cref="Message"/>. Null when absent.</summary>
+	public string? Help { get; init; }
+
+	/// <summary>Longer explanation that does not fit the one-line <see cref="Message"/>. Null when absent.</summary>
+	public string? Detail { get; init; }
+
+	// An IReadOnlyList compares by reference, so two Diagnostics with equal but distinct Related lists are not equal.
+	/// <summary>Other places that bear on the diagnostic. Null or empty means none; read <see cref="RelatedLocations"/>.</summary>
+	public IReadOnlyList<DiagnosticLocation>? Related { get; init; }
+
+	/// <summary><see cref="Related"/>, never null.</summary>
+	public IReadOnlyList<DiagnosticLocation> RelatedLocations => Related ?? [];
 }
+
+/// <summary>A position in a file that a <see cref="Diagnostic"/> points at besides its own.</summary>
+public readonly record struct DiagnosticLocation(string File, int? Line, int? Column, int? Length, string? Label);
