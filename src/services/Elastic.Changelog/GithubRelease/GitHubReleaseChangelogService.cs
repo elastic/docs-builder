@@ -576,6 +576,17 @@ public class GitHubReleaseChangelogService(
 			return false;
 		}
 
+		// A soft-deleted entry is not written, and returning true keeps the PR from being synthesized from its metadata.
+		if (candidate.Entry.Data.Ignore)
+		{
+			_logger.LogInformation(
+				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; leaving the PR out",
+				pr.Number,
+				cdnEntry.FileName
+			);
+			return true;
+		}
+
 		var filePath = _fileSystem.Path.Join(context.OutputDir, cdnEntry.FileName);
 		var normalizedContent = ChangelogUtf8Normalization.StripLeadingUtf8BomChar(cdnEntry.Content);
 		await _fileSystem.File.WriteAllTextAsync(filePath, normalizedContent, Utf8NoBom, ctx);

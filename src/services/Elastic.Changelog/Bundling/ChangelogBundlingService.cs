@@ -1120,7 +1120,9 @@ public partial class ChangelogBundlingService(
 			result.Report.Rows.Count,
 			sources.GetValueOrDefault(GitRangePrSourceKind.Pool),
 			sources.GetValueOrDefault(GitRangePrSourceKind.InferredPrBody) + sources.GetValueOrDefault(GitRangePrSourceKind.InferredTitle),
-			sources.GetValueOrDefault(GitRangePrSourceKind.Excluded) + sources.GetValueOrDefault(GitRangePrSourceKind.ExcludedBaseBranch),
+			sources.GetValueOrDefault(GitRangePrSourceKind.Excluded) + sources.GetValueOrDefault(
+				GitRangePrSourceKind.ExcludedBaseBranch
+			) + sources.GetValueOrDefault(GitRangePrSourceKind.Ignored),
 			sources.GetValueOrDefault(GitRangePrSourceKind.Missing)
 		);
 		_logger.LogDebug("Commit-range bundle report:\n{Report}", report);
@@ -1185,7 +1187,13 @@ public partial class ChangelogBundlingService(
 	}
 
 	private static bool RangeHasNoNotes(GitRangeEntryResolutionResult result) =>
-		result.Report.Rows.All(row => row.Source is GitRangePrSourceKind.Excluded or GitRangePrSourceKind.ExcludedBaseBranch);
+		result
+			.Report
+			.Rows
+			.All(
+				row =>
+					row.Source is GitRangePrSourceKind.Excluded or GitRangePrSourceKind.ExcludedBaseBranch or GitRangePrSourceKind.Ignored
+			);
 
 	/// <summary>
 	/// An entry that a bundle rule leaves out. A run with a decision log records it there, because a range bundle can leave out
@@ -1728,6 +1736,12 @@ public partial class ChangelogBundlingService(
 					ReleaseNotesSerialization.GetEntryDeserializerOptions()
 				)
 					?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+				if (dto.Ignore is true)
+				{
+					_logger.LogInformation("Skipping note '{FileName}': it is marked ignore: true", entry.FileName);
+					continue;
+				}
+
 				var data = ReleaseNotesSerialization.ConvertEntry(dto);
 				var checksum = ComputeSha1(entry.Content);
 				matchedNotes.Add(new MatchedChangelogFile
@@ -1944,6 +1958,12 @@ public partial class ChangelogBundlingService(
 			}
 
 			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
+			if (entry.Ignore)
+			{
+				_logger.LogInformation("Skipping PR {PrNumber}: its changelog entry is marked ignore: true", prNumber);
+				continue;
+			}
+
 			if (!entry.IsMarker)
 			{
 				_ = entries.TryAdd(cdnEntry.Value.FileName, cdnEntry.Value.Content);
@@ -1979,6 +1999,16 @@ public partial class ChangelogBundlingService(
 			}
 
 			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Value.Content);
+			if (parentEntry.Ignore)
+			{
+				_logger.LogInformation(
+					"Skipping PR {PrNumber}: the changelog entry for PR {ParentPr} is marked ignore: true",
+					prNumber,
+					parentPr
+				);
+				continue;
+			}
+
 			if (parentEntry.IsMarker)
 			{
 				collector.EmitError(

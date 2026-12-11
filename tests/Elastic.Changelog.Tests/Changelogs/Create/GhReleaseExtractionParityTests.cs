@@ -63,6 +63,20 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 
+	/// <summary>Pool with a single soft-deleted entry named after PR 12345.</summary>
+	private static StubHandler PoolWithIgnoredEntry() =>
+		new(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json(/*lang=json,strict*/
+					"""{ "schema_version": 1, "product": "elasticsearch", "bundles": [ { "file": "12345.yaml" } ] }"""
+				);
+			if (path.EndsWith("12345.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true");
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+
 	private static StubHandler EmptyPool() => new(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
 
 	/// <summary>Pool with a single entry named after PR 12345 whose YAML fails to parse.</summary>
@@ -153,6 +167,23 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 			"""
 		);
 
+		A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task PrWithAnIgnoredPoolEntry_IsLeftOutAndNotSynthesized()
+	{
+		ArrangeRelease();
+		var outputDir = OutputDir();
+
+		var result = await Service(PoolWithIgnoredEntry()).CreateChangelogsFromRelease(
+			Collector,
+			Input(outputDir),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Success.Should().BeTrue();
+		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty("a soft-deleted entry is not written and its PR is not inferred");
 		A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).MustNotHaveHappened();
 	}
 

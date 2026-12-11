@@ -26,7 +26,17 @@ For changes that have no PR, such as known issues, use [a note](/data/release-no
 
 ## When a file is uploaded
 
-When a PR that adds a file merges to the default branch, the workflow uploads the file to the changelog store. It's stored under the first PR in its `prs` list, as `{pr}.yaml`. After that upload, any later commit may delete the file from git. Deleting it from git doesn't change the uploaded copy or any bundle that already has the entry.
+When a PR that adds a file merges to the default branch, the workflow uploads the file to the changelog store. It's stored under the first PR in its `prs` list, as `{pr}.yaml`. After that upload, any later commit may delete the file from git. Deleting it from git doesn't change the uploaded copy or any bundle that already has the entry. To drop the entry from future release notes, [ignore it](#ignore).
+
+## Drop an entry from the release notes [ignore]
+
+Deleting a file from git doesn't change the uploaded copy, so it doesn't remove an entry from the release notes. To drop an entry, add `ignore: true` to its file, or replace the file with this line, and merge the PR:
+
+```yaml
+ignore: true
+```
+
+The file is uploaded like any other, so it replaces the uploaded copy. Bundles, previews and the changelog store skip an ignored entry. The pull request it's for isn't inferred from its title and description either, so the release notes don't mention it. Notes can be ignored the same way. An ignored file needs no title, type or products. A bundle that already includes the entry keeps it. To correct a published release, use [an amend](/data/release-notes/notes-and-amends.md#amends).
 
 ## Require a file
 

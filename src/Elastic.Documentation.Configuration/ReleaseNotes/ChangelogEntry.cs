@@ -29,6 +29,12 @@ public record ChangelogEntryDto
 	public bool? Highlight { get; set; }
 
 	/// <summary>
+	/// Soft delete. An entry with <c>ignore: true</c> stays in the pool, so the file can be removed from git, but no release notes include it,
+	/// and the pull request it is for is not inferred from its metadata either.
+	/// </summary>
+	public bool? Ignore { get; set; }
+
+	/// <summary>
 	/// Marker reference: a bare PR number pointing to the authoritative entry in the same pool.
 	/// A marker carries <c>link:</c> and nothing else; any other field alongside it is invalid.
 	/// Written by the pipeline for non-primary PRs in a multi-PR entry; never hand-authored.

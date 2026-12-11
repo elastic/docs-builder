@@ -34,6 +34,13 @@ public class ChangelogEntryValidatorTests
 	// ─────────────────────────────────────────────────────────────────────────────────────────────
 
 	[Test]
+	public void Validate_IgnoredEntryWithNothingElse_HasNoFindings() => Validate(ParseYaml("ignore: true")).Should().BeEmpty();
+
+	[Test]
+	public void Validate_EntryWithoutIgnore_StillNeedsItsFields() =>
+		Validate(ParseYaml("ignore: false")).Should().Contain(f => f.Message.Contains("title is required"));
+
+	[Test]
 	public void Validate_MissingTitle_ProducesError()
 	{
 		var entry = ParseYaml("type: feature\nproducts:\n  - product: elasticsearch");

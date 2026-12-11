@@ -204,6 +204,13 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 			// Add to seen set
 			_ = seenChangelogs.Add(checksum);
 
+			// A soft-deleted entry still counts as the entry of its PR, so the PR is not inferred, but it is not bundled.
+			if (yamlDto.Ignore is true)
+			{
+				logger.LogInformation("Skipping {FileName}: it is marked ignore: true", fileName);
+				return null;
+			}
+
 			// Convert to domain type
 			var data = ReleaseNotesSerialization.ConvertEntry(yamlDto);
 
