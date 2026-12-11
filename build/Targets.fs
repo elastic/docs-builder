@@ -97,6 +97,8 @@ type Target =
     | Serve of ServeOptions
     /// Regenerate docs/cli-schema.json after changing docs-builder commands
     | Schema
+    /// Copy new and changed icons from EUI main and regenerate the icons table in docs/syntax/icons.md
+    | SyncEuiIcons
     /// Frontend build, test and lint (src/Elastic.Documentation.Site)
     | Site of SiteTarget
 
@@ -207,6 +209,69 @@ let private containerProjects =
       "src/tooling/docs-journeys/docs-journeys.csproj", "docs-builder-journeys" ]
 
 let private siteDir = "src/Elastic.Documentation.Site"
+
+let private svgDir = "src/Elastic.Documentation.Svg/svgs"
+let private iconsPage = "docs/syntax/icons.md"
+let private euiIconsDir = "packages/eui/src/components/icon/svgs"
+
+type private IconChange =
+    | Added of string
+    | Updated of string
+
+// Copies the bytes as they are, so EUI's line endings and missing final newline survive.
+// Nothing local is deleted: docs still use icon names that EUI has since renamed.
+let private copyChangedSvgs (source: string) (destination: string) (prefix: string) =
+    Directory.EnumerateFiles(source, "*.svg")
+    |> Seq.sortWith (fun a b -> String.CompareOrdinal(a, b))
+    |> Seq.choose (fun file ->
+        let name = prefix + Path.GetFileNameWithoutExtension file
+        let target = Path.Combine(destination, Path.GetFileName file)
+        let bytes = File.ReadAllBytes file
+        if not (File.Exists target) then
+            File.WriteAllBytes(target, bytes)
+            Some (Added name)
+        elif File.ReadAllBytes target <> bytes then
+            File.WriteAllBytes(target, bytes)
+            Some (Updated name)
+        else None)
+    |> Seq.toList
+
+// Both cells are padded to the widths of the existing table: the first left-aligned, the second centred with the odd space on the left.
+let private iconRow (name: string) =
+    let syntax = $"`` {{icon}}`%s{name}` ``".PadRight 47
+    let rendered = $"{{icon}}`%s{name}`"
+    let padding = max 0 (43 - rendered.Length)
+    let left = (padding + 1) / 2
+    $"| %s{syntax} |%s{String(' ', left)}%s{rendered}%s{String(' ', padding - left)}|"
+
+// The table is one row per icon file, in ordinal order. Everything around it stays as written.
+let private regenerateIconsTable (page: string) (svgs: string) =
+    let lines = File.ReadAllText(page).Split('\n')
+    let isRow (line: string) = line.StartsWith "| `` {icon}`"
+    let separator = lines |> Array.findIndex (fun line -> line.StartsWith "|:--")
+    let rest = lines |> Array.skip (separator + 1) |> Array.skipWhile isRow
+    let rows =
+        Directory.EnumerateFiles(svgs, "*.svg")
+        |> Seq.map Path.GetFileNameWithoutExtension
+        |> Seq.sortWith (fun a b -> String.CompareOrdinal(a, b))
+        |> Seq.map iconRow
+        |> Seq.toArray
+    let updated = String.Join("\n", Array.concat [ lines[..separator]; rows; rest ])
+    if updated <> File.ReadAllText page then File.WriteAllText(page, updated)
+
+let private syncSummary (commit: string) (changes: IconChange list) =
+    let list title =
+        changes
+        |> List.choose (fun change ->
+            match title, change with
+            | "Added", Added name | "Updated", Updated name -> Some $"- `%s{name}`"
+            | _ -> None)
+    let section title =
+        match list title with
+        | [] -> []
+        | names -> [ ""; $"**%s{title}**"; "" ] @ names
+    let commitLine = $"Synced with [EUI %s{commit.Substring(0, 9)}](https://github.com/elastic/eui/commit/%s{commit})."
+    String.Join("\n", commitLine :: section "Added" @ section "Updated") + "\n"
 
 let Run (argv: string[]) =
     let app = RunnaApp<Target>("build", None)
@@ -362,6 +427,20 @@ let Run (argv: string[]) =
             // Written as captured: Cmd.toFile would add a trailing newline that the file has never had.
             let! json = text $"dotnet run --project src/tooling/docs-builder -- __schema"
             File.WriteAllText("docs/cli-schema.json", json) }
+        | SyncEuiIcons -> target [] {
+            let clone = (Paths.ArtifactPath "eui").FullName
+            cleanDir clone
+            sh $"git clone --depth 1 --filter=blob:none --sparse https://github.com/elastic/eui {clone}"
+            sh $"git -C {clone} sparse-checkout set {euiIconsDir}"
+            let! commit = text $"git -C {clone} rev-parse HEAD"
+            let source = Path.Combine(clone, euiIconsDir)
+            let changes =
+                copyChangedSvgs source svgDir ""
+                @ copyChangedSvgs (Path.Combine(source, "tokens")) (Path.Combine(svgDir, "tokens")) "tokens/"
+            regenerateIconsTable iconsPage svgDir
+            // The workflow reads this for the pull request body.
+            File.WriteAllText((Paths.ArtifactPath "eui-icons-summary.md").FullName, syncSummary (commit.Trim()) changes)
+            printfn $"Added or updated %d{List.length changes} icons from EUI %s{commit.Trim()}" }
 
         | Site SiteTarget.Install -> target [] { do! siteInstall }
         | Site SiteTarget.Build -> target [] { do! npmRun "build" }
