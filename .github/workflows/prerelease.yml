@@ -249,8 +249,14 @@ jobs:
           set -euo pipefail
           for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
             ref="ghcr.io/elastic/${image}:edge"
-            digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
-              | awk '/^Digest:/ {print $2; exit}')
+            # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
+            digest=""
+            for attempt in 1 2 3 4 5; do
+              digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
+              [ -n "$digest" ] && break
+              echo "Attempt ${attempt}: ${ref} is not resolvable yet"
+              sleep $((attempt * 5))
+            done
             if [ -z "$digest" ]; then
               echo "::error::Could not resolve manifest digest for ${ref}"
               exit 1
@@ -301,6 +307,18 @@ jobs:
           gh api repos/elastic/docs-internal-workflows/dispatches \
             -f event_type=docs-builder-prereleased \
             -F client_payload[sha]="$SHA"
+
+      # The long-lived preview environments pin the docs-builder image by digest and bump it from this event.
+      # A failure must not fail the pre-release, so a token policy that lags behind this step cannot page anyone.
+      - name: Notify docs-environments
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
+          DIGEST: ${{ steps.digests.outputs.docs-builder }}
+        run: |
+          gh api repos/elastic/docs-environments/dispatches \
+            -f event_type=docs-builder-prereleased \
+            -f client_payload[digest]="$DIGEST"
 
   notify-failure:
     needs: [fresh, build, deploy]

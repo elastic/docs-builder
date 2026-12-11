@@ -37,6 +37,7 @@ public static class YamlSerialization
 				[
 					new SemVersionConverter(),
 					new MarkdownPageLayoutConverter(),
+					new PageTypeConverter(),
 					new SettingMutabilityConverter(),
 					new ProductConverter(products),
 					new ApplicableToYamlConverter(products.PublicReferenceProducts.Keys),

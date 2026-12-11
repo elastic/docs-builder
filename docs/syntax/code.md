@@ -263,7 +263,209 @@ project:
 
 ::::
 
-### Console code blocks
+### Code block substitutions
+
+You can use substitutions to insert reusable values into your code block examples.
+Check the [code blocks substitutions syntax](./substitutions.md#code-blocks) for more information.
+
+## Inline code
+
+Use backticks to create an inline code span.
+Inline code spans are useful for short code snippets or variable names.
+
+
+### Inline code in a paragraph
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+This `code` is inline.
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+This `code` is inline.
+````
+:::
+
+::::
+
+### Inline code in a heading
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+## This `code` is in a heading.
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+## This `code` is in a heading.
+````
+:::
+
+::::
+
+## Supported languages
+
+Refer to [hljs-languages.ts](https://github.com/elastic/docs-builder/blob/main/src/Elastic.Documentation.Site/Assets/hljs-languages.ts)
+for a complete list of supported languages. The Elastic languages are listed in [Elastic languages](#elastic-languages).
+
+An unknown language is reported as a warning in isolated and assembler builds, and as a hint in codex builds.
+
+### Elastic languages
+
+These languages are specific to the Elastic stack. The `esql` highlighter comes from the [`@elastic/highlightjs-esql`](https://www.npmjs.com/package/@elastic/highlightjs-esql) package. docs-builder defines the highlighters for the others in [hljs.ts](https://github.com/elastic/docs-builder/blob/main/src/Elastic.Documentation.Site/Assets/hljs.ts).
+
+| Language | Aliases | Use it for |
+|---|---|---|
+| `esql` | | [ES\|QL](https://www.elastic.co/docs/reference/query-languages/esql) queries |
+| `eql` | | [EQL](https://www.elastic.co/docs/reference/query-languages/eql) event queries and sequences |
+| `kuery` | `kql` | [KQL](https://www.elastic.co/docs/reference/query-languages/kql) filters |
+| `console` | | Requests you can send from the Kibana Dev Tools console. Refer to [Console code blocks](#console-code-blocks). |
+| `painless` | | Painless scripts |
+
+#### ES|QL
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```esql
+FROM logs-*
+| WHERE http.response.status_code >= 500
+| STATS errors = COUNT(*) BY service.name
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```esql
+FROM logs-*
+| WHERE http.response.status_code >= 500
+| STATS errors = COUNT(*) BY service.name
+```
+````
+
+:::
+
+::::
+
+#### EQL
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```eql
+sequence by host.name
+  [ process where process.name == "cmd.exe" ]
+  [ network where destination.port == 443 ]
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```eql
+sequence by host.name
+  [ process where process.name == "cmd.exe" ]
+  [ network where destination.port == 443 ]
+```
+````
+
+:::
+
+::::
+
+#### KQL
+
+KQL highlighting covers field names (including wildcard fields such as `datastream.*` and `@`-prefixed fields), the `AND`, `OR` and `NOT` keywords in any case, range operators, wildcards, quoted values, nested field braces, and backslash escapes.
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```kql
+http.request.method: (GET OR POST) AND
+NOT http.response.status_code >= 500
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```kql
+http.request.method: (GET OR POST) AND
+NOT http.response.status_code >= 500
+```
+````
+
+:::
+
+::::
+
+#### KQL range and nested fields
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```kql
+@timestamp >= "2021-01-01T10:00:00" AND
+user:{ first: "Alice" AND last: "White" }
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```kql
+@timestamp >= "2021-01-01T10:00:00" AND
+user:{ first: "Alice" AND last: "White" }
+```
+````
+
+:::
+
+::::
+
+#### KQL escaped characters
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```kql
+http.request.referrer: https\://example.com
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```kql
+http.request.referrer: https\://example.com
+```
+````
+
+:::
+
+::::
+
+#### Console code blocks
 
 We document a lot of API endpoints at Elastic. For these endpoints, we support `console` as a language. The term console relates to the dev console in kibana which users can link to directly from these code snippets.
 
@@ -328,6 +530,30 @@ POST _reindex
 
 ::::
 
+A request without a body is a single line:
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```console
+GET /_cluster/health
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```console
+GET /_cluster/health
+```
+````
+
+:::
+
+::::
+
 Console code blocks now support multiple API calls within a single code block. When you have multiple console commands, they are displayed as separate sections within the same block with proper visual separation:
 
 ::::{tab-set}
@@ -375,59 +601,3 @@ POST /mydocuments/_doc
 :::
 
 ::::
-
-### Code block substitutions
-
-You can use substitutions to insert reusable values into your code block examples.
-Check the [code blocks substitutions syntax](./substitutions.md#code-blocks) for more information.
-
-## Inline code
-
-Use backticks to create an inline code span.
-Inline code spans are useful for short code snippets or variable names.
-
-
-### Inline code in a paragraph
-
-::::{tab-set}
-
-:::{tab-item} Output
-
-This `code` is inline.
-
-:::
-
-:::{tab-item} Markdown
-
-````markdown
-This `code` is inline.
-````
-:::
-
-::::
-
-### Inline code in a heading
-
-::::{tab-set}
-
-:::{tab-item} Output
-
-## This `code` is in a heading.
-
-:::
-
-:::{tab-item} Markdown
-
-````markdown
-## This `code` is in a heading.
-````
-:::
-
-::::
-
-## Supported languages
-
-Refer to [hljs-languages.ts](https://github.com/elastic/docs-builder/blob/main/src/Elastic.Documentation.Site/Assets/hljs-languages.ts)
-for a complete list of supported languages.
-
-An unknown language is reported as a warning in isolated and assembler builds, and as a hint in codex builds.

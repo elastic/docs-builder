@@ -41,7 +41,9 @@ internal static partial class ContentStackMapper
 		var publishLocale = GetNestedString(data, "publish_details", "locale") ?? GetString(data, "locale");
 		var url = ResolveUrlForLocale(rawUrl, publishLocale);
 
-		var title = GetString(data, "title") ?? GetString(data, "title_l10n") ?? GetNestedString(data, "main_header", "title_l10n");
+		var title = HasInternalTitle(item.ContentTypeUid)
+			? GetNestedString(data, "hero", "title_l10n")?.Trim() ?? GetString(data, "title")
+			: GetString(data, "title") ?? GetString(data, "title_l10n") ?? GetNestedString(data, "main_header", "title_l10n");
 		if (string.IsNullOrWhiteSpace(title))
 			return null;
 
@@ -91,6 +93,10 @@ internal static partial class ContentStackMapper
 			}
 		};
 	}
+
+	// These landing pages keep an editor-facing name in `title` ("Platform 2026"); the headline readers
+	// see is the hero title.
+	private static bool HasInternalTitle(string? contentTypeUid) => contentTypeUid is "solutions" or "platform";
 
 	private static string? ExtractBody(JsonElement data)
 	{

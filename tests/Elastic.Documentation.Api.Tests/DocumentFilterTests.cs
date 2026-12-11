@@ -211,7 +211,7 @@ public class DocumentFilterTests
 
 	/// <summary>The body of the last request <paramref name="search"/> sends.</summary>
 	internal static async Task<JsonDocument> CapturedRequest(Func<DefaultSearchService<DocumentationDocument>, Task> search) =>
-		(await CapturedRequests(search)).Last();
+		(await CapturedRequests(search))[^1];
 
 	/// <summary>The bodies of every request <paramref name="search"/> sends, in order, against an index that answers with <paramref name="responseBody"/>.</summary>
 	internal static async Task<IReadOnlyList<JsonDocument>> CapturedRequests(
@@ -226,7 +226,7 @@ public class DocumentFilterTests
 			Encoding.UTF8.GetBytes(responseBody),
 			statusCode,
 			headers: new Dictionary<string, IEnumerable<string>> { ["x-elastic-product"] = ["Elasticsearch"] }
-		)).DisableDirectStreaming().OnRequestCompleted(details => bodies.Add(details.RequestBodyInBytes));
+		)).DisableDirectStreaming().OnRequestCompleted(details => bodies.Add(details.RequestBodyInBytes ?? []));
 		var service = new DefaultSearchService<DocumentationDocument>(
 			new ElasticsearchClient(settings),
 			"docs",
