@@ -155,7 +155,7 @@ public class ChangelogEntryValidatorSnapshotTests : ChangelogTestBase
 		var sb = new StringBuilder();
 		foreach (var p in paths)
 		{
-			var ok = ChangelogEntryValidator.TryParseFilenameAsPrNumber(p, out var number);
+			var ok = ChangelogFileName.TryReadPrNumber(p, out var number);
 			var findings = ChangelogEntryValidator.ValidateFilename(p);
 			_ = sb
 				.Append(p)

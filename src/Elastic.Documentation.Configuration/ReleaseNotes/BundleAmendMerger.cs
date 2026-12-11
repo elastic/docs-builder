@@ -2,8 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Elastic.Documentation.ReleaseNotes;
 
 namespace Elastic.Documentation.Configuration.ReleaseNotes;
@@ -11,30 +9,16 @@ namespace Elastic.Documentation.Configuration.ReleaseNotes;
 /// <summary>
 /// Merges parent bundle entries with amend files (exclusions first, then additions per amend).
 /// </summary>
-public static partial class BundleAmendMerger
+public static class BundleAmendMerger
 {
-	// Matches both numbered amends (.amend-1.yaml) and the reconciler-owned notes sidecar (.amend-notes.yaml).
-	[GeneratedRegex(@"\.amend-(\d+|notes)(\.ya?ml)$", RegexOptions.IgnoreCase, RegexTimeouts.MatchTimeoutMilliseconds)]
-	private static partial Regex AmendFileRegex();
-
 	/// <summary>Whether a path is an amend sidecar (<c>{name}.amend-{N}.yaml</c> or <c>.amend-notes</c>).</summary>
-	public static bool IsAmendFile(string filePath) => AmendFileRegex().IsMatch(filePath);
+	public static bool IsAmendFile(string filePath) => BundleFileName.Parse(filePath) is AmendedBundleFile;
 
-	/// <summary>Whether a path is the reconciler-owned <c>.amend-notes</c> sidecar.</summary>
-	public static bool IsNotesAmendFile(string filePath)
-	{
-		var match = AmendFileRegex().Match(filePath);
-		return match.Success && match.Groups[1].Value.Equals("notes", StringComparison.OrdinalIgnoreCase);
-	}
+	/// <summary>Whether a path is the scrubber-owned <c>.amend-notes</c> sidecar.</summary>
+	public static bool IsNotesAmendFile(string filePath) => BundleFileName.Parse(filePath) is AmendNotesFile;
 
-	/// <summary>Numeric suffix from an amend file path; <c>0</c> when not an amend file.</summary>
-	public static int GetAmendFileNumber(string filePath)
-	{
-		var match = AmendFileRegex().Match(filePath);
-		return match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
-			? number
-			: 0;
-	}
+	/// <summary>Numeric suffix from an amend file path; <c>0</c> when not a numbered amend file.</summary>
+	public static int GetAmendFileNumber(string filePath) => BundleFileName.Parse(filePath) is NumberedAmendFile n ? n.Number : 0;
 
 	/// <summary>
 	/// Sort key for applying amend sidecars: numbered files in numeric order, then
@@ -53,11 +37,7 @@ public static partial class BundleAmendMerger
 	/// (<c>repo-9.3.0.amend-1.yaml</c> → <c>repo-9.3.0.yaml</c>); null when
 	/// <paramref name="filePath"/> is not an amend file. Works on bare file names and full paths alike.
 	/// </summary>
-	public static string? GetParentBundlePath(string filePath)
-	{
-		var match = AmendFileRegex().Match(filePath);
-		return match.Success ? string.Concat(filePath.AsSpan(0, match.Index), match.Groups[2].Value) : null;
-	}
+	public static string? GetParentBundlePath(string filePath) => BundleFileName.Parse(filePath).ParentPath;
 
 	/// <summary>
 	/// Applies numbered-amend description patches to the parent intro.

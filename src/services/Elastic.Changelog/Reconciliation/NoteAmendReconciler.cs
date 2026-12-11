@@ -281,7 +281,7 @@ public sealed class NoteAmendReconciler(
 		// Amend-notes sidecar key.
 		var parentStem = Path.GetFileNameWithoutExtension(parentFile);
 		var parentExt = Path.GetExtension(parentFile);
-		var amendNotesFile = $"{parentStem}.amend-notes{parentExt}";
+		var amendNotesFile = BundleFileName.AmendNotesName(parentStem, parentExt);
 		var amendNotesKey = $"{ChangelogKeys.BundlePrefix}{product}/{amendNotesFile}";
 
 		var changed = false;

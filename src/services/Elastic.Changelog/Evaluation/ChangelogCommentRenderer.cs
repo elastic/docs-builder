@@ -4,6 +4,7 @@
 
 using System.Text;
 using Elastic.Changelog;
+using Elastic.Documentation.ReleaseNotes;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -585,7 +586,7 @@ internal static class ChangelogCommentRenderer
 	)
 	{
 		var dir = changelogDir ?? "docs/changelog";
-		var expectedPath = $"{dir}/{prNumber}.yaml";
+		var expectedPath = $"{dir}/{ChangelogFileName.Canonical(prNumber)}";
 
 		if (isFork)
 		{

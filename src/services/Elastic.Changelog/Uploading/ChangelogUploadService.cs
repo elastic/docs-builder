@@ -318,7 +318,7 @@ public class ChangelogUploadService(
 
 			var fileName = _fileSystem.Path.GetFileName(filePath);
 
-			if (fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase))
+			if (ChangelogFileName.Parse(fileName) is NoteFile)
 			{
 				targets.Add(new UploadTarget(filePath, ChangelogKeys.ChangelogFileKey(org, repo, branch, fileName)));
 				continue;
@@ -372,7 +372,7 @@ public class ChangelogUploadService(
 		}
 
 		var primaryPr = prNumbers[0]; // already sorted ascending, min is first
-		var canonicalFileName = $"{primaryPr}.yaml";
+		var canonicalFileName = ChangelogFileName.Canonical(primaryPr);
 
 		if (prNumbers.Count == 1)
 			return (canonicalFileName, []);
@@ -381,7 +381,7 @@ public class ChangelogUploadService(
 		{
 			Link = primaryPr.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		});
-		var markers = prNumbers.Skip(1).Select(pr => ($"{pr}.yaml", markerContent)).ToList();
+		var markers = prNumbers.Skip(1).Select(pr => (ChangelogFileName.Canonical(pr), markerContent)).ToList();
 
 		return (canonicalFileName, markers);
 	}
