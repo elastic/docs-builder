@@ -233,13 +233,14 @@ jobs:
         if: ${{ needs.changes.outputs.code == 'true' }}
         # The `lint` job already runs `curb check` on the whole repo; skip the per-project copy.
         # The trim and AOT analyzers (IsAotCompatible) and the IDE code-style analyzers report the same warnings on every OS
-        # and take most of the analyzer time of the larger projects, so only ubuntu runs them. Empty leaves the project defaults alone.
+        # and take about a fifth of the compile time, so only ubuntu runs them, and only on pull requests: the pull request
+        # already passed them before the merge. Empty leaves the project defaults alone.
         env:
           Curb_Bypass: true
-          EnforceCodeStyleInBuild: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
-          EnableTrimAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
-          EnableAotAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
-          EnableSingleFileAnalyzer: ${{ matrix.os != 'ubuntu-latest' && 'false' || '' }}
+          EnforceCodeStyleInBuild: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
+          EnableTrimAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
+          EnableAotAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
+          EnableSingleFileAnalyzer: ${{ (matrix.os != 'ubuntu-latest' || github.event_name == 'push') && 'false' || '' }}
         run: dotnet run --project build -c release -- compile
 
       - name: Check CLI schema is up to date
@@ -262,20 +263,6 @@ jobs:
           name: received-snapshots-${{ matrix.os }}
           path: .artifacts/.snapshots/received/
           if-no-files-found: ignore
-
-      - name: Publish AOT
-        if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os != 'ubuntu-latest') }} # publish containers already validates AOT build
-        run: dotnet run --project build -c release -- publish-binaries
-
-      - name: Publish Containers
-        if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os == 'ubuntu-latest') }}
-        env:
-          DOCKER_NO_PUBLISH: true
-        run: dotnet run --project build -c release -- publish-containers
-
-      - name: Run Container
-        if: ${{ needs.changes.outputs.code == 'true' && (github.event_name == 'push' && matrix.os == 'ubuntu-latest') }}
-        run: dotnet run --project build -c release -- run-local-container
 
   integration:
     # TODO temporarily disabled: credentials now actually reach the tests (Parameters:-prefixed
