@@ -34,6 +34,7 @@ public class ChangelogEntryValidationService(
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogEntryValidationService>();
 	private readonly ChangelogConfigurationLoader _configLoader = new(logFactory, configurationContext, fileSystem);
 	private readonly GithubDecisionMetadataWriter _metadataWriter = new(logFactory, fileSystem);
+	private readonly PublishedBundleGuard _bundleGuard = new(releaseStatusFetcher, logFactory.CreateLogger<PublishedBundleGuard>());
 	private readonly ChangelogAmendValidator _amendValidator = new(
 		releaseStatusFetcher,
 		logFactory.CreateLogger<ChangelogAmendValidator>()
@@ -111,8 +112,9 @@ public class ChangelogEntryValidationService(
 
 		var filesToValidate = discovered.EntriesAndNotes;
 		var amendFiles = discovered.Amends;
+		var bundleFiles = discovered.Bundles;
 
-		if (filesToValidate.Count == 0 && amendFiles.Count == 0)
+		if (filesToValidate.Count == 0 && amendFiles.Count == 0 && bundleFiles.Count == 0)
 		{
 			_logger.LogInformation("No changelog entry files to validate for PR #{PrNumber}", input.PrNumber);
 			// Explicit empty summaries: a later revision that removes the last note or amend must not keep the old summary.
@@ -219,6 +221,16 @@ public class ChangelogEntryValidationService(
 				.Findings
 				.Select(f => new EntryFileFinding(string.Empty, FindingSeverity.Error, f.Message))
 		);
+
+		// ── Bundles: a published bundle never changes ──────────────────────────────────────────
+		foreach (var bundlePath in bundleFiles)
+		{
+			var bundleFullPath = fileSystem.Path.GetFullPath(bundlePath);
+			if (fileSystem.File.Exists(bundleFullPath))
+				allFindings.AddRange(
+					await _bundleGuard.ValidateAsync(bundlePath, await fileSystem.File.ReadAllTextAsync(bundleFullPath, ctx), ctx)
+				);
+		}
 
 		// ── Cross-repo PR existence check ────────────────────────────────────────────────────
 		// For each filename PR number, derive candidate repos from the entry's products field.
@@ -469,7 +481,11 @@ public class ChangelogEntryValidationService(
 	private IReadOnlyList<string> BundleScanDirectories(ChangelogConfiguration config) =>
 		ChangelogUploadService.CollectBundleScanDirectories(null, config, fileSystem);
 
-	private readonly record struct DiscoveredFiles(IReadOnlyList<string> EntriesAndNotes, IReadOnlyList<string> Amends);
+	private readonly record struct DiscoveredFiles(
+		IReadOnlyList<string> EntriesAndNotes,
+		IReadOnlyList<string> Amends,
+		IReadOnlyList<string> Bundles
+	);
 
 	/// <summary>
 	/// Splits the changed files into mutually exclusive groups: amend files that sit directly in a bundle directory, and the entry and
@@ -482,6 +498,7 @@ public class ChangelogEntryValidationService(
 	{
 		var bundleDirectories = scanDirectories.Select(NormalizeDirectory).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		var amends = new List<string>();
+		var bundles = new List<string>();
 		var others = new List<string>();
 		foreach (var file in files.Select(f => f.TrimStart('/')))
 		{
@@ -490,11 +507,23 @@ public class ChangelogEntryValidationService(
 				&& bundleDirectories.Contains(NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty))
 			)
 				amends.Add(file);
+			else if (IsBundleInBundleDirectory(file, changelogDir, bundleDirectories))
+				bundles.Add(file);
 			else
 				others.Add(file);
 		}
 
-		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends);
+		return new DiscoveredFiles(FilterChangelogFiles(others, changelogDir), amends, bundles);
+	}
+
+	/// <summary>A YAML file directly in a bundle directory that is not an amend, and not in the changelog directory: a bundle, as far as the name says.</summary>
+	private static bool IsBundleInBundleDirectory(string file, string changelogDir, HashSet<string> bundleDirectories)
+	{
+		var directory = NormalizeDirectory(Path.GetDirectoryName(file) ?? string.Empty);
+		return ChangelogFileName.HasYamlExtensionOn(file)
+			&& BundleFileName.Parse(file) is BundleFile
+			&& bundleDirectories.Contains(directory)
+			&& !directory.Equals(NormalizeDirectory(changelogDir), StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>

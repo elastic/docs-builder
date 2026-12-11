@@ -476,6 +476,58 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			);
 	}
 
+	// language=yaml
+	private const string BundleYaml =
+		"""
+		products:
+		  - product: elasticsearch
+		    target: 9.3.0
+		entries: []
+		""";
+
+	[Test]
+	public async Task Bundle_PublishedBundleChangedInThePr_FailsAndPointsToAmend()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(("9.3.0.yaml", null));
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error docs/releases/9.3.0.yaml '9.3.0.yaml' is a published bundle of elasticsearch, and a published bundle never changes. To change a release that shipped, run `docs-builder release amend` and commit the amend file it writes instead of editing the bundle."
+			);
+	}
+
+	[Test]
+	public async Task Bundle_BundleThatIsNotPublished_Passes()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+		var handler = new StubBundleRegistryHandler(("9.2.0.yaml", null));
+
+		var result = await Validate(new CdnChangelogFetcher(LoggerFactory, FileSystem, handler), "docs/releases/9.3.0.yaml");
+
+		result.Should().BeTrue();
+		Collector.Diagnostics.ToSnapshotText().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task Bundle_ChangedWithoutAReleaseNotesService_IsNotChecked()
+	{
+		await WriteFile("changelog.yml", Config);
+		await WriteFile("docs/releases/9.3.0.yaml", BundleYaml);
+
+		var result = await Validate((CdnChangelogFetcher?)null, "docs/releases/9.3.0.yaml");
+
+		result.Should().BeTrue();
+	}
+
 	[Test]
 	public async Task Amend_UnrelatedSiblingSidecarThatCannotBeRead_DoesNotBlock()
 	{
