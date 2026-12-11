@@ -1,0 +1,174 @@
+name: Pre-release GitHub Pages
+
+# The Pages deploy used to be a job of prerelease.yml. It shares the concurrency slot of the whole workflow, so the images of the
+# next commit waited for it: 7 minutes normally, 14 when the deploy timed out. It now follows a successful pre-release run.
+on:
+  workflow_run:
+    workflows: ["Pre-release main branch"]
+    types: [completed]
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  # A pre-release run that skipped its work because a newer commit is on main also ends as a success.
+  # Only a run whose `notify` job succeeded published images, so only that run gets a Pages deploy.
+  published:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      value: ${{ steps.check.outputs.value }}
+    steps:
+      - name: Check that the run published
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          notified=$(gh api "repos/${REPOSITORY}/actions/runs/${RUN_ID}/jobs" --jq '[.jobs[] | select(.name == "notify" and .conclusion == "success")] | length')
+          if [ "$notified" = "0" ]; then
+            echo "::notice::Run ${RUN_ID} did not publish a pre-release, so there is nothing to deploy."
+            echo "value=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    needs: [published]
+    if: needs.published.outputs.value == 'true'
+    concurrency:
+      group: deploy-to-github-pages
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry-1.outputs.page_url || steps.deployment-retry-2.outputs.page_url || steps.deployment-retry-3.outputs.page_url }}
+    steps:
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        # A rerun of this workflow can come after a newer pre-release, so a rerun checks again.
+        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$RUN_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${RUN_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
+      - id: repo-basename
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "value=$(basename "$REPOSITORY")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v6.0.0
+      - name: Build documentation
+        uses: elastic/docs-builder@main
+        with:
+          prefix: '${{ steps.repo-basename.outputs.value }}'
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: .artifacts/docs/html
+          
+      # actions/deploy-pages can miss the artifact right after the upload (actions/deploy-pages#451).
+      # Upload once and retry only the deploy; remove the retries once the upstream fix (#455) is released.
+      # A missing artifact fails within a second. A deploy that ran longer (for example a Pages status timeout)
+      # is not retried, so a slow failure cannot hold the deploy concurrency slot for four attempts.
+      - name: Mark deploy start
+        id: deploy-start
+        run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 1
+        id: gate-1
+        if: steps.deployment.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.deploy-start.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 5
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 1)
+        id: deployment-retry-1
+        if: steps.gate-1.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 2
+        id: gate-2
+        if: steps.deployment-retry-1.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.gate-1.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 20
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 2)
+        id: deployment-retry-2
+        if: steps.gate-2.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
+        continue-on-error: true
+      - name: Wait before deploy retry 3
+        id: gate-3
+        if: steps.deployment-retry-2.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.gate-2.outputs.t }}
+        run: |
+            elapsed=$(( $(date +%s) - STARTED ))
+            if [ "$elapsed" -ge 120 ]; then
+              echo "::error::The deploy ran for ${elapsed}s before it failed, so a missing artifact was not the cause. Not retrying."
+              exit 1
+            fi
+            sleep 60
+            echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Deploy artifact (retry 3)
+        id: deployment-retry-3
+        if: steps.gate-3.outcome == 'success'
+        uses: actions/deploy-pages@v5.0.1
+
+  notify-failure:
+    needs: [published, deploy]
+    if: always() && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-slim
+    permissions:
+      id-token: write
+    steps:
+      - uses: elastic/docs-actions/slack/notify-status@v1
+        with:
+          channel: docs-alerts
+          status: failure
+          mention: S028C66K5EX
+          description: The GitHub Pages deploy of the pre-release did not complete.
