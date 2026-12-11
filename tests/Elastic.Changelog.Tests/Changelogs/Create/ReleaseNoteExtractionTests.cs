@@ -684,7 +684,7 @@ public class ReleaseNoteExtractionTests() : CreateChangelogTestBase()
 			""";
 		var configPath = await CreateConfigDirectory(configContent);
 
-		// Simulate CI environment where evaluate-pr exported the extracted note
+		// Simulate CI environment where changelog validate exported the extracted note
 		var env = A.Fake<IEnvironmentVariables>();
 		A.CallTo(() => env.IsRunningOnCI).Returns(true);
 		A.CallTo(() => env.GetEnvironmentVariable("CHANGELOG_PR_NUMBER")).Returns("12345");
@@ -874,7 +874,7 @@ public class ReleaseNoteExtractionTests() : CreateChangelogTestBase()
 			""";
 		var configPath = await CreateConfigDirectory(configContent);
 
-		// Simulate CI where evaluate-pr (using a different config) exported the note
+		// Simulate CI where changelog validate (using a different config) exported the note
 		var env = A.Fake<IEnvironmentVariables>();
 		A.CallTo(() => env.IsRunningOnCI).Returns(true);
 		A.CallTo(() => env.GetEnvironmentVariable("CHANGELOG_PR_NUMBER")).Returns("12345");

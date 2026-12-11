@@ -233,7 +233,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-notes.yaml '9.3.0.amend-notes.yaml' is created automatically and can't be added by hand. Remove it from your PR. To add a note, use docs-builder changelog note."
+				"error docs/releases/9.3.0.amend-notes.yaml '9.3.0.amend-notes.yaml' is created automatically and can't be added by hand. Remove it from your PR. To add a note, use docs-builder release note."
 			);
 	}
 
@@ -609,7 +609,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-one.yaml '9.3.0.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml."
+				"error docs/releases/9.3.0.amend-one.yaml '9.3.0.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder release amend, which names them like 9.3.0.amend-1.yaml."
 			);
 	}
 
@@ -1008,7 +1008,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/serverless/2026-07-07.amend-one.yaml '2026-07-07.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder changelog bundle-amend, which names them like 9.3.0.amend-1.yaml."
+				"error docs/releases/serverless/2026-07-07.amend-one.yaml '2026-07-07.amend-one.yaml' isn't a valid amend name. Create amends with docs-builder release amend, which names them like 9.3.0.amend-1.yaml."
 			);
 	}
 
@@ -1084,7 +1084,7 @@ public class NoteAndAmendValidationTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error docs/releases/9.3.0.amend-1.yaml This amend doesn't say which products it changes. Create it again with docs-builder changelog bundle-amend."
+				"error docs/releases/9.3.0.amend-1.yaml This amend doesn't say which products it changes. Create it again with docs-builder release amend."
 			);
 	}
 

@@ -277,7 +277,7 @@ public static class ChangelogEntryValidator
 		return findings;
 	}
 
-	/// <summary>A release version a note can attach to. <c>changelog note</c> drops blanks and the wildcard <c>*</c> the same way.</summary>
+	/// <summary>A release version a note can attach to. <c>release note</c> drops blanks and the wildcard <c>*</c> the same way.</summary>
 	private static bool IsConcreteVersion(string version) => !string.IsNullOrWhiteSpace(version) && version.Trim() != "*";
 
 	/// <summary>

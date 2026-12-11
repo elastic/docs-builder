@@ -166,7 +166,7 @@ public static partial class ChangelogConfigurationConstraints
 		m => m.Configuration.Filename,
 		[FilenameStrategy.Pr],
 		describe: (strategy, _) =>
-			$"filename: '{strategy.ToStringFast(true)}' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'changelog note'."
+			$"filename: '{strategy.ToStringFast(true)}' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 	).Describe("Changelog entries are keyed by pull request.");
 
 	private static IReadOnlyDictionary<string, TypeEntry?> PivotTypes(ChangelogConfigurationInCatalog m) =>

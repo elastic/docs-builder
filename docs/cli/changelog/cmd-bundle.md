@@ -1,10 +1,12 @@
+This command is hidden from `--help` and is scheduled for removal. The release notes workflows create bundles for you; to create one by hand, refer to [](/data/release-notes/local-bundles.md). This page remains as the reference for the workflows that still call it.
+
 Aggregates changelog YAML files matching a filter into a single bundle file. The bundle is the artifact used by the `{changelog}` directive to produce release notes.
 
 The command has **two mutually exclusive modes**. You cannot mix filter flags with a profile name (refer to [Options](#options) for equivalent changelog configuration settings). `--description` and `--description-file` are allowed with a profile only when the profile and `bundle.description` do not already define an intro.
 
 ## Profile-based mode
 
-Define reusable profiles in `changelog.yml` and invoke by name. This is the recommended approach for release workflows because the filter, output path, and product metadata are all captured in configuration and don't need to be specified on the command line.
+Define reusable profiles in `changelog.yml` and invoke by name. This is the approach the release workflows use because the filter, output path, and product metadata are all captured in configuration and don't need to be specified on the command line.
 
 ```sh
 # Bundle using a named profile (version inferred for {lifecycle} placeholder)
@@ -147,9 +149,9 @@ Titles and labels are not cached. They can change after a merge, so they are rea
 
 Every bundle embeds the full content of each changelog entry (`title`, `type`, `products`, and so on), plus a `file` block recording the source file name and checksum for provenance. Rendering — via the `{changelog}` directive or the CDN pipeline — never reads the original changelog files, so you can clean them up with `docs-builder changelog remove` immediately after bundling.
 
-When you bundle from a PR list or GitHub release and the command is sourcing from the CDN, it also adds uploaded changelogs whose `products[].versions` include that version (from `output_products`). Those files are appended to the same `entries` list; `rules.bundle` applies to them too. This automatic add does not apply to git-range bundles or `--force-local`. For more detail, see [Bundle changelogs](/data/release-notes/bundle.md).
+When you bundle from a PR list or GitHub release and the command is sourcing from the CDN, it also adds uploaded changelogs whose `products[].versions` include that version (from `output_products`). Those files are appended to the same `entries` list; `rules.bundle` applies to them too. This automatic add does not apply to git-range bundles or `--force-local`. For more detail, see [Bundle changelogs](/data/release-notes/local-bundles.md).
 
-For full configuration reference, see [Bundle changelogs](/data/release-notes/bundle.md).
+For full configuration reference, see [Bundle changelogs](/data/release-notes/local-bundles.md).
 
 ## Product format [product-format]
 
@@ -242,7 +244,7 @@ By default all changelogs that match PRs in the GitHub release notes are include
 To apply additional filtering by the changelog type, areas, or products, add [rules.bundle](/data/release-notes/configure-ref.md#rules-bundle) configuration settings.
 
 :::{tip}
-If you are not creating changelogs when you create your pull requests, consider the `docs-builder release adhoc` command as a one-shot alternative to the `changelog add` and `changelog bundle` commands.
+If you are not creating changelogs when you create your pull requests, use the `docs-builder release adhoc` command, which does this in one step.
 It parses the release notes, creates one changelog file per pull request found, and creates a `changelog-bundle.yaml` file — all in a single step. Refer to [release adhoc](/cli/release/adhoc.md).
 :::
 

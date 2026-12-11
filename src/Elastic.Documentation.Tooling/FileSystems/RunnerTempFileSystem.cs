@@ -13,10 +13,10 @@ namespace Elastic.Documentation.FileSystems;
 /// Scope for CI evaluation commands: the working-directory root plus any runner-provided paths
 /// (RUNNER_TEMP, artifact output dirs, staging dirs, metadata file locations).
 /// <para>
-/// Used by <c>evaluate-pr</c>, <c>evaluate-artifact</c>, and <c>prepare-artifact</c> —
+/// Used by <c>changelog validate</c> and <c>changelog ci changelog-file generate</c>/<c>read</c> —
 /// all three operate on paths vended by the CI environment, not a fixed docset or checkout.
 /// Permits <c>.git</c> so changelog configuration can be located by the config loader.
-/// Permits <c>.artifacts</c> so <c>prepare-artifact</c> can write the staging dirs that
+/// Permits <c>.artifacts</c> so <c>changelog ci changelog-file generate</c> can write the staging dirs that
 /// <c>elastic/docs-actions</c> passes (<c>.artifacts/changelog-staging</c> /
 /// <c>.artifacts/changelog-artifact</c>). Those paths are descendants of the working root,
 /// so they are not added as extra roots and must be allowlisted as hidden folders.

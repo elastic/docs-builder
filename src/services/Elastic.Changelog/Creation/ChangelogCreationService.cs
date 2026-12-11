@@ -112,14 +112,14 @@ public class ChangelogCreationService(
 			input = ApplyConfigDefaults(input, config);
 
 			// When extraction is disabled (by CLI or config), discard any CI-injected description, impact, and action
-			// that originated from evaluate-pr's extraction.
+			// that originated from the pull request check's extraction.
 			input = DropCiExtractedFieldsWhenDisabled(input, cliDescription, cliImpact, cliAction);
 
 			// CLI-supplied products must not carry versions; fail before any GitHub fetches.
 			if (input.Products.Count > 0 && !_validator.ValidateNoVersionTarget(collector, input))
 				return false;
 
-			// Multiple PRs: one changelog per PR (--use-pr-number uses PR number as each filename)
+			// Multiple PRs: one changelog per PR (each file is named by its PR number)
 			if (input.Prs != null && input.Prs.Length > 1)
 				return await CreateChangelogsForMultiplePrsAsync(collector, input, config, ctx);
 
@@ -274,7 +274,7 @@ public class ChangelogCreationService(
 
 	/// <summary>
 	/// Writes a single changelog from fully populated fields without GitHub fetches or splitting
-	/// multi-PR inputs into one file per PR. Used by <c>changelog unpack</c> so a shipped bundle
+	/// multi-PR inputs into one file per PR. Used so a shipped bundle
 	/// entry round-trips as one add-shaped file.
 	/// </summary>
 	public async Task<bool> CreatePreparedChangelog(IDiagnosticsCollector collector, CreateChangelogArguments input, Cancel ctx)
@@ -780,7 +780,7 @@ public class ChangelogCreationService(
 
 	/// <summary>
 	/// In CI, fills missing arguments from well-known CHANGELOG_* environment variables
-	/// set by the evaluate-pr step. CLI arguments always take precedence.
+	/// set by the pull request check. CLI arguments always take precedence.
 	/// </summary>
 	internal CreateChangelogArguments EnrichFromCI(CreateChangelogArguments input)
 	{

@@ -748,7 +748,7 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="hideFeatures">Feature IDs (comma-separated) or a path to a newline-delimited file. Entries with matching feature-id values are hidden when the bundle is rendered. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.hide_features</c>.</param>
 	/// <param name="noReleaseDate">Skip auto-population of release date in the bundle. Mutually exclusive with --release-date. This option is not supported in profile-based commands. The equivalent configuration options are <c>bundle.release_dates: false</c> or <c>bundle.profiles.&lt;name&gt;.release_dates: false</c>.</param>
 	/// <param name="releaseDate">Explicit release date for the bundle in YYYY-MM-DD format. Overrides auto-population behaviour. Mutually exclusive with --no-release-date. This option is not supported in profile-based commands; use option-based mode, or set <c>bundle.release_dates</c> in configuration to control auto-population.</param>
-	/// <param name="inputProducts">Filter by products in format "product target lifecycle, ..." (for example, "cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (changelog note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products</c>.</param>
+	/// <param name="inputProducts">Filter by products in format "product target lifecycle, ..." (for example, "cloud-serverless 2025-12-02 ga, cloud-serverless 2025-12-06 beta"). All three parts are required but can be wildcards (*). A non-wildcard target matches products[].versions (release note) or a legacy target; not supported when sourcing from the CDN. This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.products</c>.</param>
 	/// <param name="issues">Filter by issue URLs (comma-separated), or a path to a newline-delimited file containing fully-qualified GitHub issue URLs. Can be specified multiple times. This option is not supported in profile-based commands. Pass a promotion report as the second or third positional argument instead, or set <c>source: github_release</c> on the profile.</param>
 	/// <param name="output">Output path for the bundled changelog. A .yml/.yaml file is used as-is. A directory, or omitting this option, writes <c>{repo}-{product}-{version}.yaml</c> (from --repo / bundle.repo / git origin, --output-products then --input-products, then --release-version). Warns and writes changelog-bundle.yaml if product or version cannot be resolved, or <c>{product}-{version}.yaml</c> if no repo resolves. Not supported in profile-based commands; the equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_directory</c> (directory only; same convention for the file name).</param>
 	/// <param name="outputProducts">Explicitly set the products array in the output file in format "product target lifecycle, ...". This option is not supported in profile-based commands. The equivalent configuration option is <c>bundle.profiles.&lt;name&gt;.output_products</c>.</param>
@@ -1375,7 +1375,7 @@ internal sealed partial class ChangelogCommands(
 
 	/// <summary>(CI) Package changelog artifact for cross-workflow transfer.</summary>
 	/// <remarks>
-	/// Resolves final status from evaluate-pr + changelog add outcomes, copies generated YAML,
+	/// Resolves final status from changelog validate + changelog add outcomes, copies generated YAML,
 	/// writes metadata.json, and sets GitHub Actions outputs. Always succeeds (exit 0) so the upload step runs.
 	///
 	/// <para>
@@ -1391,7 +1391,7 @@ internal sealed partial class ChangelogCommands(
 	/// </remarks>
 	/// <param name="stagingDir">Directory where changelog add wrote the generated YAML</param>
 	/// <param name="outputDir">Directory to write the artifact (metadata.json + YAML)</param>
-	/// <param name="evaluateStatus">Status output from the evaluate-pr step</param>
+	/// <param name="evaluateStatus">Status output from the changelog validate step</param>
 	/// <param name="generateOutcome">Outcome of the changelog add step (success/failure)</param>
 	/// <param name="prNumber">Pull request number</param>
 	/// <param name="headRef">PR head branch ref</param>
@@ -1400,9 +1400,9 @@ internal sealed partial class ChangelogCommands(
 	/// <param name="canCommit">Whether the commit strategy allows committing (pass --can-commit / --no-can-commit; omit to leave null which is treated as false)</param>
 	/// <param name="maintainerCanModify">Whether the fork PR allows maintainer edits (pass --maintainer-can-modify / --no-maintainer-can-modify; omit to leave null which is treated as false)</param>
 	/// <param name="headRepo">Fork repository full name (owner/repo)</param>
-	/// <param name="labelTable">Optional: markdown label table from evaluate-pr</param>
-	/// <param name="productLabelTable">Optional: markdown product label table from evaluate-pr</param>
-	/// <param name="skipLabels">Optional: comma-separated skip labels from evaluate-pr</param>
+	/// <param name="labelTable">Optional: markdown label table from changelog validate</param>
+	/// <param name="productLabelTable">Optional: markdown product label table from changelog validate</param>
+	/// <param name="skipLabels">Optional: comma-separated skip labels from changelog validate</param>
 	/// <param name="config">Optional: path to changelog.yml</param>
 	/// <param name="existingChangelogFilename">Optional: filename of a previously committed changelog for this PR</param>
 	[Hidden(Schema = true)]

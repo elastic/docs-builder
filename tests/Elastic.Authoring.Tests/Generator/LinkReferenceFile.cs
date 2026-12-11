@@ -78,9 +78,9 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			    "data/index.md": {},
 			    "data/mcp/index.md": {},
 			    "data/openapi/api-explorer.md": {},
-			    "data/release-notes/bundle.md": {},
 			    "data/release-notes/configure-ref.md": {},
 			    "data/release-notes/index.md": {},
+			    "data/release-notes/local-bundles.md": {},
 			    "development/ingest.md": {},
 			    "development/navigation.md": {},
 			    "documentation/assembler/add-repo.md": {},
@@ -338,10 +338,13 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "data/release-notes/index.md"
 			    },
 			    "contribute/bundle-changelogs.md": {
-			      "to": "data/release-notes/bundle.md"
+			      "to": "data/release-notes/local-bundles.md"
 			    },
 			    "contribute/publish-changelogs.md": {
 			      "to": "data/release-notes/index.md"
+			    },
+			    "data/release-notes/bundle.md": {
+			      "to": "data/release-notes/local-bundles.md"
 			    },
 			    "data/release-notes/overview.md": {
 			      "to": "data/release-notes/index.md"

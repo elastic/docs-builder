@@ -14,13 +14,9 @@ By default, the behavior is determined by the [extract.release_notes](/data/rele
 
 ## Filenames
 
-Output files are named according to the `filename` strategy in `changelog.yml`. `pr` is the only supported value:
+The command writes `<pr>.yaml`, for example `137431.yaml`. The `filename` setting in `changelog.yml` accepts only `pr`; `timestamp` and `issue` are no longer supported and the configuration fails to load with either value.
 
-| Strategy | Example filename | Description |
-|---|---|---|
-| `pr` (default) | `137431.yaml` | Uses the PR number. |
-
-`timestamp` and `issue` are no longer supported: the configuration fails to load with either value. Changelog entries are keyed by PR number. For items with no PR, use [`release note`](/cli/release/note.md).
+An entry always belongs to a pull request. Validation accepts `<pr>.yml` or `<pr>.yaml`, with an optional name after the number (`<pr>-<name>.yml`). The number doesn't have to be the number of the PR that adds the file, so you can add the entry in a follow-up PR. For items with no PR, use [`release note`](/cli/release/note.md).
 
 Refer to [changelog.example.yml](https://github.com/elastic/docs-builder/blob/main/config/changelog.example.yml) or [](/data/release-notes/configure-ref.md).
 
@@ -63,7 +59,7 @@ The `changelog add` command resolves it in the following order:
    If the PR or issue has multiple labels that map to different feature IDs, the first match is used and a warning is emitted.
 
 When you map unreleased features in `pivot.features`, also list those feature IDs under the relevant bundle profile's [`hide_features`](/data/release-notes/configure-ref.md#bundle-profiles) setting so the entries stay commented out until the feature is ready to publish.
-For more information, refer to [](/data/release-notes/bundle.md#changelog-bundle-hide-features).
+For more information, refer to [](/data/release-notes/local-bundles.md).
 
 ## Configuration checks
 
@@ -85,7 +81,7 @@ For more information, refer to [](/data/release-notes/index.md).
 
 `rules.create` label filtering and automatic `title`/`type` derivation both depend on fetching each PR or issue from GitHub.
 When a fetch fails (for example, a missing or unauthorized `GITHUB_TOKEN`, a private or cross-repository reference, or API rate limiting), the affected entry **bypasses `rules.create` filtering** and is written with its `title` and `type` commented out.
-Such entries later cause `changelog bundle` to fail with `missing required field: title`.
+Such entries later fail bundling with `missing required field: title`.
 
 A fetch failure is an error: the command exits non-zero, so a token or rate-limit problem fails the run instead of silently producing unfiltered changelogs with missing titles.
 A single summary is emitted at the end of bulk creation (for example, `3 of 225 pull request(s) could not be fetched from GitHub`).
@@ -97,21 +93,21 @@ If you hit this, verify that `GITHUB_TOKEN` is set and can access every reposito
 
 ## CI auto-detection
 
-When running inside GitHub Actions, `changelog add` automatically reads the following environment variables to fill in arguments not provided on the command line:
+`changelog ci changelog-file generate` evaluates the pull request and sets the following environment variables for `changelog add` in the same process. `changelog add` reads them to fill in arguments not provided on the command line. You can also set them yourself when you run `changelog add` in GitHub Actions:
 
-| Environment variable | Fills | Set from |
+| Environment variable | Fills | Value |
 | --- | --- | --- |
-| `CHANGELOG_PR_NUMBER` | the PR argument | `github.event.pull_request.number` |
-| `CHANGELOG_TITLE` | `--title` | `steps.evaluate.outputs.title` |
-| `CHANGELOG_DESCRIPTION` | `--description` | `steps.evaluate.outputs.description` |
-| `CHANGELOG_IMPACT` | `--impact` | `steps.evaluate.outputs.impact` |
-| `CHANGELOG_ACTION` | `--action` | `steps.evaluate.outputs.action` |
-| `CHANGELOG_ENTRY_IMPACT` | `--impact` | `steps.evaluate.outputs.entry-impact` |
-| `CHANGELOG_ENTRY_ACTION` | `--action` | `steps.evaluate.outputs.entry-action` |
-| `CHANGELOG_TYPE` | `--type` | `steps.evaluate.outputs.type` |
-| `CHANGELOG_PRODUCTS` | `--products` | `steps.evaluate.outputs.products` |
-| `CHANGELOG_OWNER` | `--owner` | `github.repository_owner` |
-| `CHANGELOG_REPO` | `--repo` | `github.event.repository.name` |
+| `CHANGELOG_PR_NUMBER` | the PR argument | the pull request number |
+| `CHANGELOG_TITLE` | `--title` | the `title` result of the pull request evaluation |
+| `CHANGELOG_DESCRIPTION` | `--description` | the `description` result of the pull request evaluation |
+| `CHANGELOG_IMPACT` | `--impact` | the `impact` result of the pull request evaluation |
+| `CHANGELOG_ACTION` | `--action` | the `action` result of the pull request evaluation |
+| `CHANGELOG_ENTRY_IMPACT` | `--impact` | the `entry-impact` result of the pull request evaluation |
+| `CHANGELOG_ENTRY_ACTION` | `--action` | the `entry-action` result of the pull request evaluation |
+| `CHANGELOG_TYPE` | `--type` | the `type` result of the pull request evaluation |
+| `CHANGELOG_PRODUCTS` | `--products` | the `products` result of the pull request evaluation |
+| `CHANGELOG_OWNER` | `--owner` | the repository owner |
+| `CHANGELOG_REPO` | `--repo` | the repository name |
 
 Explicit CLI arguments always take priority over environment variables.
 

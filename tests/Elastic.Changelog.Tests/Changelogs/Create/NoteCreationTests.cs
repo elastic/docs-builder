@@ -294,7 +294,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Product 'elasticsearch' must have at least one specific version for 'changelog note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
+				"error  Product 'elasticsearch' must have at least one specific version for 'release note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
 			);
 	}
 
@@ -320,7 +320,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Product 'elasticsearch' must have at least one specific version for 'changelog note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
+				"error  Product 'elasticsearch' must have at least one specific version for 'release note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
 			);
 	}
 
@@ -397,7 +397,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error  When --prs is specified as just a number, both --owner and --repo must be provided");
+			.MatchInlineSnapshot("error  When a pull request is given as just a number, both --owner and --repo must be provided");
 	}
 
 	[Test]
@@ -492,7 +492,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error  When --prs contains any bare number, both --owner and --repo must be provided");
+			.MatchInlineSnapshot("error  When a pull request is given as a bare number, both --owner and --repo must be provided");
 	}
 
 	[Test]

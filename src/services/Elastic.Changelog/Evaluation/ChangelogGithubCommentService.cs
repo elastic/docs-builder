@@ -13,7 +13,7 @@ using SharpYaml;
 namespace Elastic.Changelog.Evaluation;
 
 /// <summary>
-/// Service implementing the hidden <c>changelog github-comment</c> command.
+/// Service implementing the hidden <c>changelog ci comment</c> command.
 /// Reads the decision metadata and renders + posts the appropriate sticky PR comment.
 ///
 /// Body selection:
@@ -132,7 +132,7 @@ public class ChangelogGithubCommentService(
 				: ChangelogCommentRenderer.AppendBreakingChangeCaptured(body, entry.Impact, entry.Action);
 		}
 
-		// Nothing is staged (an evaluate-pr gate run): fall back to the sections it scraped from the PR description.
+		// Nothing is staged (a changelog validate run): fall back to the sections it scraped from the PR description.
 		var breakingTypeName = ChangelogEntryType.BreakingChange.ToStringFast(true);
 		if (
 			!string.Equals(metadata.ResolvedType, breakingTypeName, StringComparison.OrdinalIgnoreCase)
@@ -288,7 +288,7 @@ public class ChangelogGithubCommentService(
 
 		// Step 1 (label gate): labels are missing — tell the author which ones to add.
 		// Dispatches on Gate when present; falls back to status for artifacts written before Gate was added.
-		// evaluate-pr (File gate) also reports missing labels, with the same wording.
+		// changelog validate (File gate) also reports missing labels, with the same wording.
 		if (isNoLabel && metadata.Gate is null or ValidationGate.Labels or ValidationGate.File)
 		{
 			_logger.LogInformation("Rendering labels-needed body for PR #{PrNumber}", metadata.PrNumber);
@@ -351,7 +351,7 @@ public class ChangelogGithubCommentService(
 	private static bool IsSkipped(string status) => string.Equals(status, "skipped", StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Arguments for the hidden <c>changelog github-comment</c> command.</summary>
+/// <summary>Arguments for the hidden <c>changelog ci comment</c> command.</summary>
 public record GithubCommentArguments
 {
 	public required string MetadataPath { get; init; }

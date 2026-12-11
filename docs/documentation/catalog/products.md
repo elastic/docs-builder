@@ -35,7 +35,7 @@ products:
     | Omitted | Defaults to `on-release`, preserving the default participation behavior |
     | `true` | Backward-compatible alias for `on-release` |
     | `false` | Product does not participate in release notes automation |
-    | `prestage` | Release bundles are reviewed and committed to the repository before release |
+    | `dra` | Release bundles are generated from the DRA (Daily Releasable Artifacts) build manifest and reviewed before the release. `prestage` is accepted as a legacy alias |
     | `on-release` | Final bundles are built and uploaded at release time |
 
 :::{note}

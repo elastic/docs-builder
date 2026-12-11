@@ -4,7 +4,7 @@
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Arguments for the changelog evaluate-artifact command (commit workflow).</summary>
+/// <summary>Arguments for changelog ci changelog-file read (commit workflow).</summary>
 public record EvaluateArtifactArguments
 {
 	public required string MetadataPath { get; init; }
