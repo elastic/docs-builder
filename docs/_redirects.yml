@@ -100,7 +100,7 @@ redirects:
   'cli/cli-supplemental-docs.md': 'data/cli-schema/supplemental.md'
   'cli/index.md': 'getting-started/installation.md'
   'cli/assembler/index.md': 'getting-started/installation.md'
-  'cli/changelog/add.md': 'cli/changelog/index.md'
+  'cli/changelog/add.md': 'cli/changelog/add/index.md'
   'cli/changelog/bundle-amend.md': 'cli/release/index.md'
   'cli/changelog/bundle.md': 'cli/changelog/index.md'
   'cli/changelog/evaluate-pr.md': 'cli/changelog/index.md'

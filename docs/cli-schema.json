@@ -2800,265 +2800,6 @@
           "path": [
             "changelog"
           ],
-          "name": "add",
-          "summary": "Create a new changelog entry YAML file.",
-          "usage": "docs-builder changelog add [options]",
-          "examples": [],
-          "parameters": [
-            {
-              "role": "flag",
-              "name": "products",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Products affected in format \"product [lifecycle], ...\" (e.g., \"cloud-serverless, kibana\" or \"elasticsearch ga\"). Do not include a version or date; that is an error. Use 'changelog note' for version-listed items. If not specified, products are inferred from the repository or config defaults."
-            },
-            {
-              "role": "flag",
-              "name": "action",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: What users must do to mitigate"
-            },
-            {
-              "role": "flag",
-              "name": "areas",
-              "type": "array",
-              "required": false,
-              "summary": "Optional: Area(s) affected (comma-separated or specify multiple times)",
-              "repeatable": true,
-              "elementType": "string"
-            },
-            {
-              "role": "flag",
-              "name": "concise",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Omit schema reference comments from generated YAML files. Useful in CI to produce compact output.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "config",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml'",
-              "validations": [
-                {
-                  "kind": "rejectSymbolicLinks"
-                },
-                {
-                  "kind": "existing"
-                },
-                {
-                  "kind": "fileExtensions",
-                  "values": [
-                    "yml",
-                    "yaml"
-                  ]
-                }
-              ]
-            },
-            {
-              "role": "flag",
-              "name": "description",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Additional information about the change (max 600 characters)"
-            },
-            {
-              "role": "flag",
-              "name": "no-extract-release-notes",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Turn off extraction of release notes from PR descriptions. By default, release notes are extracted when using --prs. Matched release note text is used as the changelog description (only if --description is not explicitly provided). The changelog title comes from --title or the PR title, not from the release note section.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "no-extract-issues",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Turn off extraction of linked references. When using --prs: turns off extraction of linked issues from the PR body (e.g., \"Fixes #123\"). When using --issues: turns off extraction of linked PRs from the issue body (e.g., \"Fixed by #123\"). By default, linked references are extracted in both cases.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "feature-id",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Feature flag ID"
-            },
-            {
-              "role": "flag",
-              "name": "highlight",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Include in release highlights",
-              "defaultValue": "default"
-            },
-            {
-              "role": "flag",
-              "name": "impact",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: How the user's environment is affected"
-            },
-            {
-              "role": "flag",
-              "name": "issues",
-              "type": "array",
-              "required": false,
-              "summary": "Optional: Issue URL(s) or number(s) (comma-separated), or a path to a newline-delimited file containing issue URLs or numbers. Can be specified multiple times. Each occurrence can be either comma-separated issues (e.g., `--issues \"https://github.com/owner/repo/issues/123,456\"`) or a file path (e.g., `--issues /path/to/file.txt`). If --owner and --repo are provided, issue numbers can be used instead of URLs. If specified, --title can be derived from the issue. Creates one changelog file per issue. Mutually exclusive with --release-version and --report.",
-              "repeatable": true,
-              "elementType": "string"
-            },
-            {
-              "role": "flag",
-              "name": "owner",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: GitHub repository owner (used when --prs or --issues contains just numbers, or when using --release-version). Falls back to bundle.owner in changelog.yml when not specified. If that value is also absent, \"elastic\" is used."
-            },
-            {
-              "role": "flag",
-              "name": "output",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Output directory for the changelog. Falls back to bundle.directory in changelog.yml when not specified. Defaults to current directory."
-            },
-            {
-              "role": "flag",
-              "name": "pr",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Alias for --prs that accepts a single pull request URL or PR number. Feeds into --prs. Prefer --prs for multiple values."
-            },
-            {
-              "role": "flag",
-              "name": "prs",
-              "type": "array",
-              "required": false,
-              "summary": "Optional: Pull request URL(s) or PR number(s) (comma-separated), or a path to a newline-delimited file containing PR URLs or numbers. Can be specified multiple times. Each occurrence can be either comma-separated PRs (e.g., `--prs \"https://github.com/owner/repo/pull/123,6789\"`) or a file path (e.g., `--prs /path/to/file.txt`). When specifying PRs directly, provide comma-separated values. When specifying a file path, provide a single value that points to a newline-delimited file. If --owner and --repo are provided, PR numbers can be used instead of URLs. If specified, --title can be derived from the PR. If mappings are configured, --areas and --type can also be derived from the PR. Creates one changelog file per PR. Mutually exclusive with --release-version and --report.",
-              "repeatable": true,
-              "elementType": "string"
-            },
-            {
-              "role": "flag",
-              "name": "report",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: URL or file path to a promotion report HTML document. Extracts GitHub pull request URLs and creates one changelog per PR (same parsing as `changelog bundle --report`). Mutually exclusive with --prs, --issues, and --release-version."
-            },
-            {
-              "role": "flag",
-              "name": "release-version",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: GitHub release tag to fetch PRs from (e.g., \"v9.2.0\" or \"latest\"). When specified, creates one changelog per PR in the release notes. Requires --repo (or bundle.repo in changelog.yml). Mutually exclusive with --prs, --issues, and --report. Does not create a bundle; use 'changelog gh-release' for that."
-            },
-            {
-              "role": "flag",
-              "name": "repo",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: GitHub repository name (used when --prs or --issues contains just numbers, or when using --release-version). Falls back to bundle.repo in changelog.yml when not specified."
-            },
-            {
-              "role": "flag",
-              "name": "strip-title-prefix",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: When used with --prs or --report, remove square brackets and text within them from the beginning of PR titles, and also remove a colon if it follows the closing bracket (e.g., \"[Inference API] Title\" becomes \"Title\", \"[ES|QL]: Title\" becomes \"Title\", \"[Discover][ESQL] Title\" becomes \"Title\")",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "strict-fetch",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Treat a failure to fetch any PR or issue from GitHub (with --prs, --issues, or --report) as an error that exits non-zero, instead of a warning. Use in CI so a missing or unauthorized GITHUB_TOKEN fails the run rather than silently producing unfiltered changelogs with missing titles. Files are still written so they can be inspected.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "subtype",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Subtype for breaking changes (api, behavioral, configuration, etc.)"
-            },
-            {
-              "role": "flag",
-              "name": "title",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: A short, user-facing title (max 80 characters). Required if neither --prs, --issues, nor --report is specified. If --prs and --title are specified, the latter value is used instead of what exists in the PR."
-            },
-            {
-              "role": "flag",
-              "name": "type",
-              "type": "string",
-              "required": false,
-              "summary": "Optional: Type of change (feature, enhancement, bug-fix, breaking-change, etc.). Required if neither --prs, --issues, nor --report is specified. If mappings are configured, type can be derived from the PR or issue."
-            },
-            {
-              "role": "flag",
-              "name": "use-pr-number",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Use PR numbers for filenames instead of timestamp-slug. With --prs, --report, or --issues (where PRs are resolved), each changelog filename will be derived from its PR numbers. Requires --prs, --report, or --issues. Mutually exclusive with --use-issue-number.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "use-issue-number",
-              "type": "boolean",
-              "required": false,
-              "summary": "Optional: Use issue numbers for filenames instead of timestamp-slug. With both --prs (which creates one changelog per specified PR) and --issues (which creates one changelog per specified issue), each changelog filename will be derived from its issues. Requires --prs or --issues. Mutually exclusive with --use-pr-number.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "log-level",
-              "shortName": "l",
-              "type": "enum",
-              "required": false,
-              "summary": "Minimum log level. Default: information",
-              "enumValues": [
-                "trace",
-                "debug",
-                "information",
-                "warning",
-                "error",
-                "critical",
-                "none"
-              ]
-            },
-            {
-              "role": "flag",
-              "name": "config-source",
-              "shortName": "c",
-              "type": "enum",
-              "required": false,
-              "summary": "Override the configuration source: local, remote",
-              "enumValues": [
-                "local",
-                "remote",
-                "embedded"
-              ]
-            },
-            {
-              "role": "flag",
-              "name": "skip-private-repositories",
-              "type": "boolean",
-              "required": false,
-              "summary": "Skip cloning private repositories"
-            }
-          ]
-        },
-        {
-          "path": [
-            "changelog"
-          ],
           "name": "bundle",
           "summary": "Aggregate changelog entries matching a filter into a single bundle YAML.",
           "notes": "Profile-based commands (bundle <profile> <version|report> [report]): filters, paths, repo metadata,\ndescription, hide-features, and release-date behaviour come from changelog.yml. --description and\n--description-file are allowed in profile-based commands only when neither bundle.description nor\nthe profile's description is set. Flags documented below as unsupported in profile-based commands must be set in\nconfiguration instead. Config is auto-discovered from ./changelog.yml or ./docs/changelog.yml. Use\nbundle.release_dates or bundle.profiles.<name>.release_dates to control auto-population;\n--release-date and --no-release-date require option-based mode.\n\nOption-based mode (no profile argument): exactly one filter must be specified —\n--all, --input-products, --prs, --issues, --release-version, --report, or --files.",
@@ -4315,6 +4056,379 @@
         }
       ],
       "namespaces": [
+        {
+          "segment": "add",
+          "summary": "Create changelog entries from pull requests.",
+          "notes": "changelog add <prs> writes one entry per pull request. changelog add report <path> does the same for every pull request in a promotion report.\nEntries are always named after the pull request number. For items with no pull request use release note.",
+          "options": [],
+          "defaultCommand": {
+            "kind": "namespace",
+            "summary": "Create a changelog entry YAML file for each pull request.",
+            "usage": "docs-builder changelog add __argh_root [<prs>] [options]",
+            "examples": [],
+            "parameters": [
+              {
+                "role": "positional",
+                "name": "prs",
+                "type": "string",
+                "required": false,
+                "summary": "Pull request URL(s) or number(s) (comma-separated), or a path to a newline-delimited file of them (for example, \"https://github.com/owner/repo/pull/123,6789\" or ./prs.txt). Numbers need --owner and --repo, or the values in changelog.yml. Creates one changelog file per pull request, named after its number. The title is derived from the pull request unless --title is given. When mappings are configured, --areas and --type are derived too. Give either this or --issues."
+              },
+              {
+                "role": "flag",
+                "name": "products",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Products affected in format \"product [lifecycle], ...\" (e.g., \"cloud-serverless, kibana\" or \"elasticsearch ga\"). Do not include a version or date; that is an error. Use 'release note' for version-listed items. If not specified, products are inferred from the repository or config defaults."
+              },
+              {
+                "role": "flag",
+                "name": "action",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: What users must do to mitigate"
+              },
+              {
+                "role": "flag",
+                "name": "areas",
+                "type": "array",
+                "required": false,
+                "summary": "Optional: Area(s) affected (comma-separated or specify multiple times)",
+                "repeatable": true,
+                "elementType": "string"
+              },
+              {
+                "role": "flag",
+                "name": "concise",
+                "type": "boolean",
+                "required": false,
+                "summary": "Optional: Omit schema reference comments from generated YAML files. Useful in CI to produce compact output.",
+                "defaultValue": "false"
+              },
+              {
+                "role": "flag",
+                "name": "config",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml'",
+                "validations": [
+                  {
+                    "kind": "rejectSymbolicLinks"
+                  },
+                  {
+                    "kind": "existing"
+                  },
+                  {
+                    "kind": "fileExtensions",
+                    "values": [
+                      "yml",
+                      "yaml"
+                    ]
+                  }
+                ]
+              },
+              {
+                "role": "flag",
+                "name": "description",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Additional information about the change (max 600 characters)"
+              },
+              {
+                "role": "flag",
+                "name": "no-extract-release-notes",
+                "type": "boolean",
+                "required": false,
+                "summary": "Optional: Turn off extraction of release notes from PR descriptions. By default, matched release note text is used as the changelog description (only if --description is not explicitly provided). The changelog title comes from --title or the PR title, not from the release note section.",
+                "defaultValue": "false"
+              },
+              {
+                "role": "flag",
+                "name": "no-extract-issues",
+                "type": "boolean",
+                "required": false,
+                "summary": "Optional: Turn off extraction of linked references. When using a pull request: turns off extraction of linked issues from the PR body (e.g., \"Fixes #123\"). When using --issues: turns off extraction of linked PRs from the issue body (e.g., \"Fixed by #123\"). By default, linked references are extracted in both cases.",
+                "defaultValue": "false"
+              },
+              {
+                "role": "flag",
+                "name": "feature-id",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Feature flag ID"
+              },
+              {
+                "role": "flag",
+                "name": "highlight",
+                "type": "boolean",
+                "required": false,
+                "summary": "Optional: Include in release highlights",
+                "defaultValue": "default"
+              },
+              {
+                "role": "flag",
+                "name": "impact",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: How the user's environment is affected"
+              },
+              {
+                "role": "flag",
+                "name": "issues",
+                "type": "array",
+                "required": false,
+                "summary": "Optional: Issue URL(s) or number(s) (comma-separated), or a path to a newline-delimited file of them, in place of the pull requests. Can be specified multiple times. Creates one changelog file per issue, named after the pull request that fixed it. If --owner and --repo are provided, issue numbers can be used instead of URLs.",
+                "repeatable": true,
+                "elementType": "string"
+              },
+              {
+                "role": "flag",
+                "name": "owner",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: GitHub repository owner (used when the pull requests or issues are just numbers). Falls back to bundle.owner in changelog.yml when not specified. If that value is also absent, \"elastic\" is used."
+              },
+              {
+                "role": "flag",
+                "name": "output",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Output directory for the changelog. Falls back to bundle.directory in changelog.yml when not specified. Defaults to current directory."
+              },
+              {
+                "role": "flag",
+                "name": "repo",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: GitHub repository name (used when the pull requests or issues are just numbers). Falls back to bundle.repo in changelog.yml when not specified."
+              },
+              {
+                "role": "flag",
+                "name": "strip-title-prefix",
+                "type": "boolean",
+                "required": false,
+                "summary": "Optional: Remove square brackets and text within them from the beginning of PR titles, and also remove a colon if it follows the closing bracket (e.g., \"[Inference API] Title\" becomes \"Title\", \"[ES|QL]: Title\" becomes \"Title\", \"[Discover][ESQL] Title\" becomes \"Title\")",
+                "defaultValue": "false"
+              },
+              {
+                "role": "flag",
+                "name": "subtype",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Subtype for breaking changes (api, behavioral, configuration, etc.)"
+              },
+              {
+                "role": "flag",
+                "name": "title",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: A short, user-facing title (max 80 characters). If given, it is used instead of the pull request title. Required when the pull request can not be fetched."
+              },
+              {
+                "role": "flag",
+                "name": "type",
+                "type": "string",
+                "required": false,
+                "summary": "Optional: Type of change (feature, enhancement, bug-fix, breaking-change, etc.). If mappings are configured, type can be derived from the pull request or issue."
+              },
+              {
+                "role": "flag",
+                "name": "log-level",
+                "shortName": "l",
+                "type": "enum",
+                "required": false,
+                "summary": "Minimum log level. Default: information",
+                "enumValues": [
+                  "trace",
+                  "debug",
+                  "information",
+                  "warning",
+                  "error",
+                  "critical",
+                  "none"
+                ]
+              },
+              {
+                "role": "flag",
+                "name": "config-source",
+                "shortName": "c",
+                "type": "enum",
+                "required": false,
+                "summary": "Override the configuration source: local, remote",
+                "enumValues": [
+                  "local",
+                  "remote",
+                  "embedded"
+                ]
+              },
+              {
+                "role": "flag",
+                "name": "skip-private-repositories",
+                "type": "boolean",
+                "required": false,
+                "summary": "Skip cloning private repositories"
+              }
+            ]
+          },
+          "commands": [
+            {
+              "path": [
+                "changelog",
+                "add"
+              ],
+              "name": "report",
+              "summary": "Create a changelog entry YAML file for each pull request in a promotion report.",
+              "notes": "Extracts the GitHub pull request URLs from the report and creates one changelog per pull request, as changelog add does for a list of pull requests.",
+              "usage": "docs-builder changelog add report <report> [options]",
+              "examples": [],
+              "parameters": [
+                {
+                  "role": "positional",
+                  "name": "report",
+                  "type": "string",
+                  "required": true,
+                  "summary": "URL or file path to a promotion report HTML document."
+                },
+                {
+                  "role": "flag",
+                  "name": "products",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: Products affected in format \"product [lifecycle], ...\" (e.g., \"cloud-serverless, kibana\"). Do not include a version or date; that is an error. If not specified, products are inferred from the repository or config defaults."
+                },
+                {
+                  "role": "flag",
+                  "name": "areas",
+                  "type": "array",
+                  "required": false,
+                  "summary": "Optional: Area(s) affected (comma-separated or specify multiple times)",
+                  "repeatable": true,
+                  "elementType": "string"
+                },
+                {
+                  "role": "flag",
+                  "name": "concise",
+                  "type": "boolean",
+                  "required": false,
+                  "summary": "Optional: Omit schema reference comments from generated YAML files.",
+                  "defaultValue": "false"
+                },
+                {
+                  "role": "flag",
+                  "name": "config",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: Path to the changelog.yml configuration file. Defaults to 'docs/changelog.yml'",
+                  "validations": [
+                    {
+                      "kind": "rejectSymbolicLinks"
+                    },
+                    {
+                      "kind": "existing"
+                    },
+                    {
+                      "kind": "fileExtensions",
+                      "values": [
+                        "yml",
+                        "yaml"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "role": "flag",
+                  "name": "no-extract-release-notes",
+                  "type": "boolean",
+                  "required": false,
+                  "summary": "Optional: Turn off extraction of release notes from PR descriptions.",
+                  "defaultValue": "false"
+                },
+                {
+                  "role": "flag",
+                  "name": "no-extract-issues",
+                  "type": "boolean",
+                  "required": false,
+                  "summary": "Optional: Turn off extraction of linked issues from the PR bodies.",
+                  "defaultValue": "false"
+                },
+                {
+                  "role": "flag",
+                  "name": "owner",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: GitHub repository owner. Falls back to bundle.owner in changelog.yml when not specified. If that value is also absent, \"elastic\" is used."
+                },
+                {
+                  "role": "flag",
+                  "name": "output",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: Output directory for the changelogs. Falls back to bundle.directory in changelog.yml when not specified. Defaults to current directory."
+                },
+                {
+                  "role": "flag",
+                  "name": "repo",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: GitHub repository name. Falls back to bundle.repo in changelog.yml when not specified."
+                },
+                {
+                  "role": "flag",
+                  "name": "strip-title-prefix",
+                  "type": "boolean",
+                  "required": false,
+                  "summary": "Optional: Remove square brackets and text within them from the beginning of PR titles.",
+                  "defaultValue": "false"
+                },
+                {
+                  "role": "flag",
+                  "name": "type",
+                  "type": "string",
+                  "required": false,
+                  "summary": "Optional: Type of change (feature, enhancement, bug-fix, breaking-change, etc.). If mappings are configured, type can be derived from each pull request."
+                },
+                {
+                  "role": "flag",
+                  "name": "log-level",
+                  "shortName": "l",
+                  "type": "enum",
+                  "required": false,
+                  "summary": "Minimum log level. Default: information",
+                  "enumValues": [
+                    "trace",
+                    "debug",
+                    "information",
+                    "warning",
+                    "error",
+                    "critical",
+                    "none"
+                  ]
+                },
+                {
+                  "role": "flag",
+                  "name": "config-source",
+                  "shortName": "c",
+                  "type": "enum",
+                  "required": false,
+                  "summary": "Override the configuration source: local, remote",
+                  "enumValues": [
+                    "local",
+                    "remote",
+                    "embedded"
+                  ]
+                },
+                {
+                  "role": "flag",
+                  "name": "skip-private-repositories",
+                  "type": "boolean",
+                  "required": false,
+                  "summary": "Skip cloning private repositories"
+                }
+              ]
+            }
+          ],
+          "namespaces": []
+        },
         {
           "segment": "admin",
           "summary": "Maintainer commands: product onboarding validation and backfill.",
@@ -6748,14 +6862,6 @@
               "type": "boolean",
               "required": false,
               "summary": "Strip a repo-name prefix from the title.",
-              "defaultValue": "false"
-            },
-            {
-              "role": "flag",
-              "name": "strict-fetch",
-              "type": "boolean",
-              "required": false,
-              "summary": "Treat GitHub fetch failures as errors.",
               "defaultValue": "false"
             },
             {

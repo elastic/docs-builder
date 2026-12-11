@@ -45,7 +45,6 @@ public record CreateChangelogArguments
 	public bool? Highlight { get; init; }
 	public string? Output { get; init; }
 	public string? Config { get; init; }
-	public bool UsePrNumber { get; init; }
 	public bool? StripTitlePrefix { get; init; }
 	/// <summary>
 	/// Whether to extract release note text from PR/issue descriptions for the entry description. null = use config default.
@@ -64,13 +63,6 @@ public record CreateChangelogArguments
 	/// When true, omit schema reference comments from generated YAML files.
 	/// </summary>
 	public bool Concise { get; init; }
-
-	/// <summary>
-	/// When true, a failure to fetch any PR or issue from GitHub during bulk creation is treated as
-	/// an error (non-zero exit) instead of a warning. Use in CI to fail fast when a missing or
-	/// unauthorized GITHUB_TOKEN would otherwise silently produce unfiltered, title-less changelogs.
-	/// </summary>
-	public bool StrictFetch { get; init; }
 
 	public bool IsNote { get; init; }
 	public string? NoteName { get; init; }
@@ -329,13 +321,11 @@ public class ChangelogCreationService(
 	}
 
 	internal static CreateChangelogArguments ApplyConfigDefaults(CreateChangelogArguments input, ChangelogConfiguration config) =>
-		// Filename strategy is always Pr now; UsePrNumber is kept for backward compat but is effectively always true.
 		input with
 		{
 			ExtractReleaseNotes = input.ExtractReleaseNotes ?? config.Extract.ReleaseNotes,
 			ExtractIssues = input.ExtractIssues ?? config.Extract.Issues,
-			StripTitlePrefix = input.StripTitlePrefix ?? config.Extract.StripTitlePrefix,
-			UsePrNumber = true
+			StripTitlePrefix = input.StripTitlePrefix ?? config.Extract.StripTitlePrefix
 		};
 
 	/// <summary>
@@ -448,7 +438,7 @@ public class ChangelogCreationService(
 				fetchFailedAndWritten++;
 		}
 
-		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Prs.Length, input.StrictFetch, "pull request");
+		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Prs.Length, "pull request");
 
 		if (successCount == 0 && skippedCount == 0)
 			return false;
@@ -499,8 +489,8 @@ public class ChangelogCreationService(
 
 			prFetchFailed = prResult.FetchFailed;
 
-			if (reportFetchFailure && prFetchFailed && input.StrictFetch)
-				EmitStrictFetchError(collector, "pull request", prUrl);
+			if (reportFetchFailure && prFetchFailed)
+				EmitFetchError(collector, "pull request", prUrl);
 
 			if (prResult.DerivedFields != null)
 				input = ApplyDerivedFields(input, prResult.DerivedFields);
@@ -615,7 +605,7 @@ public class ChangelogCreationService(
 				fetchFailedAndWritten++;
 		}
 
-		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Issues.Length, input.StrictFetch, "issue");
+		ReportBulkFetchFailures(collector, fetchFailedAndWritten, input.Issues.Length, "issue");
 
 		if (successCount == 0 && skippedCount == 0)
 			return false;
@@ -651,8 +641,8 @@ public class ChangelogCreationService(
 		if (issueResult.ShouldSkip)
 			return true;
 
-		if (reportFetchFailure && issueResult.FetchFailed && input.StrictFetch)
-			EmitStrictFetchError(collector, "issue", issueUrl);
+		if (reportFetchFailure && issueResult.FetchFailed)
+			EmitFetchError(collector, "issue", issueUrl);
 
 		if (issueResult.DerivedFields != null)
 			input = ApplyDerivedFields(input, issueResult.DerivedFields);
@@ -703,14 +693,8 @@ public class ChangelogCreationService(
 		);
 	}
 
-	/// <summary>Emits a single aggregate diagnostic (an error under strict mode) when items could not be fetched from GitHub during bulk creation.</summary>
-	private static void ReportBulkFetchFailures(
-		IDiagnosticsCollector collector,
-		int fetchFailedCount,
-		int total,
-		bool strict,
-		string itemKind
-	)
+	/// <summary>Emits a single aggregate diagnostic (an error) when items could not be fetched from GitHub during bulk creation.</summary>
+	private static void ReportBulkFetchFailures(IDiagnosticsCollector collector, int fetchFailedCount, int total, string itemKind)
 	{
 		if (fetchFailedCount <= 0)
 			return;
@@ -720,17 +704,13 @@ public class ChangelogCreationService(
 			+ $"which will cause 'changelog bundle' to fail. Verify GITHUB_TOKEN is set and can access the referenced "
 			+ $"repositories, then delete the generated changelog files and re-run.";
 
-		if (strict)
-			collector.EmitError(string.Empty, message);
-		else
-			collector.EmitWarning(string.Empty, message);
+		collector.EmitError(string.Empty, message);
 	}
 
-	private static void EmitStrictFetchError(IDiagnosticsCollector collector, string itemKind, string? url) =>
+	private static void EmitFetchError(IDiagnosticsCollector collector, string itemKind, string? url) =>
 		collector.EmitError(
 			string.Empty,
-			$"Could not fetch {itemKind} '{url}' from GitHub and --strict-fetch is set. " +
-				"Verify GITHUB_TOKEN is set and can access the repository, then re-run."
+			$"Could not fetch {itemKind} '{url}' from GitHub. " + "Verify GITHUB_TOKEN is set and can access the repository, then re-run."
 		);
 
 	// An env var that is declared but empty (as GitHub Actions passes unset outputs) must not serialize as `impact: ''`.
