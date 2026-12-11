@@ -158,6 +158,16 @@ jobs:
           done
 
       - name: Attest docs-builder image
+        id: attest-docs-builder
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/elastic/docs-builder
+          subject-digest: ${{ steps.digests.outputs.docs-builder }}
+          push-to-registry: true
+
+      - name: Attest docs-builder image (retry)
+        if: steps.attest-docs-builder.outcome == 'failure'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/elastic/docs-builder
@@ -165,6 +175,16 @@ jobs:
           push-to-registry: true
 
       - name: Attest docs-builder-mcp image
+        id: attest-docs-builder-mcp
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/elastic/docs-builder-mcp
+          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
+          push-to-registry: true
+
+      - name: Attest docs-builder-mcp image (retry)
+        if: steps.attest-docs-builder-mcp.outcome == 'failure'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/elastic/docs-builder-mcp
@@ -172,6 +192,16 @@ jobs:
           push-to-registry: true
 
       - name: Attest docs-builder-api image
+        id: attest-docs-builder-api
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/elastic/docs-builder-api
+          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
+          push-to-registry: true
+
+      - name: Attest docs-builder-api image (retry)
+        if: steps.attest-docs-builder-api.outcome == 'failure'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/elastic/docs-builder-api
@@ -179,6 +209,16 @@ jobs:
           push-to-registry: true
 
       - name: Attest docs-builder-journeys image
+        id: attest-docs-builder-journeys
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/elastic/docs-builder-journeys
+          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
+          push-to-registry: true
+
+      - name: Attest docs-builder-journeys image (retry)
+        if: steps.attest-docs-builder-journeys.outcome == 'failure'
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: ghcr.io/elastic/docs-builder-journeys
