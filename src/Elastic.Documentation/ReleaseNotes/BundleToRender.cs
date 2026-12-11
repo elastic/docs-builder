@@ -7,7 +7,7 @@ using Nullean.Entities;
 namespace Elastic.Documentation.ReleaseNotes;
 
 /// <summary>
-/// A <see cref="Bundle"/> handed to <c>changelog render</c>, with its amend files already merged in: the stage that is checked for what a render needs
+/// A <see cref="Bundle"/> handed to a render, with its amend files already merged in: the stage that is checked for what a render needs
 /// (every entry inlined, once). The <see cref="Bundle"/> a loader reads for a site build is checked by the loader, which skips an entry it cannot
 /// render and says so; this stage refuses it.
 /// </summary>
@@ -22,7 +22,7 @@ public static partial class BundleToRenderConstraints
 {
 	/// <summary>
 	/// One pass over the entries: for each, a file named twice is a warning, then an entry without inline content or without products is an error.
-	/// The two are one rule because the render command has always reported them entry by entry.
+	/// The two are one rule because a render has always reported them entry by entry.
 	/// </summary>
 	public static readonly Constraint<BundleToRender> BundleEntriesRenderable = Constraints<BundleToRender>.Check(
 		b => Problems(b.Data)

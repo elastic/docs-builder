@@ -73,7 +73,7 @@ exclude-entries:
 
 An amend file can contain both `exclude-entries` and `entries`. Within each amend file, exclusions are applied before additions.
 
-When bundles are loaded (either via the `changelog render` command or the `{changelog}` directive), amend files are **automatically merged** with their parent bundles in sequence (`amend-1`, `amend-2`, …, then `.amend-notes` when that sidecar is present).
+When the `{changelog}` directive loads bundles, amend files are **automatically merged** with their parent bundles in sequence (`amend-1`, `amend-2`, …, then `.amend-notes` when that sidecar is present).
 The result is rendered as a single release.
 
 A numbered amend may also set `description`. When that field is present, it **replaces** the parent bundle's intro (empty `description` clears it). Numbered amends that omit `description` leave the current intro unchanged. The `.amend-notes` sidecar never changes the intro.
@@ -219,4 +219,4 @@ Placeholders `{version}`, `{lifecycle}`, `{owner}`, and `{repo}` are substituted
 
 `--description` passes the Markdown inline. `--clear-description` removes the effective intro. The three options are mutually exclusive.
 
-After upload, `{changelog}` and `changelog render` use the last numbered amend that sets `description`.
+After upload, `{changelog}` uses the last numbered amend that sets `description`.

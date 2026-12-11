@@ -858,10 +858,10 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 		if (rulesYaml.Publish != null)
 			collector.EmitWarning(
 				configPath,
-				"rules.publish is deprecated and no longer used by the changelog render command. Move type/area filtering to rules.bundle, which applies at bundle time instead of render time."
+				"rules.publish is deprecated and no longer used. Move type/area filtering to rules.bundle, which applies at bundle time instead of render time."
 			);
 
-		// Note: rules.publish is no longer used by changelog render; set to null so it's never applied
+		// Note: rules.publish is no longer used; set to null so it's never applied
 		// The warning above alerts users they need to migrate to rules.bundle
 
 		return new RulesConfiguration

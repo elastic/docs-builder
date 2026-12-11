@@ -28,7 +28,7 @@ pivot:
     # are intentionally not mapped — they're excluded from release notes below.
 
 rules:
-  # Controls which PRs get a changelog entry. `changelog validate-labels` (the PR gate in
+  # Controls which PRs get a changelog entry. `changelog validate` (the PR gate in
   # release-notes.yml) reads this too: a PR carrying one of these labels resolves to
   # "skipped" instead of failing for a missing type label. Every label in
   # release-drafter.yml is therefore either mapped in pivot.types or listed here.
