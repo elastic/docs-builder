@@ -227,8 +227,7 @@ public class PlainTextDirectiveRenderer : MarkdownObjectRenderer<PlainTextRender
 		{
 			case SchemaTreeBlock schemaBlock:
 				renderer.EnsureBlockSpacing();
-				foreach (var line in SchemaTreeText.Lines(schemaBlock.Fields, markdown: false))
-					renderer.WriteLine(line);
+				renderer.Write(SchemaTreeText.Render(schemaBlock.Tree));
 				return;
 			case ImageBlock imageBlock:
 				// Just output alt text

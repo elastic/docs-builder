@@ -3,13 +3,17 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.Json;
+using Elastic.ApiExplorer.Components.PropertyTree;
+using Elastic.ApiExplorer.Model;
+using Elastic.Documentation.Extensions;
+using Microsoft.AspNetCore.Html;
 
 namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 
-/// <summary>Adapts the JSON produced by Arrow Java's Schema.toJson() to renderable fields.</summary>
+/// <summary>Reads the JSON produced by Arrow Java's Schema.toJson() into the property tree the API reference renders.</summary>
 internal static class ArrowSchemaParser
 {
-	public static IReadOnlyList<SchemaField> Parse(string json)
+	public static ApiPropertyList Parse(string json, string anchorPrefix)
 	{
 		using var document = JsonDocument.Parse(json);
 		try
@@ -17,7 +21,7 @@ internal static class ArrowSchemaParser
 			var fields = Require(document.RootElement, "fields");
 			if (fields.ValueKind != JsonValueKind.Array || fields.GetArrayLength() == 0)
 				throw new JsonException("Arrow schema requires a non-empty fields array.");
-			return fields.EnumerateArray().Select(ParseField).ToArray();
+			return new ApiPropertyList(ParseFields(fields, new FieldScope(anchorPrefix, "", 0)));
 		}
 		catch (InvalidOperationException e)
 		{
@@ -29,7 +33,17 @@ internal static class ArrowSchemaParser
 		}
 	}
 
-	private static SchemaField ParseField(JsonElement field)
+	/// <param name="AnchorPrefix">The anchor id of the parent row, or the schema's own id at the top.</param>
+	/// <param name="Path">The dotted path of the parent; empty at the top.</param>
+	private readonly record struct FieldScope(string AnchorPrefix, string Path, int Depth);
+
+	private static ApiProperty[] ParseFields(JsonElement fields, FieldScope scope)
+	{
+		var elements = fields.EnumerateArray().ToArray();
+		return elements.Select((field, index) => ParseField(field, scope, index == elements.Length - 1)).ToArray();
+	}
+
+	private static ApiProperty ParseField(JsonElement field, FieldScope scope, bool isLast)
 	{
 		var name = String(field, "name");
 		var nullable = Require(field, "nullable");
@@ -40,23 +54,48 @@ internal static class ArrowSchemaParser
 		if (children.ValueKind != JsonValueKind.Array)
 			throw new JsonException($"Field '{name}' requires a children array.");
 
-		var metadata = new List<KeyValuePair<string, string>>();
+		var metadata = new List<ConstraintDisplay>();
 		if (field.TryGetProperty("metadata", out var entries))
 		{
 			if (entries.ValueKind != JsonValueKind.Array)
 				throw new JsonException($"Field '{name}' requires a metadata array.");
 			foreach (var entry in entries.EnumerateArray())
-				metadata.Add(new KeyValuePair<string, string>(String(entry, "key"), String(entry, "value")));
+				metadata.Add(new ConstraintDisplay($"{String(entry, "key")}: ", String(entry, "value")));
 		}
 
-		return new SchemaField(
-			name,
-			FormatType(type),
-			nullable.GetBoolean(),
-			metadata,
-			children.EnumerateArray().Select(ParseField).ToArray()
-		);
+		var path = scope.Path.Length == 0 ? name : $"{scope.Path}.{name}";
+		var anchorId = $"{scope.AnchorPrefix}-{name.Slugify()}";
+		var typeName = String(type, "name");
+		var nested = ParseFields(children, new FieldScope(anchorId, path, scope.Depth + 1));
+		return new ApiProperty
+		{
+			Name = name,
+			AnchorId = anchorId,
+			JsonPath = path,
+			Depth = scope.Depth,
+			IsRequired = false,
+			IsNullable = nullable.GetBoolean(),
+			IsLast = isLast,
+			IsRecursive = false,
+			IsRequest = false,
+			Type = new TypeAnnotation([new TypeSpan(FormatType(type), CssClassOf(typeName))]).WithConstraints(metadata),
+			DescriptionHtml = HtmlString.Empty,
+			DescriptionMarkdown = null,
+			ShowDeprecatedBadge = false,
+			IsCollapsible = nested.Length > 0,
+			DefaultExpanded = true,
+			NestedCount = nested.Length,
+			Children = nested.Length == 0
+				? ApiPropertyChildren.None
+				: new ApiPropertyChildren { Kind = ChildKind.PropertyList, UseHidden = false, Properties = new ApiPropertyList(nested) }
+		};
 	}
+
+	// Containers read as wrappers, like an array or a map on an API page; everything else is a primitive.
+	private static string CssClassOf(string typeName) =>
+		typeName is "struct" or "list" or "largelist" or "listview" or "largelistview" or "fixedsizelist" or "map" or "union"
+			? SchemaHelpers.WrapperCssClass
+			: SchemaHelpers.PrimitiveCssClass;
 
 	private static string FormatType(JsonElement type)
 	{

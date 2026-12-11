@@ -1,9 +1,5 @@
+@using Elastic.ApiExplorer.Components.PropertyTree._Partials
 @inherits RazorSlice<Elastic.Markdown.Myst.Directives.SchemaTree.SchemaTreeViewModel>
 <div class="schema-tree" role="group" aria-label="Arrow schema">
-	<ul class="schema-tree__nodes">
-		@foreach (var node in Model.Nodes)
-		{
-			@await RenderPartialAsync(Elastic.Markdown.Myst.Directives.SchemaTree.SchemaTreeNodeView.Create(node))
-		}
-	</ul>
+	@await RenderPartialAsync(_PropertyList.Create(Model.Tree))
 </div>

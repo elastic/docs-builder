@@ -51,6 +51,19 @@ its indentation or punctuation.
 ```
 :::
 
-Branches start expanded and use native disclosures. Search and Markdown exports
-contain a readable field list rather than the JSON source. Arrow is the only
-supported format for now; additional formats can adapt to the same field-tree model.
+The tree uses the same property list as the API reference. Nullable fields carry a
+`nullable` badge, field metadata shows as inline chips after the type, and branches
+start expanded. Each row has a permalink; set `:id:` to choose the prefix of those
+anchors when a page holds more than one schema (the default is based on the block's
+line number).
+
+```markdown
+:::{schema} arrow
+:id: esql-values
+...
+:::
+```
+
+Search and Markdown exports contain a readable nested field list rather than the JSON
+source. Arrow is the only supported format for now; other formats can build the same
+property tree.

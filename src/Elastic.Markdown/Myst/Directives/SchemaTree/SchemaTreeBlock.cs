@@ -3,16 +3,17 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.Json;
+using Elastic.ApiExplorer.Components.PropertyTree;
 using Elastic.Markdown.Diagnostics;
 using Markdig.Syntax;
 
 namespace Elastic.Markdown.Myst.Directives.SchemaTree;
 
-/// <summary>Adapts a structured schema to the shared field-tree representation.</summary>
+/// <summary>Reads a structured schema into the property tree the API reference renders.</summary>
 public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context) : DirectiveBlock(parser, context)
 {
 	public override string Directive => "schema";
-	public IReadOnlyList<SchemaField> Fields { get; private set; } = [];
+	public ApiPropertyList Tree { get; private set; } = new([]);
 
 	public override void FinalizeAndValidate(ParserContext context)
 	{
@@ -28,7 +29,7 @@ public class SchemaTreeBlock(DirectiveBlockParser parser, ParserContext context)
 		}
 		try
 		{
-			Fields = ArrowSchemaParser.Parse(code.Lines.ToString());
+			Tree = ArrowSchemaParser.Parse(code.Lines.ToString(), Prop("id") ?? $"schema-{GetUniqueLineIndex()}");
 		}
 		catch (JsonException e)
 		{
