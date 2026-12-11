@@ -14,7 +14,7 @@ namespace Elastic.Markdown.Tests.Directives;
 [InheritsTests]
 public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 	"""
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {
   "fields": [{
@@ -121,7 +121,7 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 [InheritsTests]
 public class SchemaTreeAnchorTests() : DirectiveTest<SchemaTreeBlock>(
 	"""
-:::{schema} arrow
+:::{schema} arrow-json
 :id: first
 ```json
 {"fields":[{"name":"value","nullable":true,"type":{"name":"struct"},"children":[{"name":"inner","nullable":false,"type":{"name":"utf8"},"children":[]}]}]}
@@ -144,7 +144,7 @@ public class SchemaTreeAnchorTests() : DirectiveTest<SchemaTreeBlock>(
 [InheritsTests]
 public class SchemaTreeEscapingTests() : DirectiveTest<SchemaTreeBlock>(
 	"""
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {"fields":[{"name":"<img src=x onerror=alert(1)>","nullable":false,"type":{"name":"utf8"},"children":[],"metadata":[{"key":"<script>key</script>","value":"<script>value</script>"}]}]}
 ```
@@ -195,17 +195,17 @@ public class SchemaTreeValidationTests() : DirectiveTest<SchemaTreeBlock>(
 ```
 :::
 
-:::{schema} arrow
+:::{schema} arrow-json
 {"fields":[]}
 :::
 
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {"fields":[{"name":"value","nullable":"yes","type":{"name":"list"},"children":[]}]}
 ```
 :::
 
-:::{schema} arrow
+:::{schema} arrow-json
 ```json
 {"fields":[{"name":"value","nullable":true,"type":{"name":"int","isSigned":true,"bitWidth":32},"children":[}
 ```
