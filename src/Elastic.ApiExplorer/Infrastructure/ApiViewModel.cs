@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
@@ -215,7 +216,7 @@ public abstract class ApiViewModel(ApiRenderContext context)
 			?? docTitle;
 		return new ApiIdentity(
 			title,
-			ProductIcons.Get(productId),
+			ApiCatalogEntry.IconFor(productId),
 			productGroups,
 			catalogUrl,
 			[.. PageVersions.Select(static v => new NavigationSelectOption(v.Label, v.Url, v.Selected, v.ShortLabel))],

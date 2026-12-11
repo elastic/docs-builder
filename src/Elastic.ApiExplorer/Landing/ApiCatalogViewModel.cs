@@ -74,9 +74,6 @@ public class ApiCatalogViewModel(ApiRenderContext context) : ApiViewModel(contex
 		("Documentation", ApiCatalogOrder.DocumentationKeys)
 	];
 
-	private const string FallbackIconSvg =
-		"""<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5 10.5 19"/></svg>""";
-
 	public required IReadOnlyList<ApiCatalogGroup> Groups { get; init; }
 
 	protected override string? LayoutPageDescription => ApiCatalog.PageDescription;
@@ -141,7 +138,7 @@ public class ApiCatalogViewModel(ApiRenderContext context) : ApiViewModel(contex
 			entry.Key,
 			entry.Title,
 			entry.Url,
-			entry.IconSvg ?? FallbackIconSvg,
+			entry.IconSvg,
 			ApiSeoDescription.Excerpt(entry.Description),
 			ApiCatalogOrder.VariantParents.GetValueOrDefault(entry.Key)
 		);
