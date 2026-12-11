@@ -46,5 +46,5 @@ public class DocsInstanceTests
 
 	[Test]
 	public void ResourceEnvironment_WithInstance_JoinsEnvironmentAndInstance() =>
-		Endpoints("demo", "pr-a").ResourceEnvironment.Should().Be("demo-pr-a");
+		Endpoints("demo", "pr-a").ResourceEnvironment.Should().Be("demo_pr-a");
 }

@@ -26,7 +26,7 @@ public class DocumentationEndpoints
 	/// What search resources (indices, aliases, the synonym set, the query ruleset) are named after: the environment, or the
 	/// environment and its instance. Without an instance it is <see cref="Environment"/>, so the names are unchanged.
 	/// </summary>
-	public string ResourceEnvironment => Instance is null ? Environment : $"{Environment}-{Instance}";
+	public string ResourceEnvironment => DocsInstance.ResourceEnvironment(Environment, Instance);
 
 	/// <summary>
 	/// Build type identifier (assembler, isolated, codex). Controlled by DOCS_BUILD_TYPE env var.

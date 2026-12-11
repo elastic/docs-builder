@@ -43,10 +43,11 @@ public static class PublishEnvironmentInstance
 		if (!DocsInstance.IsValidName(name))
 			return new InstanceRejected($"{DocsInstance.Variable} '{name}' is not a valid instance name. {DocsInstance.NameRule}");
 
-		// The search resources of an instance are named <environment>-<instance>, which must not be those of another environment.
-		if (configuration.Environments.ContainsKey($"{environment.Name}-{name}"))
+		// The search resources of an instance must not be those of another environment.
+		var resourceEnvironment = DocsInstance.ResourceEnvironment(environment.Name, name);
+		if (configuration.Environments.ContainsKey(resourceEnvironment))
 			return new InstanceRejected(
-				$"{DocsInstance.Variable} '{name}' on environment '{environment.Name}' would share the search index of the environment '{environment.Name}-{name}'. Use another instance name."
+				$"{DocsInstance.Variable} '{name}' on environment '{environment.Name}' would share the search index of the environment '{resourceEnvironment}'. Use another instance name."
 			);
 
 		var uri = variables.GetEnvironmentVariable(UriVariable)?.Trim();

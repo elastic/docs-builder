@@ -54,7 +54,7 @@ public class SearchResourceNamesTests
 	{
 		using var accessor = Accessor("pr-a");
 
-		accessor.SearchIndex.Should().Be("docs-assembler.semantic-demo-pr-a-latest");
-		accessor.RulesetName.Should().Be("docs-ruleset-assembler-demo-pr-a");
+		accessor.SearchIndex.Should().Be("docs-assembler.semantic-demo_pr-a-latest");
+		accessor.RulesetName.Should().Be("docs-ruleset-assembler-demo_pr-a");
 	}
 }

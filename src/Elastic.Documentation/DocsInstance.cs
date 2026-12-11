@@ -21,6 +21,13 @@ public static partial class DocsInstance
 	[GeneratedRegex("^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex Name();
 
+	/// <summary>
+	/// What the search resources of an instance are named after. The underscore keeps an instance out of the wildcard of its
+	/// environment: the index template of <c>demo</c> matches <c>…-demo-*</c>, which <c>…-demo_pr-a-…</c> is not part of.
+	/// </summary>
+	public static string ResourceEnvironment(string environment, string? instance) =>
+		instance is null ? environment : $"{environment}_{instance}";
+
 	public static bool IsValidName(string name) => Name().IsMatch(name);
 
 	/// <summary>The instance name in <paramref name="value"/>, or <c>null</c> when it names none. An invalid name throws: falling back would use the shared index of the environment.</summary>

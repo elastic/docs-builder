@@ -42,7 +42,7 @@ public class PublishEnvironmentInstanceTests
 		    content_source: current
 		  air:
 		    uri: https://air.example
-		  air-gapped:
+		  air_gapped:
 		    uri: http://localhost:8080
 		""";
 
@@ -151,7 +151,7 @@ public class PublishEnvironmentInstanceTests
 			.Which
 			.Problem
 			.Should()
-			.Contain("air-gapped");
+			.Contain("air_gapped");
 
 	[Test]
 	[Arguments("/relative")]

@@ -53,7 +53,7 @@ docs-builder assemble --environment preview -c embedded
 | `DOCS_INSTANCE_URI` | `docs-builder` | The absolute `http` or `https` URI the instance is served from. Defaults to the `uri` of the environment |
 | `DOCS_INSTANCE_PATH_PREFIX` | `docs-builder` | The path prefix of the instance. Defaults to the `path_prefix` of the environment |
 
-The Elasticsearch resources of an instance are named after the environment and the instance. An instance `pr-a` of `preview` uses the index alias `docs-assembler.semantic-preview-pr-a-latest`, the synonym set `docs-assembler-preview-pr-a` and the query ruleset `docs-ruleset-assembler-preview-pr-a`. Without an instance the names are those of the environment, as before.
+The Elasticsearch resources of an instance are named after the environment and the instance, joined by an underscore. An instance `pr-a` of `preview` uses the index alias `docs-assembler.semantic-preview_pr-a-latest`, the synonym set `docs-assembler-preview_pr-a` and the query ruleset `docs-ruleset-assembler-preview_pr-a`. Without an instance the names are those of the environment, as before.
 
 Set the same `DOCS_INSTANCE` for `assemble`, for `assembler index`, and for the API and the MCP server next to `ENVIRONMENT`. They then agree on the names.
 

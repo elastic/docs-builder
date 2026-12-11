@@ -234,7 +234,7 @@ public class AssemblerBuildStampTests
 			}
 		};
 		return AssemblerBuildStampService.Compute(
-			"demo-pr-a",
+			"demo_pr-a",
 			checkouts,
 			configContext.ConfigurationFileProvider,
 			new HashSet<Exporter> { Exporter.Html },
