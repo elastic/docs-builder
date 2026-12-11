@@ -115,31 +115,6 @@ public class ChangelogEntryValidationService(
 		if (filesToValidate.Count == 0 && amendFiles.Count == 0)
 		{
 			_logger.LogInformation("No changelog entry files to validate for PR #{PrNumber}", input.PrNumber);
-			if (input.RequireChangelogFile)
-			{
-				var expectedPath = $"{changelogDir}/{input.PrNumber}.yaml";
-				collector.EmitError(
-					string.Empty,
-					$"No changelog entry file found for PR #{input.PrNumber}. " +
-						$"Add one at {expectedPath}, or run 'docs-builder changelog pr' to generate it."
-				);
-				var resolvedProducts = matchedProducts.Count switch
-				{
-					0 => null,
-					1 => matchedProducts[0].Id,
-					_ => string.Join(", ", matchedProducts.Select(p => p.Id))
-				};
-				await WriteMetadataAsync(
-					input,
-					"missing-entry",
-					null,
-					defaultBranch,
-					ctx,
-					resolvedProducts: resolvedProducts,
-					summaries: FileSummaries.None
-				);
-				return false;
-			}
 			// Explicit empty summaries: a later revision that removes the last note or amend must not keep the old summary.
 			await WriteMetadataAsync(input, "ok", null, defaultBranch, ctx, summaries: FileSummaries.None);
 			return true;
@@ -332,20 +307,6 @@ public class ChangelogEntryValidationService(
 			var problem = await SkipLabelProblemAsync(input, skipLabels, changelogDir, ctx);
 			if (problem is not null)
 				allFindings.Add(new EntryFileFinding(string.Empty, FindingSeverity.Error, problem));
-		}
-
-		// ── Presence check ────────────────────────────────────────────────────────────────────
-		if (input.RequireChangelogFile && !ownRepoNumbers.Contains(input.PrNumber))
-		{
-			var expectedPath = $"{changelogDir}/{input.PrNumber}.yaml";
-			allFindings.Add(
-				new EntryFileFinding(
-					string.Empty,
-					FindingSeverity.Error,
-					$"No changelog entry file references PR #{input.PrNumber}. " +
-						$"Add one at {expectedPath}, or run 'docs-builder changelog pr' to generate it."
-				)
-			);
 		}
 
 		// ── Write metadata and return ─────────────────────────────────────────────────────────
