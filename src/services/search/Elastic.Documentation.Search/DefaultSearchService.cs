@@ -75,6 +75,7 @@ public partial class DefaultSearchService<TDocument>(
 		"ai_short_summary",
 		"ai_rag_optimized_summary",
 		"last_updated",
+		"content_last_updated",
 		"product",
 		"related_products"
 	];
@@ -378,7 +379,7 @@ public partial class DefaultSearchService<TDocument>(
 		switch (sortBy)
 		{
 			case SortMode.Recent:
-				_ = descriptor.Sort(s => s.Field(QueryFieldNames.LastUpdated, sf => sf.Order(SortOrder.Desc)));
+				_ = descriptor.Sort(s => s.Field(QueryFieldNames.ContentLastUpdated, sf => sf.Order(SortOrder.Desc)));
 				break;
 			case SortMode.Alpha:
 				_ = descriptor.Sort(s => s.Field(QueryFieldNames.TitleKeyword, sf => sf.Order(SortOrder.Asc)));
