@@ -11,6 +11,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Inference;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Site.ApplicabilityBadges;
+using Elastic.Markdown.Extensions.DetectionRules;
 using Elastic.Markdown.Helpers;
 using Elastic.Markdown.Myst.Renderers.LlmMarkdown;
 using Markdig.Syntax;
@@ -128,7 +129,7 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		var defaultOutputFile = fileContext.DefaultOutputFile;
 
 		var fileName = Path.GetFileNameWithoutExtension(defaultOutputFile.Name);
-		if (fileName == "index")
+		if (fileName == "index" && fileContext.SourceFile is not DetectionRuleFile)
 		{
 			var root = fileContext.BuildContext.OutputDirectory;
 
