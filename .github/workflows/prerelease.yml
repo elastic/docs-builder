@@ -56,28 +56,14 @@ jobs:
           echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
           exit 1
 
-  # One job per image: each builds, pushes and attests its own image, so the images no longer queue behind one another.
-  # The pre-release is done once every leg is, and no longer needs the sum of the five AOT publishes.
+  # One job per image (see publish-images.yml): the pre-release is done once every leg is, and no longer needs the sum of the five AOT publishes.
   build:
     needs: [fresh]
     if: needs.fresh.outputs.is-head == 'true'
-    name: build (${{ matrix.image }})
-    # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: docs-builder
-            attest: true
-          - image: docs-builder-mcp
-            attest: true
-          - image: docs-builder-api
-            attest: true
-          - image: website-search-essc
-            attest: false
-          - image: docs-builder-journeys
-            attest: true
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      channel: edge
+      guard-head-of: main
     permissions:
       contents: read
       packages: write
@@ -85,117 +71,6 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-
-    steps:
-      - name: Refuse to publish an older commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        # A retry of failed jobs reuses the result of `fresh` from the first attempt, so each job that publishes checks again.
-        # A first attempt needs no check here: the concurrency group makes a newer run wait for this one, so it cannot publish out of
-        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
-        # language=bash
-        run: |
-          set -euo pipefail
-          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
-            exit 0
-          fi
-          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer pre-release. Run the workflow for ${head} instead."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Bootstrap Action Workspace
-        uses: $/.github/actions/bootstrap
-
-      # Restore npm dependencies explicitly for supply-chain checks.
-      # The stamp is the one the Site project's NpmInstall target checks, so the build does not run `npm ci` a second time.
-      - name: Restore npm dependencies
-        working-directory: src/Elastic.Documentation.Site
-        run: |
-          npm ci
-          touch node_modules/.install-stamp
-
-      - name: Check shai-hulud supply-chain hashes
-        uses: $/.github/actions/check-shai-hulud
-        with:
-          path: src/Elastic.Documentation.Site
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish Containers
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: ./build.sh publish-containers --image "$IMAGE"
-
-      # `ci.yml` ran these two images before this moved here. The servers (`docs-builder-mcp`, `docs-builder-api`) would start, so they are left out.
-      - name: Run the pushed image
-        if: matrix.image == 'docs-builder' || matrix.image == 'website-search-essc'
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: docker run --rm "ghcr.io/elastic/${IMAGE}:edge" --help
-
-      # Resolve the manifest digest of the pushed image so we can
-      # mint a signed attestation against the immutable digest, not
-      # the mutable :edge tag. Consumers verify with:
-      #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
-      #     -R elastic/docs-builder
-      - name: Resolve the pushed image digest
-        id: digest
-        env:
-          IMAGE: ${{ matrix.image }}
-        # language=bash
-        run: |
-          set -euo pipefail
-          ref="ghcr.io/elastic/${IMAGE}:edge"
-          # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
-          digest=""
-          for attempt in 1 2 3 4 5; do
-            digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
-            [ -n "$digest" ] && break
-            echo "Attempt ${attempt}: ${ref} is not resolvable yet"
-            sleep $((attempt * 5))
-          done
-          if [ -z "$digest" ]; then
-            echo "::error::Could not resolve manifest digest for ${ref}"
-            exit 1
-          fi
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
-          echo "Resolved ${ref} -> ${digest}"
-
-      # Retries on its own and fails the job when every attempt failed: docs-internal-workflows checks the attestation before it deploys.
-      - name: Attest image
-        if: matrix.attest
-        uses: $/.github/actions/attest-image
-        with:
-          subject-name: ghcr.io/elastic/${{ matrix.image }}
-          subject-digest: ${{ steps.digest.outputs.digest }}
-
-      # The docs-environments dispatch in `notify` carries this digest.
-      - name: Keep the docs-builder digest for notify
-        if: matrix.image == 'docs-builder'
-        env:
-          DIGEST: ${{ steps.digest.outputs.digest }}
-        run: echo "$DIGEST" > docs-builder-digest.txt
-
-      - name: Upload the docs-builder digest
-        if: matrix.image == 'docs-builder'
-        uses: actions/upload-artifact@v7
-        with:
-          name: docs-builder-digest
-          path: docs-builder-digest.txt
-          retention-days: 1
-          if-no-files-found: error
 
   # Runs once every image is pushed and attested, so a dispatch never points at a half-published pre-release.
   notify:
@@ -221,16 +96,6 @@ jobs:
             exit 1
           fi
 
-      - name: Download the docs-builder digest
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-builder-digest
-
-      - name: Read the docs-builder digest
-        id: digest
-        # language=bash
-        run: echo "docs-builder=$(cat docs-builder-digest.txt)" >> "$GITHUB_OUTPUT"
-
       - name: Fetch ephemeral GitHub token
         id: fetch-ephemeral-token
         uses: elastic/ci-gh-actions/fetch-github-token@v1
@@ -252,7 +117,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.fetch-ephemeral-token.outputs.token }}
-          DIGEST: ${{ steps.digest.outputs.docs-builder }}
+          DIGEST: ${{ fromJSON(needs.build.outputs.digests)['docs-builder'] }}
         run: |
           gh api repos/elastic/docs-environments/dispatches \
             -f event_type=docs-builder-prereleased \

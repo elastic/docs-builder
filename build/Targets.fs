@@ -29,9 +29,22 @@ type TestOptions =
       /// Test projects to run at once. Local runs only: CI always runs them one at a time. Default: the number of cores
       Parallelism: int option }
 
+/// Where a container image is published. The channel decides the tags, so nothing guesses them from the git ref.
+type Channel =
+    /// pr-<n> and pr-<n>-<short sha>, for an environment that runs a pull request
+    | Pr = 0
+    /// edge and the version, for every push to main
+    | Edge = 1
+    /// edge, latest and the version, for a release
+    | Release = 2
+
 type PublishContainersOptions =
     { /// Build only this image, such as docs-builder-mcp. Default: every image
-      Image: string option }
+      Image: string option
+      /// Push the images to ghcr.io as pr, edge or release. Default: build locally and push nothing
+      Channel: Channel option
+      /// The pull request number. Required with --channel pr
+      Pr: int option }
 
 type ServeOptions =
     { /// Passed to docs-builder serve, such as --port 3001
@@ -144,18 +157,15 @@ let private zipFiles (workingDir: string) (zipFile: string) (files: string list)
     for file in files do
         archive.CreateEntryFromFile(file, Path.GetRelativePath(workingDir, file), CompressionLevel.Optimal) |> ignore
 
-let private prNumber () =
-    match envVarOrNone "GITHUB_REF_NAME" with
-    | None -> None
-    | Some s when s.EndsWith "/merge" -> Some (s.Split('/') |> Seq.head)
-    | _ -> None
-
-// `onTag` is whether HEAD is exactly a tag.
-let private imageTags (onTag: bool) =
-    match onTag, prNumber () with
-    | true, _ -> "edge;latest"
-    | _, None -> "edge"
-    | _, Some pr -> $"ci-%s{pr}"
+// The tags of one channel, without the version. A pr tag carries the number and never the branch name: a slash would break
+// the docs-environments tag regex. It has no version tag, so the canary version sequence stays the one main produces.
+// The second pr tag keeps every earlier push of the PR named, so the retention script can find it.
+let private channelTags (channel: Channel option) (pr: int option) (shortSha: string) =
+    match channel, pr with
+    | Some Channel.Pr, Some n -> [ $"pr-%d{n}"; $"pr-%d{n}-%s{shortSha}" ]
+    | Some Channel.Pr, None -> failBuild "--channel pr needs --pr <number>"
+    | Some Channel.Release, _ -> [ "edge"; "latest" ]
+    | _ -> [ "edge" ]
 
 let private compressibleExtensions = set [".html"; ".css"; ".js"; ".json"; ".svg"; ".xml"; ".txt"]
 
@@ -380,7 +390,7 @@ let Run (argv: string[]) =
         | Release -> command {
             requires [PristineCheck; Build]
             composes [ValidateLicenses] }
-        | Publish -> command { composes [PublishBinaries; PublishContainers { Image = None }] }
+        | Publish -> command { composes [PublishBinaries; PublishContainers { Image = None; Channel = None; Pr = None }] }
 
         | PublishBinaries -> step [] { sh $"dotnet publish src/tooling/docs-builder/docs-builder.csproj" }
         | PublishZip -> step [] {
@@ -397,27 +407,30 @@ let Run (argv: string[]) =
                         let known = containerProjects |> List.map snd |> String.concat ", "
                         failBuild $"Unknown image '%s{image}'. Images: %s{known}"
                     | selected -> selected
-            let! onTag = succeeds $"git describe --tags --exact-match HEAD"
-            let labels = imageTags onTag
-            let ci = envVarOrNone "GITHUB_ACTIONS"
-            let noPublish = envVarOrNone "DOCKER_NO_PUBLISH"
+            let! shortSha = text $"git rev-parse --short=7 HEAD"
+            let names = channelTags o.Channel o.Pr (shortSha.Trim())
+            // A pr image has no version tag. Every other image carries it next to the channel tags.
+            let labels =
+                match o.Channel with
+                | Some Channel.Pr -> names
+                | _ -> names @ [ Software.Version.Semantic ]
+                |> String.concat ";"
+            let push = o.Channel.IsSome && (envVarOrNone "DOCKER_NO_PUBLISH").IsNone
             let registry =
-                match ci, prNumber (), noPublish with
-                | Some _, None, None -> [ "-p"; "ContainerRegistry=ghcr.io"; "-p"; "ContainerUser=1001:1001" ]
-                | _ -> []
+                if push then [ "-p"; "ContainerRegistry=ghcr.io"; "-p"; "ContainerUser=1001:1001" ] else []
             let baseImage = "mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled"
             // The quotes stay part of the value, as they always did.
-            let tags = $"ContainerImageTags=\"%s{labels};%s{Software.Version.Semantic}\""
+            let tags = $"ContainerImageTags=\"%s{labels}\""
+            let destination = if push then "pushed to ghcr.io" else "local only"
+            printfn $"Tags: %s{labels} (%s{destination})"
             for project, name in projects do
                 let publish =
                     sh $"dotnet publish {project} /t:PublishContainer -p DebugType=none -p ContainerBaseImage={baseImage} -p {tags} -p ContainerRepository=elastic/{name} {registry}"
                 // A push to the registry is retried; a local image is not.
                 if List.isEmpty registry then publish else publish |> Cmd.retry 2 }
         | RunLocalContainer -> step [] {
-            let! onTag = succeeds $"git describe --tags --exact-match HEAD"
-            let tag = match imageTags onTag with ci when ci.StartsWith "ci-" -> ci | _ -> "edge"
-            sh $"docker run elastic/docs-builder:{tag} --help"
-            sh $"docker run elastic/website-search-essc:{tag} --help" }
+            sh $"docker run elastic/docs-builder:edge --help"
+            sh $"docker run elastic/website-search-essc:edge --help" }
                                |> needsTool [ "docker" ]
 
         | AirGappedBuild -> target [] {
