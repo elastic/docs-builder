@@ -4,32 +4,24 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-now=$(jq -n '"2026-12-14T00:00:00Z" | fromdateiso8601')
 
 versions='[
-  {"id": 1,  "created_at": "2026-12-13T10:00:00Z", "metadata": {"container": {"tags": ["pr-10", "pr-10-aaaaaaa"]}}},
-  {"id": 2,  "created_at": "2026-12-01T10:00:00Z", "metadata": {"container": {"tags": ["pr-10-bbbbbbb"]}}},
-  {"id": 3,  "created_at": "2026-12-13T10:00:00Z", "metadata": {"container": {"tags": ["pr-20", "pr-20-ccccccc"]}}},
-  {"id": 4,  "created_at": "2026-12-12T10:00:00Z", "metadata": {"container": {"tags": ["pr-20-ddddddd"]}}},
-  {"id": 5,  "created_at": "2026-12-01T10:00:00Z", "metadata": {"container": {"tags": ["pr-20-eeeeeee"]}}},
-  {"id": 6,  "created_at": "2026-11-20T10:00:00Z", "metadata": {"container": {"tags": ["pr-20-fffffff"]}}},
-  {"id": 7,  "created_at": "2026-12-13T10:00:00Z", "metadata": {"container": {"tags": ["pr-21"]}}},
-  {"id": 8,  "created_at": "2026-12-12T10:00:00Z", "metadata": {"container": {"tags": ["pr-21-1111111"]}}},
-  {"id": 9,  "created_at": "2026-12-11T10:00:00Z", "metadata": {"container": {"tags": ["pr-21-2222222"]}}},
-  {"id": 10, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": ["pr-30-3333333"]}}},
-  {"id": 11, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": []}}},
-  {"id": 12, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {}}},
-  {"id": 13, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": ["edge", "pr-20-9999999"]}}},
-  {"id": 14, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": ["1.91.1-canary.0.31"]}}},
-  {"id": 15, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": ["edge", "latest"]}}},
-  {"id": 16, "created_at": "2026-01-01T10:00:00Z", "metadata": {"container": {"tags": ["pr-20-9999998", "edge"]}}}
+  {"id": 1,  "metadata": {"container": {"tags": ["pr-10", "pr-10-aaaaaaa"]}}},
+  {"id": 2,  "metadata": {"container": {"tags": ["pr-10-bbbbbbb"]}}},
+  {"id": 3,  "metadata": {"container": {"tags": ["pr-100"]}}},
+  {"id": 4,  "metadata": {"container": {"tags": ["pr-1"]}}},
+  {"id": 5,  "metadata": {"container": {"tags": []}}},
+  {"id": 6,  "metadata": {"container": {}}},
+  {"id": 7,  "metadata": {"container": {"tags": ["edge", "pr-10-ccccccc"]}}},
+  {"id": 8,  "metadata": {"container": {"tags": ["pr-10-ddddddd", "edge"]}}},
+  {"id": 9,  "metadata": {"container": {"tags": ["1.91.1-canary.0.31"]}}},
+  {"id": 10, "metadata": {"container": {"tags": ["edge", "latest"]}}}
 ]'
 
 failures=0
 check() {
-  local name="$1" states="$2" expected="$3" actual
-  actual=$(jq -c --argjson states "$states" --argjson now "$now" --argjson keepDays 7 \
-    -f "$here/prune-pr-images.jq" <<<"$versions" | jq -c '[.[].id] | sort')
+  local name="$1" pr="$2" expected="$3" actual
+  actual=$(jq -c --arg pr "$pr" -f "$here/prune-pr-images.jq" <<<"$versions" | jq -c '[.[].id] | sort')
   if [ "$actual" = "$expected" ]; then
     echo "ok   ${name}"
   else
@@ -38,13 +30,11 @@ check() {
   fi
 }
 
-# A closed pull request loses every image. An open one keeps its current image and its newest earlier push, and loses older pushes after 7 days.
-# Pull request 21 has only young pushes, and 30 could not be looked up, so both keep everything.
-check "closed and open together" '{"10":"closed","20":"open","21":"open"}' '[1,2,5,6]'
-# Looking at one pull request must not prune the others, so an unlisted state keeps its images.
-check "only pull request 10 is known" '{"10":"closed"}' '[1,2]'
-check "nothing is known" '{}' '[]'
-# A merged pull request reads as closed.
-check "everything closed" '{"10":"closed","20":"closed","21":"closed","30":"closed"}' '[1,2,3,4,5,6,7,8,9,10]'
+# Every push of the pull request goes, and nothing else. Versions 5 and 6 stand for an attestation. 7 and 8 carry another tag.
+check "both pushes of pull request 10" 10 '[1,2]'
+# A shorter number must not match a longer one: pr-1 is not pr-10 or pr-100.
+check "pull request 1 only" 1 '[4]'
+check "pull request 100 only" 100 '[3]'
+check "a pull request without images" 99 '[]'
 
 exit "$failures"

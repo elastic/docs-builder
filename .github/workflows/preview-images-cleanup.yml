@@ -1,19 +1,21 @@
 name: preview-images-cleanup
 
-# Deletes the pull request images that `preview-images.yml` pushed. The rule is in `.github/scripts/prune-pr-images.jq`:
-# a closed pull request loses every image, and an open one keeps its current image and its newest earlier push.
-# It selects versions by their pr-<number> tags only. It never selects an untagged version, because an attestation is stored as one.
+# Deletes the images that `preview-images.yml` pushed for a pull request, when the pull request closes.
+# The rule is in `.github/scripts/prune-pr-images.jq`: it selects versions by their pr-<number> tags only, and never an untagged
+# version, because an attestation is stored as one.
 #
-# Closing a pull request deletes its images at once. The daily run catches a close event that did not run, and the pushes
-# of an open pull request that are older than a week. Run it by hand with `dry-run` to see what it would delete.
+# Only a pull request that has the `docs-environment` label is looked at, so a closed Dependabot pull request costs nothing.
+# After a label was removed, or when a close event did not run, run this workflow by hand with the pull request number.
 
 on:
   pull_request:
     types: [closed]
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
+      pr_number:
+        description: 'The pull request number'
+        required: true
+        type: string
       dry-run:
         description: 'Only list what would be deleted'
         type: boolean
@@ -21,19 +23,17 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: preview-images-cleanup
-  cancel-in-progress: false
-
 jobs:
   prune:
     # Fork pull requests never get images, and on pull_request their token cannot delete any.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'docs-environment'))
     runs-on: ubuntu-slim
     permissions:
       contents: read
       packages: write
-      pull-requests: read
     steps:
       # The default branch, not the pull request: a closed pull request must not choose the script that holds the delete permission.
       - uses: actions/checkout@v7
@@ -49,8 +49,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           DRY_RUN: ${{ inputs.dry-run }}
         # language=bash
         run: |
@@ -59,7 +58,4 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
           fi
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            args+=(--pr "$PR_NUMBER")
-          fi
-          .github/scripts/prune-pr-images.sh "${args[@]}" docs-builder docs-builder-api docs-builder-mcp
+          .github/scripts/prune-pr-images.sh "${args[@]}" "$PR_NUMBER" docs-builder docs-builder-api docs-builder-mcp
