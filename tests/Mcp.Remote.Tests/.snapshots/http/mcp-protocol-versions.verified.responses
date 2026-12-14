@@ -422,7 +422,7 @@ data:
     "content": [
       {
         "type": "text",
-        "text": "{\"url\":\"/docs/deploy-manage/api-keys\",\"title\":\"Stub page\",\"type\":\"doc\",\"description\":null,\"navigationSection\":null,\"aiShortSummary\":null,\"aiRagOptimizedSummary\":null,\"aiQuestions\":null,\"aiUseCases\":null,\"lastUpdated\":null,\"sourceUrl\":null,\"parents\":[],\"headings\":[],\"product\":null,\"relatedProducts\":null,\"api\":null,\"body\":null,\"bodyLength\":0,\"bodyNote\":null}"
+        "text": "{\"url\":\"/docs/deploy-manage/api-keys\",\"title\":\"Stub page\",\"type\":\"doc\",\"description\":null,\"navigationSection\":null,\"aiShortSummary\":null,\"aiRagOptimizedSummary\":null,\"aiQuestions\":null,\"aiUseCases\":null,\"lastUpdated\":null,\"sourceUrl\":null,\"parents\":[],\"headings\":[],\"product\":null,\"relatedProducts\":null,\"appliesTo\":null,\"api\":null,\"body\":null,\"bodyLength\":0,\"bodyNote\":null}"
       }
     ],
     "resultType": "complete",

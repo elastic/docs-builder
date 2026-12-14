@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Clients.Elasticsearch;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.ApiReference;
 using Elastic.Documentation.Search.Common;
@@ -15,7 +16,11 @@ namespace Elastic.Documentation.Mcp.Remote.Gateways;
 /// Gateway implementation for document-specific operations.
 /// Uses Elasticsearch to fetch documents by URL.
 /// </summary>
-public class DocumentGateway(ElasticsearchClientAccessor clientAccessor, ILogger<DocumentGateway> logger) : IDocumentGateway
+public class DocumentGateway(
+	ElasticsearchClientAccessor clientAccessor,
+	VersioningSystemCatalog versions,
+	ILogger<DocumentGateway> logger
+) : IDocumentGateway
 {
 	/// <inheritdoc />
 	public async Task<DocumentResult?> GetByUrlAsync(string url, CancellationToken ct = default)
@@ -51,6 +56,7 @@ public class DocumentGateway(ElasticsearchClientAccessor clientAccessor, ILogger
 								e => e.SourceUrl,
 								e => e.Product,
 								e => e.RelatedProducts,
+								e => e.Applies,
 								e => e.Api
 							)
 						)
@@ -86,6 +92,7 @@ public class DocumentGateway(ElasticsearchClientAccessor clientAccessor, ILogger
 				RelatedProducts = doc.RelatedProducts?.Where(p => p.Id != null)
 					.Select(p => new DocumentProduct { Id = p.Id!, Repository = p.Repository })
 					.ToArray(),
+				AppliesTo = PageApplicability.Describe(doc.Applies, versions),
 				// An API's landing page has no operation to describe.
 				Api = doc.Api is { Landing: false } api
 					? new DocumentApi
