@@ -19,19 +19,11 @@ public static class PageApplicability
 		if (entries is not { Count: > 0 })
 			return null;
 
-		// The index holds the wire shape of ApplicableToJsonConverter, so it reads back into an ApplicableTo.
-		using var buffer = new MemoryStream();
-		using (var writer = new Utf8JsonWriter(buffer))
-		{
-			writer.WriteStartArray();
-			foreach (var entry in entries)
-				JsonSerializer.Serialize(writer, entry, ContractJson.Default.AppliesToEntry);
-			writer.WriteEndArray();
-		}
-
 		try
 		{
-			var appliesTo = JsonSerializer.Deserialize(buffer.ToArray(), DocsJson.Default.ApplicableTo);
+			// The index holds the wire shape of ApplicableToJsonConverter, so it reads back into an ApplicableTo.
+			var json = JsonSerializer.SerializeToUtf8Bytes(entries, ContractJson.Default.IReadOnlyCollectionAppliesToEntry);
+			var appliesTo = JsonSerializer.Deserialize(json, DocsJson.Default.ApplicableTo);
 			var text = LlmApplicabilityHelper.RenderForLlm(appliesTo, versions, useInlineTag: false);
 			return text.Length > 0 ? text : null;
 		}

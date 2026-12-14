@@ -3,12 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Collections.Frozen;
-using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
-using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Loading;
-using Elastic.Documentation.Diagnostics;
-using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Mcp.Remote.Gateways;
 using Elastic.Documentation.Mcp.Remote.Tools;
 using Elastic.Documentation.Search;
@@ -17,6 +12,7 @@ using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Queries;
 using Elastic.Documentation.ServiceDefaults;
+using Mcp.Remote.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Mcp.Remote.IntegrationTests;
@@ -56,7 +52,7 @@ public abstract class McpToolsIntegrationTestsBase
 		var productsConfig = CreateProductsConfiguration();
 		var fullSearchGateway = BuildFullSearchAdapter(clientAccessor, productsConfig);
 
-		var searchTools = new SearchTools(fullSearchGateway, Versions, NullLogger<SearchTools>.Instance);
+		var searchTools = new SearchTools(fullSearchGateway, EmbeddedVersions.Catalog, NullLogger<SearchTools>.Instance);
 		return (searchTools, clientAccessor);
 	}
 
@@ -67,7 +63,7 @@ public abstract class McpToolsIntegrationTestsBase
 	{
 		var clientAccessor = CreateElasticsearchClientAccessor();
 
-		var documentGateway = new DocumentGateway(clientAccessor, Versions, NullLogger<DocumentGateway>.Instance);
+		var documentGateway = new DocumentGateway(clientAccessor, EmbeddedVersions.Catalog, NullLogger<DocumentGateway>.Instance);
 		var documentTools = new DocumentTools(documentGateway, NullLogger<DocumentTools>.Instance);
 		return (documentTools, clientAccessor);
 	}
@@ -121,18 +117,6 @@ public abstract class McpToolsIntegrationTestsBase
 		var searchConfig = new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = ["plugin", "client", "integration", "glossary"] };
 
 		return new ElasticsearchClientAccessor(endpoints, searchConfig);
-	}
-
-	private static VersioningSystemCatalog Versions { get; } = LoadEmbeddedVersions();
-
-	private static VersioningSystemCatalog LoadEmbeddedVersions()
-	{
-		using var provider = new ConfigurationFileProvider(
-			NullLoggerFactory.Instance,
-			new ConfigurationFileSystem(),
-			configurationSource: ConfigurationSource.Embedded
-		);
-		return CatalogLoader.Load(provider).OrThrow().VersioningSystems;
 	}
 
 	/// <summary>
