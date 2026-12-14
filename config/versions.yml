@@ -76,7 +76,7 @@ versioning_systems:
     current: 9.6.0
   edot-ios:
     base: 1.0
-    current: 2.3.0
+    current: 2.4.0
   edot-android:
     base: 1.0
     current: 1.11.0
