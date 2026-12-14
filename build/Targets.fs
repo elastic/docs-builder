@@ -410,11 +410,15 @@ let Run (argv: string[]) =
             let! shortSha = text $"git rev-parse --short=7 HEAD"
             let names = channelTags o.Channel o.Pr (shortSha.Trim())
             // A pr image has no version tag. Every other image carries it next to the channel tags.
-            let labels =
+            let allTags =
                 match o.Channel with
                 | Some Channel.Pr -> names
                 | _ -> names @ [ Software.Version.Semantic ]
-                |> String.concat ";"
+            let labels = allTags |> String.concat ";"
+            // The last tag is the one only this build has: the version, or pr-<n>-<short sha>. edge, latest and pr-<n> move, and another
+            // run can move them right after this push. So the workflow looks up the digest it attests by this tag.
+            let ownTag = List.last allTags
+            let refsDir = Path.Combine(Paths.Root.FullName, ".artifacts", "image-refs")
             let push = o.Channel.IsSome && (envVarOrNone "DOCKER_NO_PUBLISH").IsNone
             let registry =
                 if push then [ "-p"; "ContainerRegistry=ghcr.io"; "-p"; "ContainerUser=1001:1001" ] else []
@@ -427,7 +431,10 @@ let Run (argv: string[]) =
                 let publish =
                     sh $"dotnet publish {project} /t:PublishContainer -p DebugType=none -p ContainerBaseImage={baseImage} -p {tags} -p ContainerRepository=elastic/{name} {registry}"
                 // A push to the registry is retried; a local image is not.
-                if List.isEmpty registry then publish else publish |> Cmd.retry 2 }
+                if List.isEmpty registry then publish else publish |> Cmd.retry 2
+                if push then
+                    Directory.CreateDirectory refsDir |> ignore
+                    File.WriteAllText(Path.Combine(refsDir, $"%s{name}.txt"), $"ghcr.io/elastic/%s{name}:%s{ownTag}") }
         | RunLocalContainer -> step [] {
             sh $"docker run elastic/docs-builder:edge --help"
             sh $"docker run elastic/website-search-essc:edge --help" }

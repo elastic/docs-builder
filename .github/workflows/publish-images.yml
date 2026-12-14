@@ -131,16 +131,12 @@ jobs:
         id: digest
         env:
           IMAGE: ${{ matrix.image }}
-          CHANNEL: ${{ inputs.channel }}
-          PR_NUMBER: ${{ inputs.pr-number }}
         # language=bash
         run: |
           set -euo pipefail
-          tag=edge
-          if [ "$CHANNEL" = "pr" ]; then
-            tag="pr-${PR_NUMBER}"
-          fi
-          ref="ghcr.io/elastic/${IMAGE}:${tag}"
+          # The build wrote the one tag that only it has (the version, or pr-<n>-<short sha>). `edge` can already belong to another run:
+          # release and pre-release do not wait for each other.
+          ref=$(cat ".artifacts/image-refs/${IMAGE}.txt")
           # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
           digest=""
           for attempt in 1 2 3 4 5; do
