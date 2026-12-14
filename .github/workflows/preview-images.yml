@@ -2,7 +2,7 @@ name: preview-images
 
 # Builds the docs-builder, docs-builder-api and docs-builder-mcp images of a pull request, so a docs environment in elastic/docs-environments
 # can run them. Label the pull request `docs-environment`, or run this workflow by hand with the pull request number.
-# The images are tagged pr-<number> and pr-<number>-<short sha>. A comment on the pull request lists the values to paste into the environment.
+# The images are tagged pr-<number> and pr-<number>-<short sha>. A comment on the pull request shows the `follow` line that switches an environment.
 # `preview-images-cleanup.yml` deletes the images again.
 
 on:
@@ -94,7 +94,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - name: Comment the image values
+      - name: Comment how to follow the images
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -106,22 +106,17 @@ jobs:
           set -euo pipefail
           marker='<!-- preview-images -->'
           fence='```'
-          docs_builder=$(jq -r '.["docs-builder"]' <<<"$DIGESTS")
-          api=$(jq -r '.["docs-builder-api"]' <<<"$DIGESTS")
-          mcp=$(jq -r '.["docs-builder-mcp"]' <<<"$DIGESTS")
+          images=$(jq -r 'to_entries | map("- `\(.key)`: `\(.value)`") | join("\n")' <<<"$DIGESTS")
           body="${marker}
-          Images for \`${SHA:0:7}\` are ready. To run an environment on this pull request, paste these values into its \`values.yaml\` in elastic/docs-environments:
+          Images for \`${SHA:0:7}\` are ready as \`pr-${PR_NUMBER}\`. To run a docs environment on this pull request, set this in its \`values.yaml\` in elastic/docs-environments:
 
           ${fence}yaml
-          docsBuilder:
-            tag: pr-${PR_NUMBER}@${docs_builder}
-          api:
-            tag: pr-${PR_NUMBER}@${api}
-          mcp:
-            tag: pr-${PR_NUMBER}@${mcp}
+          follow: pr-${PR_NUMBER}
           ${fence}
 
-          Argo CD Image Updater follows \`pr-${PR_NUMBER}\` and opens a bump pull request after every push. The images are deleted when this pull request closes."
+          Argo CD Image Updater then rolls out this build, and every later push. Remove the line to go back to \`edge\`. The images are deleted when this pull request closes.
+
+          ${images}"
           existing=$(gh api --paginate "repos/${REPOSITORY}/issues/${PR_NUMBER}/comments" \
             --jq ".[] | select(.body | startswith(\"${marker}\")) | .id" | head -n 1)
           if [ -n "$existing" ]; then
