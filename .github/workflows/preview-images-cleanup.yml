@@ -1,0 +1,65 @@
+name: preview-images-cleanup
+
+# Deletes the pull request images that `preview-images.yml` pushed. The rule is in `.github/scripts/prune-pr-images.jq`:
+# a closed pull request loses every image, and an open one keeps its current image and its newest earlier push.
+# It selects versions by their pr-<number> tags only. It never selects an untagged version, because an attestation is stored as one.
+#
+# Closing a pull request deletes its images at once. The daily run catches a close event that did not run, and the pushes
+# of an open pull request that are older than a week. Run it by hand with `dry-run` to see what it would delete.
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Only list what would be deleted'
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: preview-images-cleanup
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    # Fork pull requests never get images, and on pull_request their token cannot delete any.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: read
+    steps:
+      # The default branch, not the pull request: a closed pull request must not choose the script that holds the delete permission.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Test the retention rule
+        run: .github/scripts/prune-pr-images.test.sh
+
+      - name: Delete the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            args+=(--pr "$PR_NUMBER")
+          fi
+          .github/scripts/prune-pr-images.sh "${args[@]}" docs-builder docs-builder-api docs-builder-mcp

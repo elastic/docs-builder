@@ -1,0 +1,131 @@
+name: preview-images
+
+# Builds the docs-builder, docs-builder-api and docs-builder-mcp images of a pull request, so a docs environment in elastic/docs-environments
+# can run them. Label the pull request `docs-environment`, or run this workflow by hand with the pull request number.
+# The images are tagged pr-<number> and pr-<number>-<short sha>. A comment on the pull request lists the values to paste into the environment.
+# `preview-images-cleanup.yml` deletes the images again.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'The pull request number'
+        required: true
+        type: string
+
+permissions: {}
+
+# A new push replaces the build of the older one. Any other label than `docs-environment` starts a run that stops at `resolve`.
+# Such a run gets its own group, so it cannot cancel a build that is running.
+concurrency:
+  group: >-
+    ${{ (github.event.action != 'labeled' || github.event.label.name == 'docs-environment')
+    && format('preview-images-{0}', github.event.pull_request.number || inputs.pr_number)
+    || format('preview-images-ignored-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  # One decision for both triggers: is this pull request open, from this repository, and labelled? A fork cannot push images,
+  # and the label keeps every pull request from building three AOT images.
+  resolve:
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      build: ${{ steps.pr.outputs.build }}
+      number: ${{ steps.pr.outputs.number }}
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      - name: Check the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::'${PR_NUMBER}' is not a pull request number."
+            exit 1
+          fi
+          pr=$(gh api "repos/${REPOSITORY}/pulls/${PR_NUMBER}")
+          reason=$(jq -r --arg repository "$REPOSITORY" '
+            if .state != "open" then "the pull request is not open"
+            elif .head.repo.full_name != $repository then "the pull request comes from a fork, and a fork cannot push images"
+            elif ([.labels[].name] | index("docs-environment")) == null then "the pull request has no `docs-environment` label"
+            else "" end' <<<"$pr")
+          echo "number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .head.sha <<<"$pr")" >> "$GITHUB_OUTPUT"
+          if [ -n "$reason" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No images for pull request ${PR_NUMBER}: ${reason}."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: [resolve]
+    if: needs.resolve.outputs.build == 'true'
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+      channel: pr
+      pr-number: ${{ needs.resolve.outputs.number }}
+      images: >-
+        [{"image":"docs-builder","attest":false},
+        {"image":"docs-builder-api","attest":false},
+        {"image":"docs-builder-mcp","attest":false}]
+    # A called workflow cannot ask for more than its caller grants, and `publish-images.yml` asks for the attestation permissions
+    # that edge and release use. The `pr` channel never attests.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+
+  comment:
+    needs: [resolve, publish]
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment the image values
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.resolve.outputs.number }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+          DIGESTS: ${{ needs.publish.outputs.digests }}
+        # language=bash
+        run: |
+          set -euo pipefail
+          marker='<!-- preview-images -->'
+          fence='```'
+          docs_builder=$(jq -r '.["docs-builder"]' <<<"$DIGESTS")
+          api=$(jq -r '.["docs-builder-api"]' <<<"$DIGESTS")
+          mcp=$(jq -r '.["docs-builder-mcp"]' <<<"$DIGESTS")
+          body="${marker}
+          Images for \`${SHA:0:7}\` are ready. To run an environment on this pull request, paste these values into its \`values.yaml\` in elastic/docs-environments:
+
+          ${fence}yaml
+          docsBuilder:
+            tag: pr-${PR_NUMBER}@${docs_builder}
+          api:
+            tag: pr-${PR_NUMBER}@${api}
+          mcp:
+            tag: pr-${PR_NUMBER}@${mcp}
+          ${fence}
+
+          Argo CD Image Updater follows \`pr-${PR_NUMBER}\` and opens a bump pull request after every push. The images are deleted when this pull request closes."
+          existing=$(gh api --paginate "repos/${REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq ".[] | select(.body | startswith(\"${marker}\")) | .id" | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${REPOSITORY}/issues/comments/${existing}" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/${REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi
