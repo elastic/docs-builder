@@ -105,6 +105,7 @@ public partial class FullSearchService(
 			NavigationSection = item.Document.Section,
 			LastUpdated = item.Document.LastUpdated,
 			Product = MapProduct(item.Document.Product),
+			AppliesTo = item.Document.Applies,
 			RelatedProducts = (item.Document.RelatedProducts?.Where(p => p.Id is not null).Select(p => MapProduct(p.Id)!).ToArray()) ?? []
 		};
 
