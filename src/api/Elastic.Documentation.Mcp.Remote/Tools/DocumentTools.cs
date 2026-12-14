@@ -58,6 +58,7 @@ public class DocumentTools(IDocumentGateway documentGateway, ILogger<DocumentToo
 				Headings = result.Headings.ToList(),
 				Product = result.Product != null ? new ProductDto { Id = result.Product.Id, Repository = result.Product.Repository } : null,
 				RelatedProducts = result.RelatedProducts?.Select(p => new ProductDto { Id = p.Id, Repository = p.Repository }).ToList(),
+				AppliesTo = result.AppliesTo,
 				Api = result.Api is { } api
 					? new ApiOperationDto
 					{

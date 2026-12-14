@@ -36,6 +36,7 @@ public sealed record SearchResultDto
 	public string? AiShortSummary { get; init; }
 	public string? NavigationSection { get; init; }
 	public string? Product { get; init; }
+	public string? AppliesTo { get; init; }
 	public DateTimeOffset? LastUpdated { get; init; }
 }
 
@@ -124,6 +125,7 @@ public sealed record DocumentResponse
 	public required List<string> Headings { get; init; }
 	public ProductDto? Product { get; init; }
 	public List<ProductDto>? RelatedProducts { get; init; }
+	public string? AppliesTo { get; init; }
 	public ApiOperationDto? Api { get; init; }
 	public string? Body { get; init; }
 	public int BodyLength { get; init; }
