@@ -1445,7 +1445,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			configPath,
 			config.Replace(
 				"output_products:",
-				$"hide_features:\n        - \"{hideFile}\"\n      output_products:",
+				$"hide_features:\n        - '{hideFile.Replace('\\', '/')}'\n      output_products:",
 				StringComparison.Ordinal
 			),
 			TestContext.Current!.Execution.CancellationToken
