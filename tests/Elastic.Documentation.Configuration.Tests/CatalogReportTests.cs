@@ -121,13 +121,9 @@ public class CatalogReportTests
 			.Should()
 			.MatchInlineSnapshot("warning products.yml Product 'kibana' has no 'display' name; it defaults to an empty string.");
 
-	// Known gaps in the real versions.yml, tolerated until their own change declares them. This list only shrinks: the test fails once
-	// versions.yml declares one of them, so the entry has to go.
-	private static readonly string[] KnownUndeclaredIds = ["apm-agent-android", "apm-agent-ios"];
-
 	// this repository's smoke test builds its docs with --strict, and a warning in the assembler build would fail it
 	[Test]
-	public void ReportFindings_RealConfigFiles_ReportsNothingBeyondTheKnownGaps()
+	public void ReportFindings_RealConfigFiles_ReportsNothing()
 	{
 		var provider = new ConfigurationFileProvider(new NullLoggerFactory(), new ConfigurationFileSystem());
 		var catalog = CatalogLoader.Load(provider).OrThrow();
@@ -135,13 +131,8 @@ public class CatalogReportTests
 
 		CatalogLoader.ReportFindings(catalog, provider, collector);
 
-		var tolerated = KnownUndeclaredIds.Select(
-			id => $"Versioning system '{id}' is not defined in versions.yml, so looking it up throws."
-		).ToList();
-		var others = collector.Captured.Where(d => !tolerated.Contains(d.Message)).ToList();
-		var gaps = collector.Captured.Count - others.Count;
-		gaps.Should().Be(KnownUndeclaredIds.Length, "versions.yml declares one of the known gaps now: remove it from KnownUndeclaredIds");
-		others.Where(d => d.Severity is Severity.Warning or Severity.Error).Should().BeEmpty();
-		others.ToSnapshotText().Should().MatchInlineSnapshot("");
+		collector.Warnings.Should().Be(0);
+		collector.Errors.Should().Be(0);
+		collector.Captured.ToSnapshotText().Should().MatchInlineSnapshot("");
 	}
 }
