@@ -86,7 +86,13 @@ public class IncrementalDeployService(
 			return false;
 		}
 		var planJson = await context.ReadFileSystem.File.ReadAllTextAsync(planFile, ctx);
-		var plan = SyncPlan.Deserialize(planJson);
+		var loaded = SyncPlanLoader.Load(planJson);
+		if (loaded.Value is SyncPlanMalformed malformed)
+		{
+			collector.EmitError(planFile, "Plan file is not a valid sync plan, regenerate it with the plan command", malformed.Problem);
+			return false;
+		}
+		var plan = ((SyncPlanLoaded)loaded.Value).Plan;
 		_logger.LogInformation("Total files to sync: {TotalFiles}", plan.TotalSyncRequests);
 		LogPlanSummary(plan);
 		if (plan.TotalSyncRequests == 0)
