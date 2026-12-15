@@ -1209,12 +1209,22 @@ public partial class ChangelogBundlingService(
 			if (ChangelogFileName.Parse(entry.FileName) is not EntryFile file)
 				continue;
 
-			var url = entry.Data.Prs is { Count: > 0 } prs && !string.IsNullOrWhiteSpace(prs[0])
-				? prs[0]
-				: $"https://github.com/{repository.Owner}/{repository.Repo}/pull/{file.PrNumber}";
-			onProblem(new GitRangePrProblem(file.PrNumber, url, entry.Data.Title, kind, string.Empty));
+			var reference = entry.Data.Prs is { Count: > 0 } ? entry.Data.Prs[0] : null;
+			onProblem(
+				new GitRangePrProblem(file.PrNumber, ProblemUrl(reference, file.PrNumber, repository), entry.Data.Title, kind, string.Empty)
+			);
 		}
 	}
+
+	private static string ProblemUrl(string? reference, int number, (string Owner, string Repo) repository) => PullRequestReference.Parse(
+		reference ?? string.Empty,
+		repository.Owner,
+		repository.Repo
+	) switch
+	{
+		ResolvedPullRequest resolved => $"https://github.com/{resolved.Owner}/{resolved.Repo}/pull/{resolved.Number}",
+		_ => $"https://github.com/{repository.Owner}/{repository.Repo}/pull/{number}"
+	};
 
 	private static PreviewProblemKind? ImpactActionKind(ChangelogEntry entry)
 	{
