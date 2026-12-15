@@ -62,7 +62,7 @@ public class WizardBlock(DirectiveBlockParser parser, ParserContext context) : D
 				},
 				CurrentFile.FullName
 			);
-			config = YamlSerialization.Deserialize<WizardConfig>(yaml, Build.ProductsConfiguration, reporting);
+			config = YamlSerialization.Deserialize<WizardConfig>(yaml, Build.Catalog.Products, reporting);
 		}
 		catch (YamlException e)
 		{
