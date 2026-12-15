@@ -2,12 +2,13 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Text.Json;
 using Nullean.Entities;
 
 namespace Elastic.Documentation.PageFeedback;
 
 /// <summary>
-/// What a page feedback request must say to be stored. The endpoint answers a request that breaks one with a generic invalid-arguments problem (400) that does not name the broken field.
+/// What a page feedback request must say to be stored. The endpoint answers a request that breaks one with an invalid-arguments problem (400) whose <c>errors</c> name the broken fields.
 /// </summary>
 [Constraints<PageFeedbackRequest>]
 public static partial class PageFeedbackRequestConstraints
@@ -88,6 +89,17 @@ public static partial class PageFeedbackRequestConstraints
 		"Each reason must be one that fits the reaction.",
 		member: nameof(PageFeedbackRequest.Reasons)
 	);
+
+	/// <summary>
+	/// The rule messages of a request that breaks the rules, by the JSON name of the field each one is about (<c>pageUrl</c>, <c>reasonSetVersion</c>); empty when the request is fine.
+	/// The messages are fixed texts: they never repeat what the request sent.
+	/// </summary>
+	public static IReadOnlyDictionary<string, string[]> ErrorsByField(PageFeedbackRequest request) =>
+		All
+			.Validate(request)
+			.Where(v => v.Severity == Severity.Error)
+			.GroupBy(v => JsonNamingPolicy.CamelCase.ConvertName(v.Member ?? nameof(PageFeedbackRequest)), StringComparer.Ordinal)
+			.ToDictionary(g => g.Key, g => g.Select(v => v.Message).Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
 
 	private static bool ReasonFits(PageFeedbackReaction reaction, PageFeedbackReason reason) => reaction switch
 	{
