@@ -49,7 +49,8 @@ public sealed record DocumentationSetFeatures(DocumentationSetDefinition Docset)
 }
 
 /// <summary>Every rule on the <c>cross_links</c> and <c>release_notes</c> of a documentation set, in the order they are reported.</summary>
-[Constraints<DocumentationSetInCatalog>]
+// Not nested: the definition's own set runs when it is read; this stage reports only its own rules, and the catalog's set runs when it is read.
+[Constraints<DocumentationSetInCatalog>(ValidateNested = false)]
 public static partial class DocumentationSetInCatalogConstraints
 {
 	public static readonly Constraint<DocumentationSetInCatalog> CrossLinkWellFormed = Constraints<DocumentationSetInCatalog>.Check(m =>
@@ -82,7 +83,8 @@ public static partial class DocumentationSetInCatalogConstraints
 }
 
 /// <summary>Every rule on the <c>api</c> and <c>storybook</c> of a documentation set, in the order they are reported.</summary>
-[Constraints<DocumentationSetApis>]
+// Not nested: the definition's own set runs when it is read; this stage reports only its own rules.
+[Constraints<DocumentationSetApis>(ValidateNested = false)]
 public static partial class DocumentationSetApisConstraints
 {
 	// each entry is resolved once, by the caller, and the same result is used to report it and to build the configuration
@@ -105,7 +107,8 @@ public static partial class DocumentationSetApisConstraints
 }
 
 /// <summary>Every rule on the <c>branding</c> and <c>cta</c> templates of a documentation set, in the order they are reported.</summary>
-[Constraints<DocumentationSetPresentation>]
+// Not nested: the definition's own set runs when it is read; this stage reports only its own rules.
+[Constraints<DocumentationSetPresentation>(ValidateNested = false)]
 public static partial class DocumentationSetPresentationConstraints
 {
 	public static readonly Constraint<DocumentationSetPresentation> BrandingImagesValid = Constraints<DocumentationSetPresentation>.Check(
@@ -140,7 +143,8 @@ public static partial class DocumentationSetPresentationConstraints
 }
 
 /// <summary>Every rule on what refers to the <c>cta</c> templates and the branding of a documentation set, in the order they are reported.</summary>
-[Constraints<DocumentationSetFeatures>]
+// Not nested: the definition's own set runs when it is read; this stage reports only its own rules.
+[Constraints<DocumentationSetFeatures>(ValidateNested = false)]
 public static partial class DocumentationSetFeaturesConstraints
 {
 	public static readonly Constraint<DocumentationSetFeatures> DefaultCtaKnown = Constraints<DocumentationSetFeatures>.Check(m =>
