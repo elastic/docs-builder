@@ -161,7 +161,7 @@ versioning_systems:
     current: 9.6.1
   elastic-transport-net:
     base: 1.0
-    current: 2.0.1
+    current: 2.1.0
   elasticsearch-client-dotnet:
     base: 9.0
     current: 9.6.1
