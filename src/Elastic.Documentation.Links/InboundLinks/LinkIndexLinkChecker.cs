@@ -26,6 +26,13 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 		public static RepositoryFilter None => new();
 	}
 
+	private sealed record LinkCheck(
+		IDiagnosticsCollector Collector,
+		FetchedCrossLinks CrossLinks,
+		CrossLinkResolver Resolver,
+		RepositoryFilter Filter
+	);
+
 	public async Task<bool> CheckAll(IDiagnosticsCollector collector, Cancel ctx)
 	{
 		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
@@ -129,6 +136,7 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 		RepositoryFilter filter
 	)
 	{
+		var check = new LinkCheck(collector, crossLinks, resolver, filter);
 		foreach (var (repository, linkReference) in crossLinks.LinkReferences)
 		{
 			if (!string.IsNullOrEmpty(filter.LinksTo))
@@ -143,32 +151,40 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 				_logger.LogInformation("Validating all cross_links in {Repository}", repository);
 
 			foreach (var crossLink in linkReference.CrossLinks)
+				ValidateLink(check, repository, new Uri(crossLink), $"'elastic/{repository}' links to unknown file: ");
+
+			// a redirect into another repository breaks when its target goes away, whether or not the repository lists it under cross_links
+			var listed = linkReference.CrossLinks.ToHashSet(StringComparer.Ordinal);
+			foreach (var (source, target) in LinkManifestConstraints.RedirectTargets(linkReference))
 			{
-				// if we are filtering, we only want errors from inbound links to a certain repository
-				var uri = new Uri(crossLink);
-				if (filter.LinksTo != null && uri.Scheme != filter.LinksTo)
+				if (!LinkManifestConstraints.IsCrossRepositoryTarget(target, out var uri) || listed.Contains(target))
 					continue;
-
-				var linksJson = $"https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/{uri.Scheme}/main/links.json";
-				if (crossLinks.LinkIndexEntries.TryGetValue(uri.Scheme, out var linkIndexEntry))
-					linksJson = $"https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/{linkIndexEntry.Path}";
-
-				var resolution = resolver.Resolve(uri);
-				if (resolution.ResolvedUri() is null)
-				{
-					var s = resolution.ToDiagnosticMessage(uri);
-					if (s.Contains("is not a valid link in the"))
-					{
-						var error = $"'elastic/{repository}' links to unknown file: " + s;
-						error = error.Replace("is not a valid link in the", "in the");
-						collector.EmitError(linksJson, error);
-					}
-					else
-						collector.EmitError(repository, s);
-				}
+				ValidateLink(check, repository, uri, $"'elastic/{repository}' redirects '{source}' to unknown file: ");
 			}
 		}
 
 		return collector.Errors == 0;
+	}
+
+	private static void ValidateLink(LinkCheck check, string repository, Uri uri, string unknownFilePrefix)
+	{
+		var (collector, crossLinks, resolver, filter) = check;
+		// if we are filtering, we only want errors from inbound links to a certain repository
+		if (filter.LinksTo != null && uri.Scheme != filter.LinksTo)
+			return;
+
+		var linksJson = $"https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/{uri.Scheme}/main/links.json";
+		if (crossLinks.LinkIndexEntries.TryGetValue(uri.Scheme, out var linkIndexEntry))
+			linksJson = $"https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/{linkIndexEntry.Path}";
+
+		var resolution = resolver.Resolve(uri);
+		if (resolution.ResolvedUri() is not null)
+			return;
+
+		var s = resolution.ToDiagnosticMessage(uri);
+		if (s.Contains("is not a valid link in the"))
+			collector.EmitError(linksJson, (unknownFilePrefix + s).Replace("is not a valid link in the", "in the"));
+		else
+			collector.EmitError(repository, s);
 	}
 }
