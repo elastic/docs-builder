@@ -48,7 +48,7 @@ public class ApplicableToConstraintsTests
 	private static AppliesCollection Versionless => Collection(Of(ProductLifecycle.GenerallyAvailable, null));
 
 	/// <summary>
-	/// An applies_to block as the reader builds it: each key one item with a version, the keys that take no version (ess and the serverless
+	/// An applies_to block as the reader builds it: each key one item with a version, the keys that take no version (ess, cloud and the serverless
 	/// projects) written without one, and at least one key.
 	/// </summary>
 	private static Gen<ApplicableTo> Generated =>
@@ -73,7 +73,7 @@ public class ApplicableToConstraintsTests
 			)
 			.Normalize<ApplicableTo>(a =>
 			{
-				var cleaned = a with { Diagnostics = null };
+				var cleaned = a with { Diagnostics = null, Cloud = a.Cloud is null ? null : Versionless };
 				return ApplicableToConstraints.Collections(cleaned).Any()
 					? cleaned
 					: cleaned with { Stack = Collection(Of(ProductLifecycle.GenerallyAvailable, "9.0")) };
