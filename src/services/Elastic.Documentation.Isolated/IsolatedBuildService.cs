@@ -11,6 +11,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Inference;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.DocumentationSets;
@@ -171,6 +172,12 @@ public class IsolatedBuildService(
 	{
 		var runningOnCi = settings.RunningOnCi;
 		var exporters = settings.Exporters;
+
+		SearchTuningLoader.ReportFindings(
+			configurationContext.SearchTuning,
+			configurationContext.ConfigurationFileProvider,
+			context.Collector
+		);
 
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("skip", "false");

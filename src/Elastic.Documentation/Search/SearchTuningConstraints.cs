@@ -10,15 +10,17 @@ namespace Elastic.Documentation.Search;
 [Constraints<SearchTuning>]
 public static partial class SearchTuningConstraints
 {
-	public static readonly Constraint<SearchTuning> SynonymTermsSingleWord = Constraints<SearchTuning>
+	public static readonly Constraint<SearchTuning> SynonymGroupHasSingleWordTerm = Constraints<SearchTuning>
 		.Each(
-			s => s.Synonyms.SelectMany(g => g.Terms.Select(t => (Group: g, Term: t))),
-			d => !d.Term.Contains(' '),
-			d =>
-				$"Synonym term '{d.Term}' of the group starting with '{d.Group.Terms[0]}' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; it is still an expansion of the single-word terms of its group."
+			s => s.Synonyms,
+			g => !HasOnlyMultiWordTerms(g),
+			g =>
+				$"Synonym group starting with '{g.Terms[0]}' has only multi-word terms, so none of them is a lookup key of the bidirectional synonym map and the group does not affect the query-time title lookup; it is still published in the Elasticsearch synonym set."
 		)
-		.WithSeverity(Severity.Warning)
-		.Describe("G97: Every synonym term is a single word; a term with spaces is skipped as a lookup key of the bidirectional map.");
+		.WithSeverity(Severity.Hint)
+		.Describe(
+			"G97: A synonym group has a single-word term; a group of multi-word terms only has no lookup key in the bidirectional map. A term of a `=>` mapping is intentional and never reported."
+		);
 
 	public static readonly Constraint<SearchTuning> QueryRuleIdUnique = Relation
 		.Unique((SearchTuning s) => s.Rules, r => r.RuleId, StringComparer.Ordinal)
@@ -59,6 +61,10 @@ public static partial class SearchTuningConstraints
 		)
 		.WithSeverity(Severity.Warning)
 		.Describe("G98: A query rule criteria's type is exact, fuzzy or prefix; an empty or unknown type is read as exact without notice.");
+
+	// the bidirectional map skips every term with a space (SearchTuning.BuildBiDirectional), so a group with a plain multi-word term and no other term has no key at all
+	private static bool HasOnlyMultiWordTerms(SynonymGroup group) =>
+		group.Terms.All(t => t.Contains(' ')) && group.Terms.Any(t => !t.Contains("=>", StringComparison.Ordinal));
 
 	// the loader maps the text with Enum.TryParse(ignoreCase), which also accepts surrounding whitespace and the number of a member: the same test, so a rule only says what the loader coerced
 	private static bool IsKnown<TEnum>(string raw) where TEnum : struct, Enum =>
