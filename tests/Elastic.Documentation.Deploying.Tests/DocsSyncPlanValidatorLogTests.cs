@@ -101,12 +101,11 @@ public class DocsSyncPlanValidatorLogTests
 	private const string Expected =
 		"""
 ## negative source, nothing deleted
-verdict: True 0 0.8
-Information: template=[Plan has less than 100 total remote files ensuring delete threshold is at minimum 0.8] => Plan has less than 100 total remote files ensuring delete threshold is at minimum 0.8
+verdict: False 1 0.2
+Error: template=[Total source files is negative, the plan file is corrupt or was edited by hand] => Total source files is negative, the plan file is corrupt or was edited by hand
 ## negative source, over the threshold
-verdict: False 0.9 0.8
-Information: template=[Plan has less than 100 total remote files ensuring delete threshold is at minimum 0.8] => Plan has less than 100 total remote files ensuring delete threshold is at minimum 0.8
-Error: Ratio=Single, Threshold=Single, template=[Delete ratio is {Ratio} which is greater than the threshold of {Threshold}] => Delete ratio is 0.9 which is greater than the threshold of 0.8
+verdict: False 1 0.2
+Error: template=[Total source files is negative, the plan file is corrupt or was edited by hand] => Total source files is negative, the plan file is corrupt or was edited by hand
 ## zero source
 verdict: False 1 0.2
 Error: template=[No files to sync] => No files to sync
