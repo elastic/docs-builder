@@ -504,6 +504,7 @@ public class VersionInferenceTests
 		VersioningSystemId.Ech,
 		VersioningSystemId.Ess,
 		VersioningSystemId.Serverless,
+		VersioningSystemId.Cloud,
 		VersioningSystemId.ElasticsearchProject,
 		VersioningSystemId.ObservabilityProject,
 		VersioningSystemId.SecurityProject
