@@ -261,33 +261,6 @@ public class BundleOutputConventionTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task Plan_ProfileWithBundleRepo_PrefixesFileName()
-	{
-		var configPath = await WriteConfig(
-			"""
-			bundle:
-			  directory: CHANGELOG_DIR
-			  repo: kibana
-			  profiles:
-			    serverless-release:
-			      products: "elasticsearch {version} *"
-			      output_products: "cloud-serverless {version}"
-			"""
-		);
-
-		var input = new BundleChangelogsArguments { Profile = "serverless-release", ProfileArgument = "9.3.0", Config = configPath };
-		var plan = await Service().PlanBundleAsync(
-			Collector,
-			input,
-			hasReleaseVersion: false,
-			TestContext.Current!.Execution.CancellationToken
-		);
-
-		plan.Should().NotBeNull();
-		FileSystem.Path.GetFileName(plan.OutputPath).Should().Be("kibana-cloud-serverless-9.3.0.yaml");
-	}
-
-	[Test]
 	public async Task CliRepo_OverridesBundleRepo()
 	{
 		var configPath = await WriteConfig(
@@ -428,42 +401,6 @@ public class BundleOutputConventionTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task Plan_ProfileWithOutputPattern_WarnsAndSucceeds()
-	{
-		var configPath = await WriteConfig(
-			"""
-			bundle:
-			  directory: CHANGELOG_DIR
-			  profiles:
-			    es-release:
-			      products: "elasticsearch {version} *"
-			      output: "elasticsearch-{version}.yaml"
-			"""
-		);
-
-		var input = new BundleChangelogsArguments { Profile = "es-release", ProfileArgument = "9.3.0", Config = configPath };
-		var plan = await Service().PlanBundleAsync(
-			Collector,
-			input,
-			hasReleaseVersion: false,
-			TestContext.Current!.Execution.CancellationToken
-		);
-
-		plan.Should().NotBeNull();
-		FileSystem.Path.GetFileName(plan.OutputPath).Should().Be("elasticsearch-9.3.0.yaml");
-		Collector
-			.Diagnostics
-			.WithoutAmbient()
-			.ToSnapshotText()
-			.Should()
-			.MatchInlineSnapshot(
-				"""
-			warning {repo}/Guid_1/changelog.yml bundle.profiles.es-release.output is deprecated. Bundle output names are derived by convention as {repo}-{product}-{version}.yaml. Remove this field.
-			"""
-			);
-	}
-
-	[Test]
 	public async Task OptionMode_OutputProductsAndBundleRepo_WritesPrefixedName()
 	{
 		var configPath = await WriteConfig(
@@ -589,45 +526,6 @@ public class BundleOutputConventionTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task OptionMode_PlanMatchesRunPath()
-	{
-		var configPath = await WriteConfig(
-			"""
-			bundle:
-			  directory: CHANGELOG_DIR
-			  use_local_changelogs: true
-			  output_directory: CHANGELOG_DIR
-			  repo: kibana
-			"""
-		);
-
-		var input = new BundleChangelogsArguments
-		{
-			All = true,
-			Config = configPath,
-			OutputProducts = [new ProductArgument { Product = "cloud-serverless", Target = "2026-08-27" }]
-		};
-
-		var plan = await Service().PlanBundleAsync(
-			Collector,
-			input,
-			hasReleaseVersion: false,
-			TestContext.Current!.Execution.CancellationToken
-		);
-		plan.Should().NotBeNull();
-		plan
-			.OutputPath
-			.Should()
-			.Be(FileSystem.Path.Join(_changelogDir, "cloud-serverless", "kibana-cloud-serverless-2026-08-27.yaml").OptionalWindowsReplace());
-
-		var result = await Service().BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
-		result.Should().BeTrue(
-			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
-		);
-		FileSystem.File.Exists(plan.OutputPath).Should().BeTrue("--plan output_path matches the file bundle writes");
-	}
-
-	[Test]
 	public async Task ProfileOutputDirectory_WritesConventionalNameInThatDirectory()
 	{
 		var configPath = await WriteConfig(
@@ -681,38 +579,6 @@ public class BundleOutputConventionTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task Plan_ProfileOutputDirectory_MatchesRun()
-	{
-		var configPath = await WriteConfig(
-			"""
-			bundle:
-			  directory: CHANGELOG_DIR
-			  output_directory: CHANGELOG_DIR
-			  repo: kibana
-			  profiles:
-			    serverless-release:
-			      products: "elasticsearch {version} *"
-			      output_products: "cloud-serverless {version}"
-			      output_directory: CHANGELOG_DIR/cloud-serverless
-			"""
-		);
-
-		var input = new BundleChangelogsArguments { Profile = "serverless-release", ProfileArgument = "9.3.0", Config = configPath };
-		var plan = await Service().PlanBundleAsync(
-			Collector,
-			input,
-			hasReleaseVersion: false,
-			TestContext.Current!.Execution.CancellationToken
-		);
-
-		plan.Should().NotBeNull();
-		plan
-			.OutputPath
-			.Should()
-			.Be(FileSystem.Path.Join(_changelogDir, "cloud-serverless", "kibana-cloud-serverless-9.3.0.yaml").OptionalWindowsReplace());
-	}
-
-	[Test]
 	public async Task ProfileOutputDirectory_YamlFilePath_EmitsHardError()
 	{
 		var configPath = await WriteConfig(
@@ -749,50 +615,6 @@ public class BundleOutputConventionTests() : ChangelogTestBase()
 	/// <c>:::{changelog} /releases/elasticsearch/</c> directive can scope the page to a single product
 	/// — the same layout the S3 CDN uses for <c>bundle/{product}/{file}</c>.
 	/// </summary>
-	[Test]
-	public async Task ProductField_WritesConventionalNameInProductSubdirectory()
-	{
-		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "releases");
-		FileSystem.Directory.CreateDirectory(outputDir);
-
-		var configPath = await WriteConfig(
-			$"""
-			bundle:
-			  directory: CHANGELOG_DIR
-			  output_directory: {outputDir}
-			  use_local_changelogs: true
-			  repo: elasticsearch
-			  profiles:
-			    es-release:
-			      product: elasticsearch
-			"""
-		);
-
-		var input = new BundleChangelogsArguments { Profile = "es-release", ProfileArgument = "9.3.0", Config = configPath };
-
-		// Plan and run must agree on the path.
-		var plan = await Service().PlanBundleAsync(
-			Collector,
-			input,
-			hasReleaseVersion: false,
-			TestContext.Current!.Execution.CancellationToken
-		);
-		plan.Should().NotBeNull();
-		plan
-			.OutputPath
-			.Should()
-			.Be(
-				FileSystem.Path.Join(outputDir, "elasticsearch", "elasticsearch-elasticsearch-9.3.0.yaml").OptionalWindowsReplace(),
-				"plan output path must be {{output_directory}}/{{product}}/{{repo}}-{{product}}-{{version}}.yaml"
-			);
-
-		var result = await Service().BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
-		result.Should().BeTrue(
-			$"Errors: {string.Join("; ", Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message))}"
-		);
-		FileSystem.File.Exists(plan.OutputPath).Should().BeTrue("--plan output_path matches the actual bundle write location");
-	}
-
 	/// <summary>
 	/// <c>release unified bundle</c> and <c>release serverless</c> pass <c>OutputDirectory</c> themselves
 	/// (the unified command already passes <c>{root}/{product}</c>). That directory is used as is, so the

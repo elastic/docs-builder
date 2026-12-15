@@ -26,7 +26,7 @@ public record ValidateOnboardingArguments
 }
 
 /// <summary>
-/// Validates that every product registered with <c>features.release-notes: prestage</c> or
+/// Validates that every product registered with <c>features.release-notes: dra</c> or
 /// <c>on-release</c> in <c>products.yml</c> has the required onboarding files in its repository.
 /// A product without them would silently be skipped or fail at bundle time.
 /// </summary>

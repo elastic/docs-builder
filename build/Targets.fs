@@ -29,6 +29,23 @@ type TestOptions =
       /// Test projects to run at once. Local runs only: CI always runs them one at a time. Default: the number of cores
       Parallelism: int option }
 
+/// Where a container image is published. The channel decides the tags, so nothing guesses them from the git ref.
+type Channel =
+    /// pr-<n> and pr-<n>-<short sha>, for an environment that runs a pull request
+    | Pr = 0
+    /// edge and the version, for every push to main
+    | Edge = 1
+    /// edge, latest and the version, for a release
+    | Release = 2
+
+type PublishContainersOptions =
+    { /// Build only this image, such as docs-builder-mcp. Default: every image
+      Image: string option
+      /// Push the images to ghcr.io as pr, edge or release. Default: build locally and push nothing
+      Channel: Channel option
+      /// The pull request number. Required with --channel pr
+      Pr: int option }
+
 type ServeOptions =
     { /// Passed to docs-builder serve, such as --port 3001
       [<Rest>] Rest: string list }
@@ -81,8 +98,8 @@ type Target =
     | Publish
     /// Publish the docs-builder binary
     | PublishBinaries
-    /// Publish the container images
-    | PublishContainers
+    /// Publish the container images (--image <name> for one of them)
+    | PublishContainers of PublishContainersOptions
     /// Zip the published docs-builder and docs-journeys binaries
     | PublishZip
     /// Run the container images with --help
@@ -97,6 +114,8 @@ type Target =
     | Serve of ServeOptions
     /// Regenerate docs/cli-schema.json after changing docs-builder commands
     | Schema
+    /// Copy new and changed icons from EUI main and regenerate the icons table in docs/syntax/icons.md
+    | SyncEuiIcons
     /// Frontend build, test and lint (src/Elastic.Documentation.Site)
     | Site of SiteTarget
 
@@ -138,18 +157,30 @@ let private zipFiles (workingDir: string) (zipFile: string) (files: string list)
     for file in files do
         archive.CreateEntryFromFile(file, Path.GetRelativePath(workingDir, file), CompressionLevel.Optimal) |> ignore
 
-let private prNumber () =
-    match envVarOrNone "GITHUB_REF_NAME" with
-    | None -> None
-    | Some s when s.EndsWith "/merge" -> Some (s.Split('/') |> Seq.head)
-    | _ -> None
+/// What a publish pushes, from --channel and --pr. A pull request number goes with the pr channel only.
+[<RequireQualifiedAccess>]
+type private Push =
+    | Pr of int
+    | Edge
+    | Release
 
-// `onTag` is whether HEAD is exactly a tag.
-let private imageTags (onTag: bool) =
-    match onTag, prNumber () with
-    | true, _ -> "edge;latest"
-    | _, None -> "edge"
-    | _, Some pr -> $"ci-%s{pr}"
+let private pushOf (channel: Channel option) (pr: int option) =
+    match channel, pr with
+    | None, None -> None
+    | Some Channel.Pr, Some n -> Some (Push.Pr n)
+    | Some Channel.Pr, None -> failBuild "--channel pr needs --pr <number>"
+    | Some Channel.Edge, None -> Some Push.Edge
+    | Some Channel.Release, None -> Some Push.Release
+    | _ -> failBuild "--pr goes with --channel pr only"
+
+// The image tags of a publish. A pr tag carries the number and never the branch name: a slash would break the docs-environments
+// tag regex. A pr image has no version tag, so the canary version sequence stays the one main produces. Its second tag names the commit.
+// A build without a channel stays local and is tagged like edge.
+let private imageTags (push: Push option) (shortSha: string) (version: string) =
+    match push with
+    | Some (Push.Pr n) -> [ $"pr-%d{n}"; $"pr-%d{n}-%s{shortSha}" ]
+    | Some Push.Release -> [ "edge"; "latest"; version ]
+    | Some Push.Edge | None -> [ "edge"; version ]
 
 let private compressibleExtensions = set [".html"; ".css"; ".js"; ".json"; ".svg"; ".xml"; ".txt"]
 
@@ -207,6 +238,69 @@ let private containerProjects =
       "src/tooling/docs-journeys/docs-journeys.csproj", "docs-builder-journeys" ]
 
 let private siteDir = "src/Elastic.Documentation.Site"
+
+let private svgDir = "src/Elastic.Documentation.Svg/svgs"
+let private iconsPage = "docs/syntax/icons.md"
+let private euiIconsDir = "packages/eui/src/components/icon/svgs"
+
+type private IconChange =
+    | Added of string
+    | Updated of string
+
+// Copies the bytes as they are, so EUI's line endings and missing final newline survive.
+// Nothing local is deleted: docs still use icon names that EUI has since renamed.
+let private copyChangedSvgs (source: string) (destination: string) (prefix: string) =
+    Directory.EnumerateFiles(source, "*.svg")
+    |> Seq.sortWith (fun a b -> String.CompareOrdinal(a, b))
+    |> Seq.choose (fun file ->
+        let name = prefix + Path.GetFileNameWithoutExtension file
+        let target = Path.Combine(destination, Path.GetFileName file)
+        let bytes = File.ReadAllBytes file
+        if not (File.Exists target) then
+            File.WriteAllBytes(target, bytes)
+            Some (Added name)
+        elif File.ReadAllBytes target <> bytes then
+            File.WriteAllBytes(target, bytes)
+            Some (Updated name)
+        else None)
+    |> Seq.toList
+
+// Both cells are padded to the widths of the existing table: the first left-aligned, the second centred with the odd space on the left.
+let private iconRow (name: string) =
+    let syntax = $"`` {{icon}}`%s{name}` ``".PadRight 47
+    let rendered = $"{{icon}}`%s{name}`"
+    let padding = max 0 (43 - rendered.Length)
+    let left = (padding + 1) / 2
+    $"| %s{syntax} |%s{String(' ', left)}%s{rendered}%s{String(' ', padding - left)}|"
+
+// The table is one row per icon file, in ordinal order. Everything around it stays as written.
+let private regenerateIconsTable (page: string) (svgs: string) =
+    let lines = File.ReadAllText(page).Split('\n')
+    let isRow (line: string) = line.StartsWith "| `` {icon}`"
+    let separator = lines |> Array.findIndex (fun line -> line.StartsWith "|:--")
+    let rest = lines |> Array.skip (separator + 1) |> Array.skipWhile isRow
+    let rows =
+        Directory.EnumerateFiles(svgs, "*.svg")
+        |> Seq.map Path.GetFileNameWithoutExtension
+        |> Seq.sortWith (fun a b -> String.CompareOrdinal(a, b))
+        |> Seq.map iconRow
+        |> Seq.toArray
+    let updated = String.Join("\n", Array.concat [ lines[..separator]; rows; rest ])
+    if updated <> File.ReadAllText page then File.WriteAllText(page, updated)
+
+let private syncSummary (commit: string) (changes: IconChange list) =
+    let list title =
+        changes
+        |> List.choose (fun change ->
+            match title, change with
+            | "Added", Added name | "Updated", Updated name -> Some $"- `%s{name}`"
+            | _ -> None)
+    let section title =
+        match list title with
+        | [] -> []
+        | names -> [ ""; $"**%s{title}**"; "" ] @ names
+    let commitLine = $"Synced with [EUI %s{commit.Substring(0, 9)}](https://github.com/elastic/eui/commit/%s{commit})."
+    String.Join("\n", commitLine :: section "Added" @ section "Updated") + "\n"
 
 let Run (argv: string[]) =
     let app = RunnaApp<Target>("build", None)
@@ -274,7 +368,10 @@ let Run (argv: string[]) =
             sh $"dotnet clean -c release"
             for folder in [ "package"; "release-notes"; "tests"; "docs-builder" ] do
                 cleanDir (Paths.ArtifactPath folder).FullName }
-        | Compile -> step [] { sh $"dotnet build -c release" }
+        | Compile -> step [] {
+            // CI sets MSBUILD_BINLOG to profile the compile. A list expands to nothing when it is empty.
+            let binlog = match envVarOrNone "MSBUILD_BINLOG" with Some path -> [ $"-bl:%s{path}" ] | None -> []
+            sh $"dotnet build -c release {binlog}" }
         | Build -> target [Clean; Lint; Compile] { printfn "build" }
 
         | Test o -> target [Compile] { do! runTests (defaultArg o.Suite TestSuite.Unit) o.Parallelism }
@@ -308,35 +405,49 @@ let Run (argv: string[]) =
         | Release -> command {
             requires [PristineCheck; Build]
             composes [ValidateLicenses] }
-        | Publish -> command { composes [PublishBinaries; PublishContainers] }
+        | Publish -> command { composes [PublishBinaries; PublishContainers { Image = None; Channel = None; Pr = None }] }
 
         | PublishBinaries -> step [] { sh $"dotnet publish src/tooling/docs-builder/docs-builder.csproj" }
         | PublishZip -> step [] {
             for tool in [ "docs-builder"; "docs-journeys" ] do
                 sh $"dotnet publish src/tooling/{tool}/{tool}.csproj"
                 zipTool tool }
-        | PublishContainers -> step [] {
-            let! onTag = succeeds $"git describe --tags --exact-match HEAD"
-            let labels = imageTags onTag
-            let ci = envVarOrNone "GITHUB_ACTIONS"
-            let noPublish = envVarOrNone "DOCKER_NO_PUBLISH"
+        | PublishContainers o -> step [] {
+            let projects =
+                match o.Image with
+                | None -> containerProjects
+                | Some image ->
+                    match containerProjects |> List.filter (fun (_, name) -> name = image) with
+                    | [] ->
+                        let known = containerProjects |> List.map snd |> String.concat ", "
+                        failBuild $"Unknown image '%s{image}'. Images: %s{known}"
+                    | selected -> selected
+            let push = pushOf o.Channel o.Pr
+            let! shortSha = text $"git rev-parse --short=7 HEAD"
+            let labels = imageTags push (shortSha.Trim()) Software.Version.Semantic |> String.concat ";"
+            // Nothing is pushed without a channel. DOCKER_NO_PUBLISH keeps a channel local, to print its tags.
+            let publishing = push.IsSome && (envVarOrNone "DOCKER_NO_PUBLISH").IsNone
             let registry =
-                match ci, prNumber (), noPublish with
-                | Some _, None, None -> [ "-p"; "ContainerRegistry=ghcr.io"; "-p"; "ContainerUser=1001:1001" ]
-                | _ -> []
+                if publishing then [ "-p"; "ContainerRegistry=ghcr.io"; "-p"; "ContainerUser=1001:1001" ] else []
             let baseImage = "mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled"
             // The quotes stay part of the value, as they always did.
-            let tags = $"ContainerImageTags=\"%s{labels};%s{Software.Version.Semantic}\""
-            for project, name in containerProjects do
+            let tags = $"ContainerImageTags=\"%s{labels}\""
+            let destination = if publishing then "pushed to ghcr.io" else "local only"
+            printfn $"Tags: %s{labels} (%s{destination})"
+            let digests = (Paths.ArtifactPath "digests").FullName
+            Directory.CreateDirectory digests |> ignore
+            for project, name in projects do
+                // The build reports the digest of the manifest it made, the one the registry serves, so nothing asks the registry for it afterwards.
+                let digestFile = Path.Combine(digests, $"%s{name}.txt")
                 let publish =
-                    sh $"dotnet publish {project} /t:PublishContainer -p DebugType=none -p ContainerBaseImage={baseImage} -p {tags} -p ContainerRepository=elastic/{name} {registry}"
+                    sh $"dotnet publish {project} /t:PublishContainer -p DebugType=none -p ContainerBaseImage={baseImage} -p {tags} -p ContainerRepository=elastic/{name} {registry} -getProperty:GeneratedContainerDigest -getResultOutputFile:{digestFile}"
                 // A push to the registry is retried; a local image is not.
-                if List.isEmpty registry then publish else publish |> Cmd.retry 2 }
+                if publishing then publish |> Cmd.retry 2 else publish
+                if not ((File.ReadAllText digestFile).Trim().StartsWith "sha256:") then
+                    failBuild $"The build of %s{name} did not report an image digest in %s{digestFile}" }
         | RunLocalContainer -> step [] {
-            let! onTag = succeeds $"git describe --tags --exact-match HEAD"
-            let tag = match imageTags onTag with ci when ci.StartsWith "ci-" -> ci | _ -> "edge"
-            sh $"docker run elastic/docs-builder:{tag} --help"
-            sh $"docker run elastic/website-search-essc:{tag} --help" }
+            sh $"docker run elastic/docs-builder:edge --help"
+            sh $"docker run elastic/website-search-essc:edge --help" }
                                |> needsTool [ "docker" ]
 
         | AirGappedBuild -> target [] {
@@ -362,6 +473,20 @@ let Run (argv: string[]) =
             // Written as captured: Cmd.toFile would add a trailing newline that the file has never had.
             let! json = text $"dotnet run --project src/tooling/docs-builder -- __schema"
             File.WriteAllText("docs/cli-schema.json", json) }
+        | SyncEuiIcons -> target [] {
+            let clone = (Paths.ArtifactPath "eui").FullName
+            cleanDir clone
+            sh $"git clone --depth 1 --filter=blob:none --sparse https://github.com/elastic/eui {clone}"
+            sh $"git -C {clone} sparse-checkout set {euiIconsDir}"
+            let! commit = text $"git -C {clone} rev-parse HEAD"
+            let source = Path.Combine(clone, euiIconsDir)
+            let changes =
+                copyChangedSvgs source svgDir ""
+                @ copyChangedSvgs (Path.Combine(source, "tokens")) (Path.Combine(svgDir, "tokens")) "tokens/"
+            regenerateIconsTable iconsPage svgDir
+            // The workflow reads this for the pull request body.
+            File.WriteAllText((Paths.ArtifactPath "eui-icons-summary.md").FullName, syncSummary (commit.Trim()) changes)
+            printfn $"Added or updated %d{List.length changes} icons from EUI %s{commit.Trim()}" }
 
         | Site SiteTarget.Install -> target [] { do! siteInstall }
         | Site SiteTarget.Build -> target [] { do! npmRun "build" }

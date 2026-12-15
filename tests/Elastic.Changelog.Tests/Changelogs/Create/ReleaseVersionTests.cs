@@ -34,7 +34,7 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 		sleep: (_, _) => Task.CompletedTask
 	);
 
-	private GitHubReleaseChangelogService CreateService() =>
+	private GitHubReleaseChangelogService CreateService(IGitHubBackportService? backportService = null) =>
 		new(
 			LoggerFactory,
 			ConfigurationContext,
@@ -42,7 +42,8 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 			_mockReleaseService,
 			_mockPrService,
 			commitRangeService: _mockCommitRangeService,
-			entryFetcher: _offlineEntryFetcher
+			entryFetcher: _offlineEntryFetcher,
+			backportService: backportService ?? A.Fake<IGitHubBackportService>()
 		);
 
 	[After(Test)]
@@ -110,6 +111,75 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot("warning  No PRs found in commit range for this release. No changelogs will be created.");
+	}
+
+	[Test]
+	public async Task ReleaseVersion_PullRequestWhoseTitleReadsLikeABackport_IsTracedToItsOriginal()
+	{
+		ArrangeRelease("v9.2.0", 300);
+		A.CallTo(
+			() => _mockCommitRangeService.ResolvePullRequestsAsync(A<IDiagnosticsCollector>._, A<CommitRangeArguments>._, A<Cancel>._)
+		).Returns(new CommitRangeResolution
+		{
+			TotalCommits = 1,
+			PullRequests =
+			[
+				new CommitRangePullRequest
+				{
+					Number = 300,
+					Url = "https://github.com/elastic/elasticsearch/pull/300",
+					CommitShas = ["abc123"],
+					Title = "Fix the thing (backport #100)"
+				}
+			],
+			CommitsWithoutPullRequest = []
+		});
+		var backports = A.Fake<IGitHubBackportService>();
+		_ = A.CallTo(
+			() => backports.ResolveRootsAsync(
+				A<IDiagnosticsCollector>._,
+				"elastic",
+				"elasticsearch",
+				A<IReadOnlyCollection<int>>._,
+				A<IReadOnlyDictionary<int, DateTimeOffset>>._,
+				A<Cancel>._
+			)
+		).Returns(
+			(IReadOnlyDictionary<int, BackportRoots?>?)new Dictionary<int, BackportRoots?>
+			{
+				[300] = new BackportRoots([100], BackportRootRoute.Title, RoutesDisagree: false)
+			}
+		);
+		A.CallTo(() => _mockPrService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Fix the thing",
+			Labels = []
+		});
+		var outputDir = CreateOutputDirectory();
+		FileSystem.Directory.CreateDirectory(outputDir);
+
+		var result = await CreateService(backports).CreateChangelogsFromRelease(
+			Collector,
+			new CreateChangelogsFromReleaseArguments
+			{
+				Repository = "elastic/elasticsearch",
+				Version = "v9.2.0",
+				Output = outputDir,
+				CreateBundle = false
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Success.Should().BeTrue();
+		FileSystem
+			.Directory
+			.GetFiles(outputDir, "*.yaml")
+			.Select(FileSystem.Path.GetFileName)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.StartWith("100-");
 	}
 
 	// -----------------------------------------------------------------------

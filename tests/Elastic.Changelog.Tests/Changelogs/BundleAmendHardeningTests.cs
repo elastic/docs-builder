@@ -18,7 +18,7 @@ using Nullean.Snapshots;
 namespace Elastic.Changelog.Tests.Changelogs;
 
 /// <summary>
-/// <c>changelog bundle-amend</c> against published amends: every product tree the amend is uploaded to, the amends that are
+/// <c>release amend</c> against published amends: every product tree the amend is uploaded to, the amends that are
 /// published but not on disk, and the ways a registry or a download can fail.
 /// </summary>
 public class BundleAmendHardeningTests : ChangelogTestBase

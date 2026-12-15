@@ -26,8 +26,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Slow rollover fix",
 			Type = "bug-fix",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -74,8 +73,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0|9.4.0", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -116,8 +114,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -268,8 +265,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue with aggregations",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = versions, Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 	[Test]
@@ -282,8 +278,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "*", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -294,7 +289,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Product 'elasticsearch' must have at least one specific version for 'changelog note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
+				"error  Product 'elasticsearch' must have at least one specific version for 'release note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
 			);
 	}
 
@@ -308,8 +303,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Known issue",
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "", Lifecycle = "ga" }],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -320,7 +314,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Product 'elasticsearch' must have at least one specific version for 'changelog note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
+				"error  Product 'elasticsearch' must have at least one specific version for 'release note'. Use --products 'product version[|version2...] [lifecycle]' with a concrete version (for example, 'elasticsearch 9.3.0|9.4.0 ga' or 'cloud-serverless 2026-05-15')."
 			);
 	}
 
@@ -336,7 +330,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
 			Output = outputDir,
-			IsNote = true,
 			NoteName = "tsdb-gap"
 		};
 
@@ -361,8 +354,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Title = "Fix slow rollover",
 			Type = "bug-fix",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
-			Output = outputDir,
-			IsNote = true
+			Output = outputDir
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -386,8 +378,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["12345"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -397,7 +388,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error  When --prs is specified as just a number, both --owner and --repo must be provided");
+			.MatchInlineSnapshot("error  When a pull request is given as just a number, both --owner and --repo must be provided");
 	}
 
 	[Test]
@@ -411,8 +402,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Issues = ["456"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -438,7 +428,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["https://github.com/elastic/elasticsearch/pull/12345"],
 			Output = outputDir,
-			IsNote = true,
 			NoteName = "known-limitation"
 		};
 
@@ -481,8 +470,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Prs = ["12345", "https://github.com/elastic/elasticsearch/pull/999"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -492,7 +480,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error  When --prs contains any bare number, both --owner and --repo must be provided");
+			.MatchInlineSnapshot("error  When a pull request is given as a bare number, both --owner and --repo must be provided");
 	}
 
 	[Test]
@@ -506,8 +494,7 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Type = "known-issue",
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.3.0", Lifecycle = "ga" }],
 			Issues = ["456", "https://github.com/elastic/elasticsearch/issues/789"],
-			Output = CreateOutputDirectory(),
-			IsNote = true
+			Output = CreateOutputDirectory()
 		};
 
 		var result = await service.CreateNote(Collector, input, TestContext.Current!.Execution.CancellationToken);
@@ -559,7 +546,6 @@ public class NoteCreationTests() : CreateChangelogTestBase()
 			Products = [new ProductArgument { Product = "elasticsearch", Target = "9.2.0", Lifecycle = "ga" }],
 			Config = configPath,
 			Output = outputDir,
-			IsNote = true,
 			ExtractReleaseNotes = false
 		};
 

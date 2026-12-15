@@ -17,6 +17,24 @@ public class DocumentationEndpoints
 	public string Environment { get; set; } = "dev";
 
 	/// <summary>
+	/// The instance of <see cref="Environment"/>, from the <c>DOCS_INSTANCE</c> env var. Several instances build from one
+	/// environment and each keep their own search resources. <c>null</c> when the environment has no instances.
+	/// </summary>
+	public string? Instance { get; set; }
+
+	/// <summary>
+	/// What search resources (indices, aliases, the synonym set, the query ruleset) are named after: the environment, or the
+	/// environment and its instance. Without an instance it is <see cref="Environment"/>, so the names are unchanged.
+	/// </summary>
+	public string ResourceEnvironment => DocsInstance.ResourceEnvironment(Environment, Instance);
+
+	/// <summary>The search-time synonym set the indexer publishes and the index analyzers refer to.</summary>
+	public string SynonymSetName => $"docs-{BuildType}-{ResourceEnvironment}";
+
+	/// <summary>The query ruleset the indexer publishes and the search services apply.</summary>
+	public string RulesetName => $"docs-ruleset-{BuildType}-{ResourceEnvironment}";
+
+	/// <summary>
 	/// Build type identifier (assembler, isolated, codex). Controlled by DOCS_BUILD_TYPE env var.
 	/// </summary>
 	public string BuildType { get; set; } = "isolated";

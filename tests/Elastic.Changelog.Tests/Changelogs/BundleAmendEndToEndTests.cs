@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Elastic.Changelog.Tests.Changelogs;
 
 /// <summary>
-/// The full amend acceptance chain: <c>bundle-amend</c> materializes a self-contained amend
+/// The full amend acceptance chain: <c>release amend</c> materializes a self-contained amend
 /// (parent products copied) → upload destination discovery includes the amend → the scrubber-side
 /// reconciler records the amend's target in the public registry → a <c>:version:</c>-filtered CDN
 /// fetch returns the amend and the <c>exclude-entries</c> retraction (matched by <c>file</c>
@@ -86,7 +86,7 @@ public class BundleAmendEndToEndTests() : ChangelogTestBase()
 			ct
 		);
 
-		// -- 1. bundle-amend materializes a self-contained amend -----------------------------
+		// -- 1. release amend materializes a self-contained amend -----------------------------
 		var amendService = new ChangelogBundleAmendService(
 			LoggerFactory,
 			FileSystem,

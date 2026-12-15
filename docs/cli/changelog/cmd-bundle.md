@@ -1,10 +1,12 @@
-Aggregates changelog YAML files matching a filter into a single bundle file. The bundle is the artifact used by the `{changelog}` directive and `docs-builder changelog render` to produce release notes.
+This command is hidden from `--help` and is scheduled for removal. The release notes workflows create bundles for you; to create one by hand, refer to [](/data/release-notes/local-bundles.md). This page remains as the reference for the workflows that still call it.
+
+Aggregates changelog YAML files matching a filter into a single bundle file. The bundle is the artifact used by the `{changelog}` directive to produce release notes.
 
 The command has **two mutually exclusive modes**. You cannot mix filter flags with a profile name (refer to [Options](#options) for equivalent changelog configuration settings). `--description` and `--description-file` are allowed with a profile only when the profile and `bundle.description` do not already define an intro.
 
 ## Profile-based mode
 
-Define reusable profiles in `changelog.yml` and invoke by name. This is the recommended approach for release workflows because the filter, output path, and product metadata are all captured in configuration and don't need to be specified on the command line.
+Define reusable profiles in `changelog.yml` and invoke by name. This is the approach the release workflows use because the filter, output path, and product metadata are all captured in configuration and don't need to be specified on the command line.
 
 ```sh
 # Bundle using a named profile (version inferred for {lifecycle} placeholder)
@@ -95,7 +97,7 @@ docs-builder changelog bundle es-release 1.12.0 \
   --description-file .ci/changelog-bundle-description.md
 ```
 
-Multiline Markdown is serialized as a YAML literal block (`|`). To change the intro after the bundle exists, use [](/cli/changelog/bundle-amend.md).
+Multiline Markdown is serialized as a YAML literal block (`|`). To change the intro after the bundle exists, use [](/cli/release/amend.md).
 
 ## Commit-range mode [git-ref-mode]
 
@@ -145,24 +147,11 @@ Titles and labels are not cached. They can change after a merge, so they are rea
 
 ## Bundles are self-contained
 
-Every bundle embeds the full content of each changelog entry (`title`, `type`, `products`, and so on), plus a `file` block recording the source file name and checksum for provenance. Rendering — via the `{changelog}` directive, `changelog render`, or the CDN pipeline — never reads the original changelog files, so you can clean them up with `docs-builder changelog remove` immediately after bundling. To recreate changelog files later, use [`changelog unpack`](/cli/changelog/unpack.md). Unpack does not restore the original checksums. Public bundles produced by the upload scrubber are less likely to unpack because private PRs and issues may have been removed.
+Every bundle embeds the full content of each changelog entry (`title`, `type`, `products`, and so on), plus a `file` block recording the source file name and checksum for provenance. Rendering — via the `{changelog}` directive or the CDN pipeline — never reads the original changelog files, so you can clean them up with `docs-builder changelog remove` immediately after bundling.
 
-When you bundle from a PR list or GitHub release and the command is sourcing from the CDN, it also adds uploaded changelogs whose `products[].versions` include that version (from `output_products`). Those files are appended to the same `entries` list; `rules.bundle` applies to them too. This automatic add does not apply to git-range bundles or `--force-local`. For more detail, see [Bundle changelogs](/data/release-notes/bundle.md).
+When you bundle from a PR list or GitHub release and the command is sourcing from the CDN, it also adds uploaded changelogs whose `products[].versions` include that version (from `output_products`). Those files are appended to the same `entries` list; `rules.bundle` applies to them too. This automatic add does not apply to git-range bundles or `--force-local`. For more detail, see [Bundle changelogs](/data/release-notes/local-bundles.md).
 
-## CI usage
-
-Pass `--plan` to emit GitHub Actions step outputs without generating the bundle. Use this in a planning step to decide whether subsequent steps require a GitHub token or network access.
-
-| Output | Description |
-|--------|-------------|
-| `mode` | Resolved bundle mode: `gh-release` when no `bundle.profiles` are configured; `bundle` for profile-based bundling |
-| `output_path` | Resolved output file path for the bundle |
-| `needs_network` | `true` if the bundle step requires network access |
-| `needs_github_token` | `true` if the bundle step requires a GitHub token |
-
-When `mode` is `gh-release` (no profiles configured), pass only `--config` and a version — no profile name or filter flags are needed. The plan step resolves `output_path` from `bundle.output_directory` so the bundle-upload step does not need to discover the file separately.
-
-For full configuration reference, see [Bundle changelogs](/data/release-notes/bundle.md).
+For full configuration reference, see [Bundle changelogs](/data/release-notes/local-bundles.md).
 
 ## Product format [product-format]
 
@@ -182,15 +171,15 @@ For example:
 
 If you use `"* * *"` in the `--input-products` command option or `bundle.profiles.<name>.products` configuration setting, it's equivalent to the `--all` command option.
 
-For `--input-products` and profile `products`, a concrete version or date in the middle slot only matches files that have `products[].versions` or a legacy `target` (typically files created with `changelog note`). A `*` in that slot still matches every file, including PR-linked changelogs. This filter is local/directory only: when changelog files are sourced from the CDN, `--input-products` and an equivalent versioned profile `products` pattern are not supported. `--output-products` is bundle metadata, not a file filter.
+For `--input-products` and profile `products`, a concrete version or date in the middle slot only matches files that have `products[].versions` or a legacy `target` (typically files created with `release note`). A `*` in that slot still matches every file, including PR-linked changelogs. This filter is local/directory only: when changelog files are sourced from the CDN, `--input-products` and an equivalent versioned profile `products` pattern are not supported. `--output-products` is bundle metadata, not a file filter.
 
 ## Lifecycle inference [lifecycle-inference]
 
-The way that lifecycle values are inferred varies between `changelog gh-release` and bundle profiles.
+The way that lifecycle values are inferred varies between `release adhoc` and bundle profiles.
 
 ### GitHub releases
 
-For `changelog gh-release`, the lifecycle is derived from the full release tag name. For example:
+For `release adhoc`, the lifecycle is derived from the full release tag name. For example:
 
 | Release tag | `{version}` | `{lifecycle}` |
 |-------------|-------------|---------------|
@@ -221,7 +210,7 @@ For more information about acceptable product and lifecycle values, go to [Produ
 
 A changelog in a public repository might contain links to pull requests or issues in repositories that should not appear in published documentation.
 
-`bundle.link_allow_repos` in `changelog.yml` is no longer read by `changelog bundle`; remove it. PR and issue references are not filtered at bundle time. When the bundle is published, the changelog scrubber Lambda scrubs links to repositories that are not on its allowlist, which it builds from the public repositories in `assembler.yml`. Use `changelog scrubber-allowlist` to resolve the identity of the allowlist the deployed scrubber runs with.
+`bundle.link_allow_repos` in `changelog.yml` is no longer read by `changelog bundle`; remove it. PR and issue references are not filtered at bundle time. When the bundle is published, the changelog scrubber Lambda scrubs links to repositories that are not on its allowlist, which it builds from the public repositories in `assembler.yml`. Use `changelog ci scrubber-allowlist` to resolve the identity of the allowlist the deployed scrubber runs with.
 
 ## Examples
 
@@ -255,8 +244,8 @@ By default all changelogs that match PRs in the GitHub release notes are include
 To apply additional filtering by the changelog type, areas, or products, add [rules.bundle](/data/release-notes/configure-ref.md#rules-bundle) configuration settings.
 
 :::{tip}
-If you are not creating changelogs when you create your pull requests, consider the `docs-builder changelog gh-release` command as a one-shot alternative to the `changelog add` and `changelog bundle` commands.
-It parses the release notes, creates one changelog file per pull request found, and creates a `changelog-bundle.yaml` file — all in a single step. Refer to [changelog gh-release](/cli/changelog/gh-release.md).
+If you are not creating changelogs when you create your pull requests, use the `docs-builder release adhoc` command, which does this in one step.
+It parses the release notes, creates one changelog file per pull request found, and creates a `changelog-bundle.yaml` file — all in a single step. Refer to [release adhoc](/cli/release/adhoc.md).
 :::
 
 ### Bundle by issues [changelog-bundle-issues]
@@ -505,7 +494,7 @@ entries:
     target: 9.3.0
 ```
 
-When this bundle is rendered (either via the `changelog render` command or the `{changelog}` directive), changelogs with `feature-id` values matching any of the listed features will be commented out in the output.
+When this bundle is rendered by the `{changelog}` directive, changelogs with `feature-id` values matching any of the listed features will be commented out in the output.
 
 :::{note}
 The `--hide-features` option on the `render` command and the `hide-features` field in bundles are **combined**. If you specify `--hide-features` on both the `bundle` and `render` commands, all specified features are hidden. The `{changelog}` directive automatically reads `hide-features` from all loaded bundles and applies them.

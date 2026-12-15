@@ -39,7 +39,7 @@ public record GithubDecisionMetadata
 	public CreateRules? CreateRules { get; init; }
 	/// <summary>Which validation gate wrote this record. Null for artifacts written before this field was added.</summary>
 	public ValidationGate? Gate { get; init; }
-	/// <summary>Outcome of the changelog commit step, written by <c>changelog github-decision</c> after apply.</summary>
+	/// <summary>Outcome of the changelog commit step, written by <c>changelog ci changelog-file record</c> after apply.</summary>
 	public CommitOutcome? CommitOutcome { get; init; }
 	/// <summary>Repo-relative path to the committed changelog file, when <see cref="CommitOutcome"/> is <c>Committed</c>.</summary>
 	public string? CommittedFile { get; init; }
@@ -51,9 +51,9 @@ public record GithubDecisionMetadata
 	public string? MissingSections { get; init; }
 	/// <summary>Comma-separated sections (<c>impact</c>, <c>action</c>) found in the PR description when a human-authored entry file already provides them.</summary>
 	public string? ConflictingSections { get; init; }
-	/// <summary>Resolved changelog type (for example <c>breaking-change</c>), written by <c>evaluate-pr</c> on success.</summary>
+	/// <summary>Resolved changelog type (for example <c>breaking-change</c>), written by <c>changelog validate</c> on success.</summary>
 	public string? ResolvedType { get; init; }
-	/// <summary>Impact section captured from the PR description, written by <c>evaluate-pr</c> for breaking changes so the comment can echo it without a staged entry file.</summary>
+	/// <summary>Impact section captured from the PR description, written by <c>changelog validate</c> for breaking changes so the comment can echo it without a staged entry file.</summary>
 	public string? Impact { get; init; }
 	/// <summary>Action section captured from the PR description. See <see cref="Impact"/>.</summary>
 	public string? Action { get; init; }
@@ -140,17 +140,17 @@ public record EntryFinding
 /// Which validation gate wrote the metadata, used by the comment renderer to select the
 /// stage-appropriate body.
 /// <list type="bullet">
-///   <item><see cref="Labels"/> — written by <c>validate-labels</c> (Step 1: label gate).</item>
-///   <item><see cref="File"/> — written by <c>evaluate-pr</c> (Step 2: changelog file gate).</item>
+///   <item><see cref="Labels"/> — written by <c>changelog validate</c> (Step 1: label gate).</item>
+///   <item><see cref="File"/> — written by <c>changelog validate</c> (Step 2: changelog file gate).</item>
 ///   <item><see cref="Entries"/> — written by <c>validate-entries</c> (Step 2: entry-file content gate).</item>
 /// </list>
 /// Nullable on the record so artifacts without this field still deserialize.
 /// </summary>
 public enum ValidationGate
 {
-	/// <summary>Written by <c>validate-labels</c>. Only label presence is checked.</summary>
+	/// <summary>Written by <c>changelog validate</c>. Only label presence is checked.</summary>
 	Labels,
-	/// <summary>Written by <c>evaluate-pr</c>. The changelog file presence is evaluated.</summary>
+	/// <summary>Written by <c>changelog validate</c>. The changelog file presence is evaluated.</summary>
 	File,
 	/// <summary>Written by <c>validate-entries</c>. The content of changelog entry files is validated.</summary>
 	Entries,

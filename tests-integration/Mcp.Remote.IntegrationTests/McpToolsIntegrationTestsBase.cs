@@ -12,6 +12,7 @@ using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Queries;
 using Elastic.Documentation.ServiceDefaults;
+using Mcp.Remote.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Mcp.Remote.IntegrationTests;
@@ -51,7 +52,7 @@ public abstract class McpToolsIntegrationTestsBase
 		var productsConfig = CreateProductsConfiguration();
 		var fullSearchGateway = BuildFullSearchAdapter(clientAccessor, productsConfig);
 
-		var searchTools = new SearchTools(fullSearchGateway, NullLogger<SearchTools>.Instance);
+		var searchTools = new SearchTools(fullSearchGateway, EmbeddedVersions.Catalog, NullLogger<SearchTools>.Instance);
 		return (searchTools, clientAccessor);
 	}
 
@@ -62,7 +63,7 @@ public abstract class McpToolsIntegrationTestsBase
 	{
 		var clientAccessor = CreateElasticsearchClientAccessor();
 
-		var documentGateway = new DocumentGateway(clientAccessor, NullLogger<DocumentGateway>.Instance);
+		var documentGateway = new DocumentGateway(clientAccessor, EmbeddedVersions.Catalog, NullLogger<DocumentGateway>.Instance);
 		var documentTools = new DocumentTools(documentGateway, NullLogger<DocumentTools>.Instance);
 		return (documentTools, clientAccessor);
 	}

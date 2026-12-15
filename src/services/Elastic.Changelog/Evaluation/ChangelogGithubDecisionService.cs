@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Elastic.Changelog.Evaluation;
 
 /// <summary>
-/// Service implementing the hidden <c>changelog github-decision</c> command.
+/// Service implementing the hidden <c>changelog ci changelog-file record</c> command.
 /// Reads the decision metadata file, amends it with the commit-step outcome, and writes it back.
 /// Deliberately trivial — all steering logic lives in <see cref="ChangelogGithubCommentService"/>.
 /// </summary>
@@ -40,7 +40,7 @@ public class ChangelogGithubDecisionService(ILoggerFactory logFactory, IRunnerTe
 	}
 }
 
-/// <summary>Arguments for the hidden <c>changelog github-decision</c> command.</summary>
+/// <summary>Arguments for the hidden <c>changelog ci changelog-file record</c> command.</summary>
 public record GithubDecisionArguments
 {
 	public required string MetadataPath { get; init; }

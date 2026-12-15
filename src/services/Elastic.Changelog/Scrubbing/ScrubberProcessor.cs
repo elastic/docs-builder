@@ -267,10 +267,7 @@ public sealed class ScrubberProcessor(
 	}
 
 	private static bool IsNoteFileName(string fileName) =>
-		fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase)
-			&& (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)
-				|| fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase))
-			&& !fileName.Contains('/', StringComparison.Ordinal);
+		ChangelogFileName.Parse(fileName) is NoteFile { HasYamlExtension: true } && !fileName.Contains('/', StringComparison.Ordinal);
 
 	private static void AddObject(
 		Dictionary<string, ObjectWork> objectWork,
@@ -423,7 +420,7 @@ public sealed class ScrubberProcessor(
 				{
 					var lastSlash = key.LastIndexOf('/');
 					var keyPrefix = lastSlash >= 0 ? key[..(lastSlash + 1)] : string.Empty;
-					var canonicalKey = $"{keyPrefix}{publicEntry.Link}.yaml";
+					var canonicalKey = keyPrefix + ChangelogFileName.Canonical(publicEntry.Link);
 					var canonicalContent = await TryGetPublicObject(canonicalKey, ctx);
 					await DeleteStaleMarkersAsync(canonicalKey, canonicalContent, [], ctx);
 					await DeletePublicObject(canonicalKey, ctx);
@@ -602,8 +599,8 @@ public sealed class ScrubberProcessor(
 		var primaryPr = prNumbers[0];
 		return prNumbers
 			.Skip(1)
-			.Select(pr => $"{keyPrefix}{pr}.yaml")
-			.Where(k => !string.Equals(k, $"{keyPrefix}{primaryPr}.yaml", StringComparison.OrdinalIgnoreCase))
+			.Select(pr => keyPrefix + ChangelogFileName.Canonical(pr))
+			.Where(k => !string.Equals(k, keyPrefix + ChangelogFileName.Canonical(primaryPr), StringComparison.OrdinalIgnoreCase))
 			.ToList();
 	}
 

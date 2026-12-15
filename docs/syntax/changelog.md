@@ -130,7 +130,7 @@ Bundles whose repo is listed as private in `assembler.yml` hide links by default
 | `keep-links` | Show PR and issue links even when the bundle source repo is private (does not undo bundle-time private-target sanitization)). |
 | `hide-links` | Hide all PR and issue links for this directive block. Refer to [Hiding links](#hide-links). |
 
-This aligns with the `changelog render` command's link visibility controls.
+This matches the link visibility controls of the changelog bundle settings.
 
 #### `:description-visibility:`
 
@@ -182,7 +182,7 @@ Controls whether the bundle `release-date` field is rendered as italicized _Rele
 
 Use this option for semver or agent releases where an explicit release date adds context. Omit it for date-based releases where the version heading already encodes the release date.
 
-This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags on [`changelog bundle`](/cli/changelog/bundle.md) (option-based mode). The `changelog render` command does not provide an equivalent flag; it always renders release dates when present in the bundle.
+This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags of the bundling command.
 
 #### `:subsections:`
 
@@ -302,12 +302,12 @@ Each excluded bundle emits a hint diagnostic naming the bundle and filter thresh
 
 ## Filtering entries with bundle rules
 
-You can filter changelog entries at bundle time using the `rules.bundle` configuration in your `changelog.yml` file. This is evaluated during `changelog bundle` and `changelog gh-release`, before the bundle is written. Entries that don't match are excluded from the bundle entirely.
+You can filter changelog entries at bundle time using the `rules.bundle` configuration in your `changelog.yml` file. The release automation evaluates it, or `release adhoc` when you run it yourself, before the bundle is written. Entries that don't match are excluded from the bundle entirely.
 
-The `{changelog}` directive and the `changelog render` command both do not apply `rules.publish`. To filter entries, use `rules.bundle` at bundle time so entries are excluded before bundling. Both receive only the bundled entries. See the [changelog bundle documentation](/cli/changelog/bundle.md) for full syntax.
+The `{changelog}` directive does not apply `rules.publish`. To filter entries, use `rules.bundle` at bundle time so entries are excluded before bundling. The directive receives only the bundled entries. See the [rules reference](/data/release-notes/configure-ref.md#rules) for full syntax.
 
 `rules.bundle` supports product, type, and area filtering, and per-product overrides.
-For full syntax, refer to the [rules for filtered bundles](/cli/changelog/bundle.md).
+For full syntax, refer to the [rules reference](/data/release-notes/configure-ref.md#rules).
 
 ## Hiding features
 
@@ -334,8 +334,8 @@ entries:
 
 When the directive loads multiple bundles, `hide-features` from **all bundles are aggregated** and applied to all entries. This means if bundle A hides `feature:x` and bundle B hides `feature:y`, both features are hidden in the combined output.
 
-To add `hide-features` to a bundle, use the `--hide-features` option when running `changelog bundle`.
-For more details, go to [Hide features in bundles](/data/release-notes/bundle.md#changelog-bundle-hide-features).
+To add `hide-features` to a bundle, list the feature IDs in the profile's `hide_features` setting in `changelog.yml`. A published bundle never changes: refer to [](/data/release-notes/notes-and-amends.md).
+For more details, go to [Hide features in bundles](/data/release-notes/local-bundles.md).
 
 ## Hiding private links [hide-links]
 
@@ -370,7 +370,7 @@ bundles/
 └── 9.3.0.amend-notes.yaml     # Lambda-owned notes sidecar (auto-merged last)
 ```
 
-Amend files may contain `entries` (additions), `exclude-entries` (removals), and an optional bundle `description`. Within each amend file, exclusions are applied before additions. Numbered amends are processed in numeric order, then `.amend-notes`. Do not create `.amend-notes` files yourself; see [](/cli/changelog/bundle-amend.md).
+Amend files may contain `entries` (additions), `exclude-entries` (removals), and an optional bundle `description`. Within each amend file, exclusions are applied before additions. Numbered amends are processed in numeric order, then `.amend-notes`. Do not create `.amend-notes` files yourself; see [](/cli/release/amend.md).
 
 If a numbered amend sets `description`, that text replaces the parent bundle's intro (an empty value clears it). Numbered amends that omit `description` leave the intro unchanged. The `.amend-notes` sidecar never changes the intro.
 
@@ -392,7 +392,7 @@ docs/
 └── release-notes.md          # Page with :::{changelog}
 ```
 
-The `bundle.directory` and `bundle.output_directory` settings in `changelog.yml` apply to the `changelog bundle` and `changelog gh-release` CLI commands. A profile `output_directory` replaces the global bundle output folder for that profile only. The directive's bundles folder is independent: it is the first argument, or `changelog/bundles/` relative to the docset root, and it is **not** recursive. Point the directive at the same folder the profile writes to so the page only loads that product's bundles. By default that is the `{product}/` folder under `bundle.output_directory` (for example `docs/releases/cloud-serverless`), or the profile's `output_directory` when it sets one.
+The `bundle.directory` and `bundle.output_directory` settings in `changelog.yml` apply to the bundling commands, including `release adhoc`. A profile `output_directory` replaces the global bundle output folder for that profile only. The directive's bundles folder is independent: it is the first argument, or `changelog/bundles/` relative to the docset root, and it is **not** recursive. Point the directive at the same folder the profile writes to so the page only loads that product's bundles. By default that is the `{product}/` folder under `bundle.output_directory` (for example `docs/releases/cloud-serverless`), or the profile's `output_directory` when it sets one.
 
 :::{note}
 Bundles used to be written directly in `bundle.output_directory`. A directive that points at that folder does not see bundles written to the `{product}/` folders. Point it at the `{product}/` folder, and move or delete the old bundles at the top level.
@@ -433,7 +433,7 @@ Download the release binaries: https://github.com/elastic/elasticsearch/releases
 
 When a bundle includes a `release-date` field, the directive renders it as italicized text (for example, `_Released: April 9, 2026_`) immediately after the version heading **only when** [`:release-dates:`](#release-dates) is set. This is informative for end-users and is especially useful for components released outside the usual stack lifecycle, such as APM agents and EDOT agents.
 
-**Bundle time:** set `release_dates: false` at the bundle or profile level in `changelog.yml`, or use `--no-release-date` on [`changelog bundle`](/cli/changelog/bundle.md), to omit `release-date` from bundle YAML when bundling. Defaults to auto-population when omitted.
+**Bundle time:** set `release_dates: false` at the bundle or profile level in `changelog.yml`, or use `--no-release-date`, to omit `release-date` from bundle YAML when bundling. Defaults to auto-population when omitted.
 
 **Render time:** omit `:release-dates:` (default) to hide `_Released:_` even when the bundle YAML contains a date — for example, when the version heading already shows a release date.
 
@@ -471,9 +471,9 @@ The directive never reads individual changelog files from disk to satisfy a bund
 If a bundle contains an entry without inline content (for example, only a `file:` name/checksum block), the directive emits an error naming the bundle and the entry, and the build fails.
 This prevents silent data loss where changelog entries would be quietly omitted from rendered release notes without any indication that something was missing.
 
-To fix this, re-create the bundle with `docs-builder changelog bundle` so every entry is embedded.
+To fix this, re-create the bundle so every entry is embedded. Refer to [](/data/release-notes/local-bundles.md).
 
-`bundle-amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
+`release amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
 
 ## Example
 
@@ -489,20 +489,9 @@ The following renders all changelog bundles from the default `changelog/bundles/
 :::{changelog}
 :::
 
-## When to use the directive vs render command
-
-| Use case | Recommended approach |
-|----------|---------------------|
-| Release notes page for a product | `{changelog}` directive |
-| Generating static markdown files for external use | `changelog render` command |
-| Selective rendering of specific versions | `changelog render` command |
-
-The `{changelog}` directive is ideal for release notes pages that should always show the complete changelog history. For more selective workflows or external publishing, use the [`changelog render`](/cli/changelog/render.md) command.
-
 ## Related
 
 - [Create and bundle changelogs](/data/release-notes/index.md) — Overview, workflow, and links to detailed guides
-- [`changelog add`](/cli/changelog/add.md) — CLI command to create changelog entries
-- [`changelog bundle`](/cli/changelog/bundle.md) — CLI command to bundle changelog entries
+- [`changelog add`](/cli/changelog/add/index.md) — CLI command to create changelog entries
+- [Local bundles](/data/release-notes/local-bundles.md) — how release bundles are created, and how to create one by hand
 - [`changelog remove`](/cli/changelog/remove.md) — CLI command to remove changelog files
-- [`changelog render`](/cli/changelog/render.md) — CLI command to render changelogs to markdown files

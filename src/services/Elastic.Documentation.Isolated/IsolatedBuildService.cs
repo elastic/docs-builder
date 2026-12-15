@@ -194,6 +194,7 @@ public class IsolatedBuildService(
 				codexLinkIndexReader: codexReader
 			);
 			var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
+			CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
 			IUriEnvironmentResolver? uriResolver = crossLinks.CodexRepositories is not null
 				? new CodexAwareUriResolver(crossLinks.CodexRepositories)
 				: null;

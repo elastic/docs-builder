@@ -84,7 +84,7 @@ public class AmendMessagesTests
 			.Created("9.3.0.amend-1.yaml", 1, 0)
 			.Should()
 			.Be(
-				"Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with the changelog upload command."
+				"Created 9.3.0.amend-1.yaml (adds 1, removes 0). Commit it in a pull request. With the release notes workflow it's published when the PR merges; otherwise upload it with docs-builder changelog ci upload bundle."
 			);
 
 	[Test]
@@ -93,7 +93,7 @@ public class AmendMessagesTests
 			.NotPublishedYet("late.yaml", canForce: false)
 			.Should()
 			.Be(
-				"'late.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+				"'late.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with docs-builder changelog ci upload bundle. To use a local copy instead, pass --force-local."
 			);
 
 	[Test]

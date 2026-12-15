@@ -17,7 +17,7 @@ trigger a Lambda redeploy via CI.
 The deployed allowlist's identity (SHA-256 of the embedded `assembler.yml`, plus the
 build commit) is published as a `changelog-scrubber-allowlist.json` asset on the GitHub
 release, attached only after a successful deploy. Resolve it with
-`docs-builder changelog scrubber-allowlist` — backfill planning and verification pin
+`docs-builder changelog ci scrubber-allowlist` — backfill planning and verification pin
 this identity so link decisions are checked against the deployed allowlist, not a
 local checkout (docs-eng-team#671).
 

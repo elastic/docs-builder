@@ -54,6 +54,7 @@ public class AssemblerCrossLinkFetcher(
 		});
 
 		var results = await Task.WhenAll(tasks);
+		RecordRegistryHints(await FetchLinkRegistry(ctx), RegistryUrl, [.. reposToFetch.Select(r => r.Name)]);
 
 		var linkReferences = results.ToDictionary(r => r.Name, r => r.linkReference);
 		var linkIndexEntries = results.ToDictionary(r => r.Name, r => r.linkIndexEntry);
@@ -63,6 +64,7 @@ public class AssemblerCrossLinkFetcher(
 			DeclaredRepositories = declaredRepositories,
 			LinkIndexEntries = linkIndexEntries.ToFrozenDictionary(),
 			LinkReferences = linkReferences.ToFrozenDictionary(),
+			LinkHints = CollectedLinkHints,
 		};
 	}
 }

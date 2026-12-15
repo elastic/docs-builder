@@ -37,6 +37,12 @@ public record FetchedCrossLinks
 	public required FrozenDictionary<string, LinkRegistryEntry> LinkIndexEntries { get; init; }
 
 	/// <summary>
+	/// What the rules found in the manifests and registries that were read, as hints (one per rule per file). They belong to other repositories, so a
+	/// consumer reports them with <see cref="CrossLinkFetchDiagnostics.EmitLinkHints"/> and never fails on them.
+	/// </summary>
+	public IReadOnlyList<Diagnostic> LinkHints { get; init; } = [];
+
+	/// <summary>
 	/// Optional map of repository name to link index registry URL for error messages.
 	/// When null or missing, falls back to the public S3 URL.
 	/// </summary>
@@ -87,9 +93,29 @@ public abstract class CrossLinkFetcher(
 	ApplicationDataFileSystem? fileSystem = null
 ) : IDisposable
 {
+	/// <summary>Where the registry of this fetcher's own reader lives.</summary>
+	protected string RegistryUrl => linkIndexProvider.RegistryUrl;
+
 	protected ILogger Logger { get; } = logFactory.CreateLogger(nameof(CrossLinkFetcher));
 	private readonly IFileSystem _fileSystem = fileSystem ?? new ApplicationDataFileSystem();
 	private LinkRegistry? _linkIndex;
+	private readonly ConcurrentDictionary<string, IReadOnlyList<Diagnostic>> _linkHints = new(StringComparer.Ordinal);
+
+	/// <summary>The hints of every manifest and registry read so far, in a stable order, once per file.</summary>
+	protected IReadOnlyList<Diagnostic> CollectedLinkHints =>
+		[.. _linkHints.OrderBy(h => h.Key, StringComparer.Ordinal).SelectMany(h => h.Value)];
+
+	/// <summary>
+	/// Records the registry's hints for the <paramref name="repositories"/> a build uses only: the registry holds every repository, and an entry
+	/// of one this build never reads is not its business.
+	/// </summary>
+	protected void RecordRegistryHints(LinkRegistry? registry, string registryUrl, IReadOnlyCollection<string> repositories)
+	{
+		if (registry is null)
+			return;
+		var used = new LinkRegistry { Repositories = registry.Repositories.Where(r => repositories.Contains(r.Key)).ToDictionary() };
+		_ = _linkHints.GetOrAdd(registryUrl, file => LinkLoader.RegistryHints(used, file));
+	}
 
 	public abstract Task<FetchedCrossLinks> FetchCrossLinks(Cancel ctx);
 
@@ -161,12 +187,14 @@ public abstract class CrossLinkFetcher(
 		if (linkReference is not null)
 		{
 			Logger.LogInformation("Using locally cached links.json for '{Repository}' from {RegistryUrl}", repository, reader.RegistryUrl);
+			RecordManifestHints(linkReference, linkRegistryEntry);
 			return linkReference;
 		}
 
 		Logger.LogInformation("Fetching links.json for '{Repository}' from {RegistryUrl}", repository, reader.RegistryUrl);
 		linkReference = await reader.GetRepositoryLinks(linkRegistryEntry.Path, ctx);
 		WriteLinksJsonCachedFile(repository, linkRegistryEntry, linkReference);
+		RecordManifestHints(linkReference, linkRegistryEntry);
 		return linkReference;
 	}
 
@@ -185,6 +213,12 @@ public abstract class CrossLinkFetcher(
 			throw new Exception($"Repository {repository} not found in link index");
 		var entry = GetNextContentSourceLinkIndexEntry(repositoryLinks, repository);
 		return await fetcher.FetchLinkIndexEntryFromReader(reader, repository, entry, ctx);
+	}
+
+	private void RecordManifestHints(LinkManifest? manifest, LinkRegistryEntry entry)
+	{
+		if (manifest is not null)
+			_ = _linkHints.GetOrAdd(entry.Path, file => LinkLoader.ManifestHints(manifest, file));
 	}
 
 	private void WriteLinksJsonCachedFile(string repository, LinkRegistryEntry linkRegistryEntry, LinkManifest linkReference)

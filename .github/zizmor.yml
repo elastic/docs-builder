@@ -13,7 +13,10 @@ rules:
   # The release-notes-* entries use workflow_run on purpose: commenting on a PR and
   # committing a changelog entry to its branch need base-branch permissions that a
   # pull_request job from a fork cannot be given. Neither workflow checks out PR code.
+  # prerelease-pages.yml follows the push-only "Pre-release main branch" run on main and checks out the commit of that run,
+  # which is a commit on main. No pull request code reaches it.
   dangerous-triggers:
     ignore:
       - release-notes-comments.yml
       - release-notes-changelog-file.yml
+      - prerelease-pages.yml

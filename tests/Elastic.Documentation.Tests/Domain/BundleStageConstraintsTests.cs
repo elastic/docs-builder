@@ -12,7 +12,7 @@ namespace Elastic.Documentation.Tests.Domain;
 
 /// <summary>
 /// The two stages of a bundle that carry rules today: the bundle <c>changelog bundle</c> assembles (<see cref="AuthoredBundle"/>) and the one
-/// <c>changelog render</c> is handed (<see cref="BundleToRender"/>). A bundle a loader reads is neither: it is checked by the loader that skips what it cannot render.
+/// a render is handed (<see cref="BundleToRender"/>). A bundle a loader reads is neither: it is checked by the loader that skips what it cannot render.
 /// </summary>
 public class BundleStageConstraintsTests
 {

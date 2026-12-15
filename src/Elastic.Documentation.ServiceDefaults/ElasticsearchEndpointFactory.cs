@@ -54,6 +54,10 @@ public static class ElasticsearchEndpointFactory
 		{
 			Elasticsearch = endpoint,
 			Environment = environment,
+			// Codex has one index per environment. An invalid name throws, so a service never reads the shared index by mistake.
+			Instance = buildType == "codex"
+				? null
+				: DocsInstance.Parse(appConfiguration?[DocsInstance.Variable] ?? config[DocsInstance.Variable]),
 			BuildType = buildType,
 			SearchIndexOverride = !string.IsNullOrEmpty(searchIndexOverride) ? searchIndexOverride : null
 		};

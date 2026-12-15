@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging;
 namespace Elastic.Changelog.Evaluation;
 
 /// <summary>
-/// Service implementing the changelog validate-labels CI command.
+/// Service implementing the changelog validate command.
 /// Validates only label/type/product resolution — no GitHub API access, no title, no entry-pool lookup.
 /// Suitable as a label-only gate on <c>pull_request</c> events.
 /// </summary>
@@ -37,7 +37,7 @@ public class ChangelogLabelValidationService(
 	/// Validates that the PR's labels contain a recognised type label, optionally with product labels.
 	/// Exits non-zero only on <c>no-label</c>; all other paths (skipped, ok) return zero.
 	/// When running on CI (<c>GITHUB_ACTIONS</c> is set), writes a <see cref="GithubDecisionMetadata"/>
-	/// file for the downstream <c>changelog github-comment</c> command to pick up.
+	/// file for the downstream <c>changelog ci comment</c> command to pick up.
 	/// </summary>
 	public async Task<bool> ValidateLabels(IDiagnosticsCollector collector, ValidateLabelsArguments input, Cancel ctx)
 	{

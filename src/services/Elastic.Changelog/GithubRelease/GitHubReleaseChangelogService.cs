@@ -82,7 +82,7 @@ public record CreateChangelogsFromReleaseArguments
 
 	/// <summary>
 	/// Whether to create a bundle file after creating individual changelog files. Defaults to true.
-	/// Set to false when called from 'changelog add --release-version' to skip bundle creation.
+	/// Set to false to skip bundle creation.
 	/// </summary>
 	public bool CreateBundle { get; init; } = true;
 }
@@ -98,7 +98,8 @@ public class GitHubReleaseChangelogService(
 	IGitHubPrService? prService = null,
 	ChangelogBundlingService? bundlingService = null,
 	CdnChangelogEntryFetcher? entryFetcher = null,
-	IGitHubCommitRangeService? commitRangeService = null
+	IGitHubCommitRangeService? commitRangeService = null,
+	IGitHubBackportService? backportService = null
 ) : IService
 {
 	/// <summary>
@@ -116,6 +117,7 @@ public class GitHubReleaseChangelogService(
 		?? new ChangelogBundlingService(logFactory, fileSystem, configurationContext);
 	private readonly CdnChangelogEntryFetcher _entryFetcher = entryFetcher ?? new CdnChangelogEntryFetcher(logFactory);
 	private readonly IGitHubCommitRangeService _commitRangeService = commitRangeService ?? new GitHubCommitRangeService(logFactory);
+	private readonly BackportTracing _backportTracing = new(backportService ?? new GitHubBackportService(logFactory));
 
 	public async Task<GitHubReleaseResult> CreateChangelogsFromRelease(
 		IDiagnosticsCollector collector,
@@ -184,7 +186,7 @@ public class GitHubReleaseChangelogService(
 			_logger.LogInformation("Fetched release: {TagName} ({Name})", release.TagName, release.Name);
 
 			// 5. Resolve PRs via GitHub commit-range API (previous tag → current tag)
-			var pullRequests = await ResolvePrsFromRelease(collector, owner, repo, release.TagName, ctx);
+			var pullRequests = await ResolvePrsFromRelease(collector, owner, repo, release.TagName, config.Bundle?.Backports, ctx);
 			if (pullRequests == null)
 				return GitHubReleaseResult.Failed;
 
@@ -212,7 +214,7 @@ public class GitHubReleaseChangelogService(
 			var productInfo = new ProductArgument { Product = product.Id, Target = targetVersion, Lifecycle = lifecycle };
 
 			// 7. Resolve CDN base URI for per-PR entry probing. Pool entries uploaded via
-			// changelog-upload take precedence over anything synthesized from PR metadata.
+			// changelog ci upload take precedence over anything synthesized from PR metadata.
 			// We probe per-PR (GET {pr}.yaml) rather than fetching a registry upfront —
 			// the pool registry was retired and is no longer written to S3.
 			var cdnBaseUri = config.Bundle?.UseLocalChangelogs == true ? null : ChangelogCdn.ResolveBaseUri();
@@ -222,8 +224,7 @@ public class GitHubReleaseChangelogService(
 			var cdnBranch = config.Bundle?.Branch ?? "main";
 
 			// 8. Process each PR and create changelog files
-			// Mirror the plan step's fallback chain so the actual output path matches what
-			// `changelog bundle --plan` predicts when --output is not supplied by the caller.
+			// Output precedence: --output, then bundle.output_directory, then bundle.directory, then ./changelogs.
 			var outputDir = input.Output
 				?? config.Bundle?.OutputDirectory
 				?? config.Bundle?.Directory
@@ -318,6 +319,7 @@ public class GitHubReleaseChangelogService(
 		string owner,
 		string repo,
 		string currentTag,
+		BackportsConfiguration? backports,
 		Cancel ctx
 	)
 	{
@@ -404,7 +406,8 @@ public class GitHubReleaseChangelogService(
 		if (resolution.CommitsWithoutPullRequest.Count > 0)
 			_logger.LogInformation("Commits without an associated PR: {Shas}", string.Join(", ", resolution.CommitsWithoutPullRequest));
 
-		return resolution.PullRequests;
+		var trace = await _backportTracing.TraceAsync(collector, (owner, repo), backports, resolution, ctx);
+		return trace.Resolution.PullRequests;
 	}
 
 	private async Task<bool> ProcessPr(
@@ -573,6 +576,17 @@ public class GitHubReleaseChangelogService(
 			collector.EmitError(
 				cdnEntry.FileName,
 				$"Checked-in changelog entry '{cdnEntry.FileName}' matches PR #{pr.Number} but could not be parsed: {candidate.ParseError}"
+			);
+			return false;
+		}
+
+		// An ignored entry counts as absent: it is not written, and returning false synthesizes the PR from its metadata.
+		if (candidate.Entry.Data.Ignore)
+		{
+			_logger.LogInformation(
+				"PR #{PrNumber}: pool entry '{FileName}' is marked ignore: true; inferring the entry from the PR",
+				pr.Number,
+				cdnEntry.FileName
 			);
 			return false;
 		}

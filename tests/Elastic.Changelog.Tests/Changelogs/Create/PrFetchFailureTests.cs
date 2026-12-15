@@ -82,17 +82,18 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 
 		// Assert
 		result.Should().BeTrue();
-		Collector.Errors.Should().Be(0);
+		Collector.Errors.Should().Be(1);
 		Collector
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/12345. Generating basic changelog with provided values.
-			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
-			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
-			"""
+				warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/12345. Generating basic changelog with provided values.
+				error  Could not fetch pull request 'https://github.com/elastic/elasticsearch/pull/12345' from GitHub. Verify GITHUB_TOKEN is set and can access the repository, then re-run.
+				warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
+				warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
+				"""
 			);
 
 		// Verify changelog file was created with commented title/type
@@ -143,7 +144,7 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 
 		// Assert
 		result.Should().BeTrue();
-		Collector.Errors.Should().Be(0);
+		Collector.Errors.Should().Be(1);
 		Collector.Warnings.Should().BeGreaterThan(0);
 		// Verify that warnings were emitted for both PRs (may be multiple warnings per PR)
 		var prWarnings = Collector.Diagnostics.Where(d => d.Message.Contains("Failed to fetch PR information")).ToList();
@@ -177,7 +178,7 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 	}
 
 	[Test]
-	public async Task CreateChangelog_WithMultiplePrsFetchFails_EmitsAggregateWarningSummary()
+	public async Task CreateChangelog_WithMultiplePrsFetchFails_EmitsError()
 	{
 		// Arrange
 		A.CallTo(() => MockGitHubService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).Returns(
@@ -196,50 +197,7 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 		// Act
 		var result = await service.CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);
 
-		// Assert: by default the bulk fetch failure is a single, loud summary warning (not an error).
-		result.Should().BeTrue();
-		Collector.Errors.Should().Be(0);
-		Collector
-			.Diagnostics
-			.ToSnapshotText()
-			.Should()
-			.MatchInlineSnapshot(
-				"""
-			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/12345. Generating basic changelog with provided values.
-			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/12345. Generating basic changelog with provided values.
-			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
-			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
-			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/67890. Generating basic changelog with provided values.
-			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/67890. Generating basic changelog with provided values.
-			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
-			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
-			warning  2 of 2 pull request(s) could not be fetched from GitHub. Their changelogs were created without rules.create label filtering and may be missing title or type, which will cause 'changelog bundle' to fail. Verify GITHUB_TOKEN is set and can access the referenced repositories, then delete the generated changelog files and re-run.
-			"""
-			);
-	}
-
-	[Test]
-	public async Task CreateChangelog_WithMultiplePrsFetchFailsAndStrictFetch_EmitsError()
-	{
-		// Arrange
-		A.CallTo(() => MockGitHubService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).Returns(
-			(GitHubPrInfo?)null
-		);
-
-		var service = CreateService();
-
-		var input = new CreateChangelogArguments
-		{
-			Prs = ["https://github.com/elastic/elasticsearch/pull/12345", "https://github.com/elastic/elasticsearch/pull/67890"],
-			Products = [new ProductArgument { Product = "elasticsearch" }],
-			StrictFetch = true,
-			Output = CreateOutputDirectory()
-		};
-
-		// Act
-		var result = await service.CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);
-
-		// Assert: under --strict-fetch the bulk fetch failure escalates to an error (non-zero exit),
+		// Assert: the bulk fetch failure escalates to an error (non-zero exit),
 		// but the best-effort files are still written so they can be inspected.
 		result.Should().BeTrue();
 		Collector
@@ -262,7 +220,7 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 	}
 
 	[Test]
-	public async Task CreateChangelog_WithMultipleIssuesFetchFailsAndStrictFetch_EmitsError()
+	public async Task CreateChangelog_WithMultipleIssuesFetchFails_EmitsError()
 	{
 		// Arrange
 		A.CallTo(() => MockGitHubService.FetchIssueInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).Returns(
@@ -275,16 +233,15 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 		{
 			Issues = ["https://github.com/elastic/elasticsearch/issues/12345", "https://github.com/elastic/elasticsearch/issues/67890"],
 			Products = [new ProductArgument { Product = "elasticsearch" }],
-			StrictFetch = true,
 			Output = CreateOutputDirectory()
 		};
 
 		// Act
 		var result = await service.CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);
 
-		// Assert: under --strict-fetch the bulk fetch failure escalates to an error.
+		// Assert: the bulk fetch failure escalates to an error.
 		// No files are written because filename derivation requires a PR number;
-		// the caller must use 'changelog note' for issue-only entries. The aggregate
+		// the caller must use 'release note' for issue-only entries. The aggregate
 		// "changelogs were created" fetch summary is omitted because nothing was written.
 		result.Should().BeFalse();
 		Collector
@@ -297,18 +254,18 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 			warning  Failed to fetch issue information from GitHub for issue: https://github.com/elastic/elasticsearch/issues/12345. Generating basic changelog with provided values.
 			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
 			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
-			error  Could not derive a PR number from the provided --prs values. Changelog entries must be anchored to a PR number. For items with no PR use 'changelog note' instead.
+			error  Could not derive a PR number from the provided pull requests. Changelog entries must be anchored to a PR number. For items with no PR use 'release note' instead.
 			warning  Failed to fetch issue information from GitHub for issue: https://github.com/elastic/elasticsearch/issues/67890. Generating basic changelog with provided values.
 			warning  Failed to fetch issue information from GitHub for issue: https://github.com/elastic/elasticsearch/issues/67890. Generating basic changelog with provided values.
 			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
 			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
-			error  Could not derive a PR number from the provided --prs values. Changelog entries must be anchored to a PR number. For items with no PR use 'changelog note' instead.
+			error  Could not derive a PR number from the provided pull requests. Changelog entries must be anchored to a PR number. For items with no PR use 'release note' instead.
 			"""
 			);
 	}
 
 	[Test]
-	public async Task CreateChangelog_WithSinglePrFetchFailsAndStrictFetch_EmitsError()
+	public async Task CreateChangelog_WithSinglePrFetchFails_EmitsError()
 	{
 		// Arrange
 		A.CallTo(() => MockGitHubService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).Returns(
@@ -321,7 +278,6 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 		{
 			Prs = ["https://github.com/elastic/elasticsearch/pull/12345"],
 			Products = [new ProductArgument { Product = "elasticsearch" }],
-			StrictFetch = true,
 			Output = CreateOutputDirectory()
 		};
 
@@ -337,7 +293,7 @@ public class PrFetchFailureTests() : CreateChangelogTestBase()
 			.MatchInlineSnapshot(
 				"""
 			warning  Failed to fetch PR information from GitHub for PR: https://github.com/elastic/elasticsearch/pull/12345. Generating basic changelog with provided values.
-			error  Could not fetch pull request 'https://github.com/elastic/elasticsearch/pull/12345' from GitHub and --strict-fetch is set. Verify GITHUB_TOKEN is set and can access the repository, then re-run.
+			error  Could not fetch pull request 'https://github.com/elastic/elasticsearch/pull/12345' from GitHub. Verify GITHUB_TOKEN is set and can access the repository, then re-run.
 			warning  Title is missing. The changelog will be created with title commented out. Please manually update the title field.
 			warning  Type is missing. The changelog will be created with type commented out. Please manually update the type field.
 			"""

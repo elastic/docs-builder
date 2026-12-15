@@ -76,7 +76,8 @@ public partial class DefaultSearchService<TDocument>(
 		"ai_rag_optimized_summary",
 		"last_updated",
 		"product",
-		"related_products"
+		"related_products",
+		"applies_to"
 	];
 
 	private static readonly Regex SemanticKeywordsRegex = BuildSemanticKeywordsRegex();

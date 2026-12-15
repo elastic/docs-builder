@@ -5,7 +5,7 @@
 namespace Elastic.Markdown.Myst.Directives.Changelog;
 
 /// <summary>
-/// Controls PR/issue link visibility for the changelog directive (aligns with changelog render link-visibility).
+/// Controls PR/issue link visibility for the changelog directive (the same link visibility as the bundle settings).
 /// </summary>
 public enum ChangelogLinkVisibility
 {

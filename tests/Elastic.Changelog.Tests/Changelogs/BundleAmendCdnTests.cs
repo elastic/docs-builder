@@ -135,7 +135,7 @@ public class BundleAmendCdnTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with the changelog upload command. To use a local copy instead, pass --force-local."
+				"error  'never-uploaded.yaml' hasn't been published yet. Merge the pull request that adds it, or upload it with docs-builder changelog ci upload bundle. To use a local copy instead, pass --force-local."
 			);
 	}
 

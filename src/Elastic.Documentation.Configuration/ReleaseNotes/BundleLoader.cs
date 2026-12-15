@@ -17,7 +17,7 @@ namespace Elastic.Documentation.Configuration.ReleaseNotes;
 public class BundleLoader(IFileSystem fileSystem)
 {
 	/// <summary>
-	/// The findings of a bundle handed to <c>changelog render</c> (amend files already merged): <see cref="BundleToRender"/>'s rules, at <paramref name="file"/>.
+	/// The findings of a bundle handed to a render (amend files already merged): <see cref="BundleToRender"/>'s rules, at <paramref name="file"/>.
 	/// </summary>
 	public static IReadOnlyList<Diagnostic> CheckForRender(Bundle bundle, string file) => new BundleToRender(bundle).Check(file).Findings;
 

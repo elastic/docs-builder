@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.ReleaseNotes;
 using System.Net;
 using System.Text.Json;
 using Amazon.S3;
@@ -250,10 +251,7 @@ public sealed class NotesIndexReconciler(
 	}
 
 	private static bool IsNoteFileName(string fileName) =>
-		fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase)
-			&& (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)
-				|| fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase))
-			&& !fileName.Contains('/', StringComparison.Ordinal);
+		ChangelogFileName.Parse(fileName) is NoteFile { HasYamlExtension: true } && !fileName.Contains('/', StringComparison.Ordinal);
 
 	/// <summary>
 	/// Reads a note file and returns every valid <c>(product, version)</c> pair it should be
@@ -277,7 +275,8 @@ public sealed class NotesIndexReconciler(
 			)
 				?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
 
-			if (dto.Products is not { Count: > 0 })
+			// An ignored note counts as absent: it is not listed for any version.
+			if (dto.Ignore is true || dto.Products is not { Count: > 0 })
 				return [];
 
 			var valid = new List<(string Product, string Version)>();

@@ -299,7 +299,7 @@ public class ChangelogConfigurationConstraintsTests
 			new MessageCase(
 				"filename-keyed-by-pr",
 				c => c with { Filename = FilenameStrategy.Timestamp },
-				"filename: 'timestamp' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'changelog note'."
+				"filename: 'timestamp' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 			)
 		}.Select(m => (Func<MessageCase>)(() => m));
 

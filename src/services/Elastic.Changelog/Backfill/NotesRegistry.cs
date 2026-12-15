@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Elastic.Changelog.Backfill;
 
 /// <summary>
-/// Per-version registry of PR-less note files written by <c>changelog backfill</c>.
+/// Per-version registry of PR-less note files written by <c>changelog admin backfill</c>.
 /// Written alongside note-*.yaml files so consumers can enumerate them without a directory listing.
 /// Stored at <c>{output}/{product}/changelog/notes-{target}.json</c>.
 /// </summary>

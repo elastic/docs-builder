@@ -90,6 +90,31 @@ public partial class PageFeedbackEndpointTests
 	}
 
 	[Test]
+	public async Task Put_InvalidFeedback_NamesTheFieldsWithoutEchoingTheirValues()
+	{
+		var feedbackService = A.Fake<IPageFeedbackService>();
+		using var client = CreateClient(feedbackService);
+		const string payload = /*lang=json,strict*/
+			"""
+			{
+				"pageUrl": "/<script>alert(1)</script> forged",
+				"pageTitle": "Test page",
+				"reaction": "thumbsUp"
+			}
+			""";
+		using var request = CreateRequest(PathId, payload);
+
+		using var response = await client.SendAsync(request, TestContext.Current!.Execution.CancellationToken);
+		var body = await response.Content.ReadAsStringAsync(TestContext.Current.Execution.CancellationToken);
+
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		using var json = JsonDocument.Parse(body);
+		json.RootElement.GetProperty("errors").EnumerateObject().Select(p => p.Name).Should().Equal("pageUrl");
+		body.Should().NotContain("script").And.NotContain("forged");
+		A.CallTo(feedbackService).MustNotHaveHappened();
+	}
+
+	[Test]
 	public async Task Put_ReactionOnly_RecordsFeedbackWithoutDetails()
 	{
 		const string payload = /*lang=json,strict*/
