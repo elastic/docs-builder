@@ -10,5 +10,10 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "comment": [
+      "A comment needs at least one reason."
+    ]
+  },
   "traceId": "{trace-id}"
 }
