@@ -174,11 +174,12 @@ let private pushOf (channel: Channel option) (pr: int option) =
     | _ -> failBuild "--pr goes with --channel pr only"
 
 // The image tags of a publish. A pr tag carries the number and never the branch name: a slash would break the docs-environments
-// tag regex. A pr image has no version tag, so the canary version sequence stays the one main produces. Its second tag names the commit.
-// A build without a channel stays local and is tagged like edge.
-let private imageTags (push: Push option) (shortSha: string) (version: string) =
+// tag regex. A pr image has no version tag, so the canary version sequence stays the one main produces. Its second tag names the
+// commit with all 40 characters of the sha. docs-environments computes that tag from the head sha of the pull request, and a short sha
+// has no fixed length. A build without a channel stays local and is tagged like edge.
+let private imageTags (push: Push option) (sha: string) (version: string) =
     match push with
-    | Some (Push.Pr n) -> [ $"pr-%d{n}"; $"pr-%d{n}-%s{shortSha}" ]
+    | Some (Push.Pr n) -> [ $"pr-%d{n}"; $"pr-%d{n}-%s{sha}" ]
     | Some Push.Release -> [ "edge"; "latest"; version ]
     | Some Push.Edge | None -> [ "edge"; version ]
 
@@ -423,8 +424,8 @@ let Run (argv: string[]) =
                         failBuild $"Unknown image '%s{image}'. Images: %s{known}"
                     | selected -> selected
             let push = pushOf o.Channel o.Pr
-            let! shortSha = text $"git rev-parse --short=7 HEAD"
-            let labels = imageTags push (shortSha.Trim()) Software.Version.Semantic |> String.concat ";"
+            let! sha = text $"git rev-parse HEAD"
+            let labels = imageTags push (sha.Trim()) Software.Version.Semantic |> String.concat ";"
             // Nothing is pushed without a channel. DOCKER_NO_PUBLISH keeps a channel local, to print its tags.
             let publishing = push.IsSome && (envVarOrNone "DOCKER_NO_PUBLISH").IsNone
             let registry =
