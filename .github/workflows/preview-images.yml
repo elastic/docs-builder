@@ -2,7 +2,9 @@ name: preview-images
 
 # Builds the docs-builder, docs-builder-api and docs-builder-mcp images of a pull request, so a docs environment in elastic/docs-environments
 # can run them. Label the pull request `docs-environment`, and every push to it builds again.
-# The images are tagged pr-<number> and pr-<number>-<short sha>, and stay in the registry after the pull request closes.
+# The images are tagged pr-<number> and pr-<number>-<full commit sha>, and stay in the registry after the pull request closes.
+# elastic/docs-environments runs the second tag as the preview environment https://pr-<number>.preview.docs-eng.elastic.dev, and deletes
+# the environment when the pull request closes or loses the label.
 
 on:
   pull_request:
