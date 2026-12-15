@@ -33,6 +33,10 @@ Everything that checks a record reads `T.Constraints`. There is no way to pass a
 
 **The ban.** `BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, rule RS0030, wired in `src/Directory.Build.props`) makes the rule-authoring API a compile error in every `src` project except `Elastic.Documentation`: `Constraints<T>`, `Relation`, `Tree`, the static `ConstraintSet`, and running a set by hand (`Report`, `Validate`, `Validated`, `Ensure`, `Check`). Tests are exempt. If you think a loader or service needs a rule, add it to the `*Constraints` class instead. `ConstraintSet<T>.Apply`/`ApplyDetailed` stay allowed: they are the checked form of an operation. The one sanctioned runner is `Check` (below), which lives in the domain assembly, so no project suppresses RS0030.
 
+## Rules never list a record's members by hand
+
+A rule, converter or output that must visit every key of a record (the `applies_to` keys, for one) does not write the keys out. The record owns one enumeration (`ApplicableTo.Entries`, backed by the one table `ApplicabilityKeys.All`), and every consumer goes through it, so adding a key to the record means adding it to the table and nothing else. A reflection test pins the table to the record's members (`ApplicabilityKeyTableTests`): a member added without a descriptor fails with the member's name. Readers that must keep their own dispatch (the YAML reader reports in the order it reads) are held to the table by a test per key (`ApplicabilityKeyReadersTests`). Tests may use reflection; product code stays reflection-free.
+
 ## Stages are types
 
 A rule that holds only at one stage (a published entry versus one being authored) is not an option on a loader. Each stage is its own record with its own static `Constraints`, and a C# 15 `union` names the stages, so a switch must handle every one (CS8509, an error in `src`):

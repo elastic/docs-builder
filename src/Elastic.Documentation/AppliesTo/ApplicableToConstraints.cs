@@ -36,73 +36,12 @@ public static partial class ApplicableToConstraints
 	/// <summary>Every key of the block that is set, with its collection; keys are named as the YAML reader names them in its findings (the underscore form of the product keys, e.g. <c>apm_agent_java</c>, not the hyphenated JSON name).</summary>
 	public static IEnumerable<(string Key, AppliesCollection Items, bool Versionless)> Collections(ApplicableTo a)
 	{
-		if (a.Stack is { } stack)
-			yield return (ApplicabilityKeys.Stack, stack, false);
-		if (a.Deployment is { } deployment)
+		foreach (var group in a.Entries.GroupBy(e => e.Group))
 		{
-			foreach (var collection in Shared(
-				ApplicabilityKeys.Ess,
-				[
-					(ApplicabilityKeys.Self, deployment.Self, false),
-					(ApplicabilityKeys.Ece, deployment.Ece, false),
-					(ApplicabilityKeys.Eck, deployment.Eck, false),
-					(ApplicabilityKeys.Ess, deployment.Ess, true)
-				]
-			))
+			var keys = group.Select(e => (e.Key, e.Items, e.Versionless));
+			var shorthand = ApplicabilityKeys.Groups.First(g => g.Id == group.Key).ShorthandKey;
+			foreach (var collection in shorthand is null ? keys : Shared(shorthand, keys))
 				yield return collection;
-		}
-		if (a.Serverless is { } serverless)
-		{
-			foreach (var collection in Shared(
-				ApplicabilityKeys.Serverless,
-				[
-					(ApplicabilityKeys.Elasticsearch, serverless.Elasticsearch, true),
-					(ApplicabilityKeys.Observability, serverless.Observability, true),
-					(ApplicabilityKeys.Security, serverless.Security, true),
-					(ApplicabilityKeys.VectorDb, serverless.VectorDatabase, true)
-				]
-			))
-				yield return collection;
-		}
-		if (a.Cloud is { } cloud)
-			yield return (ApplicabilityKeys.Cloud, cloud, true);
-		if (a.Product is { } product)
-			yield return (ApplicabilityKeys.Product, product, false);
-		if (a.ProductApplicability is { } p)
-		{
-			(string, AppliesCollection?)[] keys =
-			[
-				("ecctl", p.Ecctl),
-				("curator", p.Curator),
-				("apm_agent_android", p.ApmAgentAndroid),
-				("apm_agent_dotnet", p.ApmAgentDotnet),
-				("apm_agent_go", p.ApmAgentGo),
-				("apm_agent_ios", p.ApmAgentIos),
-				("apm_agent_java", p.ApmAgentJava),
-				("apm_agent_node", p.ApmAgentNode),
-				("apm_agent_php", p.ApmAgentPhp),
-				("apm_agent_python", p.ApmAgentPython),
-				("apm_agent_ruby", p.ApmAgentRuby),
-				("apm_agent_rum_js", p.ApmAgentRumJs),
-				("edot_ios", p.EdotIos),
-				("edot_android", p.EdotAndroid),
-				("edot_dotnet", p.EdotDotnet),
-				("edot_java", p.EdotJava),
-				("edot_node", p.EdotNode),
-				("edot_browser", p.EdotBrowser),
-				("edot_react_native", p.EdotReactNative),
-				("edot_php", p.EdotPhp),
-				("edot_python", p.EdotPython),
-				("edot_cf_aws", p.EdotCfAws),
-				("edot_cf_azure", p.EdotCfAzure),
-				("edot_cf_gcp", p.EdotCfGcp),
-				("edot_collector", p.EdotCollector)
-			];
-			foreach (var (key, items) in keys)
-			{
-				if (items is not null)
-					yield return (key, items, false);
-			}
 		}
 	}
 
@@ -110,10 +49,10 @@ public static partial class ApplicableToConstraints
 	// the name of the shorthand (deployment as the versionless 'ess'). A collection held by several keys is that expansion, so it is one key here too.
 	private static IEnumerable<(string Key, AppliesCollection Items, bool Versionless)> Shared(
 		string shorthandKey,
-		(string Key, AppliesCollection? Items, bool Versionless)[] keys
+		IEnumerable<(string Key, AppliesCollection Items, bool Versionless)> keys
 	)
 	{
-		var set = keys.Where(k => k.Items is not null).Select(k => (k.Key, Items: k.Items!, k.Versionless)).ToList();
+		var set = keys.ToList();
 		var shared = set.GroupBy(k => k.Items, ReferenceEqualityComparer.Instance).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
 		foreach (var key in set.Where(k => !shared.Contains(k.Items, ReferenceEqualityComparer.Instance)))
 			yield return key;
