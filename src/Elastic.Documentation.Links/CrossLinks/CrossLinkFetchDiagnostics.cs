@@ -24,6 +24,22 @@ public static class CrossLinkFetchDiagnostics
 	public static void EmitFetchFailureWarning(IDiagnosticsCollector collector, string configurationPath, FetchedCrossLinks crossLinks) =>
 		Emit(collector, configurationPath, crossLinks, linkedRepositories: null);
 
+	/// <summary>
+	/// Reports what the rules found in the link manifests and registries a fetch read. They are hints and never anything stronger: the files belong to other
+	/// repositories, so a consumer cannot fix them and they must not fail a <c>--strict</c> build.
+	/// </summary>
+	/// <param name="collector">Where the hints go.</param>
+	/// <param name="crossLinks">The fetch whose files were checked.</param>
+	/// <param name="alreadyEmitted">Shared by fetches of one run so a file read by several is reported once; null for a single fetch.</param>
+	public static void EmitLinkHints(IDiagnosticsCollector collector, FetchedCrossLinks crossLinks, ISet<string>? alreadyEmitted = null)
+	{
+		foreach (var hint in crossLinks.LinkHints)
+		{
+			if (alreadyEmitted is null || alreadyEmitted.Add($"{hint.File}|{hint.RuleId}|{hint.Message}"))
+				collector.Write(hint with { Severity = Severity.Hint });
+		}
+	}
+
 	private static void Emit(
 		IDiagnosticsCollector collector,
 		string configurationPath,

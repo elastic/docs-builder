@@ -41,6 +41,9 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
 
+	// the link files one run reads are the same for every documentation set, so a hint is reported once
+	private readonly HashSet<string> _emittedLinkHints = [];
+
 	/// <summary>
 	/// Builds all documentation sets from the cloned checkouts.
 	/// When <paramref name="exporters"/> includes the Elasticsearch exporter, a single shared exporter
@@ -225,6 +228,7 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 					codexLinkIndexReader: buildContext.Configuration.Registry != DocSetRegistry.Public ? codexLinkIndexReader : null
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
+				CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
 				if (crossLinks.CodexRepositories is not null)
 					codexRepos.UnionWith(crossLinks.CodexRepositories);
 				var uriResolver = new CodexAwareUriResolver(codexRepos.ToFrozenSet(), useRelativePaths: true);
