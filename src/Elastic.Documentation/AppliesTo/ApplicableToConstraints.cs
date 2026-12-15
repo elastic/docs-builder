@@ -10,8 +10,9 @@ namespace Elastic.Documentation.AppliesTo;
 /// <summary>
 /// Every rule an <see cref="ApplicableTo"/> (an <c>applies_to</c> block) must satisfy, in the order they are reported. The YAML reader reports the
 /// same two checks while it reads, under the key as written (<c>ech</c> and <c>ess</c> are one key in the model); these rules check a block that was built.
-/// Nothing runs them on the load path: authors see the reader's findings. The model cannot tell a shorthand (<c>deployment: ...</c>, <c>serverless: ...</c>) from the
-/// keys it expands to, nor an open range from the reader's 99999.0.0 upper bound, and the reader also validates nested <c>deployment</c> values it then replaces with a top-level deployment key, which the built block no longer holds, so on those inputs the rules report differently from the reader.
+/// Nothing runs them on the load path: authors see the reader's findings, and a test holds the two to the same verdict on every block it generates. A scalar shorthand
+/// (<c>deployment: ...</c>, <c>serverless: ...</c>) expands to one collection that every key holds, so keys sharing a collection are one key, as the reader checks it.
+/// One difference remains: the reader also validates nested <c>deployment</c> values it then replaces with a top-level deployment key, which the built block no longer holds.
 /// </summary>
 [Constraints<ApplicableTo>]
 public static partial class ApplicableToConstraints
@@ -39,33 +40,29 @@ public static partial class ApplicableToConstraints
 			yield return (ApplicabilityKeys.Stack, stack, false);
 		if (a.Deployment is { } deployment)
 		{
-			(string, AppliesCollection?, bool)[] keys =
-			[
-				(ApplicabilityKeys.Self, deployment.Self, false),
-				(ApplicabilityKeys.Ece, deployment.Ece, false),
-				(ApplicabilityKeys.Eck, deployment.Eck, false),
-				(ApplicabilityKeys.Ess, deployment.Ess, true)
-			];
-			foreach (var (key, items, versionless) in keys)
-			{
-				if (items is not null)
-					yield return (key, items, versionless);
-			}
+			foreach (var collection in Shared(
+				ApplicabilityKeys.Ess,
+				[
+					(ApplicabilityKeys.Self, deployment.Self, false),
+					(ApplicabilityKeys.Ece, deployment.Ece, false),
+					(ApplicabilityKeys.Eck, deployment.Eck, false),
+					(ApplicabilityKeys.Ess, deployment.Ess, true)
+				]
+			))
+				yield return collection;
 		}
 		if (a.Serverless is { } serverless)
 		{
-			(string, AppliesCollection?)[] keys =
-			[
-				(ApplicabilityKeys.Elasticsearch, serverless.Elasticsearch),
-				(ApplicabilityKeys.Observability, serverless.Observability),
-				(ApplicabilityKeys.Security, serverless.Security),
-				(ApplicabilityKeys.VectorDb, serverless.VectorDatabase)
-			];
-			foreach (var (key, items) in keys)
-			{
-				if (items is not null)
-					yield return (key, items, true);
-			}
+			foreach (var collection in Shared(
+				ApplicabilityKeys.Serverless,
+				[
+					(ApplicabilityKeys.Elasticsearch, serverless.Elasticsearch, true),
+					(ApplicabilityKeys.Observability, serverless.Observability, true),
+					(ApplicabilityKeys.Security, serverless.Security, true),
+					(ApplicabilityKeys.VectorDb, serverless.VectorDatabase, true)
+				]
+			))
+				yield return collection;
 		}
 		if (a.Product is { } product)
 			yield return (ApplicabilityKeys.Product, product, false);
@@ -107,6 +104,21 @@ public static partial class ApplicableToConstraints
 		}
 	}
 
+	// The reader expands the scalar shorthands (`deployment: ...`, `serverless: ...`) into one collection that every key holds, and checks it once under
+	// the name of the shorthand (deployment as the versionless 'ess'). A collection held by several keys is that expansion, so it is one key here too.
+	private static IEnumerable<(string Key, AppliesCollection Items, bool Versionless)> Shared(
+		string shorthandKey,
+		(string Key, AppliesCollection? Items, bool Versionless)[] keys
+	)
+	{
+		var set = keys.Where(k => k.Items is not null).Select(k => (k.Key, Items: k.Items!, k.Versionless)).ToList();
+		var shared = set.GroupBy(k => k.Items, ReferenceEqualityComparer.Instance).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+		foreach (var key in set.Where(k => !shared.Contains(k.Items, ReferenceEqualityComparer.Instance)))
+			yield return key;
+		foreach (var items in shared)
+			yield return (shorthandKey, (AppliesCollection)items!, true);
+	}
+
 	private static bool IsVersioned(Applicability a) => a.Version is not null && a.Version != AllVersionsSpec.Instance;
 
 	private static IEnumerable<Violation> InconsistentVersions(string key, AppliesCollection collection)
@@ -141,7 +153,7 @@ public static partial class ApplicableToConstraints
 	}
 
 	// A range may end where a greater-than-or-equal version starts (a version bump); otherwise two specs overlap when
-	// each starts no later than the other ends, with no end meaning unbounded.
+	// each starts no later than the other ends. An open end is the reader's 99999.0.0 bound (AllVersions), so a version above it overlaps nothing.
 	private static bool Overlap(VersionSpec first, VersionSpec second)
 	{
 		if (BumpedInto(first, second) || BumpedInto(second, first))
@@ -154,12 +166,12 @@ public static partial class ApplicableToConstraints
 			&& from.Kind == VersionSpecKind.GreaterThanOrEqual
 			&& max.CompareTo(from.Min) <= 0;
 
-	private static SemVersion? EndOf(VersionSpec spec) => spec.Kind switch
+	private static SemVersion EndOf(VersionSpec spec) => spec.Kind switch
 	{
 		VersionSpecKind.Exact => spec.Min,
-		VersionSpecKind.Range => spec.Max,
-		_ => null
+		VersionSpecKind.Range => spec.Max ?? AllVersions.Instance,
+		_ => AllVersions.Instance
 	};
 
-	private static bool StartsBeforeEnd(SemVersion start, SemVersion? end) => end is null || start.CompareTo(end) <= 0;
+	private static bool StartsBeforeEnd(SemVersion start, SemVersion end) => start.CompareTo(end) <= 0;
 }

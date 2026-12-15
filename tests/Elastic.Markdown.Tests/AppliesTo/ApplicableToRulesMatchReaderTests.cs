@@ -10,7 +10,7 @@ using Elastic.Markdown.Myst;
 
 namespace Elastic.Markdown.Tests.AppliesTo;
 
-/// <summary>The YAML reader reports a few checks while it reads; the model's rules say the same sentences about a block that was built.</summary>
+/// <summary>The YAML reader reports a few checks while it reads; the model's rules say the same sentences, the same number of times, about a block that was built.</summary>
 public class ApplicableToRulesMatchReaderTests
 {
 	private static readonly ProductCatalog Products = TestHelpers.CreateConfigurationContext(new MockFileSystem()).Catalog.Products;
@@ -22,6 +22,9 @@ public class ApplicableToRulesMatchReaderTests
 	[Arguments("stack: beta 9.0.1+, ga 9.1.1+")]
 	[Arguments("deployment:\n  ess: ga 9.0")]
 	[Arguments("serverless:\n  security: ga 9.0")]
+	[Arguments("serverless: ga 9.0")]
+	[Arguments("deployment: beta =9.0, beta =9.1")]
+	[Arguments("stack: beta 9.0, beta =100001.0")]
 	public void Read_ProblemsTheRulesCover_AreWordedAsTheRulesWordThem(string yaml)
 	{
 		var read = YamlSerialization.Deserialize<ApplicableTo>(yaml, Products);
@@ -33,32 +36,79 @@ public class ApplicableToRulesMatchReaderTests
 		byRules.Should().BeEquivalentTo(reported);
 	}
 
+	private static readonly string[] Lifecycles = ["beta", "ga", "deprecated"];
+
+	private static readonly string[] Versions =
+	[
+		"",
+		"9.0",
+		"9.0+",
+		"=9.1",
+		"9.0-9.3",
+		"9.5-9.1",
+		"9.2+",
+		"9.3-9.5",
+		"100000.0",
+		"=100001.0",
+		"100000.0-100002.0",
+		"99999.0",
+		"=99999.5"
+	];
+
+	private static readonly string[] Items = [.. Lifecycles.SelectMany(l => Versions.Select(v => v.Length == 0 ? l : $"{l} {v}"))];
+
+	/// <summary>Every authored shape the rules cover: one item, and every pair of items, under each way of writing a key, shorthands included.</summary>
+	private static IEnumerable<string> AuthoredBlocks()
+	{
+		var values = Items.Concat(from a in Items
+								  from b in Items
+								  select $"{a}, {b}").ToList();
+		string[] shapes =
+		[
+			"stack: {0}",
+			"serverless: {0}",
+			"deployment: {0}",
+			"deployment:\n  ece: {0}\n  eck: {0}",
+			"deployment:\n  self: {0}\n  ess: {0}",
+			"serverless:\n  security: {0}\n  elasticsearch: {0}",
+			"product:\n  ecctl: {0}\n  apm_agent_java: {0}"
+		];
+		foreach (var shape in shapes)
+		{
+			foreach (var value in values)
+				yield return string.Format(System.Globalization.CultureInfo.InvariantCulture, shape, value);
+		}
+	}
+
 	/// <summary>
-	/// A known difference, not a parity: the model cannot tell a shorthand from the keys it expands to, so the rules report once per expanded
-	/// key where the reader reports the shorthand once. Nothing runs the rules on the load path, so authors see the reader's single finding.
+	/// The model's rules and the reader give the same verdict, the same findings and the same count on every block of <see cref="AuthoredBlocks"/>: a
+	/// shorthand (<c>deployment: ...</c>, <c>serverless: ...</c>) is one authored key, and an open range ends where the reader ends it.
 	/// </summary>
 	[Test]
-	[Arguments("serverless: ga 9.0", "elasticsearch,observability,security,vectordb")]
-	[Arguments("deployment: beta =9.0, beta =9.1", "self,ece,eck")]
-	public void Read_AShorthandKey_IsReportedOnceByTheReaderAndPerExpandedKeyByTheRules(string yaml, string expandedKeys)
+	public void Read_EveryAuthoredBlock_IsJudgedByTheRulesAsTheReaderJudgedIt()
 	{
-		var read = YamlSerialization.Deserialize<ApplicableTo>(yaml, Products);
+		var disagreements = new List<string>();
+		var checkedBlocks = 0;
+		foreach (var yaml in AuthoredBlocks())
+		{
+			var read = YamlSerialization.Deserialize<ApplicableTo>(yaml, Products);
+			if (read is null)
+				continue;
+			checkedBlocks++;
+			var reported = Findings((read.Diagnostics ?? new ApplicabilityDiagnosticsCollection([])).Select(d => ($"{d.Item1}", d.Item2)));
+			var byRules = Findings(ApplicableTo.Constraints.Validate(read).Select(v => ($"{v.Severity}", v.Message)));
+			if (!reported.SequenceEqual(byRules, StringComparer.Ordinal))
+				disagreements.Add(
+					$"{yaml.Replace("\n", " / ")}\n    reader: [{string.Join(" | ", reported)}]\n    rules:  [{string.Join(" | ", byRules)}]"
+				);
+		}
 
-		read.Diagnostics!.Should().ContainSingle();
-		var keys = ApplicableTo
-			.Constraints
-			.Validate(read)
-			.Select(
-				v => System
-					.Text
-					.RegularExpressions
-					.Regex
-					.Match(v.Message, "'([a-z_]+)'", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1))
-					.Groups[1]
-					.Value
-			);
-		keys.Where(k => expandedKeys.Split(',').Contains(k)).Should().BeEquivalentTo(expandedKeys.Split(','));
+		checkedBlocks.Should().BeGreaterThan(1000);
+		disagreements.Take(20).Should().BeEmpty($"{disagreements.Count} of {checkedBlocks} blocks disagree");
 	}
+
+	private static List<string> Findings(IEnumerable<(string Severity, string Message)> findings) =>
+		[.. findings.Select(f => $"{f.Severity}: {f.Message}").Order(StringComparer.Ordinal)];
 
 	public static IEnumerable<string> ProductKeys() =>
 		typeof(ProductApplicability).GetProperties().Where(p => p.PropertyType == typeof(AppliesCollection)).Select(p => p.Name);
