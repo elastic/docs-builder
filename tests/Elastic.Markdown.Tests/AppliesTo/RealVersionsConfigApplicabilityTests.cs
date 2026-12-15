@@ -29,11 +29,7 @@ public class RealVersionsConfigApplicabilityTests
 	private static readonly Dictionary<string, string> UndeclaredIds = new()
 	{
 		// the sentinel for products without a versioning system, deliberately not a key of versions.yml
-		["none"] = "VersioningSystem.None sentinel, not a configurable system",
-		// known gaps: an applies_to apm_agent_android / apm_agent_ios page fails to render. They need a real base and
-		// current version from the agent releases, which is a separate change.
-		["apm-agent-android"] = "known gap, needs its own change with the released versions",
-		["apm-agent-ios"] = "known gap, needs its own change with the released versions"
+		["none"] = "VersioningSystem.None sentinel, not a configurable system"
 	};
 
 	private static readonly VersioningSystemCatalog Catalog = new ConfigurationFileProvider(
@@ -52,6 +48,22 @@ public class RealVersionsConfigApplicabilityTests
 
 		items.Should().ContainSingle().Which.Key.Should().Be("Cloud");
 		Catalog.GetVersioningSystem(ApplicabilityMappings.Cloud.VersioningSystemId).IsVersionless.Should().BeTrue();
+	}
+
+	[Test]
+	[Arguments("apm_agent_android", "Android")]
+	[Arguments("apm_agent_ios", "iOS")]
+	public void ApmMobileAgentAppliesTo_RendersABadgeAgainstTheRealVersionsConfig(string key, string product)
+	{
+		var products = new ConfigurationFileProvider(new NullLoggerFactory(), new ConfigurationFileSystem()).CreateProducts(Catalog);
+		var appliesTo = YamlSerialization.Deserialize<ApplicableTo>($"product:\n  {key}: ga 1.0+", products)!;
+		var viewModel = new ApplicableToViewModel { AppliesTo = appliesTo, Inline = true, VersionsConfig = Catalog };
+
+		var items = viewModel.GetApplicabilityItems();
+
+		var item = items.Should().ContainSingle().Which;
+		item.Key.Should().Contain(product);
+		item.RenderData.Version.Should().Be("1.0+");
 	}
 
 	[Test]
