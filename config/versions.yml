@@ -41,12 +41,18 @@ versioning_systems:
   security: *all
 
   # APM agents
+  apm-agent-android: # same repository and releases as edot-android
+    base: 1.0
+    current: 1.11.0
   apm-agent-dotnet:
     base: 1.0
     current: 1.36.0
   apm-agent-go:
     base: 2.0
     current: 2.7.12
+  apm-agent-ios: # same repository and releases as edot-ios
+    base: 1.0
+    current: 2.4.0
   apm-agent-java:
     base: 1.0
     current: 1.57.2
