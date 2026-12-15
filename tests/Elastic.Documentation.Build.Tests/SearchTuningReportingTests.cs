@@ -17,7 +17,7 @@ using Nullean.Snapshots;
 
 namespace Elastic.Documentation.Build.Tests;
 
-/// <summary>A build reports the findings of the search tuning rules, once, through its collector.</summary>
+/// <summary>The assembler build reports the findings of the search tuning rules, once, through its collector; the isolated build reports none.</summary>
 public class SearchTuningReportingTests
 {
 	private static readonly SearchTuning Incomplete = SearchTuning.None with
@@ -73,7 +73,7 @@ public class SearchTuningReportingTests
 	}
 
 	[Test]
-	public async Task IsolatedBuild_SearchFindings_AreReportedOnce()
+	public async Task IsolatedBuild_SearchFindings_AreNotReported()
 	{
 		var fs = new MockFileSystem(
 			new Dictionary<string, MockFileData>
@@ -104,9 +104,9 @@ public class SearchTuningReportingTests
 		}
 		catch (Exception)
 		{
-			// the findings are written before the build reads the docset
+			// only the assembler build reports search tuning findings
 		}
 
-		collector.Warnings.Should().Be(1);
+		collector.Warnings.Should().Be(0);
 	}
 }

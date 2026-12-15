@@ -8,7 +8,7 @@ The [`search.yml`](https://github.com/elastic/docs-builder/blob/main/config/sear
 
 ## Diagnostics
 
-A build checks `search.yml` once, when it reads the configuration, and reports what it finds in the build's diagnostics. Warnings fail a `--strict` build; hints are only shown when the build shows hints.
+The assembler build checks `search.yml` once, when it reads the configuration, and reports what it finds in the build's diagnostics. Isolated builds report nothing about it: they use the configuration embedded in docs-builder, which a test checks for warnings and errors in CI. Warnings fail a `--strict` build; hints are only shown when the build shows hints.
 
 | Severity | Finding |
 |---|---|
