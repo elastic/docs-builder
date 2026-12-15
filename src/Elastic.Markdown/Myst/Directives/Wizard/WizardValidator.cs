@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.RegularExpressions;
+using Elastic.Documentation;
 
 namespace Elastic.Markdown.Myst.Directives.Wizard;
 
@@ -17,7 +18,7 @@ public static partial class WizardValidator
 
 	private static readonly string[] ScreenTypes = [Question, Route, Result];
 
-	[GeneratedRegex(@"\{(\w+)\}")]
+	[GeneratedRegex(@"\{(\w+)\}", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex Placeholder();
 
 	public static IReadOnlyList<string> Validate(WizardConfig config)
