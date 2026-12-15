@@ -1,0 +1,4 @@
+name: contributed-queries
+description: "Queries people add when a search goes wrong, each with the page that should answer it. It has no gates yet, so adding a query here changes no other set and no snapshot. Add gates (and accept the snapshot) once the set is big enough to hold."
+k: 10
+queries: []

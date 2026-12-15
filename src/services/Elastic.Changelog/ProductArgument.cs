@@ -18,7 +18,7 @@ public record ProductArgument
 
 	/// <summary>
 	/// Raw middle slot of the CLI positional spec. For bundle-filter commands this is a wildcard
-	/// (<c>*</c>) or a single version value. For <c>changelog note</c> it may be a pipe-separated
+	/// (<c>*</c>) or a single version value. For <c>release note</c> it may be a pipe-separated
 	/// list of versions (<c>9.3.0|9.4.0|9.5.0</c>); use <see cref="Versions"/> for the parsed form.
 	/// </summary>
 	public string? Target { get; init; }
@@ -26,7 +26,7 @@ public record ProductArgument
 	/// <summary>
 	/// Parsed version list derived from <see cref="Target"/> by splitting on <c>|</c>.
 	/// Empty when <see cref="Target"/> is null, empty, or the wildcard <c>*</c>.
-	/// Used by <c>changelog note</c> validation and <see cref="ToProductReference"/>.
+	/// Used by <c>release note</c> validation and <see cref="ToProductReference"/>.
 	/// </summary>
 	public IReadOnlyList<string> Versions =>
 		string.IsNullOrWhiteSpace(Target) || Target == "*"

@@ -33,13 +33,12 @@ public class AppliesToRole : RoleLeaf, IApplicableToElement
 	{
 		try
 		{
-			var applicableTo = YamlSerialization.Deserialize<ApplicableTo>(yaml, BuildContext.ProductsConfiguration);
+			var applicableTo = YamlSerialization.Deserialize<ApplicableTo>(yaml, BuildContext.Catalog.Products);
 			if (applicableTo.Diagnostics is null)
 				return applicableTo;
 			foreach (var (severity, message) in applicableTo.Diagnostics)
 				processor.Emit(severity, this, Role.Length + yaml.Length, message);
-			applicableTo.Diagnostics = null;
-			return applicableTo;
+			return applicableTo.WithoutDiagnostics();
 		}
 		catch (Exception e)
 		{

@@ -84,9 +84,7 @@ public class ValidationTests() : CreateChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot(
-				"error  Product 'invalid-product' is not in the list of available products from config/products.yml. Available products: cloud-hosted, cloud-serverless, elasticsearch, kibana, security"
-			);
+			.MatchInlineSnapshot("error  'invalid-product' isn't a known product. Check the spelling.");
 	}
 
 	[Test]
@@ -113,8 +111,44 @@ public class ValidationTests() : CreateChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error  Type 'invalid-type' is not in the list of available types. Available types: invalid, feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other"
+				"error  'invalid-type' isn't a valid type. Use one of: feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other."
 			);
+	}
+
+	[Test]
+	public async Task CreateChangelog_WithUnknownTypeInARepositoryThatRestrictsTypes_SuggestsOnlyTheEnabledOnes()
+	{
+		// language=yaml
+		var configContent =
+			"""
+			pivot:
+			  types:
+			    feature:
+			    bug-fix:
+			    breaking-change:
+			lifecycles:
+			  - preview
+			  - beta
+			  - ga
+			""";
+		var configPath = await CreateConfigDirectory(configContent);
+		var input = new CreateChangelogArguments
+		{
+			Title = "Test",
+			Type = "featur",
+			Products = [new ProductArgument { Product = "elasticsearch" }],
+			Config = configPath,
+			Output = CreateOutputDirectory()
+		};
+
+		var result = await CreateService().CreateChangelog(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error  'featur' isn't a valid type. Use one of: feature, bug-fix, breaking-change.");
 	}
 
 	[Test]

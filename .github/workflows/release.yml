@@ -24,7 +24,7 @@ jobs:
             echo "This workflow is only allowed to run on the main branch."
             exit 1
           fi
-      - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7.10.0
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         id: release-drafter
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -88,10 +88,12 @@ jobs:
           done
 
   containers:
-    needs: 
+    needs:
       - release-drafter
-    # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
-    runs-on: ubuntu-24.04
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      channel: release
+      ref: ${{ needs.release-drafter.outputs.tag_name }}
     permissions:
       contents: read
       packages: write
@@ -99,92 +101,7 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    outputs:
-      full-version: ${{ steps.bootstrap.outputs.full-version }}
-      major-version: ${{ steps.bootstrap.outputs.major-version }}
 
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-      - name: Bootstrap Action Workspace
-        id: bootstrap
-        uses: $/.github/actions/bootstrap
-
-      - name: Restore npm dependencies
-        working-directory: src/Elastic.Documentation.Site
-        run: npm ci
-
-      - name: Check shai-hulud supply-chain hashes
-        uses: $/.github/actions/check-shai-hulud
-        with:
-          path: src/Elastic.Documentation.Site
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish Containers
-        run: ./build.sh publish-containers
-
-      # Resolve the manifest digest of each pushed image so we can
-      # mint a signed attestation against the immutable digest. The
-      # release version tag (e.g., :v1.4.0) is the canonical reference
-      # but we attest against the digest because tags can be moved.
-      # Consumers verify with:
-      #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
-      #     -R elastic/docs-builder
-      - name: Resolve pushed image digests
-        id: digests
-        env:
-          TAG_NAME: ${{ needs.release-drafter.outputs.tag_name }}
-        # language=bash
-        run: |
-          set -euo pipefail
-          for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
-            ref="ghcr.io/elastic/${image}:${TAG_NAME}"
-            digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
-              | awk '/^Digest:/ {print $2; exit}')
-            if [ -z "$digest" ]; then
-              echo "::error::Could not resolve manifest digest for ${ref}"
-              exit 1
-            fi
-            echo "${image}=${digest}" >> "$GITHUB_OUTPUT"
-            echo "Resolved ${ref} -> ${digest}"
-          done
-
-      - name: Attest docs-builder image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder
-          subject-digest: ${{ steps.digests.outputs.docs-builder }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-mcp image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-mcp
-          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-api image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-api
-          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-journeys image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-journeys
-          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
-          push-to-registry: true
-        
   build-link-index-lambda:
     permissions: 
       contents: read
@@ -268,7 +185,7 @@ jobs:
         run: |
           zip -j "${ZIP_FILE}" ./bootstrap
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: arn:aws:iam::197730964718:role/elastic-docs-v3-link-index-updater-deployer
           aws-region: us-east-2
@@ -314,7 +231,7 @@ jobs:
         run: |
           zip -j "${ZIP_FILE}" ./bootstrap
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: arn:aws:iam::197730964718:role/elastic-docs-v3-changelog-scrubber-deployer
           aws-region: us-east-1
@@ -328,7 +245,7 @@ jobs:
       # The allowlist identity is attached only after update-function-code succeeded, so the
       # presence of this asset on a release attests that the release's allowlist was deployed.
       # Consumers resolve the deployed identity from the newest release carrying the asset
-      # (`docs-builder changelog scrubber-allowlist`, docs-eng-team#671).
+      # (`docs-builder changelog ci scrubber-allowlist`, docs-eng-team#671).
       - name: Attach Distribution to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -343,7 +260,7 @@ jobs:
       fail-fast: false
       matrix:
         # Native AOT links against the host glibc; keep ubuntu in sync with the noble-chiseled base image (build/Targets.fs).
-        os: [ ubuntu-24.04, windows-latest, macos-latest, macos-latest-large ]
+        os: [ ubuntu-24.04, windows-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -431,60 +348,24 @@ jobs:
 
   # Build and publish the release-notes bundle for this tag.
   #
-  # These two jobs live here rather than in the `release-notes.yml` caller (which gates its
-  # bundle job on `on: release`) because the release above is published with GITHUB_TOKEN,
-  # and GitHub does not start workflow runs from GITHUB_TOKEN-created events. Running them
-  # inside the release workflow keeps the bundle tied to the tag that was just cut.
-  #
-  # The split into create + publish mirrors elastic/docs-actions: the create job holds no
-  # AWS credentials and hands the bundle over as an artifact, and only the publish job
-  # assumes the OIDC upload role.
-  create-release-notes-bundle:
+  # This job lives here rather than in the `release-notes.yml` caller (which gates its bundle job on `on: release`)
+  # because the release above is published with GITHUB_TOKEN, and GitHub does not start workflow runs from
+  # GITHUB_TOKEN-created events. Calling the shared workflow from the release workflow keeps the bundle tied to the
+  # tag that was just cut. The shared workflow creates the bundle without AWS credentials and publishes it in a second
+  # job that assumes the OIDC upload role.
+  release-notes-bundle:
     needs:
       - release-drafter
       - publish-release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-      pull-requests: read
-    outputs:
-      bundle-path: ${{ steps.create.outputs.bundle-path }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-
-      - name: Create bundle
-        id: create
-        uses: elastic/docs-actions/changelog/bundle-create-version@v1
-        with:
-          config: docs/changelog.yml
-          version: ${{ needs.release-drafter.outputs.tag_name }}
-          repo: ${{ github.event.repository.name }}
-          owner: ${{ github.repository_owner }}
-
-  publish-release-notes-bundle:
-    needs:
-      - release-drafter
-      - create-release-notes-bundle
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
       packages: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-
-      - name: Publish bundle to S3
-        uses: elastic/docs-actions/changelog/bundle-publish@v1
-        with:
-          config: docs/changelog.yml
-          bundle-path: ${{ needs.create-release-notes-bundle.outputs.bundle-path }}
+      pull-requests: read
+    uses: elastic/docs-actions/.github/workflows/release-notes-bundle.yml@v1
+    with:
+      version: ${{ needs.release-drafter.outputs.tag_name }}
+      config: docs/changelog.yml
 
   # A release that fails or is cancelled leaves a tag and attached assets that the next dispatch would
   # trip over. Remove both from a draft and keep the draft: release-drafter reuses it and its notes.
@@ -553,8 +434,7 @@ jobs:
       - release
       - publish-release
       - notify-docs-internal-workflows
-      - create-release-notes-bundle
-      - publish-release-notes-bundle
+      - release-notes-bundle
       - cleanup-failed-release
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim

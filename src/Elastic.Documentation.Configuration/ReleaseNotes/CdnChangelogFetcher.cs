@@ -197,13 +197,15 @@ public sealed class CdnChangelogFetcher : IDisposable
 	{
 		if (!ChangelogKeys.IsValidProduct(product))
 		{
-			emitError($"Invalid changelog product '{product}': must be non-empty ASCII letters, digits, '_' or '-'.");
+			_logger.LogDebug("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
+			emitError($"'{product}' isn't a valid product name.");
 			return null;
 		}
 
 		if (!ChangelogKeys.IsSafeFileName(fileName))
 		{
-			emitError($"Invalid changelog bundle file name '{fileName}'.");
+			_logger.LogDebug("Invalid changelog bundle file name '{FileName}'", fileName);
+			emitError($"'{fileName}' isn't a valid release notes file name.");
 			return null;
 		}
 
@@ -216,23 +218,47 @@ public sealed class CdnChangelogFetcher : IDisposable
 			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
 		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			_logger.LogDebug(ex, "No changelog registry is published for product '{Product}' at {RegistryUri}", product, registryUri);
+			emitError($"Nothing is published for '{product}' yet. Check the product name.");
+			return null;
+		}
+		catch (JsonException ex)
+		{
+			_logger.LogDebug(ex, "The changelog registry for product '{Product}' at {RegistryUri} is not valid JSON", product, registryUri);
+			emitError("The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team.");
+			return null;
+		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			emitError($"Could not fetch changelog registry for product '{product}' from {registryUri}: {ex.Message}");
+			_logger.LogDebug(ex, "Could not fetch the changelog registry for product '{Product}' from {RegistryUri}", product, registryUri);
+			emitError(
+				$"Couldn't get the published release notes for {product} because the release notes service didn't respond. Try again in a few minutes."
+			);
 			return null;
 		}
 
 		if (registry is null)
 		{
-			emitError($"Changelog registry for product '{product}' at {registryUri} was empty or unparseable.");
+			_logger.LogDebug(
+				"The changelog registry for product '{Product}' at {RegistryUri} was empty or unparseable",
+				product,
+				registryUri
+			);
+			emitError("The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team.");
 			return null;
 		}
 
 		if (registry.SchemaVersion > SupportedSchemaVersion)
 		{
-			emitError(
-				$"Changelog registry for product '{product}' uses schema version {registry.SchemaVersion}, but this build only understands version {SupportedSchemaVersion}. Update docs-builder."
+			_logger.LogDebug(
+				"The changelog registry for product '{Product}' uses schema version {SchemaVersion}, but this build only understands version {Supported}",
+				product,
+				registry.SchemaVersion,
+				SupportedSchemaVersion
 			);
+			emitError("This version of docs-builder is too old to read the release notes service. Update docs-builder and try again.");
 			return null;
 		}
 
@@ -241,7 +267,7 @@ public sealed class CdnChangelogFetcher : IDisposable
 		var parentEntry = listed.Find(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase));
 		if (parentEntry?.File is null)
 		{
-			emitError($"Bundle '{fileName}' is not listed in the changelog registry for product '{product}'.");
+			emitError($"'{fileName}' isn't published for {product}. Check the file name.");
 			return null;
 		}
 
@@ -273,6 +299,184 @@ public sealed class CdnChangelogFetcher : IDisposable
 		}
 
 		return new CdnNamedBundle(parent.Value.FileName, parent.Value.Content, amends);
+	}
+
+	/// <summary>
+	/// Whether <paramref name="fileName"/> is listed in the published bundle registry of <paramref name="product"/>.
+	/// Reads <c>bundle/{product}/registry.json</c> directly, so the answer is never served from the local cache.
+	/// The answer carries the amend sidecars that the same registry response lists for the bundle, also when the bundle itself is not
+	/// listed (<see cref="NotPublished.Amends"/>), and the registry entry of the bundle (<see cref="Published.Parent"/>).
+	/// </summary>
+	public async Task<ReleaseStatus> GetBundleStatusAsync(Uri baseUri, string product, string fileName, Cancel ctx)
+	{
+		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
+		if (read is not RegistryLoaded loaded)
+			return StatusOf(product, read, _ => false);
+
+		var bundles = loaded.Registry.Bundles;
+		var amends = bundles
+			.Where(
+				b => b.File is not null && ChangelogKeys.IsSafeFileName(b.File) && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
+					BundleAmendMerger.GetParentBundlePath(b.File),
+					fileName,
+					StringComparison.OrdinalIgnoreCase
+				)
+			)
+			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
+			.Select(b => new PublishedFile(b.File!, b.ETag))
+			.ToList();
+
+		var parent = bundles.FirstOrDefault(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase));
+		return parent is null
+			? new NotPublished(product) { Amends = amends }
+			: new Published(product)
+			{
+				Parent = parent.File is not null && ChangelogKeys.IsSafeFileName(parent.File)
+					? new PublishedFile(parent.File, parent.ETag)
+					: null,
+				Amends = amends
+			};
+	}
+
+	/// <summary>
+	/// Downloads one file that the registry listed (an amend sidecar from <see cref="Published.Amends"/>).
+	/// Returns <c>null</c> after emitting an error when it cannot be read, including when the request times out.
+	/// </summary>
+	public async Task<CdnChangelogEntry?> FetchPublishedFileAsync(
+		Uri baseUri,
+		string product,
+		PublishedFile file,
+		Action<string> emitError,
+		Cancel ctx
+	)
+	{
+		var fetched = await DownloadOrCacheBundleAsync(baseUri, product, file.File, file.ETag, emitError, ctx).ConfigureAwait(false);
+		return fetched is null ? null : new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content);
+	}
+
+	/// <summary>
+	/// Whether the published bundle registry of <paramref name="product"/> lists a bundle whose target is each of
+	/// <paramref name="versions"/>. The registry is read once, however many versions are asked about.
+	/// </summary>
+	public async Task<IReadOnlyDictionary<string, ReleaseStatus>> GetVersionStatusesAsync(
+		Uri baseUri,
+		string product,
+		IEnumerable<string> versions,
+		Cancel ctx
+	)
+	{
+		var read = await ReadRegistryAsync(baseUri, product, ctx).ConfigureAwait(false);
+		return versions.Distinct(StringComparer.Ordinal).ToDictionary(
+			version => version,
+			version => StatusOf(
+				product,
+				read,
+				registry => registry.Bundles.Any(
+					b => b.File is not null && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
+						version,
+						b.Target,
+						b.File
+					)
+				)
+			),
+			StringComparer.Ordinal
+		);
+	}
+
+	private static ReleaseStatus StatusOf(string product, RegistryRead read, Func<ChangelogRegistry, bool> isListed) => read switch
+	{
+		RegistryLoaded loaded => isListed(loaded.Registry) ? new Published(product) : new NotPublished(product),
+		RegistryMissing => new NotPublished(product),
+		RegistryUnreadable unreadable => new RegistryUnavailable(product, unreadable.Reason) { CanRetry = unreadable.CanRetry },
+		_ => throw new InvalidOperationException("RegistryRead has no value")
+	};
+
+	/// <summary>
+	/// Reads and checks <c>bundle/{product}/registry.json</c>. A 404 means the product has no published bundles.
+	/// Anything unreadable, including a registry whose bundle list is missing or holds a null entry, is
+	/// <see cref="RegistryUnreadable"/>, so callers never dereference a malformed payload.
+	/// </summary>
+	private async Task<RegistryRead> ReadRegistryAsync(Uri baseUri, string product, Cancel ctx)
+	{
+		if (!ChangelogKeys.IsValidProduct(product))
+		{
+			_logger.LogDebug("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
+			return new RegistryUnreadable($"'{product}' isn't a valid product name", CanRetry: false);
+		}
+
+		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
+		ChangelogRegistry? registry;
+		try
+		{
+			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
+			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+			if (!HasBundleList(registryText))
+			{
+				_logger.LogDebug("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
+				return new RegistryUnreadable(ServiceReturnedBadData);
+			}
+		}
+		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+		{
+			return new RegistryMissing();
+		}
+		catch (JsonException ex)
+		{
+			_logger.LogDebug(ex, "The changelog registry at {RegistryUri} is not valid JSON", registryUri);
+			return new RegistryUnreadable(ServiceReturnedBadData);
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
+		{
+			_logger.LogDebug(ex, "Could not fetch the changelog registry from {RegistryUri}", registryUri);
+			return new RegistryUnreadable(ServiceDidNotRespond);
+		}
+
+		if (registry is null)
+		{
+			_logger.LogDebug("The changelog registry at {RegistryUri} was empty or unparseable", registryUri);
+			return new RegistryUnreadable(ServiceReturnedBadData);
+		}
+
+		if (registry.SchemaVersion > SupportedSchemaVersion)
+		{
+			_logger.LogDebug(
+				"The changelog registry at {RegistryUri} uses schema version {SchemaVersion}, but this build only understands version {Supported}",
+				registryUri,
+				registry.SchemaVersion,
+				SupportedSchemaVersion
+			);
+			return new RegistryUnreadable(
+				"this version of docs-builder is too old to read the release notes service; update docs-builder",
+				CanRetry: false
+			);
+		}
+
+		// A JSON null deserializes into a non-nullable property, so the type system cannot be trusted here.
+		if (registry.Bundles is null || registry.Bundles.Any(b => b is null))
+		{
+			_logger.LogDebug("The changelog registry at {RegistryUri} has a missing or invalid bundle list", registryUri);
+			return new RegistryUnreadable(ServiceReturnedBadData);
+		}
+
+		return new RegistryLoaded(registry);
+	}
+
+	/// <summary>Why a release lookup failed, in the author's words. The URL and the error go to the log.</summary>
+	private const string ServiceDidNotRespond = "the release notes service didn't respond";
+
+	private const string ServiceReturnedBadData = "the release notes service returned unexpected data";
+
+	/// <summary>
+	/// Whether the registry JSON has a <c>bundles</c> array. The DTO defaults an omitted list to empty, which for a release decision would
+	/// read as "nothing is published", so the payload itself is checked.
+	/// </summary>
+	private static bool HasBundleList(string registryText)
+	{
+		using var document = JsonDocument.Parse(registryText);
+		return document.RootElement.ValueKind == JsonValueKind.Object
+			&& document.RootElement.TryGetProperty("bundles", out var bundles)
+			&& bundles.ValueKind == JsonValueKind.Array;
 	}
 
 	/// <summary>
@@ -427,8 +631,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 			WriteCachedBundle(product, fileName, etag, content);
 			return (fileName, content);
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
 		{
+			// HttpClient.Timeout surfaces as a TaskCanceledException while the caller has not cancelled: a failed download, not a cancellation.
 			emitWarning($"Could not fetch changelog bundle '{fileName}' for '{product}' from {bundleUri}: {ex.Message}");
 			return null;
 		}

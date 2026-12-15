@@ -141,7 +141,8 @@ public sealed class ScrubberProcessor(
 			try
 			{
 				var notesByVersion = await notesReconciler.ReconcileRepoAsync(work.Scope, ctx);
-				await noteAmendReconciler.ReconcileAsync(work.Scope, notesByVersion, ctx);
+				var changedProducts = await noteAmendReconciler.ReconcileAsync(work.Scope, notesByVersion, ctx);
+				await ReconcileChangedRegistriesAsync(changedProducts, ctx);
 			}
 			catch (Exception e) when (e is not OperationCanceledException)
 			{
@@ -176,6 +177,23 @@ public sealed class ScrubberProcessor(
 
 		_metrics.AddFailedMessages(failedIds.Count);
 		return [.. failedIds];
+	}
+
+	// The amend-notes file is written straight to the public bucket, which raises no event, so the
+	// registry (and the shallow map that tracks it) must be rebuilt here to list the new file.
+	private async Task ReconcileChangedRegistriesAsync(IReadOnlyCollection<string> products, Cancel ctx)
+	{
+		var scopes = new List<ChangelogScope>(products.Count);
+		foreach (var product in products)
+		{
+			if (!ChangelogScope.TryCreateBundle(product, out var scope))
+				continue;
+			_ = await reconciler.ReconcileGroupAsync(scope, ctx);
+			scopes.Add(scope);
+		}
+
+		if (scopes.Count > 0)
+			await shallowReconciler.ReconcileAsync(ChangelogScopeKind.Bundle, scopes, ctx);
 	}
 
 	private void Classify(
@@ -249,10 +267,7 @@ public sealed class ScrubberProcessor(
 	}
 
 	private static bool IsNoteFileName(string fileName) =>
-		fileName.StartsWith("note-", StringComparison.OrdinalIgnoreCase)
-			&& (fileName.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)
-				|| fileName.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase))
-			&& !fileName.Contains('/', StringComparison.Ordinal);
+		ChangelogFileName.Parse(fileName) is NoteFile { HasYamlExtension: true } && !fileName.Contains('/', StringComparison.Ordinal);
 
 	private static void AddObject(
 		Dictionary<string, ObjectWork> objectWork,
@@ -405,7 +420,7 @@ public sealed class ScrubberProcessor(
 				{
 					var lastSlash = key.LastIndexOf('/');
 					var keyPrefix = lastSlash >= 0 ? key[..(lastSlash + 1)] : string.Empty;
-					var canonicalKey = $"{keyPrefix}{publicEntry.Link}.yaml";
+					var canonicalKey = keyPrefix + ChangelogFileName.Canonical(publicEntry.Link);
 					var canonicalContent = await TryGetPublicObject(canonicalKey, ctx);
 					await DeleteStaleMarkersAsync(canonicalKey, canonicalContent, [], ctx);
 					await DeletePublicObject(canonicalKey, ctx);
@@ -584,8 +599,8 @@ public sealed class ScrubberProcessor(
 		var primaryPr = prNumbers[0];
 		return prNumbers
 			.Skip(1)
-			.Select(pr => $"{keyPrefix}{pr}.yaml")
-			.Where(k => !string.Equals(k, $"{keyPrefix}{primaryPr}.yaml", StringComparison.OrdinalIgnoreCase))
+			.Select(pr => keyPrefix + ChangelogFileName.Canonical(pr))
+			.Where(k => !string.Equals(k, keyPrefix + ChangelogFileName.Canonical(primaryPr), StringComparison.OrdinalIgnoreCase))
 			.ToList();
 	}
 

@@ -5,10 +5,13 @@
 using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using System.Text.RegularExpressions;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Testing.Linked;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -44,20 +47,38 @@ internal static partial class GoldenConfig
 	public static string BaselineText(string fileName) =>
 		File.ReadAllText(Path.Join(AppContext.BaseDirectory, "Golden", "Baseline", fileName));
 
-	/// <summary>A provider over a mock file system that holds the baseline, with <paramref name="replace"/> swapped in.</summary>
+	/// <summary>A provider over a mock file system that holds the baseline, with <paramref name="replaceFile"/> swapped in (and kept under <paramref name="replaceStoredAs"/> when given).</summary>
 	public static ConfigurationFileProvider CreateProvider(
 		string? replaceFile = null,
 		string? replaceWith = null,
-		bool skipPrivateRepositories = false
+		bool skipPrivateRepositories = false,
+		string? replaceStoredAs = null
+	) =>
+		CreateProvider(
+			replaceFile is null ? [] : new Dictionary<string, string?> { [replaceFile] = replaceWith },
+			skipPrivateRepositories,
+			replaceFile,
+			replaceStoredAs
+		);
+
+	/// <summary>A provider over a mock file system that holds the baseline, with each file of <paramref name="replacements"/> swapped in (a null text leaves the file out).</summary>
+	public static ConfigurationFileProvider CreateProvider(
+		IReadOnlyDictionary<string, string?> replacements,
+		bool skipPrivateRepositories = false,
+		string? storedAsFile = null,
+		string? storedAs = null
 	)
 	{
 		var fileSystem = new MockFileSystem();
 		foreach (var file in AllFiles)
 		{
-			var text = file == replaceFile ? replaceWith : BaselineText(file);
+			var text = replacements.TryGetValue(file, out var replacement) ? replacement : BaselineText(file);
 			if (text is null)
 				continue;
-			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, file), new MockFileData(text));
+			fileSystem.AddFile(
+				Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, file == storedAsFile ? storedAs ?? file : file),
+				new MockFileData(text)
+			);
 		}
 
 		// the Local source reads <cwd>/config, which the scoped file system does not cover under a test host; Remote reads app data
@@ -73,7 +94,7 @@ internal static partial class GoldenConfig
 	public static AssemblyConfiguration LoadAssembler(bool skipPrivateRepositories = false)
 	{
 		using var provider = CreateProvider(skipPrivateRepositories: skipPrivateRepositories);
-		var config = AssemblyConfiguration.Create(provider);
+		var config = AssemblyLoader.Create(provider);
 		RegisterPrivateRepositories(config);
 		return config;
 	}
@@ -88,13 +109,13 @@ internal static partial class GoldenConfig
 			SnapshotScrubbing.AddPrivateRepositories(config.AllPrivateRepositoryNames);
 	}
 
-	public static VersionsConfiguration LoadVersions()
+	public static VersioningSystemCatalog LoadVersions()
 	{
 		using var provider = CreateProvider();
 		return provider.CreateVersionConfiguration();
 	}
 
-	public static ProductsConfiguration LoadProducts()
+	public static ProductCatalog LoadProducts()
 	{
 		using var provider = CreateProvider();
 		return provider.CreateProducts(provider.CreateVersionConfiguration());

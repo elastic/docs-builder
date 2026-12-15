@@ -4,17 +4,19 @@
 
 using System.IO.Abstractions.TestingHelpers;
 using System.Text;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
 using Elastic.Documentation.Navigation.Isolated;
 using Elastic.Documentation.Navigation.Isolated.Node;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Navigation.Tests.Assembler;
 
-internal sealed record SiteLayoutResult(SiteNavigation Navigation, SiteNavigationFile File, TestDocumentationSetContext SiteContext)
+internal sealed record SiteLayoutResult(SiteNavigation Navigation, SiteNavigationDefinition File, TestDocumentationSetContext SiteContext)
 {
 	/// <summary>The tree, then the diagnostics of the site (and of the docsets it loaded), one per line, when there are any.</summary>
 	public string ToText()
@@ -76,7 +78,7 @@ internal static class SiteLayout
 			fileSystem.FileInfo.New("/docs/navigation.yml")
 		)
 		{ BuildType = BuildType.Assembler };
-		var file = SiteNavigationFile.Deserialize(navigationYaml, siteContext.Collector, "/docs/navigation.yml");
+		var file = SiteNavigationLoader.Deserialize(navigationYaml, siteContext.Collector, "/docs/navigation.yml");
 
 		var names = repositories.Length > 0
 			? repositories
@@ -98,7 +100,7 @@ internal static class SiteLayout
 			var docsetPath = fileSystem.File.Exists($"/checkouts/current/{name}/docs/docset.yml")
 				? $"/checkouts/current/{name}/docs/docset.yml"
 				: $"/checkouts/current/{name}/docs/_docset.yml";
-			var docset = DocumentationSetFile.LoadAndResolve(
+			var docset = DocumentationSetLoader.LoadAndResolve(
 				context.Collector,
 				fileSystem.FileInfo.New(docsetPath),
 				new CheckoutsFileSystem(fileSystem.DirectoryInfo.New("/checkouts"), inner: fileSystem)

@@ -109,8 +109,8 @@ public class ChangelogEntryValidatorSnapshotTests : ChangelogTestBase
 		{
 			Products =
 			[
-				ConfigurationContext.ProductsConfiguration.Products["elasticsearch"],
-				ConfigurationContext.ProductsConfiguration.Products["kibana"]
+				ConfigurationContext.Catalog.Products.Products["elasticsearch"],
+				ConfigurationContext.Catalog.Products.Products["kibana"]
 			],
 			Areas = ["Search", "Security"],
 			Lifecycles = [Lifecycle.Beta, Lifecycle.Ga]
@@ -155,7 +155,7 @@ public class ChangelogEntryValidatorSnapshotTests : ChangelogTestBase
 		var sb = new StringBuilder();
 		foreach (var p in paths)
 		{
-			var ok = ChangelogEntryValidator.TryParseFilenameAsPrNumber(p, out var number);
+			var ok = ChangelogFileName.TryReadPrNumber(p, out var number);
 			var findings = ChangelogEntryValidator.ValidateFilename(p);
 			_ = sb
 				.Append(p)

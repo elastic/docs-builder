@@ -3,7 +3,8 @@ model:
     Id: "agent-skills"
     DisplayName: "Elastic Agent Skills"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -17,7 +18,8 @@ model:
     Id: "apm"
     DisplayName: "APM"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -31,7 +33,8 @@ model:
     Id: "apm-agent"
     DisplayName: "APM Agent"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -45,7 +48,8 @@ model:
     Id: "apm-agent-dotnet"
     DisplayName: "APM .NET Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentDotnet
+      Id <VersioningSystemId>:
+        Value: "apm-agent-dotnet"
       Base: 1.0.0
       Current: 1.36.0
       IsVersionless: False
@@ -59,7 +63,8 @@ model:
     Id: "apm-agent-go"
     DisplayName: "APM Go Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentGo
+      Id <VersioningSystemId>:
+        Value: "apm-agent-go"
       Base: 2.0.0
       Current: 2.7.12
       IsVersionless: False
@@ -73,7 +78,8 @@ model:
     Id: "apm-agent-java"
     DisplayName: "APM Java Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentJava
+      Id <VersioningSystemId>:
+        Value: "apm-agent-java"
       Base: 1.0.0
       Current: 1.57.1
       IsVersionless: False
@@ -87,7 +93,8 @@ model:
     Id: "apm-agent-node"
     DisplayName: "APM Node.js Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentNode
+      Id <VersioningSystemId>:
+        Value: "apm-agent-node"
       Base: 4.0.0
       Current: 4.18.0
       IsVersionless: False
@@ -101,7 +108,8 @@ model:
     Id: "apm-agent-php"
     DisplayName: "APM PHP Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentPhp
+      Id <VersioningSystemId>:
+        Value: "apm-agent-php"
       Base: 1.0.0
       Current: 1.17.1
       IsVersionless: False
@@ -115,7 +123,8 @@ model:
     Id: "apm-agent-python"
     DisplayName: "APM Python Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentPython
+      Id <VersioningSystemId>:
+        Value: "apm-agent-python"
       Base: 6.0.0
       Current: 6.26.3
       IsVersionless: False
@@ -129,7 +138,8 @@ model:
     Id: "apm-agent-ruby"
     DisplayName: "APM Ruby Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentRuby
+      Id <VersioningSystemId>:
+        Value: "apm-agent-ruby"
       Base: 4.0.0
       Current: 4.9.0
       IsVersionless: False
@@ -143,7 +153,8 @@ model:
     Id: "apm-agent-rum-js"
     DisplayName: "APM RUM JavaScript Agent"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAgentRumJs
+      Id <VersioningSystemId>:
+        Value: "apm-agent-rum-js"
       Base: 5.0.0
       Current: 5.17.5
       IsVersionless: False
@@ -157,7 +168,8 @@ model:
     Id: "apm-aws-lambda"
     DisplayName: "APM AWS Lambda extension"
     VersioningSystem <VersioningSystem>:
-      Id: ApmLambda
+      Id <VersioningSystemId>:
+        Value: "apm-lambda"
       Base: 1.0.0
       Current: 1.6.0
       IsVersionless: False
@@ -171,7 +183,8 @@ model:
     Id: "apm-k8s-attacher"
     DisplayName: "APM Attacher for Kubernetes"
     VersioningSystem <VersioningSystem>:
-      Id: ApmAttacher
+      Id <VersioningSystemId>:
+        Value: "apm-attacher"
       Base: 1.0.0
       Current: 1.1.3
       IsVersionless: False
@@ -185,7 +198,8 @@ model:
     Id: "apm-server"
     DisplayName: "APM Server"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -199,7 +213,8 @@ model:
     Id: "auditbeat"
     DisplayName: "Auditbeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -213,7 +228,8 @@ model:
     Id: "beats"
     DisplayName: "Beats"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -227,7 +243,8 @@ model:
     Id: "cloud-control-ecctl"
     DisplayName: "Elastic Cloud Control"
     VersioningSystem <VersioningSystem>:
-      Id: Ecctl
+      Id <VersioningSystemId>:
+        Value: "ecctl"
       Base: 1.0.0
       Current: 1.15.0
       IsVersionless: False
@@ -241,7 +258,8 @@ model:
     Id: "cloud-defend"
     DisplayName: "Elastic Cloud Defend"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -255,7 +273,8 @@ model:
     Id: "cloud-enterprise"
     DisplayName: "Elastic Cloud Enterprise"
     VersioningSystem <VersioningSystem>:
-      Id: Ece
+      Id <VersioningSystemId>:
+        Value: "ece"
       Base: 4.0.0
       Current: 4.2.1
       IsVersionless: False
@@ -269,7 +288,8 @@ model:
     Id: "cloud-hosted"
     DisplayName: "Elastic Cloud Hosted"
     VersioningSystem <VersioningSystem>:
-      Id: Ech
+      Id <VersioningSystemId>:
+        Value: "ech"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -283,7 +303,8 @@ model:
     Id: "cloud-kubernetes"
     DisplayName: "Elastic Cloud on Kubernetes"
     VersioningSystem <VersioningSystem>:
-      Id: Eck
+      Id <VersioningSystemId>:
+        Value: "eck"
       Base: 3.0.0
       Current: 3.5.0
       IsVersionless: False
@@ -297,7 +318,8 @@ model:
     Id: "cloud-serverless"
     DisplayName: "Elastic Cloud Serverless"
     VersioningSystem <VersioningSystem>:
-      Id: Serverless
+      Id <VersioningSystemId>:
+        Value: "serverless"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -311,7 +333,8 @@ model:
     Id: "cloud-terraform"
     DisplayName: "Elastic Cloud Terraform Provider"
     VersioningSystem <VersioningSystem>:
-      Id: CloudTerraform
+      Id <VersioningSystemId>:
+        Value: "cloud-terraform"
       Base: 0.11.0
       Current: 0.11.17
       IsVersionless: False
@@ -325,7 +348,8 @@ model:
     Id: "cloudbeat"
     DisplayName: "Cloudbeat"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -339,7 +363,8 @@ model:
     Id: "connectors"
     DisplayName: "Elastic Connectors"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -353,7 +378,8 @@ model:
     Id: "curator"
     DisplayName: "Elasticsearch Curator"
     VersioningSystem <VersioningSystem>:
-      Id: Curator
+      Id <VersioningSystemId>:
+        Value: "curator"
       Base: 9.0.0
       Current: 9.0.0
       IsVersionless: False
@@ -367,7 +393,8 @@ model:
     Id: "docs-builder"
     DisplayName: "Elastic Docs Builder"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -381,7 +408,8 @@ model:
     Id: "ecs"
     DisplayName: "Elastic Common Schema (ECS)"
     VersioningSystem <VersioningSystem>:
-      Id: Ecs
+      Id <VersioningSystemId>:
+        Value: "ecs"
       Base: 9.0.0
       Current: 9.5.0
       IsVersionless: False
@@ -395,7 +423,8 @@ model:
     Id: "ecs-dotnet"
     DisplayName: "ECS Logging .NET"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingDotnet
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-dotnet"
       Base: 8.0.0
       Current: 8.18.1
       IsVersionless: False
@@ -409,7 +438,8 @@ model:
     Id: "ecs-logging"
     DisplayName: "ECS Logging"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -423,7 +453,8 @@ model:
     Id: "ecs-logging-go-logrus"
     DisplayName: "ECS Logging Go (Logrus)"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingGoLogrus
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-go-logrus"
       Base: 1.0.0
       Current: 1.0.0
       IsVersionless: False
@@ -437,7 +468,8 @@ model:
     Id: "ecs-logging-go-zap"
     DisplayName: "ECS Logging Go (Zap)"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingGoZap
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-go-zap"
       Base: 1.0.0
       Current: 1.0.3
       IsVersionless: False
@@ -451,7 +483,8 @@ model:
     Id: "ecs-logging-go-zerolog"
     DisplayName: "ECS Logging Go (Zerolog)"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingGoZerolog
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-go-zerolog"
       Base: 0.2.0
       Current: 0.2.0
       IsVersionless: False
@@ -465,7 +498,8 @@ model:
     Id: "ecs-logging-java"
     DisplayName: "ECS Logging Java"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingJava
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-java"
       Base: 1.0.0
       Current: 1.7.0
       IsVersionless: False
@@ -479,7 +513,8 @@ model:
     Id: "ecs-logging-nodejs"
     DisplayName: "ECS Logging Node.js"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingNodeJs
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-nodejs"
       Base: 1.0.0
       Current: 1.5.3
       IsVersionless: False
@@ -493,7 +528,8 @@ model:
     Id: "ecs-logging-php"
     DisplayName: "ECS Logging PHP"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingPhp
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-php"
       Base: 2.0.0
       Current: 2.0.0
       IsVersionless: False
@@ -507,7 +543,8 @@ model:
     Id: "ecs-logging-python"
     DisplayName: "ECS Logging Python"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingPython
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-python"
       Base: 2.0.0
       Current: 2.2.0
       IsVersionless: False
@@ -521,7 +558,8 @@ model:
     Id: "ecs-logging-ruby"
     DisplayName: "ECS Logging Ruby"
     VersioningSystem <VersioningSystem>:
-      Id: EcsLoggingRuby
+      Id <VersioningSystemId>:
+        Value: "ecs-logging-ruby"
       Base: 1.0.0
       Current: 1.0.0
       IsVersionless: False
@@ -535,7 +573,8 @@ model:
     Id: "edot-android"
     DisplayName: "Elastic Distribution of OpenTelemetry Android"
     VersioningSystem <VersioningSystem>:
-      Id: EdotAndroid
+      Id <VersioningSystemId>:
+        Value: "edot-android"
       Base: 1.0.0
       Current: 1.11.0
       IsVersionless: False
@@ -549,7 +588,8 @@ model:
     Id: "edot-browser"
     DisplayName: "Elastic Distribution of OpenTelemetry Browser (RUM)"
     VersioningSystem <VersioningSystem>:
-      Id: EdotBrowser
+      Id <VersioningSystemId>:
+        Value: "edot-browser"
       Base: 0.1.0
       Current: 0.5.0
       IsVersionless: False
@@ -563,7 +603,8 @@ model:
     Id: "edot-cf"
     DisplayName: "Elastic Cloud Forwarder"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -577,7 +618,8 @@ model:
     Id: "edot-cf-aws"
     DisplayName: "Elastic Cloud Forwarder for AWS"
     VersioningSystem <VersioningSystem>:
-      Id: EdotCfAws
+      Id <VersioningSystemId>:
+        Value: "edot-cf-aws"
       Base: 1.0.0
       Current: 1.10.0
       IsVersionless: False
@@ -591,7 +633,8 @@ model:
     Id: "edot-cf-azure"
     DisplayName: "Elastic Cloud Forwarder for Azure"
     VersioningSystem <VersioningSystem>:
-      Id: EdotCfAzure
+      Id <VersioningSystemId>:
+        Value: "edot-cf-azure"
       Base: 0.7.1
       Current: 0.10.0
       IsVersionless: False
@@ -605,7 +648,8 @@ model:
     Id: "edot-cf-gcp"
     DisplayName: "Elastic Cloud Forwarder for GCP"
     VersioningSystem <VersioningSystem>:
-      Id: EdotCfGcp
+      Id <VersioningSystemId>:
+        Value: "edot-cf-gcp"
       Base: 0.1.0
       Current: 0.1.4
       IsVersionless: False
@@ -619,7 +663,8 @@ model:
     Id: "edot-collector"
     DisplayName: "Elastic Agent"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -633,7 +678,8 @@ model:
     Id: "edot-dotnet"
     DisplayName: "Elastic Distribution of OpenTelemetry .NET"
     VersioningSystem <VersioningSystem>:
-      Id: EdotDotnet
+      Id <VersioningSystemId>:
+        Value: "edot-dotnet"
       Base: 1.0.0
       Current: 1.7.0
       IsVersionless: False
@@ -647,7 +693,8 @@ model:
     Id: "edot-ios"
     DisplayName: "Elastic Distribution of OpenTelemetry iOS"
     VersioningSystem <VersioningSystem>:
-      Id: EdotIos
+      Id <VersioningSystemId>:
+        Value: "edot-ios"
       Base: 1.0.0
       Current: 2.3.0
       IsVersionless: False
@@ -661,7 +708,8 @@ model:
     Id: "edot-java"
     DisplayName: "Elastic Distribution of OpenTelemetry Java"
     VersioningSystem <VersioningSystem>:
-      Id: EdotJava
+      Id <VersioningSystemId>:
+        Value: "edot-java"
       Base: 1.0.0
       Current: 1.14.0
       IsVersionless: False
@@ -675,7 +723,8 @@ model:
     Id: "edot-node"
     DisplayName: "Elastic Distribution of OpenTelemetry Node"
     VersioningSystem <VersioningSystem>:
-      Id: EdotNode
+      Id <VersioningSystemId>:
+        Value: "edot-node"
       Base: 1.0.0
       Current: 1.20.1
       IsVersionless: False
@@ -689,7 +738,8 @@ model:
     Id: "edot-php"
     DisplayName: "Elastic Distribution of OpenTelemetry PHP"
     VersioningSystem <VersioningSystem>:
-      Id: EdotPhp
+      Id <VersioningSystemId>:
+        Value: "edot-php"
       Base: 1.0.0
       Current: 1.9.1
       IsVersionless: False
@@ -703,7 +753,8 @@ model:
     Id: "edot-python"
     DisplayName: "Elastic Distribution of OpenTelemetry Python"
     VersioningSystem <VersioningSystem>:
-      Id: EdotPython
+      Id <VersioningSystemId>:
+        Value: "edot-python"
       Base: 1.0.0
       Current: 1.19.1
       IsVersionless: False
@@ -717,7 +768,8 @@ model:
     Id: "edot-react-native"
     DisplayName: "Elastic Distribution of OpenTelemetry React Native"
     VersioningSystem <VersioningSystem>:
-      Id: EdotReactNative
+      Id <VersioningSystemId>:
+        Value: "edot-react-native"
       Base: 0.1.0
       Current: 0.2.0
       IsVersionless: False
@@ -731,7 +783,8 @@ model:
     Id: "edot-sdk"
     DisplayName: "Elastic Distribution of OpenTelemetry SDK"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -745,7 +798,8 @@ model:
     Id: "eland"
     DisplayName: "Eland"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -759,7 +813,8 @@ model:
     Id: "elastic-agent"
     DisplayName: "Elastic Agent"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -773,7 +828,8 @@ model:
     Id: "elastic-agent-complete"
     DisplayName: "Elastic Agent Complete"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -787,7 +843,8 @@ model:
     Id: "elastic-agent-package"
     DisplayName: "Elastic Agent Package"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -801,7 +858,8 @@ model:
     Id: "elastic-defend"
     DisplayName: "Elastic Defend"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -815,7 +873,8 @@ model:
     Id: "elastic-docs"
     DisplayName: "Elastic Documentation"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -829,7 +888,8 @@ model:
     Id: "elastic-maps-server"
     DisplayName: "Elastic Maps Server"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -843,7 +903,8 @@ model:
     Id: "elastic-package-registry"
     DisplayName: "Elastic Package Registry"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -857,7 +918,8 @@ model:
     Id: "elastic-serverless-forwarder"
     DisplayName: "Elastic Serverless Forwarder"
     VersioningSystem <VersioningSystem>:
-      Id: Esf
+      Id <VersioningSystemId>:
+        Value: "esf"
       Base: 1.0.0
       Current: 1.21.0
       IsVersionless: False
@@ -871,7 +933,8 @@ model:
     Id: "elastic-stack"
     DisplayName: "Elastic Stack"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -885,7 +948,8 @@ model:
     Id: "elastic-stack-installers"
     DisplayName: "Elastic Stack Installers"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -899,7 +963,8 @@ model:
     Id: "elasticsearch"
     DisplayName: "Elasticsearch"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -913,7 +978,8 @@ model:
     Id: "elasticsearch-client"
     DisplayName: "Elasticsearch Client"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -927,7 +993,8 @@ model:
     Id: "elasticsearch-client-dotnet"
     DisplayName: "Elasticsearch .NET Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientDotnet
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-dotnet"
       Base: 9.0.0
       Current: 9.5.3
       IsVersionless: False
@@ -941,7 +1008,8 @@ model:
     Id: "elasticsearch-client-go"
     DisplayName: "Elasticsearch Go Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientGo
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-go"
       Base: 9.0.0
       Current: 9.5.2
       IsVersionless: False
@@ -955,7 +1023,8 @@ model:
     Id: "elasticsearch-client-java"
     DisplayName: "Elasticsearch Java Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientJava
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-java"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -969,7 +1038,8 @@ model:
     Id: "elasticsearch-client-javascript"
     DisplayName: "Elasticsearch JavaScript Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientJavascript
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-javascript"
       Base: 9.0.0
       Current: 9.5.1
       IsVersionless: False
@@ -983,7 +1053,8 @@ model:
     Id: "elasticsearch-client-php"
     DisplayName: "Elasticsearch PHP Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientPhp
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-php"
       Base: 9.0.0
       Current: 9.5.0
       IsVersionless: False
@@ -997,7 +1068,8 @@ model:
     Id: "elasticsearch-client-python"
     DisplayName: "Elasticsearch Python Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientPython
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-python"
       Base: 9.0.0
       Current: 9.5.1
       IsVersionless: False
@@ -1011,7 +1083,8 @@ model:
     Id: "elasticsearch-client-ruby"
     DisplayName: "Elasticsearch Ruby Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientRuby
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-ruby"
       Base: 9.0.0
       Current: 9.5.0
       IsVersionless: False
@@ -1025,7 +1098,8 @@ model:
     Id: "elasticsearch-client-rust"
     DisplayName: "Elasticsearch Rust Client"
     VersioningSystem <VersioningSystem>:
-      Id: ElasticsearchClientRust
+      Id <VersioningSystemId>:
+        Value: "elasticsearch-client-rust"
       Base: 9.0.0
       Current: 9.1.0-alpha.1
       IsVersionless: False
@@ -1039,7 +1113,8 @@ model:
     Id: "elasticsearch-hadoop"
     DisplayName: "Elasticsearch for Apache Hadoop"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1053,7 +1128,8 @@ model:
     Id: "elasticsearch-sql-odbc"
     DisplayName: "Elasticsearch SQL ODBC Driver"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1067,7 +1143,8 @@ model:
     Id: "ems-server"
     DisplayName: "Elastic Maps Server"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1081,7 +1158,8 @@ model:
     Id: "endpoint-dev"
     DisplayName: "Endpoint Dev"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1095,7 +1173,8 @@ model:
     Id: "enterprise-search"
     DisplayName: "Elastic Enterprise Search"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1109,7 +1188,8 @@ model:
     Id: "ess"
     DisplayName: "Elastic Cloud Hosted"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1123,7 +1203,8 @@ model:
     Id: "filebeat"
     DisplayName: "Filebeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1137,7 +1218,8 @@ model:
     Id: "fleet"
     DisplayName: "Fleet"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1151,7 +1233,8 @@ model:
     Id: "fleet-server"
     DisplayName: "Fleet Server"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1165,7 +1248,8 @@ model:
     Id: "heartbeat"
     DisplayName: "Heartbeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1179,7 +1263,8 @@ model:
     Id: "integrations"
     DisplayName: "Elastic integrations"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1193,7 +1278,8 @@ model:
     Id: "kibana"
     DisplayName: "Kibana"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1207,7 +1293,8 @@ model:
     Id: "logstash"
     DisplayName: "Logstash"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1221,7 +1308,8 @@ model:
     Id: "machine-learning"
     DisplayName: "Machine Learning"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1235,7 +1323,8 @@ model:
     Id: "metricbeat"
     DisplayName: "Metricbeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1249,7 +1338,8 @@ model:
     Id: "ml-cpp"
     DisplayName: "Machine Learning C++"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1263,7 +1353,8 @@ model:
     Id: "observability"
     DisplayName: "Elastic Observability"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1277,7 +1368,8 @@ model:
     Id: "packetbeat"
     DisplayName: "Packetbeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1291,7 +1383,8 @@ model:
     Id: "painless"
     DisplayName: "Painless"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1305,7 +1398,8 @@ model:
     Id: "private-repo-3"
     DisplayName: "Release Notes Playground (Changelogs)"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1319,7 +1413,8 @@ model:
     Id: "private-repo-4"
     DisplayName: "Release Notes Playground (Tagged)"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1333,7 +1428,8 @@ model:
     Id: "private-repo-5"
     DisplayName: "Release Notes Playground (Tagged Workflow)"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1347,7 +1443,8 @@ model:
     Id: "prodfiler"
     DisplayName: "Elastic Universal Profiling"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1361,7 +1458,8 @@ model:
     Id: "search-ui"
     DisplayName: "Search UI"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1375,7 +1473,8 @@ model:
     Id: "security"
     DisplayName: "Elastic Security"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1389,7 +1488,8 @@ model:
     Id: "self"
     DisplayName: "Self-managed Elastic"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False
@@ -1403,7 +1503,8 @@ model:
     Id: "serverless-elasticsearch"
     DisplayName: "Elasticsearch Serverless"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1417,7 +1518,8 @@ model:
     Id: "serverless-observability"
     DisplayName: "Elastic Observability Serverless"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1431,7 +1533,8 @@ model:
     Id: "serverless-security"
     DisplayName: "Elastic Security Serverless"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1445,7 +1548,8 @@ model:
     Id: "serverless-vector-database"
     DisplayName: "Elasticsearch Vector Database Serverless"
     VersioningSystem <VersioningSystem>:
-      Id: Serverless
+      Id <VersioningSystemId>:
+        Value: "serverless"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1459,7 +1563,8 @@ model:
     Id: "synthetics-recorder"
     DisplayName: "Elastic Synthetics Recorder"
     VersioningSystem <VersioningSystem>:
-      Id: None
+      Id <VersioningSystemId>:
+        Value: "none"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1473,7 +1578,8 @@ model:
     Id: "terraform-google-edot-cf"
     DisplayName: "Terraform Google Elastic Cloud Forwarder"
     VersioningSystem <VersioningSystem>:
-      Id: TerraformGoogleEdotCf
+      Id <VersioningSystemId>:
+        Value: "terraform-google-edot-cf"
       Base: 0.1.0
       Current: 0.1.4
       IsVersionless: False
@@ -1487,7 +1593,8 @@ model:
     Id: "transport-go"
     DisplayName: "Elastic Transport Go"
     VersioningSystem <VersioningSystem>:
-      Id: All
+      Id <VersioningSystemId>:
+        Value: "all"
       Base: 99999.0.0
       Current: 99999.0.0
       IsVersionless: True
@@ -1501,7 +1608,8 @@ model:
     Id: "winlogbeat"
     DisplayName: "Winlogbeat"
     VersioningSystem <VersioningSystem>:
-      Id: Stack
+      Id <VersioningSystemId>:
+        Value: "stack"
       Base: 9.0.0
       Current: 9.5.6
       IsVersionless: False

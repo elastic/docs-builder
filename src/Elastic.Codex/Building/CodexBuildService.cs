@@ -9,11 +9,12 @@ using Elastic.Codex.Navigation;
 using Elastic.Codex.Page;
 using Elastic.Codex.Sourcing;
 using Elastic.Documentation;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
-using Elastic.Documentation.Configuration.Codex;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Indexing.Exporters;
 using Elastic.Documentation.LinkIndex;
@@ -39,6 +40,9 @@ namespace Elastic.Codex.Building;
 public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext configurationContext) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
+
+	// the link files one run reads are the same for every documentation set, so a hint is reported once
+	private readonly HashSet<string> _emittedLinkHints = [];
 
 	/// <summary>
 	/// Builds all documentation sets from the cloned checkouts.
@@ -114,6 +118,16 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 					buildContext.Checkout.Reference.ResolvedRepoName,
 					buildContext.DocumentationSet.CrossLinkResolver,
 					context
+				);
+		}
+
+		foreach (var buildContext in buildContexts)
+		{
+			if (buildContext.DocumentationSet.CrossLinkResolver is CrossLinkResolver fetched)
+				CrossLinkFetchDiagnostics.EmitFetchFailures(
+					context.Collector,
+					buildContext.BuildContext.ConfigurationPath.FullName,
+					fetched
 				);
 		}
 
@@ -214,6 +228,7 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 					codexLinkIndexReader: buildContext.Configuration.Registry != DocSetRegistry.Public ? codexLinkIndexReader : null
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
+				CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
 				if (crossLinks.CodexRepositories is not null)
 					codexRepos.UnionWith(crossLinks.CodexRepositories);
 				var uriResolver = new CodexAwareUriResolver(codexRepos.ToFrozenSet(), useRelativePaths: true);

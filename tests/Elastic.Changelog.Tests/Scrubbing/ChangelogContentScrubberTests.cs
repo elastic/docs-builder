@@ -64,6 +64,38 @@ public class ChangelogContentScrubberTests
 	}
 
 	[Test]
+	public async Task ScrubAsync_IgnoredEntry_KeepsIgnoreInThePublicCopy()
+	{
+		var result = await Scrubber().ScrubAsync(
+			"changelog/elastic/elasticsearch/main/12345.yaml",
+			"ignore: true\n",
+			CancellationToken.None
+		);
+
+		ReleaseNotesSerialization.DeserializeEntry(result.Content).Ignore.Should().BeTrue();
+	}
+
+	[Test]
+	public async Task ScrubAsync_IgnoredEntryWithPrivateReferences_KeepsIgnoreWhenRewritten()
+	{
+		var yaml = "ignore: true\n"
+			+ "title: Dropped\n"
+			+ "type: bug-fix\n"
+			+ "description: Follow-up to https://github.com/elastic/secret-repo/pull/9\n"
+			+ "prs:\n"
+			+ "  - https://github.com/elastic/elasticsearch/pull/12345\n";
+
+		var result = await Scrubber(["elastic/elasticsearch"]).ScrubAsync(
+			"changelog/elastic/elasticsearch/main/12345.yaml",
+			yaml,
+			CancellationToken.None
+		);
+
+		result.Content.Should().NotContain("secret-repo");
+		ReleaseNotesSerialization.DeserializeEntry(result.Content).Ignore.Should().BeTrue();
+	}
+
+	[Test]
 	public async Task ScrubAsync_NonCanonicalKey_ReturnsCanonicalKey()
 	{
 		var yaml = "title: Fix search performance\n"

@@ -38,7 +38,25 @@ public record GitRangeEntryResolutionOptions
 	/// to any product (typically the profile's <c>output_products</c>). Wildcards are ignored.
 	/// </summary>
 	public IReadOnlyList<ProductArgument>? FallbackProducts { get; init; }
+
+	/// <summary>
+	/// A pull request without a product or area label that the configuration requires is not an error. It is reported through
+	/// <see cref="OnProblem"/> and the entry is built without the label: under <see cref="FallbackProducts"/>, with no area.
+	/// For a preview, where such a pull request is what a writer has to find.
+	/// </summary>
+	public bool TolerateMissingLabels { get; init; }
+
+	/// <summary>Called for each pull request that lacks a product, area or type label.</summary>
+	public Action<GitRangePrProblem>? OnProblem { get; init; }
 }
+
+/// <summary>A pull request of a commit range whose labels leave its release note in the wrong place.</summary>
+/// <param name="Number">Pull request number.</param>
+/// <param name="Url">Pull request URL.</param>
+/// <param name="Title">Pull request title.</param>
+/// <param name="Kind">What is missing.</param>
+/// <param name="Labels">The labels that would fix it, comma separated.</param>
+public record GitRangePrProblem(int Number, string Url, string Title, PreviewProblemKind Kind, string Labels);
 
 /// <summary>How a pull request's changelog entry was sourced for a commit-range bundle.</summary>
 public enum GitRangePrSourceKind
@@ -160,6 +178,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		var entries = new List<MatchedChangelogFile>();
 		var includedFileNames = new HashSet<string>(StringComparer.Ordinal);
 		var success = true;
+		var defaultedTypes = new TypeDefaults();
 
 		// Pull requests without a pool entry need their metadata. It is read up front, in batches, and everything after
 		// that runs in range order, so the report and diagnostics stay stable.
@@ -188,7 +207,10 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 		foreach (var pr in resolution.PullRequests)
 		{
-			var matches = parsedCandidates.Where(c => MatchesPr(c, pr.Number, options.Owner, options.Repo)).ToList();
+			// A checked-in file marked ignore: true counts as absent, so its PR is inferred from its metadata.
+			var matches = parsedCandidates.Where(
+				c => c.Entry?.Data.Ignore != true && MatchesPr(c, pr.Number, options.Owner, options.Repo)
+			).ToList();
 			if (matches.Count > 0)
 			{
 				var fileNames = new List<string>();
@@ -226,7 +248,8 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 				pr,
 				prSummaries.GetValueOrDefault(pr.Number),
 				config,
-				options
+				options,
+				defaultedTypes
 			);
 			rows.Add(row);
 			if (synthesized != null)
@@ -234,6 +257,8 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			if (failed)
 				success = false;
 		}
+
+		ReportDefaultedTypes(collector, config, options, defaultedTypes);
 
 		foreach (var excluded in resolution.ExcludedPullRequests)
 		{
@@ -268,7 +293,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 
 	internal static ChangelogPoolCandidate ParseCandidate(string fileName, string content)
 	{
-		var numbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
+		var numbers = ChangelogFileName.Parse(fileName).LeadingNumbers;
 		try
 		{
 			var checksum = ChangelogBundlingService.ComputeSha1(content);
@@ -305,7 +330,39 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			return true;
 
 		var expected = $"{owner}/{repo}#{prNumber}".ToLowerInvariant();
-		return candidate.Prs.Any(pr => ChangelogBundlingService.NormalizePrForComparison(pr, owner, repo) == expected);
+		return candidate.Prs.Any(pr => PullRequestReference.Parse(pr, owner, repo).ComparisonKey == expected);
+	}
+
+	/// <summary>The pull requests of one range whose labels map to no type, counted while their entries are synthesized.</summary>
+	private sealed class TypeDefaults
+	{
+		public int Count { get; set; }
+	}
+
+	private static void ReportDefaultedTypes(
+		IDiagnosticsCollector collector,
+		ChangelogConfiguration? config,
+		GitRangeEntryResolutionOptions options,
+		TypeDefaults defaultedTypes
+	)
+	{
+		if (defaultedTypes.Count == 0 || options.OnProblem is null)
+			return;
+
+		if (config?.LabelToType is { Count: > 0 })
+		{
+			collector.EmitHint(
+				string.Empty,
+				$"{defaultedTypes.Count} pull request(s) of {options.Owner}/{options.Repo} have no label that maps to a type and default to 'other'; the preview lists them."
+			);
+			return;
+		}
+
+		collector.EmitWarning(
+			string.Empty,
+			$"The changelog.yml for {options.Owner}/{options.Repo} maps no labels to types, so {defaultedTypes.Count} pull request(s) default to 'other'. " +
+				"Configure pivot.types in changelog.yml to map labels to types."
+		);
 	}
 
 	/// <summary>
@@ -320,7 +377,8 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		CommitRangePullRequest pr,
 		PullRequestSummary? summary,
 		ChangelogConfiguration? config,
-		GitRangeEntryResolutionOptions options
+		GitRangeEntryResolutionOptions options,
+		TypeDefaults defaultedTypes
 	)
 	{
 		if (summary == null || string.IsNullOrWhiteSpace(summary.Title))
@@ -351,14 +409,22 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 				&& (ProductResolution.RequiresProductLabelExplicitly(config) || ProductResolution.Defaults(config).Count == 0);
 			if (productLabelMissing)
 			{
-				collector.EmitError(pr.Url, ProductResolution.MissingProductLabelMessage($"PR {pr.Url}", config));
-				return (Row(pr, GitRangePrSourceKind.Missing), null, true);
+				ReportProblem(options, pr, summary, PreviewProblemKind.MissingProductLabel, config.LabelToProducts?.Keys);
+				if (!options.TolerateMissingLabels)
+				{
+					collector.EmitError(pr.Url, ProductResolution.MissingProductLabelMessage($"PR {pr.Url}", config));
+					return (Row(pr, GitRangePrSourceKind.Missing), null, true);
+				}
 			}
 
 			if (AreaResolution.RequiresAreaLabel(config) && AreaResolution.FromLabels(labels, config).Count == 0)
 			{
-				collector.EmitError(pr.Url, AreaResolution.MissingAreaLabelMessage($"PR {pr.Url}", config));
-				return (Row(pr, GitRangePrSourceKind.Missing), null, true);
+				ReportProblem(options, pr, summary, PreviewProblemKind.MissingAreaLabel, config.LabelToAreas?.Keys);
+				if (!options.TolerateMissingLabels)
+				{
+					collector.EmitError(pr.Url, AreaResolution.MissingAreaLabelMessage($"PR {pr.Url}", config));
+					return (Row(pr, GitRangePrSourceKind.Missing), null, true);
+				}
 			}
 		}
 
@@ -369,11 +435,20 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		var typeString = config?.LabelToType != null ? PrInfoProcessor.MapLabelsToType(labels, config.LabelToType) : null;
 		if (typeString == null)
 		{
-			collector.EmitWarning(
-				pr.Url,
-				$"Could not derive a changelog type from the labels of PR #{pr.Number}; defaulting to 'other'. " +
-					"Configure pivot.types in changelog.yml to map labels to types."
-			);
+			defaultedTypes.Count++;
+			// A repository without a mapping of labels to types has no label that would fix it, so it is a configuration matter, not a pull request.
+			if (config?.LabelToType is { Count: > 0 })
+				ReportProblem(options, pr, summary, PreviewProblemKind.MissingTypeLabel, config.LabelToType.Keys);
+
+			// A preview lists these pull requests itself, and a range has hundreds, so it gets one summary after the loop.
+			if (options.OnProblem is null)
+			{
+				collector.EmitWarning(
+					pr.Url,
+					$"Could not derive a changelog type from the labels of PR #{pr.Number}; defaulting to 'other'. " +
+						"Configure pivot.types in changelog.yml to map labels to types."
+				);
+			}
 		}
 
 		var type = ChangelogEntryTypeExtensions.TryParse(
@@ -427,7 +502,7 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		};
 
 		var yaml = ReleaseNotesSerialization.SerializeEntry(entryData);
-		var fileName = $"{pr.Number}.yaml";
+		var fileName = ChangelogFileName.Canonical(pr.Number);
 		var entry = new MatchedChangelogFile
 		{
 			Data = entryData,
@@ -446,6 +521,14 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 	/// labels map to and imply (<paramref name="labelProducts"/>), else <c>products.default</c>, else the
 	/// concrete (non-wildcard) fallback products from the profile/CLI. Empty when none applies.
 	/// </summary>
+	private static void ReportProblem(
+		GitRangeEntryResolutionOptions options,
+		CommitRangePullRequest pr,
+		PullRequestSummary summary,
+		PreviewProblemKind kind,
+		IEnumerable<string>? labels
+	) => options.OnProblem?.Invoke(new GitRangePrProblem(pr.Number, pr.Url, summary.Title, kind, string.Join(", ", labels ?? [])));
+
 	private static List<ProductArgument> ResolveProductsFromConfiguration(
 		List<ProductArgument> labelProducts,
 		ChangelogConfiguration? config,

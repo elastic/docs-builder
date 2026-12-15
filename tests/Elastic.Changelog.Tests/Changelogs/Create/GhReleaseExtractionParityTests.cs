@@ -16,7 +16,7 @@ using Nullean.Snapshots;
 namespace Elastic.Changelog.Tests.Changelogs.Create;
 
 /// <summary>
-/// Tests for gh-release extraction parity (B5 — elastic/docs-builder#3775): the same fidelity
+/// Tests for release adhoc extraction parity (B5 — elastic/docs-builder#3775): the same fidelity
 /// ladder as commit-range bundling. A checked-in entry from the pool wins; otherwise release-note
 /// text from the PR body becomes the description and linked issues are carried over; title/link-only
 /// remains the last resort.
@@ -60,6 +60,20 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 				);
 			if (path.EndsWith("12345.yaml", StringComparison.Ordinal))
 				return Yaml(PoolEntry);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+
+	/// <summary>Pool with a single ignored entry named after PR 12345.</summary>
+	private static StubHandler PoolWithIgnoredEntry() =>
+		new(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json(/*lang=json,strict*/
+					"""{ "schema_version": 1, "product": "elasticsearch", "bundles": [ { "file": "12345.yaml" } ] }"""
+				);
+			if (path.EndsWith("12345.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true");
 			return new HttpResponseMessage(HttpStatusCode.NotFound);
 		});
 
@@ -157,6 +171,32 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task PrWithAnIgnoredPoolEntry_IsNotWrittenVerbatimAndIsSynthesizedFromThePr()
+	{
+		ArrangeRelease();
+		_ = A.CallTo(() => _prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Fix query parsing edge case",
+			Body = "Just a description of the change, no release-note block.",
+			Labels = [],
+			LinkedIssues = []
+		});
+		var outputDir = OutputDir();
+
+		var result = await Service(PoolWithIgnoredEntry()).CreateChangelogsFromRelease(
+			Collector,
+			Input(outputDir),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Success.Should().BeTrue();
+		var files = FileSystem.Directory.GetFiles(outputDir, "*.yaml");
+		files.Should().ContainSingle("an ignored file counts as absent, so the PR is inferred from its metadata");
+		var content = await FileSystem.File.ReadAllTextAsync(files[0], TestContext.Current!.Execution.CancellationToken);
+		content.Should().Contain("title: Fix query parsing edge case").And.NotContain("ignore");
+	}
+
+	[Test]
 	public async Task PrWithUnparseablePoolEntry_FallsBackToPrMetadataSynthesis()
 	{
 		// A pool file that matches the PR by name but fails to parse must not be treated as a
@@ -208,7 +248,7 @@ public class GhReleaseExtractionParityTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error 12345.yaml Checked-in changelog entry '12345.yaml' matches PR #12345 but could not be parsed: 12345.yaml: (Lin: 0, Col: 7, Chr: 7) - (Lin: 0, Col: 7, Chr: 7): Expected a Scalar token but found 'StartSequence'."
+				"error 12345.yaml Checked-in changelog entry '12345.yaml' matches PR #12345 but could not be parsed: 12345.yaml: (Lin: 0, Col: 7, Chr: 7) - (Lin: 0, Col: 8, Chr: 8): Expected a Scalar token but found 'StartSequence'."
 			);
 	}
 

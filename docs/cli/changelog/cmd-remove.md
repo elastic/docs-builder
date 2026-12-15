@@ -4,12 +4,12 @@ Remove changelog YAML files from a directory.
 
 Two mutually exclusive modes are available:
 
-- **Profile-based**: `docs-builder changelog remove <profile> <version|promotion-report>` — uses the same `bundle.profiles` configuration as [`changelog bundle`](/cli/changelog/bundle.md) to determine which changelogs to remove.
+- **Profile-based**: `docs-builder changelog remove <profile> <version|promotion-report>` — uses the same `bundle.profiles` configuration as the bundling commands to determine which changelogs to remove.
 - **Option-based**: `docs-builder changelog remove --products "..."` (or `--prs`, `--issues`, `--all`, `--release-version`, `--report`, `--files`) — specify the filter directly.
 
-Bundles are self-contained (every entry is embedded inline), so removing changelog source files never affects existing bundles or the `{changelog}` directive. The command deletes matching files without any bundle dependency check. That includes changelog notes (`note-*.yml`): local delete never drops a note from a published bundle or from a `.amend-notes` sidecar. Refer to [](/data/release-notes/bundle.md#changelog-bundle-notes-after-ship).
+Bundles are self-contained (every entry is embedded inline), so removing changelog source files never affects existing bundles or the `{changelog}` directive. The command deletes matching files without any bundle dependency check. That includes changelog notes (`note-*.yml`): local delete never drops a note from a published bundle or from a `.amend-notes` sidecar. Refer to [](/data/release-notes/notes-and-amends.md).
 
-For more context, go to [](/data/release-notes/bundle.md#changelog-remove).
+For more context, go to [](/data/release-notes/local-bundles.md).
 
 ## Directory resolution
 
@@ -60,4 +60,4 @@ When `changelog.yml` defines `bundle.profiles`, use those same profiles with `ch
 
 Profile-based commands discover the changelog configuration automatically: they look for `changelog.yml` in the current directory, then `docs/changelog.yml`.
 
-Refer to [](/data/release-notes/bundle.md#changelog-remove) for examples.
+Refer to [](/data/release-notes/local-bundles.md) for examples.

@@ -10,6 +10,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -22,6 +27,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -34,6 +44,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -46,6 +61,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must be a path on this site, starting with a single '/'."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -58,6 +78,79 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must be a path on this site, starting with a single '/'."
+    ]
+  },
+  "traceId": "{trace-id}"
+}
+
+## page url that is protocol relative once a browser drops the tab: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must not contain whitespace, control characters or backslashes."
+    ]
+  },
+  "traceId": "{trace-id}"
+}
+
+## page url that is protocol relative once a browser drops the line break: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must not contain whitespace, control characters or backslashes."
+    ]
+  },
+  "traceId": "{trace-id}"
+}
+
+## page url that is protocol relative once a browser reads the backslash as a slash: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must not contain whitespace, control characters or backslashes."
+    ]
+  },
+  "traceId": "{trace-id}"
+}
+
+## page url with a space: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must not contain whitespace, control characters or backslashes."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -70,6 +163,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must be a path on this site, starting with a single '/'."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -82,6 +180,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL must be at most 2048 characters."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -97,6 +200,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -121,6 +229,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageTitle": [
+      "The page title is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -133,6 +246,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageTitle": [
+      "The page title is required."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -145,6 +263,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageTitle": [
+      "The page title must be at most 500 characters."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -160,6 +283,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reaction": [
+      "The reaction must be thumbsUp or thumbsDown."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -172,6 +300,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reaction": [
+      "The reaction must be thumbsUp or thumbsDown."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -211,6 +344,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "comment": [
+      "A comment needs at least one reason."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -223,6 +361,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "comment": [
+      "The comment must be at most 2000 characters."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -238,6 +381,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasonSetVersion": [
+      "Reasons need a reason set version above 0, and a reason set version needs reasons."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -250,6 +398,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasonSetVersion": [
+      "Reasons need a reason set version above 0, and a reason set version needs reasons."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -262,6 +415,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasonSetVersion": [
+      "Reasons need a reason set version above 0, and a reason set version needs reasons."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -274,6 +432,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasonSetVersion": [
+      "Reasons need a reason set version above 0, and a reason set version needs reasons."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -286,6 +449,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasonSetVersion": [
+      "Reasons need a reason set version above 0, and a reason set version needs reasons."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -313,6 +481,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasons": [
+      "Each reason must be one that fits the reaction."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -328,6 +501,11 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "reasons": [
+      "Each reason must be one that fits the reaction."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 
@@ -364,6 +542,21 @@ status: 204 No Content
 ## unknown property is ignored: PUT /docs/_api/v1/page-feedback/{{$guid}}
 status: 204 No Content
 
+## feedback key in the body: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 204 No Content
+
+## feedback key that is not a guid: PUT /docs/_api/v1/page-feedback/{{$guid}}
+status: 400 Bad Request
+content-type: application/problem+json
+
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "Failed to read parameter \"PageFeedbackRequest request\" from the request body as JSON.",
+  "traceId": "{trace-id}"
+}
+
 ## empty object: PUT /docs/_api/v1/page-feedback/{{$guid}}
 status: 400 Bad Request
 content-type: application/problem+json
@@ -373,6 +566,17 @@ content-type: application/problem+json
   "title": "Invalid arguments",
   "status": 400,
   "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": [
+      "The page URL is required."
+    ],
+    "pageTitle": [
+      "The page title is required."
+    ],
+    "reaction": [
+      "The reaction must be thumbsUp or thumbsDown."
+    ]
+  },
   "traceId": "{trace-id}"
 }
 

@@ -7,6 +7,7 @@ using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
+using Elastic.Documentation.Publishing;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Links;
@@ -53,6 +54,7 @@ public class AssemblerCrossLinkFetcher(
 		});
 
 		var results = await Task.WhenAll(tasks);
+		RecordRegistryHints(await FetchLinkRegistry(ctx), RegistryUrl, [.. reposToFetch.Select(r => r.Name)]);
 
 		var linkReferences = results.ToDictionary(r => r.Name, r => r.linkReference);
 		var linkIndexEntries = results.ToDictionary(r => r.Name, r => r.linkIndexEntry);
@@ -62,6 +64,7 @@ public class AssemblerCrossLinkFetcher(
 			DeclaredRepositories = declaredRepositories,
 			LinkIndexEntries = linkIndexEntries.ToFrozenDictionary(),
 			LinkReferences = linkReferences.ToFrozenDictionary(),
+			LinkHints = CollectedLinkHints,
 		};
 	}
 }

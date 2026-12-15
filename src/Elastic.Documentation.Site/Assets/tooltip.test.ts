@@ -343,6 +343,80 @@ describe('tooltips', () => {
         expect(topLayer[topLayer.length - 1]).toBe(tooltip())
     })
 
+    it('shows a property name its path from the permalink label, in the mono theme', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-query-bool" aria-label="Link to query.bool" data-tooltip="Copy link"></a><code id="nested">bool</code></dt></div></dl>`
+        )
+        pointer('pointerover', byId('nested'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBe('query.bool')
+        expect(tooltip()!.dataset.theme).toBe('mono')
+    })
+
+    it('shows the label as written, even for a field named like the map key wording', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-settings-ap" aria-label="Link to settings.additional property" data-tooltip="Copy link"></a><code id="literal">additional property</code></dt></div></dl>`
+        )
+        pointer('pointerover', byId('literal'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBe('settings.additional property')
+    })
+
+    it('shows the path a property name carries itself under a map, in the mono theme', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-aggs-a-terms" aria-label="Link to aggregations.additional property.terms" data-tooltip="Copy link"></a><code id="under-map" data-tooltip="aggregations.*.terms">terms</code></dt></div></dl>`
+        )
+        pointer('pointerover', byId('under-map'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBe('aggregations.*.terms')
+        expect(tooltip()!.dataset.theme).toBe('mono')
+    })
+
+    it('shows nothing on a property name whose own tooltip is empty, such as a map key row without a path', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-string" aria-label="Link to additional property" data-tooltip="Copy link"></a><code id="pathless-key" data-tooltip="">property name*</code></dt></div></dl>`
+        )
+        byId('plain').focus()
+        await vi.advanceTimersByTimeAsync(0)
+
+        pointer('pointerover', byId('pathless-key'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBe('Back to top')
+    })
+
+    it('shows nothing on a top-level property name, whose path is its name', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-query" aria-label="Link to query" data-tooltip="Copy link"></a><code id="top">query</code></dt></div></dl>`
+        )
+        pointer('pointerover', byId('top'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBeNull()
+    })
+
+    it('keeps the tooltip of a focused control while the pointer crosses a top-level property name', async () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            `<dl class="property-list"><div><dt><a class="property-anchor" href="#req-query" aria-label="Link to query" data-tooltip="Copy link"></a><code id="top">query</code></dt></div></dl>`
+        )
+        byId('plain').focus()
+        await vi.advanceTimersByTimeAsync(0)
+
+        pointer('pointerover', byId('top'))
+        await vi.advanceTimersByTimeAsync(80)
+
+        expect(shown()).toBe('Back to top')
+    })
+
     it('swaps the text of the tooltip on screen for a moment', async () => {
         pointer('pointerover', byId('copy'))
         await vi.advanceTimersByTimeAsync(80)

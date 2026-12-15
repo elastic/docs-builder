@@ -17,6 +17,7 @@ using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
@@ -24,6 +25,7 @@ using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Publishing;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Build.Tests;
@@ -63,7 +65,7 @@ public class AssemblerOpenApiBuildStepIntegrationTests
 		var fileSystem = new FileSystem();
 		var collector = new DiagnosticsCollector([]);
 		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-		var assemblyConfig = AssemblyConfiguration.Deserialize(
+		var assemblyConfig = AssemblyLoader.Deserialize(
 			$$"""
 			environments:
 			  staging:
@@ -145,7 +147,7 @@ public class AssemblerOpenApiBuildStepIntegrationTests
 	private static (AssemblerApiSections Sections, SiteNavigation Navigation) ApisSiteNavigation(Workspace workspace)
 	{
 		var apiSections = AssemblerApiSections.Create(workspace.Context, workspace.Sources);
-		var siteNavFile = SiteNavigationFile.Deserialize(
+		var siteNavFile = SiteNavigationLoader.Deserialize(
 			// language=yaml
 			"""
 			toc:
@@ -342,10 +344,12 @@ public class AssemblerOpenApiBuildStepIntegrationTests
 			u => u.StartsWith("/docs/api/elasticsearch/v8/", StringComparison.Ordinal),
 			"an older major lists its pages, not just its landing"
 		);
-		urls.Should().Contain(
-			["/docs/api/elasticsearch/servers", "/docs/api/elasticsearch/v8/servers"],
-			"a page hidden from the sidebar still renders and names itself as canonical"
-		);
+		foreach (var legacy in new[] { "/docs/api/elasticsearch/servers", "/docs/api/elasticsearch/v8/servers" })
+		{
+			urls.Should().NotContain(legacy, "the Servers page, kept only for old links, stays out of the sitemap");
+			var page = Path.Join(workspace.OutputDirectory, legacy, "index.html");
+			workspace.FileSystem.File.Exists(page).Should().BeTrue($"{legacy} still renders for old links");
+		}
 
 		ShouldEachNameItselfCanonical(workspace, urls);
 	}

@@ -387,16 +387,32 @@ internal sealed class SyncCommand(ContentStackClient client, SourcingConfigurati
 				}
 			}
 
-			var result = isDelta
-				? await client.DeltaSyncAsync(cursor.SyncToken!, maxPages: maxPages, progress: progress, onPage: OnPage, ct: ct)
-				: await client.InitialSyncAsync(
-					resumePaginationToken: cursor.PaginationToken,
-					contentTypeUid: cursor.PaginationToken == null ? contentType : null,
-					maxPages: maxPages,
-					progress: progress,
-					onPage: OnPage,
-					ct: ct
+			SyncResult result;
+			try
+			{
+				result = isDelta
+					? await client.DeltaSyncAsync(cursor.SyncToken!, maxPages: maxPages, progress: progress, onPage: OnPage, ct: ct)
+					: await client.InitialSyncAsync(
+						resumePaginationToken: cursor.PaginationToken,
+						contentTypeUid: cursor.PaginationToken == null ? contentType : null,
+						maxPages: maxPages,
+						progress: progress,
+						onPage: OnPage,
+						ct: ct
+					);
+			}
+			catch (UnknownContentTypeException)
+			{
+				// One deleted upstream type must not abort the other lanes; the workflow annotation makes it visible.
+				AnsiConsole.MarkupLine(
+					$"[yellow]Skipping '{Markup.Escape(contentType)}': Contentstack no longer has this content type. Remove it from PageContentTypes.[/]"
 				);
+				Console.Out.WriteLine(
+					$"::warning title=Contentstack content type missing::'{contentType}' is not a valid content type in Contentstack; remove it from PageContentTypes"
+				);
+				overallTask?.Increment(1);
+				continue;
+			}
 
 			await writeSemaphore.WaitAsync(ct);
 			try

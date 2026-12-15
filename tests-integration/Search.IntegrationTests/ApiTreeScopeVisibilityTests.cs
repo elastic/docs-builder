@@ -5,11 +5,11 @@
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.Search;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.Common;
 using Elastic.Documentation.Search.Contract;
 using Elastic.Documentation.Search.Contract.Mapping;
+using Elastic.Documentation.Search.Queries;
 using Elastic.Mapping;
 using Elastic.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -234,7 +234,7 @@ public class ApiTreeScopeVisibilityTests
 				{
 					Elasticsearch = new ElasticsearchEndpoint { Uri = uri, Username = "elastic", Password = "unused" }
 				},
-				new SearchConfiguration { Synonyms = [], Rules = [], DiminishTerms = [] }
+				new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = [] }
 			);
 			var index = new DisposableIndex(accessor, $"api-tree-scope-check-{Guid.NewGuid():N}");
 			try

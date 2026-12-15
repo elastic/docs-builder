@@ -10,6 +10,7 @@ using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Tests.Isolation;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Site;
 using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Layout;
@@ -164,6 +165,24 @@ public class SecondaryNavRenderingTests() : DocumentationSetNavigationTestBase()
 		var html = await _ApiIdentity.Create(bar).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+	}
+
+	[Test]
+	public async Task ApiIdentityWithOneVersionNamesItInTheTriggerAndOffersNoVersionMenu()
+	{
+		var bar = new ApiIdentity(
+			"Alpha API",
+			null,
+			[new ApiIdentityProductGroup(null, [new ApiIdentityProduct("Alpha API", "/a/", true, null)])],
+			"/docs/api/",
+			[new NavigationSelectOption("v9 (latest)", "/a/", true, "v9")],
+			new ApiSpecDownload("/a.json", "/a.yaml")
+		);
+
+		var html = await _ApiIdentity.Create(bar).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+
+		html.Should().Contain("<span class=\"api-identity-version-label\">v9</span>");
+		html.Should().NotContain("api-version-switcher", "one version is not a choice");
 	}
 
 	[Test]

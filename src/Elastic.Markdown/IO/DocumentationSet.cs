@@ -14,6 +14,7 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Toc.CliReference;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Navigation;
@@ -91,7 +92,7 @@ public class DocumentationSet : INavigationTraversable
 
 		var fileFactory = new MarkdownFileFactory(context, MarkdownParser, EnabledExtensions);
 		Navigation = new DocumentationSetNavigation<MarkdownFile>(
-			context.ConfigurationYaml,
+			context.Definition,
 			context,
 			fileFactory,
 			null,
@@ -272,10 +273,9 @@ public class DocumentationSet : INavigationTraversable
 		_resolved = true;
 	}
 
-	public RepositoryLinks CreateLinkReference()
+	public LinkManifest CreateLinkReference()
 	{
 		var redirects = Configuration.Redirects;
-		var crossLinks = Context.Collector.CrossLinks.ToHashSet().OrderBy(l => l).ToArray();
 
 		var leafs = NavigationIndexedByOrder.Values.OfType<ILeafNavigationItem<MarkdownFile>>().ToArray();
 		var nodes = NavigationIndexedByOrder.Values.OfType<INodeNavigationItem<INavigationModel, INavigationItem>>().ToArray();
@@ -289,31 +289,24 @@ public class DocumentationSet : INavigationTraversable
 			)
 			.ToList();
 
-		var links = markdownInNavigation
-			.Select(tuple =>
-			{
-				var path = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+		var pages = markdownInNavigation.Select(
+			tuple => new LinkPage(
+				RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
 					? tuple.Markdown.LinkReferenceRelativePath.Replace('\\', '/')
-					: tuple.Markdown.LinkReferenceRelativePath;
-				return (Path: path, tuple.Markdown, tuple.Navigation);
-			})
-			.DistinctBy(tuple => tuple.Path)
-			.OrderBy(tuple => tuple.Path)
-			.ToDictionary(tuple => tuple.Path, tuple =>
-			{
-				var anchors = tuple.Markdown.Anchors.Count == 0 ? null : tuple.Markdown.Anchors.ToArray();
-				return new LinkMetadata { Anchors = anchors, Hidden = tuple.Navigation.ExcludeFromIndexing };
-			});
+					: tuple.Markdown.LinkReferenceRelativePath,
+				[.. tuple.Markdown.Anchors],
+				tuple.Navigation.ExcludeFromIndexing
+			)
+		);
 
-		return new RepositoryLinks
-		{
-			Redirects = redirects,
-			UrlPathPrefix = Context.UrlPathPrefix,
-			Origin = Context.Git,
-			Links = links,
-			CrossLinks = crossLinks,
-			Floating = CreateFloatingLinkSections()
-		};
+		return LinkManifest.From(
+			Context.Git,
+			Context.UrlPathPrefix,
+			pages,
+			Context.Collector.CrossLinks,
+			redirects,
+			CreateFloatingLinkSections()
+		);
 	}
 
 	private Dictionary<string, FloatingLinkSection>? CreateFloatingLinkSections()
@@ -350,11 +343,11 @@ public class DocumentationSet : INavigationTraversable
 		}
 
 		// Auto-enable CLI reference extension when the TOC contains a cli: entry
-		if (HasCliReferenceRef(Context.ConfigurationYaml.TableOfContents))
+		if (HasCliReferenceRef(Context.Definition.TableOfContents))
 			list.Add(new CliReferenceDocsBuilderExtension(Context));
 
 		// Auto-enable listing extension when the TOC contains a listing: entry
-		if (HasListingRef(Context.ConfigurationYaml.TableOfContents))
+		if (HasListingRef(Context.Definition.TableOfContents))
 			list.Add(new ListingDocsBuilderExtension(Context, MarkdownParser));
 
 		return list.AsReadOnly();

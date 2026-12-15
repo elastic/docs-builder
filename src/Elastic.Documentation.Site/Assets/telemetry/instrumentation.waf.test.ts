@@ -7,16 +7,27 @@
 // the test flushes the provider because the Node batch processor doesn't flush on pagehide.
 import { config } from '../config'
 import { initializeOtel } from './instrumentation'
-import { logs } from '@opentelemetry/api-logs'
+import { logInfo } from './logging'
+import { logs } from '@opentelemetry/api'
 import { createServer, type IncomingHttpHeaders } from 'node:http'
 
 const collector = {
-    requests: [] as { path: string; headers: IncomingHttpHeaders }[],
+    requests: [] as {
+        path: string
+        headers: IncomingHttpHeaders
+        body: string
+    }[],
 }
 const server = createServer((req, res) => {
-    collector.requests.push({ path: req.url ?? '', headers: req.headers })
-    req.resume()
-    res.writeHead(200).end()
+    const chunks: Buffer[] = []
+    req.on('data', (c: Buffer) => chunks.push(c)).on('end', () => {
+        collector.requests.push({
+            path: req.url ?? '',
+            headers: req.headers,
+            body: Buffer.concat(chunks).toString('latin1'),
+        })
+        res.writeHead(200).end()
+    })
 })
 
 beforeAll(() => new Promise<void>((resolve) => server.listen(47811, resolve)))
@@ -37,7 +48,8 @@ it('the real log exporter waits for the WAF token before it sends', async () => 
         collector.requests.filter((r) => r.path.endsWith('/v1/o/l'))
 
     expect(initializeOtel()).toBe(true)
-    logs.getLogger('waf-test').emit({ body: 'hello' })
+    // The app's helper, so a logging.ts that targets a different API copy fails here.
+    logInfo('hello')
     const flushed = (
         logs.getLoggerProvider() as unknown as { forceFlush(): Promise<void> }
     ).forceFlush()
@@ -49,4 +61,6 @@ it('the real log exporter waits for the WAF token before it sends', async () => 
     await flushed
     expect(logExports()).toHaveLength(1)
     expect(logExports()[0].headers['x-docs-session']).toBe('active')
+    // the OTLP JSON body carries the log text
+    expect(logExports()[0].body).toContain('hello')
 })

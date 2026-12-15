@@ -6,6 +6,7 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using Elastic.Documentation.DocumentationSets;
 
 namespace Elastic.Documentation.Configuration.Tests.Golden;
 
@@ -40,6 +41,10 @@ internal static class ModelDump
 	private static void WriteValue(StringBuilder sb, string label, object? value, int depth, List<object> path, Context context)
 	{
 		var pad = new string(' ', depth * 2);
+		value = AsText(value);
+		// a union is its case: the dump shows the value it wraps, as it showed the case before the union existed
+		if (value?.GetType().GetInterfaces().Any(i => i.FullName == "System.Runtime.CompilerServices.IUnion") == true)
+			value = value.GetType().GetProperty("Value")!.GetValue(value);
 		if (value is null || IsScalar(value))
 		{
 			_ = sb.Append(pad).Append(label).Append(": ").Append(Scalar(value)).Append('\n');
@@ -54,7 +59,7 @@ internal static class ModelDump
 
 		if (depth > MaxDepth || path.Any(p => ReferenceEquals(p, value)))
 		{
-			_ = sb.Append(pad).Append(label).Append(": <cycle ").Append(value.GetType().Name).Append(">\n");
+			_ = sb.Append(pad).Append(label).Append(": <cycle ").Append(NameOf(value.GetType())).Append(">\n");
 			return;
 		}
 
@@ -120,7 +125,7 @@ internal static class ModelDump
 	{
 		var pad = new string(' ', depth * 2);
 		var type = value.GetType();
-		_ = sb.Append(pad).Append(label).Append(" <").Append(type.Name).Append(">:").Append('\n');
+		_ = sb.Append(pad).Append(label).Append(" <").Append(NameOf(type)).Append(">:").Append('\n');
 		foreach (var member in Members(type))
 		{
 			if (context.Skip.Contains(member.Name))
@@ -168,6 +173,14 @@ internal static class ModelDump
 		return d;
 	}
 
+	// a typed table-of-contents path reads as the string it wraps, as it did before it had a type
+	private static object? AsText(object? value) => value switch
+	{
+		DocsetPath docsetPath => docsetPath.Value,
+		ContainerPath containerPath => containerPath.Value,
+		_ => value
+	};
+
 	private static bool IsScalar(object value) =>
 		value is string or bool or char or Enum or Uri or DateTime or DateTimeOffset or TimeSpan or Guid or Version or DateOnly
 			|| value.GetType().IsPrimitive
@@ -187,6 +200,20 @@ internal static class ModelDump
 	};
 
 	// generic types are matched by name: the unbound form `typeof(X<,>)` is formatted differently by different curb versions
+	/// <summary>
+	/// The verified snapshots name these records as they were called when the snapshots were taken: the dump stays byte-identical
+	/// across the rename to the catalog types.
+	/// </summary>
+	private static string NameOf(Type type) => type.Name switch
+	{
+		"ProductCatalog" => "ProductsConfiguration",
+		"VersioningSystemCatalog" => "VersionsConfiguration",
+		"LegacyUrlMappingCatalog" => "LegacyUrlMappingConfiguration",
+		"RelatedLearningCatalog" => "RelatedLearningConfiguration",
+		"SiteNavigationDefinition" => "SiteNavigationFile",
+		var name => name
+	};
+
 	private static bool IsKeyValuePair(Type t) => t.IsGenericType && t.GetGenericTypeDefinition().Name == "KeyValuePair`2";
 
 	private static bool IsMapType(Type t) =>

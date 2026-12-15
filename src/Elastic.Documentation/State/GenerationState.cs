@@ -20,6 +20,9 @@ public record GenerationState
 	[JsonPropertyName("skip_open_api")]
 	public bool SkipOpenApi { get; init; }
 
+	[JsonPropertyName("cross_links_incomplete")]
+	public bool CrossLinksIncomplete { get; init; }
+
 	[JsonPropertyName("git")]
 	public required GitCheckoutInformation Git { get; init; }
 }

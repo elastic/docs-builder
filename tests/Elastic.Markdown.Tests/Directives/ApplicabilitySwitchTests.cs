@@ -104,6 +104,28 @@ Content B
 	public void RendersHtml() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
 }
 
+// Reproduces elastic/docs-builder#5007: a key with no value followed by a comma lost its badge in the tab label.
+[InheritsTests]
+public class ApplicabilitySwitchEmptyValueKeysTests() : DirectiveTest<AppliesSwitchBlock>(
+	"""
+:::::{applies-switch}
+
+::::{applies-item} { self:, ece: ga 4.2 }
+Content A
+::::
+
+::::{applies-item} { ess:, ece: }
+Content B
+::::
+
+:::::
+"""
+)
+{
+	[Test]
+	public void RendersEveryBadgeInTheTabLabels() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+}
+
 [InheritsTests]
 public class MultipleApplicabilitySwitchTests() : DirectiveTest<AppliesSwitchBlock>(
 	"""
@@ -233,8 +255,8 @@ Content for removed version
 
 		foreach (var (definition1, definition2) in testCases)
 		{
-			var key1 = AppliesItemBlock.GenerateSyncKey(definition1, Block!.Build.ProductsConfiguration);
-			var key2 = AppliesItemBlock.GenerateSyncKey(definition2, Block!.Build.ProductsConfiguration);
+			var key1 = AppliesItemBlock.GenerateSyncKey(definition1, Block!.Build.Catalog.Products);
+			var key2 = AppliesItemBlock.GenerateSyncKey(definition2, Block!.Build.Catalog.Products);
 			key1.Should().Be(key2, $"Sync keys should be the same for '{definition1}' and '{definition2}'");
 		}
 	}
@@ -253,8 +275,8 @@ Content for removed version
 
 		foreach (var (yamlObject, equivalentSyntax) in testCases)
 		{
-			var key1 = AppliesItemBlock.GenerateSyncKey(yamlObject, Block!.Build.ProductsConfiguration);
-			var key2 = AppliesItemBlock.GenerateSyncKey(equivalentSyntax, Block!.Build.ProductsConfiguration);
+			var key1 = AppliesItemBlock.GenerateSyncKey(yamlObject, Block!.Build.Catalog.Products);
+			var key2 = AppliesItemBlock.GenerateSyncKey(equivalentSyntax, Block!.Build.Catalog.Products);
 			key1.Should().Be(
 				key2,
 				$"Sync keys should be the same for YAML object '{yamlObject}' and equivalent syntax '{equivalentSyntax}'"
@@ -285,7 +307,7 @@ Content for removed version
 
 		foreach (var (definition, expectedKey) in expectedKeys)
 		{
-			var actualKey = AppliesItemBlock.GenerateSyncKey(definition, Block!.Build.ProductsConfiguration);
+			var actualKey = AppliesItemBlock.GenerateSyncKey(definition, Block!.Build.Catalog.Products);
 
 			actualKey.Should().Be(
 				expectedKey,
@@ -296,7 +318,7 @@ Content for removed version
 			// Also verify multiple invocations in this run produce the same key
 			var keys = Enumerable
 				.Range(0, 5)
-				.Select(_ => AppliesItemBlock.GenerateSyncKey(definition, Block!.Build.ProductsConfiguration))
+				.Select(_ => AppliesItemBlock.GenerateSyncKey(definition, Block!.Build.Catalog.Products))
 				.ToList();
 
 			keys.Distinct().Should().HaveCount(1, $"All invocations for '{definition}' should produce identical keys");

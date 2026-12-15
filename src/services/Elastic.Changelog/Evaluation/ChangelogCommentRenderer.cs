@@ -4,6 +4,7 @@
 
 using System.Text;
 using Elastic.Changelog;
+using Elastic.Documentation.ReleaseNotes;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -242,7 +243,7 @@ internal static class ChangelogCommentRenderer
 	/// so the PR's release-notes status can be determined. Tone is "labels not set yet", not
 	/// "generation failed" — the author just hasn't told us what type of change this is.
 	/// <para>
-	/// Step 2 (changelog file invalid — <c>evaluate-pr</c>, <see cref="ValidationGate.File"/>)
+	/// Step 2 (changelog file invalid — <c>changelog validate</c>, <see cref="ValidationGate.File"/>)
 	/// and Step 3 (full require-changelog-file failure) will use separate render methods added
 	/// when those workflow paths are built.
 	/// </para>
@@ -415,35 +416,157 @@ internal static class ChangelogCommentRenderer
 		string.Join("\n", Title, "", "⏭️ **Excluded from release notes** — this PR will not appear in the changelog.");
 
 	/// <summary>
+	/// Where the files that a PR adds can be opened. They exist in the head of the PR until it merges, so the link points at the head
+	/// commit of the head repository (a fork, for a fork PR) and not at the default branch of the base repository.
+	/// </summary>
+	internal readonly record struct BlobLinkBase(string Owner, string Repo, string Ref);
+
+	/// <summary>
 	/// Renders the Step 2 (entry gate) body: one section per file listing errors first, then
 	/// warnings, each finding as a bullet. Files link to their GitHub blob URLs.
 	/// </summary>
-	internal static string RenderEntriesInvalid(IReadOnlyList<EntryFinding> findings, string? owner, string? repo, string? defaultBranch)
+	internal static string RenderEntriesInvalid(IReadOnlyList<EntryFinding> findings, BlobLinkBase? links)
 	{
-		var branch = defaultBranch ?? "main";
-		var parts = new List<string> { Title, "", "📋 **Changelog entry file validation failed** — fix the issues below and push again." };
+		var parts = new List<string> { Title, "", "❌ **Changelog check failed** — fix the issues below and push again." };
+		parts.AddRange(FindingSections(findings, links));
+		return Truncate(string.Join("\n", parts));
+	}
 
-		// Group by file, errors before warnings within each group
-		var byFile = findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-
-		foreach (var group in byFile)
+	/// <summary>One section per file, errors before warnings, each finding as a bullet.</summary>
+	private static IEnumerable<string> FindingSections(IReadOnlyList<EntryFinding> findings, BlobLinkBase? links)
+	{
+		foreach (var group in findings.GroupBy(f => f.File).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
 		{
-			var filePath = group.Key;
-			var fileRef = !string.IsNullOrWhiteSpace(owner) && !string.IsNullOrWhiteSpace(repo)
-				? $"[{WrapInlineCode(filePath)}](https://github.com/{owner}/{repo}/blob/{branch}/{string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString))})"
-				: WrapInlineCode(filePath);
-
-			parts.Add("");
-			parts.Add($"**{fileRef}**");
+			yield return "";
+			// A finding about the PR as a whole has no file: list it without a heading, not under an empty one.
+			if (!string.IsNullOrEmpty(group.Key))
+				yield return $"**{FileLink(group.Key, links)}**";
 
 			foreach (var finding in group.OrderBy(f => f.Severity))
-			{
-				var icon = finding.Severity == "Error" ? "❌" : "⚠️";
-				parts.Add($"- {icon} {finding.Message}");
-			}
+				yield return $"- {(finding.Severity == "Error" ? "❌" : "⚠️")} {finding.Message}";
+		}
+	}
+
+	/// <summary>
+	/// Renders the body for a passing PR that adds notes or amends, or whose entry files only have warnings: where each note lands, what
+	/// each amend does to its parent bundle, and the warnings. A passing check is never reported as a failure.
+	/// </summary>
+	internal static string RenderValidPr(
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
+	)
+	{
+		var subject = notes.Count > 0 || amends.Count > 0 ? "Changelog notes and amends are valid" : "Changelog entry files are valid";
+		var parts = new List<string> { Title, "", warnings.Count > 0 ? $"✅ **{subject}**, with warnings" : $"✅ **{subject}**" };
+		parts.AddRange(ValidSections(notes, amends, warnings, links));
+		return Truncate(string.Join("\n", parts));
+	}
+
+	/// <summary>Adds the notes, amends and warnings sections to a body that already says whether the PR is in the release notes.</summary>
+	internal static string AppendValidSections(
+		string body,
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
+	) => Truncate(string.Join("\n", [body, .. ValidSections(notes, amends, warnings, links)]));
+
+	private static List<string> ValidSections(
+		IReadOnlyList<NoteSummary> notes,
+		IReadOnlyList<AmendSummary> amends,
+		IReadOnlyList<EntryFinding> warnings,
+		BlobLinkBase? links
+	)
+	{
+		var parts = new List<string>();
+		if (notes.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Notes**");
+			foreach (var note in notes.OrderBy(n => n.File, StringComparer.OrdinalIgnoreCase))
+				parts.Add($"- {FileLink(note.File, links)}: {DescribeNoteReleases(note.Releases)}");
 		}
 
-		return Truncate(string.Join("\n", parts));
+		if (amends.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Amends**");
+			foreach (var amend in amends.OrderBy(a => a.File, StringComparer.OrdinalIgnoreCase))
+				parts.Add($"- {FileLink(amend.File, links)}: {DescribeAmend(amend)}");
+		}
+
+		if (warnings.Count > 0)
+		{
+			parts.Add("");
+			parts.Add("**Warnings**");
+			parts.AddRange(FindingSections(warnings, links));
+		}
+
+		return parts;
+	}
+
+	private static string DescribeNoteReleases(IReadOnlyList<NoteRelease> releases)
+	{
+		if (releases.Count == 0)
+			return "this note doesn't list any releases.";
+
+		// The version names the release; the product is added only when the note lists more than one, so two products with the same version stay apart.
+		var withProduct = releases.Select(r => r.Product).Distinct(StringComparer.Ordinal).Count() > 1;
+		return string.Join(
+			" ",
+			releases.Select(r => DescribeState(WrapInlineCode(withProduct ? $"{r.Product} {r.Version}" : r.Version), r.State))
+		);
+	}
+
+	private static string DescribeState(string release, NoteReleaseState state) => state switch
+	{
+		NoteReleaseState.Released =>
+			$"{release} is released: this note is added to its published release notes when the PR merges, unless those were written by hand.",
+		NoteReleaseState.Unreleased => $"{release} isn't released yet. The note will be included in its release notes.",
+		_ => $"I couldn't check whether {release} is released. This doesn't block the PR."
+	};
+
+	private static string DescribeAmend(AmendSummary amend)
+	{
+		var changes = new List<string>();
+		if (amend.Added > 0)
+			changes.Add($"adds {amend.Added} {(amend.Added == 1 ? "entry" : "entries")}");
+		if (amend.Removed > 0 || amend.Unmatched > 0)
+			changes.Add(DescribeRemovals(amend));
+		if (amend.IntroReplaced)
+			changes.Add("replaces the intro");
+		var version = WrapInlineCode(amend.Version ?? Path.GetFileNameWithoutExtension(amend.Parent));
+		return changes.Count == 0
+			? $"Doesn't change the {version} release notes."
+			: $"Changes the {version} release notes: {string.Join(", ", changes)}. Published when the PR merges.";
+	}
+
+	private static string DescribeRemovals(AmendSummary amend)
+	{
+		static string Entries(int count) => $"{count} {(count == 1 ? "entry" : "entries")}";
+
+		// Without the published bundle the exclusions cannot be checked: say what the file asks for, not what it does.
+		if (amend.RemovalsUnchecked)
+			return $"asks to remove {Entries(amend.Removed)} (couldn't check them against the published release notes)";
+
+		// Removed counts distinct entries: two exclusions that name the same entry remove it once. An exclusion that names no entry is not a removal.
+		var removes = amend.Removed > 0 ? $"removes {Entries(amend.Removed)}" : "removes nothing";
+		return amend.Unmatched > 0
+			? $"{removes} ({amend.Unmatched} {(amend.Unmatched == 1 ? "removal doesn't" : "removals don't")} match the release notes)"
+			: removes;
+	}
+
+	private static string FileLink(string filePath, BlobLinkBase? links)
+	{
+		if (links is not { } link)
+			return WrapInlineCode(filePath);
+
+		// The ref can be a branch name such as release#candidate: escape it as well as the path, keeping the / separators.
+		var reference = string.Join("/", link.Ref.Split('/').Select(Uri.EscapeDataString));
+		var path = string.Join("/", filePath.Split('/').Select(Uri.EscapeDataString));
+		return $"[{WrapInlineCode(filePath)}](https://github.com/{link.Owner}/{link.Repo}/blob/{reference}/{path})";
 	}
 
 	/// <summary>
@@ -463,7 +586,7 @@ internal static class ChangelogCommentRenderer
 	)
 	{
 		var dir = changelogDir ?? "docs/changelog";
-		var expectedPath = $"{dir}/{prNumber}.yaml";
+		var expectedPath = $"{dir}/{ChangelogFileName.Canonical(prNumber)}";
 
 		if (isFork)
 		{
@@ -497,9 +620,8 @@ internal static class ChangelogCommentRenderer
 
 			var docsBuilderLines = new List<string>
 			{
-				$"docs-builder changelog add \\",
+				$"docs-builder changelog add {prNumber} \\",
 				$"  --concise \\",
-				$"  --pr {prNumber} \\",
 				"  --type enhancement \\",
 				"  --title \"Describe your change clearly\"",
 			};

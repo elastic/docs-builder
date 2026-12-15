@@ -34,7 +34,7 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 		sleep: (_, _) => Task.CompletedTask
 	);
 
-	private GitHubReleaseChangelogService CreateService() =>
+	private GitHubReleaseChangelogService CreateService(IGitHubBackportService? backportService = null) =>
 		new(
 			LoggerFactory,
 			ConfigurationContext,
@@ -42,7 +42,8 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 			_mockReleaseService,
 			_mockPrService,
 			commitRangeService: _mockCommitRangeService,
-			entryFetcher: _offlineEntryFetcher
+			entryFetcher: _offlineEntryFetcher,
+			backportService: backportService ?? A.Fake<IGitHubBackportService>()
 		);
 
 	[After(Test)]
@@ -110,6 +111,75 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot("warning  No PRs found in commit range for this release. No changelogs will be created.");
+	}
+
+	[Test]
+	public async Task ReleaseVersion_PullRequestWhoseTitleReadsLikeABackport_IsTracedToItsOriginal()
+	{
+		ArrangeRelease("v9.2.0", 300);
+		A.CallTo(
+			() => _mockCommitRangeService.ResolvePullRequestsAsync(A<IDiagnosticsCollector>._, A<CommitRangeArguments>._, A<Cancel>._)
+		).Returns(new CommitRangeResolution
+		{
+			TotalCommits = 1,
+			PullRequests =
+			[
+				new CommitRangePullRequest
+				{
+					Number = 300,
+					Url = "https://github.com/elastic/elasticsearch/pull/300",
+					CommitShas = ["abc123"],
+					Title = "Fix the thing (backport #100)"
+				}
+			],
+			CommitsWithoutPullRequest = []
+		});
+		var backports = A.Fake<IGitHubBackportService>();
+		_ = A.CallTo(
+			() => backports.ResolveRootsAsync(
+				A<IDiagnosticsCollector>._,
+				"elastic",
+				"elasticsearch",
+				A<IReadOnlyCollection<int>>._,
+				A<IReadOnlyDictionary<int, DateTimeOffset>>._,
+				A<Cancel>._
+			)
+		).Returns(
+			(IReadOnlyDictionary<int, BackportRoots?>?)new Dictionary<int, BackportRoots?>
+			{
+				[300] = new BackportRoots([100], BackportRootRoute.Title, RoutesDisagree: false)
+			}
+		);
+		A.CallTo(() => _mockPrService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Fix the thing",
+			Labels = []
+		});
+		var outputDir = CreateOutputDirectory();
+		FileSystem.Directory.CreateDirectory(outputDir);
+
+		var result = await CreateService(backports).CreateChangelogsFromRelease(
+			Collector,
+			new CreateChangelogsFromReleaseArguments
+			{
+				Repository = "elastic/elasticsearch",
+				Version = "v9.2.0",
+				Output = outputDir,
+				CreateBundle = false
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Success.Should().BeTrue();
+		FileSystem
+			.Directory
+			.GetFiles(outputDir, "*.yaml")
+			.Select(FileSystem.Path.GetFileName)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.StartWith("100-");
 	}
 
 	// -----------------------------------------------------------------------
@@ -196,6 +266,92 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 		bundleFiles.Should().HaveCount(1, "a bundle file should be created when CreateBundle = true");
 	}
 
+	[Test]
+	public async Task GhRelease_WithNoPrsInRange_WritesEmptyBundle()
+	{
+		ArrangeRelease("v9.2.0");
+		var outputDir = CreateOutputDirectory();
+		var input = new CreateChangelogsFromReleaseArguments
+		{
+			Repository = "elastic/elasticsearch",
+			Version = "v9.2.0",
+			Output = outputDir,
+			CreateBundle = true
+		};
+
+		var result = await CreateService().CreateChangelogsFromRelease(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		AssertEmptyBundle(result, outputDir);
+	}
+
+	[Test]
+	public async Task GhRelease_WithAllPrsExcludedByLabelRules_WritesEmptyBundle()
+	{
+		ArrangeRelease("v9.2.0", 12345, 12346);
+		A.CallTo(() => _mockPrService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
+		{
+			Title = "Refactor",
+			Labels = ["skip:releaseNotes"]
+		});
+
+		// language=yaml
+		const string configContent =
+			"""
+			pivot:
+			  types:
+			    feature: "type:feature"
+			    bug-fix:
+			    breaking-change:
+			lifecycles:
+			  - preview
+			  - beta
+			  - ga
+			bundle:
+			  description: "Configured introduction for {version}."
+			rules:
+			  create:
+			    products:
+			      elasticsearch:
+			        exclude: "skip:releaseNotes"
+			""";
+		var configDir = CreateOutputDirectory();
+		FileSystem.Directory.CreateDirectory(configDir);
+		var configPath = FileSystem.Path.Join(configDir, "changelog.yml");
+		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
+
+		var outputDir = CreateOutputDirectory();
+		var input = new CreateChangelogsFromReleaseArguments
+		{
+			Repository = "elastic/elasticsearch",
+			Version = "v9.2.0",
+			Output = outputDir,
+			Config = configPath,
+			CreateBundle = true
+		};
+
+		var result = await CreateService().CreateChangelogsFromRelease(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Success.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml").Should().BeEmpty();
+		AssertEmptyBundle(result, outputDir);
+		FileSystem
+			.File
+			.ReadAllText(result.BundlePath!)
+			.Should()
+			.Contain("Configured introduction for 9.2.0.", "bundle.description applies to an empty bundle");
+	}
+
+	private void AssertEmptyBundle(GitHubReleaseResult result, string outputDir)
+	{
+		result.BundlePath.Should().NotBeNull("an empty release still reports bundle_path");
+		FileSystem.File.Exists(result.BundlePath!).Should().BeTrue();
+		FileSystem.File.ReadAllText(result.BundlePath!).Should().NotContain("entries:\n  -", "an empty bundle has no entries");
+		FileSystem.Directory.GetFiles(FileSystem.Path.Join(outputDir, "bundles"), "*.yml").Should().HaveCount(1);
+	}
+
 	// -----------------------------------------------------------------------
 	// Latest tag: FetchReleaseAsync is called with "latest"
 	// -----------------------------------------------------------------------
@@ -260,7 +416,7 @@ public class ReleaseVersionTests() : ChangelogTestBase()
 	[Test]
 	public async Task ReleaseVersion_UnknownRepo_ReturnsError()
 	{
-		// Arrange – "unknown-repo" is not registered in ConfigurationContext.ProductsConfiguration
+		// Arrange – "unknown-repo" is not registered in ConfigurationContext.ProductCatalog
 		var service = CreateService();
 		var input = new CreateChangelogsFromReleaseArguments
 		{

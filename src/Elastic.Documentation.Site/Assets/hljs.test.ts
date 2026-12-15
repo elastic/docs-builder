@@ -285,3 +285,73 @@ GET /b</code></pre></div>`
         ])
     })
 })
+
+describe('kql grammar', () => {
+    // Returns [scope classes, text] for every top-level token, so each test states
+    // what is highlighted as what.
+    async function tokens(source: string): Promise<[string, string][]> {
+        const { initHighlight, hljs } = await loadModule()
+        await initHighlight()
+        const html = hljs.highlight(source, { language: 'kql' }).value
+        const holder = document.createElement('div')
+        holder.innerHTML = html
+        return Array.from(holder.querySelectorAll('span')).map((s) => [
+            s.className.replace(/hljs-/g, ''),
+            s.textContent ?? '',
+        ])
+    }
+
+    it('highlights a wildcard field name as one variable', async () => {
+        expect(await tokens('datastream.*: logs')).toContainEqual([
+            'variable',
+            'datastream.*',
+        ])
+    })
+
+    it('highlights an @-prefixed field and keeps a quoted time a string', async () => {
+        const result = await tokens('@timestamp >= "2021-01-01T10:00:00"')
+
+        expect(result).toContainEqual(['variable', '@timestamp'])
+        expect(result).toContainEqual(['string', '"2021-01-01T10:00:00"'])
+        expect(result.filter(([, text]) => text === ':')).toEqual([])
+    })
+
+    it('highlights a backslash-escaped colon as an escape, not an operator', async () => {
+        const result = await tokens(
+            'http.request.referrer: https\\://example.com'
+        )
+
+        expect(result).toContainEqual(['symbol', '\\:'])
+        // Only the field separator is an operator; the escaped colon is not.
+        expect(result.filter(([, text]) => text === ':')).toHaveLength(1)
+    })
+
+    it('treats and/or/not as keywords in any case', async () => {
+        const keywords = (await tokens('tags: (production and NOT deprecated)'))
+            .filter(([scope]) => scope === 'keyword')
+            .map(([, text]) => text)
+
+        expect(keywords).toEqual(['and', 'NOT'])
+    })
+
+    it('treats an escaped keyword as an escape, not a keyword', async () => {
+        const result = await tokens('message: \\AND')
+
+        expect(result).toContainEqual(['symbol', '\\AND'])
+        expect(result.filter(([scope]) => scope === 'keyword')).toEqual([])
+    })
+
+    it('highlights every field of a nested query', async () => {
+        const fields = (
+            await tokens('user:{ first: "Alice" AND last: "White" }')
+        )
+            .filter(([scope]) => scope === 'variable')
+            .map(([, text]) => text)
+
+        expect(fields).toEqual(['user', 'first', 'last'])
+    })
+
+    it('highlights wildcards in values as operators', async () => {
+        expect(await tokens('url: *elastic*')).toContainEqual(['operator', '*'])
+    })
+})

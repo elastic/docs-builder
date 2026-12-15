@@ -5,13 +5,16 @@ import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 const feedbackId = '00000000-0000-4000-8000-000000000001'
+const feedbackKey = '00000000-0000-4000-8000-000000000002'
 const successfulResponse = { ok: true, status: 204 } as Response
 const failedResponse = { ok: false, status: 503 } as Response
 
 describe('PageFeedback', () => {
     beforeEach(() => {
         sessionStorage.clear()
-        vi.spyOn(crypto, 'randomUUID').mockReturnValue(feedbackId)
+        vi.spyOn(crypto, 'randomUUID')
+            .mockReturnValueOnce(feedbackId)
+            .mockReturnValue(feedbackKey)
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(successfulResponse))
     })
 
@@ -38,6 +41,7 @@ describe('PageFeedback', () => {
                         pageUrl: '/docs/test-page',
                         pageTitle: 'Test page',
                         reaction: 'thumbsUp',
+                        feedbackKey,
                     }),
                 })
             )
@@ -176,6 +180,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['inaccurate', 'outOfDate'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -213,6 +218,7 @@ describe('PageFeedback', () => {
                     reaction: 'thumbsDown',
                     reasons: ['missingInformation'],
                     reasonSetVersion: 2,
+                    feedbackKey,
                 }),
             })
         )
@@ -249,6 +255,51 @@ describe('PageFeedback', () => {
         expect(
             screen.getAllByRole('textbox', { name: 'Tell us more (optional)' })
         ).toHaveLength(1)
+    })
+
+    it('describes Another reason differently for each reaction', async () => {
+        const user = userEvent.setup()
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(
+            screen.getByRole('button', { name: 'Yes, this page was helpful' })
+        )
+        expect(
+            screen.getByRole('checkbox', { name: /Another reason/ })
+        ).toHaveAccessibleName(
+            /^Another reason\s*Something else helped\. Tell us more below\.$/
+        )
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'No, this page was not helpful',
+            })
+        )
+        expect(
+            screen.getByRole('checkbox', { name: /Another reason/ })
+        ).toHaveAccessibleName(
+            /^Another reason\s*Something else went wrong\. Tell us more below\.$/
+        )
+    })
+
+    it('shows a visible label above the comment field', async () => {
+        const user = userEvent.setup()
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'No, this page was not helpful',
+            })
+        )
+
+        const label = screen.getByText('Tell us more (optional)', {
+            selector: 'label',
+        })
+        expect(label).toHaveClass('page-feedback__comment-label')
+        expect(label).not.toHaveClass('sr-only')
+        expect(
+            screen.getByRole('textbox', { name: 'Tell us more (optional)' })
+        ).not.toHaveAttribute('placeholder')
     })
 
     it('retains the comment when switching between reactions', async () => {
@@ -449,6 +500,37 @@ describe('PageFeedback', () => {
         )
     })
 
+    const savedKey = '00000000-0000-4000-8000-000000000009'
+
+    it.each([
+        ['sends no key for a draft saved before keys existed', {}, undefined],
+        [
+            'keeps the key of a restored draft',
+            { feedbackKey: savedKey },
+            savedKey,
+        ],
+    ])('%s', async (_name, saved, expectedKey) => {
+        const user = userEvent.setup()
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/test-page',
+            JSON.stringify({
+                feedbackId: 'saved-id',
+                ...saved,
+                reaction: 'thumbsUp',
+                reasons: ['accurate'],
+                comment: '',
+            })
+        )
+        render(<PageFeedback pageUrl="/docs/test-page" pageTitle="Test page" />)
+
+        await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+        const [url, init] = vi.mocked(global.fetch).mock.calls[0]
+        expect(url).toBe('/docs/_api/v1/page-feedback/saved-id')
+        expect(JSON.parse(init!.body as string).feedbackKey).toBe(expectedKey)
+    })
+
     describe('AWS WAF token', () => {
         const sdkUrl = 'https://waf.example/jsapi.js'
 
@@ -492,6 +574,7 @@ describe('PageFeedback', () => {
                             pageUrl: '/docs/test-page',
                             pageTitle: 'Test page',
                             reaction: 'thumbsUp',
+                            feedbackKey,
                         }),
                     })
                 )

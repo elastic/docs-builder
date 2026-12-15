@@ -4,6 +4,8 @@
 
 using System.ComponentModel;
 using Elastic.Documentation.Assembler.Mcp;
+using Elastic.Documentation.Catalog;
+using Elastic.Documentation.Mcp.Remote.Gateways;
 using Elastic.Documentation.Mcp.Remote.Responses;
 using Elastic.Documentation.Search;
 using Microsoft.Extensions.Logging;
@@ -15,7 +17,7 @@ namespace Elastic.Documentation.Mcp.Remote.Tools;
 /// MCP tools for semantic search operations on Elastic documentation.
 /// </summary>
 [McpServerToolType]
-public class SearchTools(IFullSearchService fullSearchGateway, ILogger<SearchTools> logger)
+public class SearchTools(IFullSearchService fullSearchGateway, VersioningSystemCatalog versions, ILogger<SearchTools> logger)
 {
 	/// <summary>
 	/// Performs semantic search across all Elastic documentation.
@@ -69,6 +71,7 @@ public class SearchTools(IFullSearchService fullSearchGateway, ILogger<SearchToo
 							AiShortSummary = r.AiShortSummary,
 							NavigationSection = r.NavigationSection,
 							Product = r.Product?.DisplayName,
+							AppliesTo = PageApplicability.Describe(r.AppliesTo, versions),
 							LastUpdated = r.LastUpdated
 						}
 					)

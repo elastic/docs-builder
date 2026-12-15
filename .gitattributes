@@ -1,5 +1,7 @@
 # Verified snapshots must have stable line endings across OSes
 **/.snapshots/** text eol=lf
+# GitHub collapses generated files in a pull request diff; the verified snapshots are written by the tests, not by hand
+**/.snapshots/** linguist-generated=true
 
 # Raw-string fixtures in test code take the file's line endings, so a Windows checkout must not turn them into CRLF
 *.cs text eol=lf

@@ -7,47 +7,61 @@ on:
 
 permissions: {}
 
+# Two pushes to main a few seconds apart start two runs. Without this they ran side by side, and the run for the older commit
+# could finish last and leave :edge and the digest that is attested on the older commit.
+# The next run now waits for the running one. GitHub keeps only the newest waiting run, so an in-between commit is skipped.
+concurrency:
+  group: prerelease-main
+  cancel-in-progress: false
+
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  # A run can still start late, after a newer commit is already on main (for example when the newer run took the slot first).
+  # Such a run must not publish: it would put the older commit over the newer one.
+  fresh:
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    needs: [build]
-    concurrency: 
-      group: deploy-to-github-pages
-
-    environment:
-      name: github-pages
-      url: ${{steps.deployment.outputs.page_url}}
+      actions: read
+    outputs:
+      is-head: ${{ steps.head.outputs.is-head }}
     steps:
-      - id: repo-basename
+      - name: Check that this commit is still the head of main
+        id: head
         env:
+          GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-        run: echo "value=$(basename "$REPOSITORY")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v6.0.0
-      - name: Build documentation
-        uses: elastic/docs-builder@main
-        with:
-          prefix: '${{ steps.repo-basename.outputs.value }}'
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5.0.0
-        with:
-          path: .artifacts/docs/html
-          
-      - name: Deploy artifact
-        id: deployment
-        uses: actions/deploy-pages@v5.0.1
+        # language=bash
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5 6; do
+            head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+            if [ "$head" = "$GITHUB_SHA" ]; then
+              echo "is-head=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # main is ahead, so a newer run should publish. GitHub keeps one waiting run per group, and a retried older run can
+            # take that place from the run of the head. The run of the head can also appear a few seconds after the push, and a
+            # waiting run can be replaced by a newer one while we look. So look again a few times, with a fresh read of the head,
+            # before a missing run counts as a problem.
+            publishing=$(gh run list --repo "$REPOSITORY" --workflow prerelease.yml --commit "$head" --json status,conclusion \
+              --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
+            if [ "$publishing" != "0" ]; then
+              echo "is-head=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::main is at ${head}, newer than ${GITHUB_SHA}. A newer run publishes the pre-release, so this one is skipped."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "is-head=false" >> "$GITHUB_OUTPUT"
+          echo "::error::main is at ${head}, newer than ${GITHUB_SHA}, and no pre-release run is waiting, running or successful for it. Re-run the workflow for ${head}."
+          exit 1
 
   build:
-    # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
-    runs-on: ubuntu-24.04
+    needs: [fresh]
+    if: needs.fresh.outputs.is-head == 'true'
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      channel: edge
     permissions:
       contents: read
       packages: write
@@ -55,88 +69,30 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    outputs:
-      full-version: ${{ steps.bootstrap.outputs.full-version }}
-      major-version: ${{ steps.bootstrap.outputs.major-version }}
 
+  # Runs once every image is pushed and attested, so a dispatch never points at a half-published pre-release.
+  notify:
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Bootstrap Action Workspace
-        id: bootstrap
-        uses: $/.github/actions/bootstrap
-
-      # Restore npm dependencies explicitly for supply-chain checks
-      - name: Restore npm dependencies
-        working-directory: src/Elastic.Documentation.Site
-        run: npm ci
-
-      - name: Check shai-hulud supply-chain hashes
-        uses: $/.github/actions/check-shai-hulud
-        with:
-          path: src/Elastic.Documentation.Site
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish Containers
-        run: ./build.sh publish-containers
-
-      # Resolve the manifest digest of each pushed image so we can
-      # mint a signed attestation against the immutable digest, not
-      # the mutable :edge tag. Consumers verify with:
-      #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
-      #     -R elastic/docs-builder
-      - name: Resolve pushed image digests
-        id: digests
+      - name: Refuse to publish an older commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        # Same check as in `build`: a retry of failed jobs must not dispatch for an older commit.
         # language=bash
         run: |
           set -euo pipefail
-          for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
-            ref="ghcr.io/elastic/${image}:edge"
-            digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
-              | awk '/^Digest:/ {print $2; exit}')
-            if [ -z "$digest" ]; then
-              echo "::error::Could not resolve manifest digest for ${ref}"
-              exit 1
-            fi
-            echo "${image}=${digest}" >> "$GITHUB_OUTPUT"
-            echo "Resolved ${ref} -> ${digest}"
-          done
-
-      - name: Attest docs-builder image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder
-          subject-digest: ${{ steps.digests.outputs.docs-builder }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-mcp image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-mcp
-          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-api image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-api
-          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
-          push-to-registry: true
-
-      - name: Attest docs-builder-journeys image
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-journeys
-          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
-          push-to-registry: true
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main is at ${head}, newer than ${GITHUB_SHA}. Notifying for this commit would point the environments at an older pre-release. Run the workflow for ${head} instead."
+            exit 1
+          fi
 
       - name: Fetch ephemeral GitHub token
         id: fetch-ephemeral-token
@@ -154,7 +110,7 @@ jobs:
             -F client_payload[sha]="$SHA"
 
   notify-failure:
-    needs: [build, deploy]
+    needs: [fresh, build, notify]
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-slim
     permissions:
@@ -165,4 +121,4 @@ jobs:
           channel: docs-alerts
           status: failure
           mention: S028C66K5EX
-          description: Pre-release failed. Edge containers, GitHub Pages, or edge deploy dispatch did not complete.
+          description: Pre-release failed. Edge containers or the edge deploy dispatch did not complete.

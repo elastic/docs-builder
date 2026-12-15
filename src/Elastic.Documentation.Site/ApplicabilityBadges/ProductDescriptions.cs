@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Versions;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
@@ -34,6 +35,12 @@ public static class ProductDescriptions
 			Description: "The <strong>Elastic Stack</strong> includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.",
 			AdditionalAvailabilityInfo: "Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.",
 			IncludeVersionNote: true
+		),
+		// Elastic Cloud platform layer
+		[VersioningSystemId.Cloud] = new ProductInfo(
+			Description: "<strong>Elastic Cloud</strong> is a managed service that lets you centrally administer Elastic Cloud Hosted deployments, Elastic Cloud Serverless projects, and cloud connected services.",
+			AdditionalAvailabilityInfo: null,
+			IncludeVersionNote: false
 		),
 		// Serverless
 		[VersioningSystemId.Serverless] = new ProductInfo(

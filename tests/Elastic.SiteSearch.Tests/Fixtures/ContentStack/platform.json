@@ -1,0 +1,498 @@
+{
+  "uid": "bltbde9ca047d449cbe",
+  "locale": "en-us",
+  "_version": 65,
+  "ACL": {},
+  "created_at": "2026-09-15T09:49:28.592Z",
+  "created_by": "bltuser00000000001a",
+  "hero": {
+    "title_l10n": "Unified data platform",
+    "description_l10n": "<p>From ingestion, embedding models, and hybrid retrieval to visualization and workflow automation across every data type, Elastic provides a unified data platform to ship context-driven AI applications at scale.</p>",
+    "image": "blte104a591b409f05a",
+    "image_alt_text": "",
+    "cta": [
+      {
+        "url": {
+          "title": "Start free trial",
+          "href": "https://cloud.elastic.co/serverless-registration"
+        },
+        "_metadata": {
+          "uid": "cs10cb282dbf3ec9bd"
+        }
+      }
+    ]
+  },
+  "modular_blocks": [
+    {
+      "content_grid": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Explore Elastic's capabilities",
+          "description_l10n": "",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs085eb61a08aeb612"
+        },
+        "group": [
+          {
+            "eyebrow_l10n": "",
+            "_metadata": {
+              "uid": "cse6882ccea20a2d09"
+            },
+            "title_l10n": "One platform for every data&nbsp;type",
+            "description_l10n": "<p>Elastic provides a unified platform for every data type — documents, vectors, logs, metrics — with one schema and one query language. Purpose-built index modes reduce storage costs without rearchitecting.</p>"
+          },
+          {
+            "eyebrow_l10n": "",
+            "_metadata": {
+              "uid": "csdcc04bec0c81867a"
+            },
+            "title_l10n": "Retrieve accurate context, efficiently",
+            "description_l10n": "<p>Get accurate context efficiently, even from data outside Elastic. Keyword and semantic search are combined natively with Jina AI. No merging results. No accuracy lost.</p>"
+          },
+          {
+            "eyebrow_l10n": "",
+            "_metadata": {
+              "uid": "cs920dd5385281b0d6"
+            },
+            "title_l10n": "Ship context-driven applications at scale, faster",
+            "description_l10n": "<p>Built-in skills and tools for agentic search create multi-step agents without code. Accelerate agent response with the Context Engine.</p>"
+          },
+          {
+            "eyebrow_l10n": "",
+            "_metadata": {
+              "uid": "csc1d700cffa524e45"
+            },
+            "title_l10n": "Deploy anywhere, control everything",
+            "description_l10n": "<p>Run Elastic in any environment your organization requires — cloud, on-prem, or serverless. Meet data residency, sovereignty, or compliance requirements without fragmenting your data or infrastructure.</p>"
+          }
+        ],
+        "styles": {
+          "columns": "2"
+        }
+      }
+    },
+    {
+      "cards": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Retrieve accurate context. Ship faster at scale.",
+          "description_l10n": "<p>Elastic's unified data platform combines Elasticsearch, Jina AI models, Elastic Context Engine, Elastic Workflows, and Kibana — built to work together, out of the box.</p>",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "csdf5bff6de4cac294"
+        },
+        "labeled_divider_l10n": "",
+        "card_group": {
+          "card": [
+            {
+              "eyebrow_l10n": "The search database",
+              "_metadata": {
+                "uid": "cs310baeaffa6a3efe"
+              },
+              "title_l10n": "Elasticsearch: Search database for AI and more",
+              "description_l10n": "<p>Elasticsearch is the search database for AI. Unify documents, vectors, logs, and metrics together in a single cluster: one schema, one query language, with purpose-built index modes for every workload.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "Ingest",
+              "_metadata": {
+                "uid": "cs5c835fb056f23a3e"
+              },
+              "title_l10n": "Streams: Managed data pipelines for telemetry",
+              "description_l10n": "<p>Streams gets you investigating in minutes — ingesting, filtering, parsing, and enriching any data, structured or not. Store on your own terms with zero ops and fully managed infrastructure.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch/streams"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "Models",
+              "_metadata": {
+                "uid": "csc2aedea8de6981dd"
+              },
+              "title_l10n": "Jina AI: Preserve meaning from documents to answers",
+              "description_l10n": "<p>Frontier-grade Jina AI embedding and reranking models run in cloud, on-premises, or via Elastic Inference Service — at a fraction of the compute cost. Jina Reader and OCR extract meaning at ingestion.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/jina-search-models"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "Context",
+              "title_l10n": "Context Engine: Accurate, complete, and fresh context",
+              "description_l10n": "<p>Elastic Context Engine connects any enterprise source to build accurate agents. Sync every turn or on a schedule, precompute context for fast and low-cost cross source retrieval, and constantly improve accuracy with built-in evals.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch/context-engine"
+              },
+              "media_reference": [],
+              "tag_group": [],
+              "_metadata": {
+                "uid": "csc6154aef8ee02c20"
+              }
+            },
+            {
+              "eyebrow_l10n": "Visualize",
+              "_metadata": {
+                "uid": "cs6d3be0c3b9f8a9c4"
+              },
+              "title_l10n": "Kibana: Real-time dashboard and insights",
+              "description_l10n": "<p>Search, analyze, visualize, and alert from a single UI. Query data in real time with built-in machine learning, geospatial analysis, and AI-powered correlation. Built for speed and scale.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/kibana"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "Automate",
+              "_metadata": {
+                "uid": "cs6541ecd1b3c40dfb"
+              },
+              "title_l10n": "Workflows: Native automation for Elasticsearch",
+              "description_l10n": "<p>Built natively into the platform, Elastic Workflows automates scripted tasks and uses AI-driven reasoning for complex ones, triggered from events, schedules, or on demand. No external tools or separate installs required.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/elasticsearch/workflows"
+              },
+              "media_reference": [],
+              "tag_group": []
+            },
+            {
+              "eyebrow_l10n": "Insight",
+              "_metadata": {
+                "uid": "cs9a9cf761e8447519"
+              },
+              "title_l10n": "AutoOps: Instant insights, intuitive ops",
+              "description_l10n": "<p>Real-time issue detection, automated root cause analysis, performance recommendations, and cost insights for every Elasticsearch cluster — free for all users, with zero setup required.</p>",
+              "list": [],
+              "cta": {
+                "title": "Learn more",
+                "href": "/platform/autoops"
+              },
+              "media_reference": [],
+              "tag_group": []
+            }
+          ],
+          "styles": {
+            "full_width_card": "first",
+            "columns": null,
+            "alignment": null
+          }
+        },
+        "style": {
+          "background_color": null
+        }
+      }
+    },
+    {
+      "cta_banner": {
+        "cta_banner_reference": [
+          {
+            "uid": "blte7fc6b83e620135c",
+            "_content_type_uid": "banner"
+          }
+        ],
+        "_metadata": {
+          "uid": "csf34cb0a6800b4ae3"
+        }
+      }
+    },
+    {
+      "customers_showcase": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "One platform, trusted by teams worldwide",
+          "description_l10n": "",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs935e2f8357ae880b"
+        },
+        "tabs": [
+          {
+            "tab_image": "bltc76a26ee79c893b2",
+            "_metadata": {
+              "uid": "cs2c1ae9da2cb998e4"
+            },
+            "tab_image_alt_text_l10n": "GitHub logo",
+            "featured_image": "blt199c75391d51823e",
+            "featured_image_alt_text_l10n": "GitHub logo in space",
+            "eyebrow_l10n": "",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"Elastic helps us support different types of queries while improving click-through rates, proving that we're helping people find the information they want to see.\"</p>",
+            "attribution_l10n": "David Tippett, Senior Search Engineer",
+            "cta": {
+              "url": {
+                "title": "Read the full story",
+                "href": "/customers/github"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "395",
+                "_metadata": {
+                  "uid": "cs03d10ab273fcace9"
+                },
+                "details_l10n": "Delivers semantic search at scale across over 395 million code repositories and billions of documents"
+              },
+              {
+                "value_l10n": "5–6",
+                "_metadata": {
+                  "uid": "cs04def7ffbf02fd63"
+                },
+                "details_l10n": "Hundreds of millions of users served by a search team of 5–6 engineers"
+              }
+            ]
+          },
+          {
+            "tab_image": "bltb491b29ecc9f136f",
+            "_metadata": {
+              "uid": "csa029137255b71896"
+            },
+            "tab_image_alt_text_l10n": "DocuSign logo",
+            "featured_image": "bltbdde663b1f854eb2",
+            "featured_image_alt_text_l10n": "Photo of a person writing on a tablet with a tablet pen",
+            "eyebrow_l10n": "",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"One of the key reasons is the sheer volume of agreements we handle — millions daily. There’s no other company in the world that can manage this level of activity.\"</p>",
+            "attribution_l10n": "Hiral Shah, Director of Product",
+            "cta": {
+              "url": {
+                "title": "Read the full story",
+                "href": "/customers/docusign"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "<1 min",
+                "_metadata": {
+                  "uid": "cs7fbe894ce8d3da81"
+                },
+                "details_l10n": "Less than a minute to find a specific vendor agreement"
+              },
+              {
+                "value_l10n": "1B",
+                "_metadata": {
+                  "uid": "csb4389aa357e07176"
+                },
+                "details_l10n": "More than 1 billion users across 180 countries, processing millions of agreements daily"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt760148333b4b20be",
+            "_metadata": {
+              "uid": "cs8981050196fa6db7"
+            },
+            "tab_image_alt_text_l10n": "Seismic logo",
+            "featured_image": "blt4e31d21660d0200f",
+            "featured_image_alt_text_l10n": "Seismic conference room",
+            "eyebrow_l10n": "",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"One reason why we chose Elasticsearch was its developer experience. It allows us to increase velocity and move faster in this incredibly dynamic AI space.\"</p>",
+            "attribution_l10n": "Tom Strader, VP of Incubation Engineering",
+            "cta": {
+              "url": {
+                "title": "Read the full story",
+                "href": "/customers/seismic"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "10x",
+                "_metadata": {
+                  "uid": "cs54924fa3efc97d1b"
+                },
+                "details_l10n": "improvement in search speed and relevancy "
+              },
+              {
+                "value_l10n": "20%",
+                "_metadata": {
+                  "uid": "cs9a054c2eae5e3475"
+                },
+                "details_l10n": "Increased search usage by 20%"
+              }
+            ]
+          },
+          {
+            "tab_image": "blt96d2290aaa6af5e2",
+            "_metadata": {
+              "uid": "csd77233828b6d087c"
+            },
+            "tab_image_alt_text_l10n": "",
+            "featured_image": "bltc341f89707de9adf",
+            "featured_image_alt_text_l10n": "People sitting on a bench",
+            "eyebrow_l10n": "",
+            "paragraph_l10n": "",
+            "quote_l10n": "<p>\"By leveraging a robust and secure solution like Elastic, we eliminate the need to invest significant resources in building and maintaining these critical components from scratch.\"</p>",
+            "attribution_l10n": "Vishaal Venkatesh, GenAI Manager",
+            "cta": {
+              "url": {
+                "title": "Read the full story",
+                "href": "/customers/ey"
+              }
+            },
+            "stats": [
+              {
+                "value_l10n": "10%+",
+                "_metadata": {
+                  "uid": "cs55e6194849919753"
+                },
+                "details_l10n": "Gains in accuracy across various document and extraction methods "
+              },
+              {
+                "value_l10n": "3x",
+                "_metadata": {
+                  "uid": "cse1434aa8e7c9b60e"
+                },
+                "details_l10n": "Produced results 3x faster compared to native RAG approaches"
+              }
+            ]
+          }
+        ],
+        "overview_cta": {
+          "url": {
+            "title": "See all customer stories",
+            "href": "/customers"
+          }
+        }
+      }
+    },
+    {
+      "faq": {
+        "section_header": {
+          "eyebrow_l10n": "",
+          "title_l10n": "Frequently asked questions",
+          "description_l10n": "",
+          "cta": {
+            "url": {
+              "title": "",
+              "href": ""
+            }
+          }
+        },
+        "_metadata": {
+          "uid": "cs44aa10f91246feaf"
+        },
+        "questions": [
+          {
+            "question_l10n": "What is the Elastic platform?",
+            "_metadata": {
+              "uid": "cs3094624b75959f5f"
+            },
+            "answer_l10n": "<p>Elastic's unified data platform combines Elasticsearch, Jina AI models, Context Engine, Elastic Workflows, and Kibana to power your most business critical applications from RAG and customer service to Observability and Security. Elastic covers everything from data ingestion and storage to retrieval, visualization, and agentic orchestration, built to work together out of the box, without assembling a pipeline of separate tools. Deploy in any environment your organization requires — cloud, on-premises, or serverless.</p>"
+          },
+          {
+            "question_l10n": "What can I build with Elastic?",
+            "_metadata": {
+              "uid": "cs712c36fd3ccba262"
+            },
+            "answer_l10n": "<p>Build RAG pipelines, AI agents, and search, observability, and AI applications faster. Access chunking, embedding models, hybrid retrieval, and reranking out of the box. Retrieve accurate context from your data at petabyte scale in a single query with keyword and semantic understanding combined natively. Connect any MCP or A2A-compatible client to your data with one config file, no custom orchestration code to write. Query and visualize every signal type — documents, logs, metrics, and vectors — from a unified data platform.</p>"
+          },
+          {
+            "question_l10n": "What makes the Elastic platform technically differentiated?",
+            "_metadata": {
+              "uid": "cse435b08d8d6c9da1"
+            },
+            "answer_l10n": "<p>Elastic is the unified data platform for context engineering and AI, providing search database, AI models, agent orchestration, and operational visibility — all built-in and integrated. Elasticsearch combines keyword and semantic retrieval in a single query at petabyte scale. Jina AI models run natively — no embedding service to deploy. Purpose-built index modes reduce storage costs without rearchitecting. Native MCP and A2A servers connect any AI client with one config file. Deploy in any environment — cloud, on-prem, or serverless — with full capability parity across all of them.</p>"
+          },
+          {
+            "question_l10n": "What deployment options does Elastic offer?",
+            "_metadata": {
+              "uid": "cs112becfbc8819ef0"
+            },
+            "answer_l10n": "<p>Elastic offers five deployment options — Elastic Cloud Serverless, Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed — giving you the flexibility to choose the deployment model that best fits your security, compliance, and scalability requirements. Every deployment option runs the same platform — no feature is locked behind a specific deployment model.</p><p><a href=\"https://www.elastic.co/docs/deploy-manage\">Learn more</a></p>"
+          },
+          {
+            "question_l10n": "How does the Elastic platform support generative AI and RAG applications?",
+            "_metadata": {
+              "uid": "cs62cd786f7a70769f"
+            },
+            "answer_l10n": "<p>The Elastic platform provides accurate retrieval, built-in embeddings, reranking, production-scale vector performance, and agent orchestration — all in one place. Elasticsearch combines keyword and semantic search in a single query, grounding LLM responses in accurate, relevant context from your private data. Jina AI models handle embeddings and reranking natively — no separate embedding service required. Elastic Workflows connects any MCP or A2A-compatible AI client with one config file. Prebuilt RAG pipeline templates get you from prototype to production without assembling tools from scratch.</p>"
+          },
+          {
+            "question_l10n": "How does the Elastic platform integrate with my existing stack?",
+            "_metadata": {
+              "uid": "cs27fc75bb6955bee9"
+            },
+            "answer_l10n": "<p>The Elastic platform meets you where you are, without rearchitecting your existing architecture. You can integrate your existing stack through:</p><ul><li><strong>AI clients and agents:</strong> Any MCP or A2A-compatible client connects to your Elasticsearch data through a native server with one config file and no custom code. Claude, ChatGPT, and Cursor connect natively.</li><li><strong>Agent frameworks:</strong> LangChain, LangGraph, AutoGen, and Mastra are supported natively.</li><li><strong>Data sources:</strong> 200+ built-in connectors bring external data onto the platform. Native OTLP ingest and Prometheus API support mean your existing observability pipelines connect without modification.</li><li><strong>APIs:</strong> Nearly 500 REST API endpoints give you full programmatic control over every platform capability.</li></ul><p><a href=\"/integrations\">Explore integrations</a></p>"
+          },
+          {
+            "question_l10n": "How is the Elastic platform priced?",
+            "_metadata": {
+              "uid": "cs608580d702e6418b"
+            },
+            "answer_l10n": "<p>Pricing depends on your deployment model and workload. Elastic Cloud Hosted uses resource-based pricing — you pay for compute and storage, not per user or per GB ingested. Elastic Cloud Serverless is consumption-based, so you pay only for what you use. The open source Elasticsearch and Kibana software is free to self-host.</p><p><a href=\"/pricing\">See full pricing</a></p>"
+          }
+        ]
+      }
+    },
+    {
+      "cta_banner": {
+        "cta_banner_reference": [
+          {
+            "uid": "blt6fa3effe9824709f",
+            "_content_type_uid": "banner"
+          }
+        ],
+        "_metadata": {
+          "uid": "cs92b4d3443ec8cd38"
+        }
+      }
+    }
+  ],
+  "seo": {
+    "seo_title_l10n": "Unified data platform for context engineering and AI",
+    "seo_description_l10n": "Ship context-driven AI applications on Elastic's unified data platform, optimized for accurate and efficient retrieval at petabyte scale. Get started in minutes.\n",
+    "seo_image": null,
+    "canonical_tag": "",
+    "do_not_index": false,
+    "nofollow": false
+  },
+  "tags": [],
+  "title": "Platform 2026",
+  "updated_at": "2026-10-07T19:51:21.893Z",
+  "updated_by": "bltuser00000000001a",
+  "url": "/platform",
+  "publish_details": {
+    "time": "2026-10-08T15:41:58.787Z",
+    "user": "blt3044324473ef223b70bc674c",
+    "environment": "blt835e2c3b7e9eb7fb",
+    "locale": "en-us"
+  }
+}

@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\..\Elastic.Documentation\Elastic.Documentation.csproj" />
     <ProjectReference Include="..\..\..\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
     <ProjectReference Include="..\Elastic.Documentation.Search.Contract\Elastic.Documentation.Search.Contract.csproj" />
+    <ProjectReference Include="..\Elastic.Documentation.Search.Queries\Elastic.Documentation.Search.Queries.csproj" />
   </ItemGroup>
 
   <ItemGroup>

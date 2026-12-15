@@ -6,6 +6,9 @@ using System.Diagnostics;
 using System.Text.Json;
 using Elastic.Documentation.Api.AskAi;
 using Elastic.Documentation.Api.PageFeedback;
+using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.PageFeedback;
 using Elastic.Documentation.Search;
 using Elastic.Documentation.Search.ApiReference;
 using Microsoft.AspNetCore.Builder;
@@ -358,6 +361,16 @@ public static class MappingsExtension
 	private static IResult Invalid(string message) =>
 		ApiProblems.Problem(StatusCodes.Status400BadRequest, ApiProblems.InvalidArguments, message);
 
+	// the same problem as Invalid, plus an errors member: the request's field names, each with the rule messages it broke
+	private static IResult InvalidFields(string message, IReadOnlyDictionary<string, string[]> errors) =>
+		Results.ValidationProblem(
+			errors.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
+			detail: message,
+			title: ApiProblems.TitleOf(ApiProblems.InvalidArguments),
+			type: ApiProblems.TypeUri(ApiProblems.InvalidArguments),
+			statusCode: StatusCodes.Status400BadRequest
+		);
+
 	private static IResult FeedbackUnavailable() =>
 		ApiProblems.Problem(
 			StatusCodes.Status503ServiceUnavailable,
@@ -378,24 +391,24 @@ public static class MappingsExtension
 			.MapPut("/page-feedback/{feedbackId:guid}", async (
 				Guid feedbackId,
 				PageFeedbackRequest request,
-				HttpContext context,
 				IPageFeedbackService feedbackService,
 				ILogger<Program> logger,
 				Cancel ctx
 			) =>
 			{
-				if (!IsValidPageFeedback(request))
-					return Invalid("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.");
+				var errors = PageFeedbackRequestConstraints.ErrorsByField(request);
+				if (errors.Count > 0)
+					return InvalidFields("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.", errors);
 
-				var record = PageFeedbackRecord.From(feedbackId, request, TryGetEuid(context));
+				var record = PageFeedbackRecord.From(feedbackId, request);
 				var pageUrlForLog = SanitizeForLog(request.PageUrl);
 				if (!await feedbackService.UpsertFeedbackAsync(record, ctx))
 				{
-					logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", feedbackId, pageUrlForLog);
+					logger.LogWarning("Failed to record page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
 					return FeedbackUnavailable();
 				}
 
-				logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", feedbackId, pageUrlForLog);
+				logger.LogDebug("Recorded page feedback {FeedbackId} for {PageUrl}", record.FeedbackId, pageUrlForLog);
 				return Results.NoContent();
 			})
 			.DisableAntiforgery()
@@ -404,36 +417,6 @@ public static class MappingsExtension
 			.WithSummary("Record or update feedback on a page")
 			.Produces(StatusCodes.Status204NoContent)
 			.ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status503ServiceUnavailable);
-
-	private static bool IsValidPageFeedback(PageFeedbackRequest request) =>
-		!string.IsNullOrWhiteSpace(request.PageUrl)
-			&& request.PageUrl.Length <= 2048
-			&& request.PageUrl.StartsWith('/')
-			&& !request.PageUrl.StartsWith("//", StringComparison.Ordinal)
-			&& Uri.TryCreate(request.PageUrl, UriKind.Relative, out _)
-			&& !string.IsNullOrWhiteSpace(request.PageTitle)
-			&& request.PageTitle.Length <= 500
-			&& request.Reaction is PageFeedbackReaction.ThumbsUp or PageFeedbackReaction.ThumbsDown
-			&& (request.Comment is null || request.Comment.Length <= 2000)
-			&& IsValidFeedbackDetails(request);
-
-	private static bool IsValidFeedbackDetails(PageFeedbackRequest request)
-	{
-		if (request.Reasons is null or [])
-			return request.ReasonSetVersion is null && string.IsNullOrWhiteSpace(request.Comment);
-
-		return request.ReasonSetVersion is > 0
-			&& request.Reasons.All(r => Enum.IsDefined(r) && IsReasonValidForReaction(request.Reaction, r));
-	}
-
-	private static bool IsReasonValidForReaction(PageFeedbackReaction reaction, PageFeedbackReason reason) => reaction switch
-	{
-		PageFeedbackReaction.ThumbsUp =>
-			reason is PageFeedbackReason.Accurate or PageFeedbackReason.SolvedProblem or PageFeedbackReason.EasyToUnderstand or PageFeedbackReason.HelpfulExamples or PageFeedbackReason.EasyToFind or PageFeedbackReason.AnotherReason,
-		PageFeedbackReaction.ThumbsDown =>
-			reason is PageFeedbackReason.Inaccurate or PageFeedbackReason.MissingInformation or PageFeedbackReason.HardToUnderstand or PageFeedbackReason.CodeSampleErrors or PageFeedbackReason.OutOfDate or PageFeedbackReason.AnotherReason,
-		_ => false
-	};
 
 	private static string? TryGetEuid(HttpContext context)
 	{

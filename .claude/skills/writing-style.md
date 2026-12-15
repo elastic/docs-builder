@@ -55,7 +55,7 @@ dotnet test tests/Elastic.Changelog.Tests/
 Every identifier gets backticks, every time, including repeat mentions. This covers:
 
 - Types, methods, properties, fields: `IGitRepository.Fetch`, `GitLocks.ClearStale`
-- CLI commands and flags: `docs-builder`, `--no-delete`, `--prs`
+- CLI commands and flags: `docs-builder`, `--no-delete`, `--dry-run`
 - Env vars: `ASSEMBLER_PREVIEW_PATH_PREFIX`
 - File and directory paths: `ci.yml`, `src/services/Elastic.Changelog/`
 - YAML keys (with trailing colon): `output:`, `prs:`

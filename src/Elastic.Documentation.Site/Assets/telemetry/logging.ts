@@ -5,7 +5,9 @@
  * Based on: https://signoz.io/docs/frontend-monitoring/sending-logs-with-opentelemetry/
  */
 import { config } from '../config'
-import { logs, SeverityNumber, type AnyValueMap } from '@opentelemetry/api-logs'
+import { logs, SeverityNumber, type LogRecord } from '@opentelemetry/api'
+
+type AnyValueMap = NonNullable<LogRecord['attributes']>
 
 // Lazy-initialize the logger to avoid errors when this module is imported
 // before the OpenTelemetry LoggerProvider is set up

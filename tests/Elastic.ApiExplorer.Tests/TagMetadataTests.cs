@@ -173,13 +173,13 @@ public class TagMetadataTests
 	}
 
 	/// <summary>Returns fixed headings so navigation tests cover plumbing; the heading parser has its own tests.</summary>
-	private sealed class HeadingsRenderer(IReadOnlyList<TocItem> headings) : IMarkdownStringRenderer
+	private sealed class HeadingsRenderer(IReadOnlyList<HeadingItem> headings) : IMarkdownStringRenderer
 	{
 		public List<string> Markdown { get; } = [];
 
 		public string Render(string markdown, IFileInfo? source) => string.Empty;
 
-		public IReadOnlyList<TocItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source)
+		public IReadOnlyList<HeadingItem> ReadApiDescriptionHeadings(string markdown, IFileInfo? source)
 		{
 			Markdown.Add(markdown);
 			return headings;
@@ -787,8 +787,8 @@ public class TagMetadataTests
 		{ Title = "Kibana", Version = "1.0", ResponseDescription = "ok" }.ToJson();
 
 		var renderer = new HeadingsRenderer([
-			new TocItem("Panel types", "panel-types", 2),
-			new TocItem("What's supported", "whats-supported", 2)
+			new HeadingItem("Panel types", "panel-types", 2),
+			new HeadingItem("What's supported", "whats-supported", 2)
 		]);
 		var (generator, document) = await TestSpecs.CreateGeneratorWithSpecAsync(openApiJson, renderer);
 		var navigation = generator.CreateNavigation("kibana", document);
@@ -824,13 +824,15 @@ public class TagMetadataTests
 		tag.Should().NotBeNull();
 
 		var renderer = new HeadingsRenderer([
-			new TocItem("When to use this API", "when-to-use-this-api", 2),
-			new TocItem("Get started", "get-started", 2),
-			new TocItem("Try it now", "try-it-now", 3),
-			new TocItem("Panel types", "panel-types", 2),
-			new TocItem("Embedding", "embedding", 3)
+			new HeadingItem("When to use this API", "when-to-use-this-api", 2),
+			new HeadingItem("Get started", "get-started", 2),
+			new HeadingItem("Try it now", "try-it-now", 3),
+			new HeadingItem("Panel types", "panel-types", 2),
+			new HeadingItem("Embedding", "embedding", 3)
 		]);
-		tag.ApplyIntroHeadings(ApiMarkdown.ReadIntroHeadings(renderer, "## x", tag.NavigationRoot.Url, []));
+		tag.ApplyIntroHeadings(
+			ApiMarkdown.ReadIntroHeadings(renderer, "## x", tag.NavigationRoot.Url, [], EndpointsSection.ReservedAnchors)
+		);
 
 		tag
 			.NavigationItems
@@ -854,15 +856,18 @@ public class TagMetadataTests
 		tag.Should().NotBeNull();
 
 		var renderer = new HeadingsRenderer([
-			new TocItem("Panel types", "panel-types", 2),
-			new TocItem("What's supported", "whats-supported", 2)
+			new HeadingItem("Panel types", "panel-types", 2),
+			new HeadingItem("What's supported", "whats-supported", 2)
 		]);
-		tag.ApplyIntroHeadings(ApiMarkdown.ReadIntroHeadings(
-			renderer,
-			"## Panel types\n\n## What's supported\n",
-			tag.NavigationRoot.Url,
-			[new ApiSupplementalSection("Panel types", "Owned by the post section.")]
-		));
+		tag.ApplyIntroHeadings(
+			ApiMarkdown.ReadIntroHeadings(
+				renderer,
+				"## Panel types\n\n## What's supported\n",
+				tag.NavigationRoot.Url,
+				[new ApiSupplementalSection("Panel types", "Owned by the post section.")],
+				EndpointsSection.ReservedAnchors
+			)
+		);
 
 		tag
 			.NavigationItems
@@ -909,5 +914,53 @@ public class TagMetadataTests
 		// Every endpoint stays in the page so the browser's find-in-page matches it. Authentication and Servers are
 		// topics, so they sit above the index, not in a group.
 		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#markdown-content"));
+	}
+
+	[Test]
+	public async Task ProductLanding_Render_ClassificationHeadingsAreNotScrollSpyHeadings()
+	{
+		var openApiJson = new MinimalSpec(
+			[new("/spaces", "get-spaces", ["spaces"]), new("/agents", "get-agents", ["agents"])],
+			[new("spaces", DisplayName: "Spaces"), new("agents", DisplayName: "Agents")]
+		)
+		{
+			Title = "Kibana",
+			Version = "1.0",
+			ResponseDescription = "ok",
+			TagGroups = [new("Platform", ["spaces"]), new("AI", ["agents"])]
+		}.ToJson();
+
+		var (generator, document) = await TestSpecs.CreateGeneratorWithSpecAsync(openApiJson);
+		var navigation = generator.CreateNavigation("kibana", document);
+
+		var html = await TestHelpers.RenderIndexAsync(navigation.Index, navigation);
+
+		// The docs scroll spy follows every h2 and h3. A classification has no On this page link, so as an h3 it would drop Endpoints as the current entry.
+		html.Should().Contain("<div class=\"api-index-heading\" role=\"heading\" aria-level=\"3\">Platform</div>");
+	}
+
+	[Test]
+	public async Task ProductLanding_OnThisPage_ListsIntroHeadingsThenEndpoints()
+	{
+		var openApiJson = new MinimalSpec([new("/spaces", "get-spaces", ["spaces"])], [new("spaces", DisplayName: "Spaces")])
+		{
+			Title = "Kibana",
+			Version = "1.0",
+			ResponseDescription = "ok"
+		}.ToJson();
+		var (generator, document) = await TestSpecs.CreateGeneratorWithSpecAsync(openApiJson);
+		var navigation = generator.CreateNavigation("kibana", document);
+		var info = new OpenApiInfo
+		{
+			Title = "Kibana",
+			Version = "1.0",
+			Description = "Intro.\n\n## Authentication\n\n### Keys\n\n#### Rotation\n\n## Endpoints\n"
+		};
+
+		var html = await TestHelpers.RenderIndexAsync(navigation.Index, navigation, info);
+
+		// Headings down to level 3 keep their order, level 4 is left out, and the page's own Endpoints entry comes last.
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#toc-nav"));
+		html.Split("id=\"endpoints\"").Length.Should().Be(2, "an intro heading cannot claim the id the endpoint list owns");
 	}
 }

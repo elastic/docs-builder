@@ -12,12 +12,14 @@ using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LegacyDocs;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -65,6 +67,8 @@ public class AssemblerBuildService(
 		_logger.LogInformation("Creating assemble context");
 
 		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
+		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
+		CatalogLoader.ReportFindings(configurationContext.Catalog, configurationContext.ConfigurationFileProvider, collector);
 
 		// Explicit --assume-build on CI is not allowed: CI must produce fresh, reproducible output.
 		if (assumeBuild == true && _env.IsRunningOnCI)
@@ -87,12 +91,7 @@ public class AssemblerBuildService(
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
 			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
-			var currentStamp = AssemblerBuildStampService.Compute(
-				environment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters
-			);
+			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
 			if (isUpToDate)
@@ -130,7 +129,7 @@ public class AssemblerBuildService(
 		);
 
 		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
-		var siteNavigationFile = SiteNavigationFile.Deserialize(
+		var siteNavigationFile = SiteNavigationLoader.Deserialize(
 			await fileSystem.File.ReadAllTextAsync(navigationFileInfo.FullName, ctx),
 			assembleContext.Collector,
 			navigationFileInfo.FullName
@@ -150,7 +149,7 @@ public class AssemblerBuildService(
 		_logger.LogInformation("Validating navigation.yml does not contain colliding path prefixes");
 		// this validates all path prefixes are unique, early exit if duplicates are detected
 		if (
-			!SiteNavigationFile.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
+			!SiteNavigationLoader.ValidatePathPrefixes(assembleContext.Collector, siteNavigationFile, navigationFileInfo)
 			|| assembleContext.Collector.Errors > 0
 		)
 			return false;
@@ -167,7 +166,7 @@ public class AssemblerBuildService(
 		var legacyPageChecker = new LegacyPageService(logFactory);
 		var historyMapper = new PageLegacyUrlMapper(
 			legacyPageChecker,
-			assembleContext.VersionsConfiguration,
+			assembleContext.Catalog.VersioningSystems,
 			assembleSources.LegacyUrlMappings
 		);
 
@@ -216,12 +215,7 @@ public class AssemblerBuildService(
 		if (success && !elasticsearchExportOnly && effectiveAssumeBuild)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var stamp = AssemblerBuildStampService.Compute(
-				environment,
-				checkouts,
-				configurationContext.ConfigurationFileProvider,
-				exporters
-			);
+			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
 				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
@@ -255,4 +249,18 @@ public class AssemblerBuildService(
 
 		await context.WriteFileSystem.File.WriteAllTextAsync(llmsTxtPath, enhancedContent, Encoding.UTF8, ctx);
 	}
+
+	// The stamp is keyed on the environment and its instance. The settings of an instance come from env vars, so they are hashed too.
+	private static AssemblerBuildStamp? ComputeStamp(
+		AssembleContext context,
+		IEnumerable<Checkout> checkouts,
+		IReadOnlySet<Exporter> exporters
+	) =>
+		AssemblerBuildStampService.Compute(
+			context.Endpoints.ResourceEnvironment,
+			checkouts,
+			context.ConfigurationFileProvider,
+			exporters,
+			context.Endpoints.Instance is null ? null : context.Environment
+		);
 }

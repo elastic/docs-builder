@@ -1,0 +1,33 @@
+set: page-titles-as-written
+target: full
+k: 10
+labels: human
+queries: 14
+scorable: 14
+errors: 0
+scorecard:
+  success@1: 1
+  success@3: 1
+  mrr@10: 1
+  ndcg@10: 1
+  recall@10: 1
+  err@10: 0.875
+  judged@10: 0.1
+by_tag:
+  "words:3+": {success@1: 1, success@3: 1, mrr@10: 1, ndcg@10: 1, recall@10: 1, err@10: 0.875, judged@10: 0.1}
+columns: [first, ndcg@10]
+results:
+  "Example: Enrich your data based on exact values": [1, 1]
+  Remote clusters on self-managed installations: [1, 1]
+  Troubleshooting Beats on Elastic Cloud on Kubernetes: [1, 1]
+  Shards view in AutoOps: [1, 1]
+  AI chat experiences: [1, 1]
+  Converting data types: [1, 1]
+  Organize your data with wired streams: [1, 1]
+  View entity details: [1, 1]
+  How highlighters work internally: [1, 1]
+  Rule grouping in Kibana Universal Alerting: [1, 1]
+  "Monitor Amazon Web Services (AWS) with Beats": [1, 1]
+  Create an Elastic Cloud Hosted deployment: [1, 1]
+  "Query case data with ES|QL": [1, 1]
+  Add Enterprise Search user settings: [1, 1]

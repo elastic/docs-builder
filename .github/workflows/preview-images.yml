@@ -1,0 +1,40 @@
+name: preview-images
+
+# Builds the docs-builder, docs-builder-api and docs-builder-mcp images of a pull request, so a docs environment in elastic/docs-environments
+# can run them. Label the pull request `docs-environment`, and every push to it builds again.
+# The images are tagged pr-<number> and pr-<number>-<full commit sha>, and stay in the registry after the pull request closes.
+# elastic/docs-environments runs the second tag as the preview environment https://pr-<number>.preview.docs-eng.elastic.dev, and deletes
+# the environment when the pull request closes or loses the label.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  publish:
+    # A fork cannot push images, and the label keeps every pull request from building three AOT images. Another label than
+    # `docs-environment` skips the job, so it cannot cancel a build that is running.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && contains(github.event.pull_request.labels.*.name, 'docs-environment')
+      && (github.event.action != 'labeled' || github.event.label.name == 'docs-environment')
+    # A new push replaces the build of the older one.
+    concurrency:
+      group: preview-images-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      ref: ${{ github.event.pull_request.head.sha }}
+      channel: pr
+      pr-number: ${{ github.event.pull_request.number }}
+      images: '["docs-builder","docs-builder-api","docs-builder-mcp"]'
+    # A called workflow cannot ask for more than its caller grants, and `publish-images.yml` asks for the attestation permissions
+    # that edge and release use. The `pr` channel never attests.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write

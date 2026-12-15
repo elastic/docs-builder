@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.Products;
 using Elastic.Documentation.Configuration.ReleaseNotes;
@@ -31,6 +32,13 @@ public class ChangelogEntryValidatorTests
 	// ─────────────────────────────────────────────────────────────────────────────────────────────
 	// Title rules
 	// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+	[Test]
+	public void Validate_IgnoredEntryWithNothingElse_HasNoFindings() => Validate(ParseYaml("ignore: true")).Should().BeEmpty();
+
+	[Test]
+	public void Validate_EntryWithoutIgnore_StillNeedsItsFields() =>
+		Validate(ParseYaml("ignore: false")).Should().Contain(f => f.Message.Contains("title is required"));
 
 	[Test]
 	public void Validate_MissingTitle_ProducesError()
@@ -96,7 +104,8 @@ public class ChangelogEntryValidatorTests
 		var entry = ParseYaml("type: feature\ntitle: Test\nproducts:\n  - product: elasticsearch\n    versions: [\"9.2.0\"]");
 		var findings = Validate(entry);
 		findings.Should().ContainSingle(
-			f => f.Severity == FindingSeverity.Error && f.Message.Contains("versions is only valid in changelog note files")
+			f => f.Severity == FindingSeverity.Error && f.Message ==
+				"versions is only used in notes. Remove it, or rename the file to start with note- if it is a note."
 		);
 	}
 
@@ -352,17 +361,17 @@ public class ChangelogEntryValidatorTests
 	[Arguments("docs/changelog/42.yaml", 42)]
 	[Arguments("docs/changelog/100-feature.yaml", 100)]
 	[Arguments("docs/changelog/9999-x.yml", 9999)]
-	public void TryParseFilenameAsPrNumber_ValidFilename_ReturnsNumber(string filePath, int expected)
+	public void TryReadPrNumber_ValidFilename_ReturnsNumber(string filePath, int expected)
 	{
-		ChangelogEntryValidator.TryParseFilenameAsPrNumber(filePath, out var prNumber).Should().BeTrue();
+		ChangelogFileName.TryReadPrNumber(filePath, out var prNumber).Should().BeTrue();
 		prNumber.Should().Be(expected);
 	}
 
 	[Test]
 	[Arguments("docs/changelog/feature.yaml")]
 	[Arguments("docs/changelog/changelog.yml")]
-	public void TryParseFilenameAsPrNumber_InvalidFilename_ReturnsFalse(string filePath) =>
-		ChangelogEntryValidator.TryParseFilenameAsPrNumber(filePath, out _).Should().BeFalse();
+	public void TryReadPrNumber_InvalidFilename_ReturnsFalse(string filePath) =>
+		ChangelogFileName.TryReadPrNumber(filePath, out _).Should().BeFalse();
 
 	// ─────────────────────────────────────────────────────────────────────────────────────────────
 	// pr: field cross-check against filename

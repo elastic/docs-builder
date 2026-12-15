@@ -36,10 +36,16 @@ public static class ChangelogEntryValidator
 	/// <param name="labelDerivedType">
 	/// Type derived from PR labels — null when no label context is available (local runs).
 	/// When non-null a missing or mismatching <c>type:</c> produces a label-aware message.
+	/// Ignored for a note, which is not tied to the PR that carries it.
 	/// </param>
 	/// <param name="knownProducts">
 	/// Valid product IDs (already normalised to lower-kebab-case) from products.yml.
 	/// Null means skip product membership check.
+	/// </param>
+	/// <param name="filenamePrNumber">PR number parsed from the file name, when there is one.</param>
+	/// <param name="isNote">
+	/// True for a <c>note-*</c> file: every product must list the release <c>versions</c> the note applies to,
+	/// where an entry file may not list any.
 	/// </param>
 	/// <remarks>
 	/// When <c>products.available</c> in the repository's <c>changelog.yml</c> lists products, an entry may only use
@@ -53,9 +59,14 @@ public static class ChangelogEntryValidator
 		ChangelogConfiguration config,
 		ChangelogEntryType? labelDerivedType,
 		IReadOnlySet<string>? knownProducts,
-		int? filenamePrNumber = null
+		int? filenamePrNumber = null,
+		bool isNote = false
 	)
 	{
+		// A note describes a release, not the PR that carries it, so the PR's type label says nothing about its type.
+		if (isNote)
+			labelDerivedType = null;
+
 		var findings = new List<EntryFileFinding>();
 		IReadOnlySet<string>? allowedProducts = config.Products is { Count: > 0 }
 			? new HashSet<string>(config.Products.Select(p => p.Id.Replace('_', '-')), StringComparer.OrdinalIgnoreCase)
@@ -89,6 +100,10 @@ public static class ChangelogEntryValidator
 		if (entry.SourceRedirect is true)
 			findings.Add(Error(filePath, "source-redirect is written by the scrubber and must not appear in authored files"));
 
+		// An ignored file counts as absent: it needs no title, type or products, because no release notes read them.
+		if (entry.Ignore is true)
+			return findings;
+
 		// ── Title ────────────────────────────────────────────────────────────────────────────────
 		if (string.IsNullOrWhiteSpace(entry.Title))
 			findings.Add(Error(filePath, "title is required"));
@@ -104,7 +119,8 @@ public static class ChangelogEntryValidator
 			findings.Add(Error(filePath, "products is required"));
 		else
 		{
-			for (var i = 0; i < entry.Products.Count; i++)
+			var productCount = entry.Products.Count;
+			for (var i = 0; i < productCount; i++)
 			{
 				var product = entry.Products[i];
 				if (string.IsNullOrWhiteSpace(product.Product))
@@ -138,10 +154,29 @@ public static class ChangelogEntryValidator
 					}
 				}
 
-				// versions: not allowed on entries
+				// versions: required on notes, not allowed on entries
 #pragma warning disable CS0618
-				if (product.Versions is { Count: > 0 })
-					findings.Add(Error(filePath, "products[].versions is only valid in changelog note files (note-*.yaml)"));
+				if (isNote && product.Versions is not { Count: > 0 })
+					findings.Add(
+						Error(
+							filePath,
+							$"This note doesn't say which {(productCount > 1 ? $"{product.Product} " : string.Empty)}releases it applies to. Add the versions under versions:, for example versions: [9.3.0]."
+						)
+					);
+				else if (isNote && !(product.Versions ?? []).Any(IsConcreteVersion))
+					findings.Add(
+						Error(
+							filePath,
+							$"This note doesn't name a release for {(productCount > 1 ? product.Product : "its product")}: a version of '*' or blank doesn't count. Replace it with real versions, for example versions: [9.3.0]."
+						)
+					);
+				else if (!isNote && product.Versions is { Count: > 0 })
+					findings.Add(
+						Error(
+							filePath,
+							"versions is only used in notes. Remove it, or rename the file to start with note- if it is a note."
+						)
+					);
 
 				// obsolete target:
 				if (product.Target is not null)
@@ -246,34 +281,18 @@ public static class ChangelogEntryValidator
 		return findings;
 	}
 
+	/// <summary>A release version a note can attach to. <c>release note</c> drops blanks and the wildcard <c>*</c> the same way.</summary>
+	private static bool IsConcreteVersion(string version) => !string.IsNullOrWhiteSpace(version) && version.Trim() != "*";
+
 	/// <summary>
 	/// Validates the filename convention: must be <c>&lt;digits&gt;[-&lt;name&gt;].yaml|yml</c>.
 	/// </summary>
 	public static IReadOnlyList<EntryFileFinding> ValidateFilename(string filePath)
 	{
 		var filename = Path.GetFileName(filePath);
-		if (!TryParseFilenameAsPrNumber(filePath, out _))
+		if (!ChangelogFileName.TryReadPrNumber(filePath, out _))
 			return [Error(filePath, $"filename '{filename}' must start with a PR number (e.g. 14-my-feature.yaml or 14.yaml)")];
 		return [];
-	}
-
-	/// <summary>
-	/// Tries to parse the leading PR number from a changelog entry filename.
-	/// Valid formats: <c>&lt;digits&gt;.yaml</c>, <c>&lt;digits&gt;-&lt;name&gt;.yaml</c>.
-	/// </summary>
-	public static bool TryParseFilenameAsPrNumber(string filePath, out int prNumber)
-	{
-		prNumber = 0;
-		var stem = Path.GetFileNameWithoutExtension(filePath);
-		if (string.IsNullOrEmpty(stem))
-			return false;
-		var i = 0;
-		while (i < stem.Length && char.IsDigit(stem[i]))
-			i++;
-		// Must start with digits, followed by end-of-stem or a dash separator
-		if (i == 0 || (i < stem.Length && stem[i] != '-'))
-			return false;
-		return int.TryParse(stem[..i], out prNumber) && prNumber > 0;
 	}
 
 	private static EntryFileFinding Error(string file, string message) => new(file, FindingSeverity.Error, message);

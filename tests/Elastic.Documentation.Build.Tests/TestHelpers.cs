@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using System.Collections.Frozen;
 using System.IO.Abstractions;
 using System.Text.Json.Serialization.Metadata;
@@ -10,10 +11,7 @@ using Actions.Core.Services;
 using Actions.Core.Summaries;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
-using Elastic.Documentation.Configuration.LegacyUrlMappings;
-using Elastic.Documentation.Configuration.Products;
-using Elastic.Documentation.Configuration.Search;
-using Elastic.Documentation.Configuration.Versions;
+using Elastic.Documentation.Search;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Versions;
@@ -24,13 +22,26 @@ namespace Elastic.Documentation.Build.Tests;
 
 public static class TestHelpers
 {
+	/// <summary>Every well-known versioning system but the none sentinel, so a test that counts the build's warnings does not count G90's.</summary>
+	public static VersioningSystemCatalog CompleteVersioningSystems() =>
+		new()
+		{
+			VersioningSystems = VersioningSystemId
+				.GetWellKnown()
+				.Where(id => id != VersioningSystemId.None)
+				.ToDictionary(
+					id => id,
+					id => new VersioningSystem { Id = id, Base = new SemVersion(1, 0, 0), Current = new SemVersion(2, 0, 0) }
+				)
+		};
+
 	public static IConfigurationContext CreateConfigurationContext(
 		IFileSystem fileSystem,
-		VersionsConfiguration? versionsConfiguration = null,
-		ProductsConfiguration? productsConfiguration = null
+		VersioningSystemCatalog? versionsConfiguration = null,
+		ProductCatalog? productsConfiguration = null
 	)
 	{
-		versionsConfiguration ??= new VersionsConfiguration
+		versionsConfiguration ??= new VersioningSystemCatalog
 		{
 			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
 			{
@@ -60,23 +71,16 @@ public static class TestHelpers
 					}
 				}
 			};
-			productsConfiguration = new ProductsConfiguration
-			{
-				Products = products.ToFrozenDictionary(),
-				PublicReferenceProducts = products.ToFrozenDictionary(),
-				ProductDisplayNames = products.ToDictionary(p => p.Key, p => p.Value.DisplayName).ToFrozenDictionary()
-			};
+			productsConfiguration = new ProductCatalog { Products = products.ToFrozenDictionary() };
 		}
 
-		var search = new SearchConfiguration { Synonyms = [], Rules = [], DiminishTerms = [] };
+		var search = new SearchTuning { Synonyms = [], Rules = [], DiminishTerms = [] };
 		return new ConfigurationContext
 		{
 			Endpoints = new DocumentationEndpoints { Elasticsearch = ElasticsearchEndpoint.Default, },
 			ConfigurationFileProvider = new ConfigurationFileProvider(new TestLoggerFactory(), new ConfigurationFileSystem(fileSystem)),
-			VersionsConfiguration = versionsConfiguration,
-			ProductsConfiguration = productsConfiguration,
-			SearchConfiguration = search,
-			LegacyUrlMappings = new LegacyUrlMappingConfiguration { Mappings = [] },
+			Catalog = new GlobalCatalog(versionsConfiguration, productsConfiguration, new LegacyUrlMappingCatalog { Mappings = [] }),
+			SearchTuning = search,
 		};
 	}
 }

@@ -8,6 +8,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
+using Elastic.Documentation.Testing;
 using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
@@ -20,7 +21,15 @@ public class BundleAmendTests : ChangelogTestBase
 
 	public BundleAmendTests() : base()
 	{
-		Service = new(LoggerFactory, FileSystem);
+		Service = new(
+			LoggerFactory,
+			FileSystem,
+			bundleFetcher: new CdnChangelogFetcher(
+				LoggerFactory,
+				FileSystem,
+				StubBundleRegistryHandler.Listing("bundle.yaml", "elasticsearch-9.3.0.yaml", "9.3.0.yaml")
+			)
+		);
 		BundleService = new(LoggerFactory, FileSystem);
 		_changelogDir = CreateChangelogDir();
 	}
@@ -234,7 +243,13 @@ public class BundleAmendTests : ChangelogTestBase
 		var result = await Service.AmendBundle(amendCollector, input, ct);
 
 		result.Should().BeFalse();
-		amendCollector.Diagnostics.Should().ContainSingle(d => d.Message.Contains("different checksum"));
+		amendCollector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/Guid_1/1755268130-existing.yaml '1755268130-existing.yaml' is in the 9.2.0 release notes, but its content has changed since. Use --force to remove it by file name anyway."
+			);
 	}
 
 	[Test]
@@ -493,10 +508,16 @@ public class BundleAmendTests : ChangelogTestBase
 		var result = await Service.AmendBundle(amendCollector, input, ct);
 
 		result.Should().BeFalse();
+		// The parser's exception text is for the verbose log: the diagnostic is the author-facing sentence alone.
 		amendCollector
 			.Diagnostics
 			.Should()
-			.ContainSingle(d => d.Severity == Severity.Error && d.Message.Contains("Failed to deserialize amend file"));
+			.ContainSingle(d => d.Severity == Severity.Error)
+			.Which
+			.Message
+			.Should()
+			.Be("Couldn't read 'bundle.amend-1.yaml': it isn't valid YAML.");
+		Logged.Should().Contain(l => l.Contains("Exception"));
 
 		var amendFiles = ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath);
 		amendFiles.Should().HaveCount(1, "corrupt amend should not produce a second amend file");

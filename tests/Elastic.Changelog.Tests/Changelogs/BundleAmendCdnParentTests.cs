@@ -134,7 +134,14 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		var localDir = CreateDir();
 		var localFile = FileSystem.Path.Join(localDir, "late.yaml");
 		await FileSystem.File.WriteAllTextAsync(localFile, LateEntry, TestContext.Current!.Execution.CancellationToken);
-		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+		var handler = new StubHandler(
+			request => request.RequestUri!.AbsolutePath == "/bundle/elasticsearch/registry.json"
+				? new HttpResponseMessage(HttpStatusCode.OK)
+				{
+					Content = new StringContent(/*lang=json,strict*/ """{ "schema_version": 1, "bundles": [ { "file": "bundle.yaml" } ] }""")
+				}
+				: new HttpResponseMessage(HttpStatusCode.NotFound)
+		);
 		var service = Service(handler);
 
 		var result = await service.AmendBundle(
@@ -144,16 +151,20 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 		);
 
 		result.Should().BeTrue($"Errors: {string.Join("; ", Collector.Diagnostics.Select(d => d.Message))}");
-		handler.RequestedPaths.Should().BeEmpty("a local parent with --force-local must not reach the CDN");
+		handler
+			.RequestedPaths
+			.Should()
+			.Equal(
+				["/bundle/elasticsearch/registry.json"],
+				"a local parent reads the bundle registry once, to confirm the release and list its published amends, and never the parent bundle or the entry pool"
+			);
 		FileSystem.File.Exists(FileSystem.Path.Join(FileSystem.Path.GetDirectoryName(bundlePath), "bundle.amend-1.yaml")).Should().BeTrue();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 		Collector
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot(
-				"warning {repo}/Guid_1 --output is ignored for a local parent bundle; the amend file is written next to the parent."
-			);
+			.MatchInlineSnapshot("warning {repo}/Guid_1 --output is ignored when you pass a local file; the amend is created next to it.");
 	}
 
 	[Test]
@@ -180,7 +191,7 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/Guid_1/missing.yaml Bundle file does not exist. Current directory: {repo}. A CDN parent must look like /bundle/{product}/{file}.yaml (or an http(s) URL with that path)."
+				"error {repo}/Guid_1/missing.yaml '{repo}/Guid_1/missing.yaml' doesn't exist (current folder: {repo}). Pass the path to a release notes file, or a published one like /bundle/kibana/9.3.0.yaml."
 			);
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}
@@ -204,7 +215,7 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error /bundle/elasticsearch/missing.yaml Bundle 'missing.yaml' is not listed in the changelog registry for product 'elasticsearch'."
+				"error /bundle/elasticsearch/missing.yaml 'missing.yaml' isn't published for elasticsearch. Check the file name."
 			);
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
 	}
@@ -233,7 +244,7 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error /bundle/elasticsearch/9.3.0.amend-1.yaml The bundle path is an amend sidecar; pass the parent bundle instead."
+				"error /bundle/elasticsearch/9.3.0.amend-1.yaml '9.3.0.amend-1.yaml' is an amend. Pass the release notes file it amends instead, for example 9.3.0.yaml."
 			);
 		handler.RequestedPaths.Should().BeEmpty();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();
@@ -373,7 +384,7 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.Diagnostics
 			.ToSnapshotText()
 			.Should()
-			.MatchInlineSnapshot("error {repo}/Guid_1/bundle.yaml The parent bundle must not be a symlink.");
+			.MatchInlineSnapshot("error {repo}/Guid_1/bundle.yaml The release notes file can't be a symbolic link. Pass the real file.");
 		handler.RequestedPaths.Should().BeEmpty();
 	}
 
@@ -401,7 +412,7 @@ public class BundleAmendCdnParentTests() : ChangelogTestBase()
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"error /changelog/elastic/elasticsearch/main/9.3.0.yaml Bundle file does not exist. Current directory: {repo}. A CDN parent must look like /bundle/{product}/{file}.yaml (or an http(s) URL with that path)."
+				"error /changelog/elastic/elasticsearch/main/9.3.0.yaml '/changelog/elastic/elasticsearch/main/9.3.0.yaml' doesn't exist (current folder: {repo}). Pass the path to a release notes file, or a published one like /bundle/kibana/9.3.0.yaml."
 			);
 		handler.RequestedPaths.Should().BeEmpty();
 		FileSystem.Directory.GetFiles(outputDir).Should().BeEmpty();

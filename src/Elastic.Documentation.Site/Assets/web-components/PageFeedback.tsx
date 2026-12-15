@@ -1,4 +1,5 @@
 import { config } from '../config'
+import { storedFeedbackKey } from '../page-feedback-key'
 import { waitForWafSdk } from '../waf'
 import r2wc from '@r2wc/react-to-web-component'
 import * as React from 'react'
@@ -87,7 +88,11 @@ const POSITIVE_REASONS: ReasonOption[] = [
         label: 'Easy to find',
         description: 'I found the information I was looking for quickly.',
     },
-    { value: 'anotherReason', label: 'Another reason' },
+    {
+        value: 'anotherReason',
+        label: 'Another reason',
+        description: 'Something else helped. Tell us more below.',
+    },
 ]
 
 const NEGATIVE_REASONS: ReasonOption[] = [
@@ -116,7 +121,11 @@ const NEGATIVE_REASONS: ReasonOption[] = [
         label: "Couldn't find what I needed",
         description: 'Missing important information.',
     },
-    { value: 'anotherReason', label: 'Another reason' },
+    {
+        value: 'anotherReason',
+        label: 'Another reason',
+        description: 'Something else went wrong. Tell us more below.',
+    },
 ]
 
 const reasonsFor = (surface: Surface, options: ReasonOption[]) =>
@@ -131,6 +140,7 @@ const REASON_VALUES = new Set<Reason>([
 
 interface FeedbackDraft {
     feedbackId: string
+    feedbackKey?: string
     reaction: Reaction
     reasons: Reason[]
     comment: string
@@ -162,6 +172,7 @@ const readDraft = (pageUrl: string): FeedbackDraft | null => {
 
         return {
             feedbackId: parsed.feedbackId,
+            feedbackKey: storedFeedbackKey(parsed.feedbackKey),
             reaction: parsed.reaction,
             reasons,
             comment:
@@ -224,6 +235,7 @@ const ThumbIcon = ({ down = false }: { down?: boolean }) => (
 
 const submitFeedback = async (
     feedbackId: string,
+    feedbackKey: string | undefined,
     payload: PageFeedbackPayload
 ) => {
     const waf = await waitForWafSdk()
@@ -235,7 +247,7 @@ const submitFeedback = async (
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ ...payload, feedbackKey }),
         }
     )
 
@@ -262,6 +274,9 @@ export const PageFeedback = ({
     const [feedbackId] = useState(
         () => draft?.feedbackId ?? crypto.randomUUID()
     )
+    const [feedbackKey] = useState(() =>
+        draft ? draft.feedbackKey : crypto.randomUUID()
+    )
     const [reaction, setReaction] = useState<Reaction | null>(
         () => draft?.reaction ?? null
     )
@@ -283,14 +298,28 @@ export const PageFeedback = ({
 
     useEffect(() => {
         if (showThanks || !reaction) return
-        writeDraft(pageUrl, { feedbackId, reaction, reasons, comment })
-    }, [pageUrl, feedbackId, reaction, reasons, comment, showThanks])
+        writeDraft(pageUrl, {
+            feedbackId,
+            feedbackKey,
+            reaction,
+            reasons,
+            comment,
+        })
+    }, [
+        pageUrl,
+        feedbackId,
+        feedbackKey,
+        reaction,
+        reasons,
+        comment,
+        showThanks,
+    ])
 
     useEffect(() => () => pendingReactionSaveRef.current?.(false), [])
 
     const saveInitialReaction = async (nextReaction: Reaction) => {
         try {
-            await submitFeedback(feedbackId, {
+            await submitFeedback(feedbackId, feedbackKey, {
                 pageUrl,
                 pageTitle,
                 reaction: nextReaction,
@@ -364,7 +393,7 @@ export const PageFeedback = ({
         try {
             pendingReactionSaveRef.current?.(false)
             await initialSaveRef.current
-            await submitFeedback(feedbackId, payload)
+            await submitFeedback(feedbackId, feedbackKey, payload)
             clearDraft(pageUrl)
             setShowThanks(true)
         } catch {
@@ -479,7 +508,7 @@ export const PageFeedback = ({
 
                     <div className="page-feedback__details">
                         <label
-                            className="sr-only"
+                            className="page-feedback__comment-label"
                             htmlFor={`${questionId}-comment`}
                         >
                             Tell us more (optional)
@@ -489,7 +518,6 @@ export const PageFeedback = ({
                             className="page-feedback__textarea"
                             value={comment}
                             maxLength={COMMENT_MAX_LENGTH}
-                            placeholder="Tell us more (optional)"
                             aria-describedby={guidanceId}
                             disabled={isSaving}
                             onChange={(event) => setComment(event.target.value)}

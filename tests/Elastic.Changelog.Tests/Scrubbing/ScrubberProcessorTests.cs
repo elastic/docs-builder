@@ -518,6 +518,63 @@ public class ScrubberProcessorTests
 	}
 
 	[Test]
+	public async Task Process_NoteForReleasedVersion_ListsTheAmendNotesFileInTheRegistry()
+	{
+		// The amend-notes file is written straight to the public bucket, which raises no event,
+		// so the processor itself must rebuild the registry that should list it.
+		const string noteKey = "changelog/elastic/elasticsearch/main/note-rollover.yml";
+		// language=yaml
+		var noteYaml =
+			"""
+			title: Known rollover issue
+			type: known-issue
+			products:
+			  - product: elasticsearch
+			    versions: [9.3.0]
+			    lifecycle: ga
+			""";
+		_ = _s3.Seed(PrivateBucket, noteKey, noteYaml);
+		// Pass content through unchanged: the reconcilers parse the bundle and the note.
+		_ = A.CallTo(() => _scrubber.ScrubAsync(A<string>._, A<string>._, A<Cancel>._)).ReturnsLazily(
+			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult { Content = content })
+		);
+		var parent = ReleaseNotesSerialization.SerializeBundle(new Bundle
+		{
+			Products = [new BundledProduct("elasticsearch", target: "9.3.0", lifecycle: Lifecycle.Ga)],
+			Entries =
+			[
+				new BundledEntry
+				{
+					File = new BundledFile { Name = "main/pr-100.yaml", Checksum = "abc123" },
+					Title = "Shipped entry",
+					Type = ChangelogEntryType.BugFix
+				}
+			]
+		});
+		_ = _s3.Seed(PublicBucket, "bundle/elasticsearch/elasticsearch-9.3.0.yaml", parent);
+		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/elasticsearch-9.3.0.yaml", parent);
+
+		// The registry as it stood when the release shipped: it lists only the parent bundle.
+		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", "bundle/elasticsearch/elasticsearch-9.3.0.yaml")], Ctx);
+		failed.Should().BeEmpty();
+		PublicManifest("bundle/elasticsearch/registry.json").Bundles.Select(b => b.File).Should().Equal("elasticsearch-9.3.0.yaml");
+
+		var tokenBefore = ShallowMap("bundle/registry.json")["elasticsearch"];
+
+		failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", noteKey)], Ctx);
+
+		failed.Should().BeEmpty();
+		// Consumers that cache the registry by its shallow-map token must see it change.
+		ShallowMap("bundle/registry.json")["elasticsearch"].Should().NotBe(tokenBefore);
+		_s3.Exists(PublicBucket, "bundle/elasticsearch/elasticsearch-9.3.0.amend-notes.yaml").Should().BeTrue();
+		PublicManifest("bundle/elasticsearch/registry.json")
+			.Bundles
+			.Select(b => b.File)
+			.Should()
+			.Contain("elasticsearch-9.3.0.amend-notes.yaml");
+	}
+
+	[Test]
 	public async Task Process_PassThroughMarker_DoesNotOverwriteExistingCanonicalContent()
 	{
 		// Issue 1: a private marker derived from raw (pre-allowlist) PRs can arrive after the

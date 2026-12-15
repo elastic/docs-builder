@@ -3,9 +3,10 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Documentation.AppliesTo;
-using Elastic.Documentation.Configuration.Products;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Versions;
+using Elastic.Documentation.DocumentationSets;
 using SharpYaml.Serialization;
 
 namespace Elastic.Markdown.Myst.FrontMatter;
@@ -29,6 +30,12 @@ public class YamlFrontMatter
 
 	[YamlPropertyName("layout")]
 	public MarkdownPageLayout? Layout { get; set; }
+
+	/// <summary>
+	/// The content type of the page: overview, how-to, tutorial, troubleshooting, or reference.
+	/// </summary>
+	[YamlPropertyName("type")]
+	public PageType? Type { get; set; }
 
 	[YamlPropertyName("applies_to")]
 	public ApplicableTo? AppliesTo { get; set; }

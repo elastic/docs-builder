@@ -167,6 +167,7 @@ Always invoke the skill for the following tasks — never substitute your own fo
 - **Pull requests** — use `/pr` before running `gh pr create`. Never write your own PR body or title without going through the skill first.
 - **Issues** — use `/issue` before running `gh issue create`. Never file an issue without going through the skill first.
 - **Feature flags** — use `/feature-flag` when you add or extend a flag. Flag-off must match the previous default.
+- **Search relevance** — use `/search-relevance` to measure the docs search, have a model grade or diagnose queries, review those grades, or try a search change. It sets the budgets and the rules for approving grades.
 
 ## Documentation
 

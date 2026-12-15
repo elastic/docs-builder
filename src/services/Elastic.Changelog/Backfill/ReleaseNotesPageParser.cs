@@ -23,7 +23,7 @@ public sealed record MigratedRelease
 /// TEMPORARY (elastic/docs-eng-team#736): parses a hand-authored release-notes Markdown page —
 /// <c>## {version}</c> sections with typed <c>### {section}</c> subsections and bullet entries —
 /// into the existing <see cref="Bundle"/> shape with inline entries. No new schema is introduced.
-/// Used by <c>changelog backfill</c> to build bundles from hand-authored and published release-notes Markdown.
+/// Used by <c>changelog admin backfill</c> to build bundles from hand-authored and published release-notes Markdown.
 /// </summary>
 public static partial class ReleaseNotesPageParser
 {

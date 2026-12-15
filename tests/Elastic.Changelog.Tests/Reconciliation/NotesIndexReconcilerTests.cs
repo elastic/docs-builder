@@ -127,6 +127,17 @@ public class NotesIndexReconcilerTests
 	}
 
 	[Test]
+	public async Task ReconcileRepo_NoteMarkedIgnore_IsNotListedForAnyVersion()
+	{
+		SeedNote("main", "note-kept.yml", NoteYaml);
+		SeedNote("main", "note-dropped.yml", "ignore: true\n" + NoteYaml);
+
+		await _reconciler.ReconcileRepoAsync(NotesScope(), TestContext.Current!.Execution.CancellationToken);
+
+		Paths(ReadIndex("9.0.0")).Should().BeEquivalentTo(["main/note-kept.yml"]);
+	}
+
+	[Test]
 	public async Task ReconcileRepo_SingleNote_DefaultsBundleSeqToZero()
 	{
 		SeedNote("main", "note-slow-rollover.yml", NoteYaml);

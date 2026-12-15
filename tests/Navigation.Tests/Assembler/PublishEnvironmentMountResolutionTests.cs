@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.Publishing;
 
 namespace Elastic.Documentation.Navigation.Tests.Assembler;
 
@@ -34,7 +35,7 @@ public class PublishEnvironmentMountResolutionTests
 			{
 				Uri = "https://www.elastic.co",
 				PathPrefix = pathPrefix,
-				FeatureFlags = new() { ["ASSEMBLER_API_EXPLORER"] = true }
+				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = true }
 			}
 		);
 

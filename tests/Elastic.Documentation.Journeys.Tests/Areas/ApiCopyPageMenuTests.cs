@@ -20,6 +20,10 @@ namespace Elastic.Documentation.Journeys.Tests.Areas;
 [NotInParallel]
 public class ApiCopyPageMenuTests(JourneyTarget target)
 {
+	private static readonly int[] MenuWidths = [375, 1280, 1680];
+	private static readonly int[] RowWidths = [375, 900, 1024, 1280, 1680];
+	private static readonly int[] DesktopWidths = [1024, 1280];
+
 	private const string Operation = "api/cloud-connect/operation/operation-patchcluster";
 
 	[Test]
@@ -30,7 +34,7 @@ public class ApiCopyPageMenuTests(JourneyTarget target)
 		{
 			// A phone, where Copy page wraps under the breadcrumbs at the left; a laptop, where it can sit beside the
 			// sidebar; and a wide screen, where it ends the breadcrumb row at the right.
-			foreach (var width in new[] { 375, 1280, 1680 })
+			foreach (var width in MenuWidths)
 			{
 				await page.SetViewportAsync(width, 900, 1).ConfigureAwait(false);
 				await Task.Delay(500).ConfigureAwait(false);
@@ -149,7 +153,7 @@ public class ApiCopyPageMenuTests(JourneyTarget target)
 			// than the trail wrapping to keep it beside: the trail has as many lines with Copy page as without it. From
 			// 1024px up the row does not wrap. Copy page stays beside the trail at the right end of the row, and the trail
 			// wraps its own crumbs to make room (1024px is the narrowest the article column gets beside the sidebar and rail).
-			foreach (var width in new[] { 375, 900, 1024, 1280, 1680 })
+			foreach (var width in RowWidths)
 			{
 				await page.SetViewportAsync(width, 900, 1).ConfigureAwait(false);
 				await Task.Delay(500).ConfigureAwait(false);
@@ -203,7 +207,7 @@ public class ApiCopyPageMenuTests(JourneyTarget target)
 		{
 			// A crumb is a flex item whose minimum width is its longest word. Without overflow-wrap a word wider than the
 			// trail runs under Copy page, so the last crumb gets one that no trail on 1024px can hold.
-			foreach (var width in new[] { 1024, 1280 })
+			foreach (var width in DesktopWidths)
 			{
 				await page.SetViewportAsync(width, 900, 1).ConfigureAwait(false);
 				await Task.Delay(500).ConfigureAwait(false);

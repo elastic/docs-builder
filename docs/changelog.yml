@@ -8,15 +8,14 @@
 #   release-notes-comments.yml      posts the sticky changelog comment on the PR
 #   release-notes-changelog-file.yml  commits docs/changelog/{pr}.yaml to the PR branch
 #
-# At release time, release.yml bundles the tag with `changelog gh-release` and uploads the
+# At release time, release.yml bundles the tag with `release adhoc` and uploads the
 # bundle to S3. A checked-in entry wins over synthesized PR text, so fork PRs (which get no
 # committed entry) still land in the bundle, just with less control over the wording.
 #
 # Generated with `docs-builder changelog init`, then edited for this repo.
 
 # Map docs-builder's PR labels to changelog types.
-# The label set is the same one enforced by `.github/workflows/required-labels.yml`,
-# which derives it from `.github/release-drafter.yml` (every PR carries exactly one).
+# The label set is the one in `.github/release-drafter.yml`.
 # Keep this in sync with release-drafter.yml if labels ever change.
 pivot:
   types:
@@ -29,15 +28,15 @@ pivot:
     # are intentionally not mapped — they're excluded from release notes below.
 
 rules:
-  # Controls which PRs get a changelog entry. `changelog validate-labels` (the PR gate in
+  # Controls which PRs get a changelog entry. `changelog validate` (the PR gate in
   # release-notes.yml) reads this too: a PR carrying one of these labels resolves to
-  # "skipped" instead of failing for a missing type label. Every label that
-  # required-labels.yml allows is therefore either mapped in pivot.types or listed here.
+  # "skipped" instead of failing for a missing type label. Every label in
+  # release-drafter.yml is therefore either mapped in pivot.types or listed here.
   create:
     exclude: "changelog:skip, chore, dependencies, automation, ci, redesign"
 
   # Controls what survives into a bundle. `rules.create` does not apply at bundle time, and
-  # `changelog gh-release` reads entry types from the release body's section headers, where
+  # `release adhoc` reads entry types from the release body's section headers, where
   # Maintenance, Chore, Automation, CI, and Redesign all map to `other`
   # (src/services/Elastic.Changelog/GitHub/ReleaseNoteParser.cs). Dropping `other` keeps
   # that churn out of the published notes.
@@ -47,7 +46,7 @@ rules:
 # Bundle defaults (owner/repo/link_allow_repos seeded by `changelog init`).
 bundle:
   # Bundles are written here at release time. The directory is not checked in (.gitignore
-  # matches `[Rr]eleases/`); `changelog upload` tolerates it being absent.
+  # matches `[Rr]eleases/`); `changelog ci upload` tolerates it being absent.
   output_directory: docs/releases
   # Entry pool. Scanned top-level only, so docs/changelog/examples and docs/changelog/bundles
   # are not picked up as entries.

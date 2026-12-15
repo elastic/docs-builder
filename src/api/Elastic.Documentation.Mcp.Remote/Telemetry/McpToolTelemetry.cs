@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Globalization;
 using System.Reflection;
 using Elastic.Documentation.Configuration;
 using Microsoft.Extensions.Logging;
@@ -98,8 +99,31 @@ public static class McpToolTelemetry
 				_ = activity?.SetTag($"mcp.payload.{kvp.Key}.length", value.Length);
 		}
 
-		return new PayloadMetadata(argumentKeys.Length, argKeys);
+		return new PayloadMetadata(argumentKeys.Length, argKeys, FormatArguments(arguments));
 	}
+
+	private const int MaxLoggedValueLength = 200;
+
+	// A document URL can carry query tokens or credentials, and it is not a search term.
+	private const string UnloggedArgument = "url";
+
+	private static string FormatArguments(IReadOnlyDictionary<string, object?> arguments) =>
+		string.Join(
+			", ",
+			arguments
+				.Where(kvp => kvp.Value is not null && kvp.Key != UnloggedArgument)
+				.OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+				.Select(
+					kvp =>
+						$"{kvp.Key}={EscapeControlCharacters(Truncate(Convert.ToString(kvp.Value, CultureInfo.InvariantCulture) ?? string.Empty))}"
+				)
+		);
+
+	private static string Truncate(string value) => value.Length <= MaxLoggedValueLength ? value : value[..MaxLoggedValueLength] + "…";
+
+	// Caller-supplied text must not break a log line, so control characters are written as \uXXXX.
+	private static string EscapeControlCharacters(string value) =>
+		value.Any(char.IsControl) ? string.Concat(value.Select(c => char.IsControl(c) ? $"\\u{(int)c:x4}" : c.ToString())) : value;
 
 	public static void MarkSuccess(Activity? activity)
 	{
@@ -132,11 +156,12 @@ public static class McpToolTelemetry
 
 	public static void LogStart(ILogger logger, string toolName, PayloadMetadata metadata) =>
 		logger.LogInformation(
-			"MCP tool call started {ToolName} (profile={Profile}, arg_count={ArgCount}, arg_keys={ArgKeys})",
+			"MCP tool call started {ToolName} (profile={Profile}, arg_count={ArgCount}, arg_keys={ArgKeys}, args={Arguments})",
 			toolName,
 			ServerProfile.Name,
 			metadata.ArgCount,
-			metadata.ArgKeys
+			metadata.ArgKeys,
+			metadata.Arguments
 		);
 
 	public static void LogCompletion(ILogger logger, string toolName, long durationMs, string outcome)
@@ -174,4 +199,4 @@ public static class McpToolTelemetry
 	}
 }
 
-public readonly record struct PayloadMetadata(int ArgCount, string ArgKeys);
+public readonly record struct PayloadMetadata(int ArgCount, string ArgKeys, string Arguments);

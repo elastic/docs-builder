@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Versions;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
@@ -12,6 +13,9 @@ public static class ApplicabilityMappings
 
 	// Stack
 	public static readonly ApplicabilityDefinition Stack = new("Stack", "Elastic&nbsp;Stack", VersioningSystemId.Stack);
+
+	// Elastic Cloud platform layer
+	public static readonly ApplicabilityDefinition Cloud = new("Cloud", "Elastic&nbsp;Cloud", VersioningSystemId.Cloud);
 
 	// Serverless
 	public static readonly ApplicabilityDefinition Serverless = new(

@@ -796,20 +796,22 @@ describe('ensureSubtreeClips', () => {
         document.body.innerHTML = `
             <nav id="pages-nav">
                 <div class="pages-nav-v2-shell" data-nav-heading="Test">
-                    <li class="nav-folder">
-                        <div class="peer nav-folder-peer">
-                            <input id="parent" type="checkbox">
-                        </div>
-                        <ul class="nav-subtree">
-                            <li class="nav-folder">
-                                <div class="peer nav-folder-peer">
-                                    <input id="child" type="checkbox">
-                                </div>
-                                <ul class="nav-subtree"><li>Grandchild</li></ul>
-                            </li>
-                            <li>Leaf</li>
-                        </ul>
-                    </li>
+                    <ul>
+                        <li class="nav-folder">
+                            <div class="peer nav-folder-peer">
+                                <input id="parent" type="checkbox">
+                            </div>
+                            <ul class="nav-subtree">
+                                <li class="nav-folder">
+                                    <div class="peer nav-folder-peer">
+                                        <input id="child" type="checkbox">
+                                    </div>
+                                    <ul class="nav-subtree"><li>Grandchild</li></ul>
+                                </li>
+                                <li>Leaf</li>
+                            </ul>
+                        </li>
+                    </ul>
                 </div>
             </nav>
         `

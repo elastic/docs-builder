@@ -11,12 +11,13 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Evaluation;
 
-/// <summary>Service implementing the changelog prepare-artifact CI command.</summary>
+/// <summary>Service implementing changelog ci changelog-file generate.</summary>
 public class ChangelogPrepareArtifactService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,

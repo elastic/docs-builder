@@ -1,7 +1,7 @@
 name: preview-cleanup
 
 # Deletes a closed PR's GitHub deployments and, when any existed, its preview objects in S3.
-# Called by the pull_request_target cleanup workflows, which grant the permissions below.
+# Called by the cleanup workflows on pull_request closed, which grant the permissions below.
 
 on:
   workflow_call:

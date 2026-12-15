@@ -63,9 +63,15 @@ public class VersionsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			throws
-			InvalidOperationException: Could not parse versioning system id not-a-system
-			"""
+				model <VersionsConfiguration>:
+				  VersioningSystems:
+				    not-a-system <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "not-a-system"
+				      Base: 1.0.0
+				      Current: 1.1.0
+				      IsVersionless: False
+				"""
 			);
 
 	[Test]
@@ -102,7 +108,7 @@ public class VersionsGoldenTests
 			.MatchInlineSnapshot(
 				"""
 				throws
-				YamlException: {config-runtime}/versions.yml: (Lin: 0, Col: 20, Chr: 20) - (Lin: 0, Col: 20, Chr: 20): Expected a StartMapping token but found 'StartSequence'.
+				YamlException: {config-runtime}/versions.yml: (Lin: 0, Col: 20, Chr: 20) - (Lin: 0, Col: 21, Chr: 21): Expected a StartMapping token but found 'StartSequence'.
 				"""
 			);
 
@@ -125,13 +131,15 @@ public class VersionsGoldenTests
 				"""
 				model <VersionsConfiguration>:
 				  VersioningSystems:
-				    Stack <VersioningSystem>:
-				      Id: Stack
+				    stack <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "stack"
 				      Base: 9.0.0
 				      Current: 9.1.0
 				      IsVersionless: False
-				    Ece <VersioningSystem>:
-				      Id: Ece
+				    ece <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "ece"
 				      Base: 3.0.0-beta.1
 				      Current: 4.2.3+build
 				      IsVersionless: False
@@ -145,7 +153,7 @@ public class VersionsGoldenTests
 			.MatchInlineSnapshot(
 				"""
 				throws
-				YamlException: {config-runtime}/versions.yml: (Lin: 7, Col: 0, Chr: 100) - (Lin: 7, Col: 0, Chr: 100): Duplicate mapping key 'stack'.
+				YamlException: {config-runtime}/versions.yml: (Lin: 5, Col: 4, Chr: 73) - (Lin: 5, Col: 4, Chr: 73): Duplicate mapping key 'stack'.
 				"""
 			);
 
@@ -155,13 +163,14 @@ public class VersionsGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			model <VersionsConfiguration>:
-			  VersioningSystems:
-			    Stack <VersioningSystem>:
-			      Id: Stack
-			      Base: 9.0.0
-			      Current: 9.1.0
-			      IsVersionless: False
-			"""
+				model <VersionsConfiguration>:
+				  VersioningSystems:
+				    stack <VersioningSystem>:
+				      Id <VersioningSystemId>:
+				        Value: "stack"
+				      Base: 9.0.0
+				      Current: 9.1.0
+				      IsVersionless: False
+				"""
 			);
 }

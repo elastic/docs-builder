@@ -94,6 +94,21 @@ Errors from the CDN, such as a `403` from its firewall, aren't problems and aren
 
 `400`. A parameter is missing, doesn't parse, or contradicts another one. `detail` says which.
 
+A request body that breaks the rules of an endpoint, such as page feedback, also carries `errors`: an object keyed by the name of each broken field, with the rules it broke as a list of messages. The messages never repeat what the request sent.
+
+```json
+{
+  "type": "https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main/data/api#invalid-arguments",
+  "title": "Invalid arguments",
+  "status": 400,
+  "detail": "The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.",
+  "errors": {
+    "pageUrl": ["The page URL is required."]
+  },
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}
+```
+
 ### Not found [not-found]
 
 `404`. No endpoint matches the path.

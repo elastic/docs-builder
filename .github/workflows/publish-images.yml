@@ -1,0 +1,134 @@
+name: publish-images
+
+# Builds, pushes and (for edge and release) attests the container images. Pre-release, release and the pull request preview call this,
+# so the publish steps exist once. The channel decides the tags (`./build.sh publish-containers --help`).
+# The caller job must grant the permissions of `build` below, a called workflow cannot widen them.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit or tag to build. Default: the commit of the calling workflow'
+        type: string
+        default: ''
+      channel:
+        description: 'pr, edge or release'
+        required: true
+        type: string
+      pr-number:
+        description: 'The pull request number. Required with channel pr'
+        type: string
+        default: ''
+      images:
+        description: 'JSON array of the images to publish. Default: every image'
+        type: string
+        default: '["docs-builder","docs-builder-mcp","docs-builder-api","website-search-essc","docs-builder-journeys"]'
+
+permissions: {}
+
+jobs:
+  # One job per image: each builds, pushes and attests its own image, so the images no longer queue behind one another.
+  build:
+    name: build (${{ matrix.image }})
+    # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.images) }}
+    permissions:
+      contents: read
+      packages: write
+      # Required for `actions/attest-build-provenance`
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+
+    steps:
+      - name: Refuse to publish an older commit
+        if: inputs.channel == 'edge'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        # A retry of failed jobs reuses the result of the caller's earlier checks, so each job that publishes checks again.
+        # A first attempt needs no check here: the caller's concurrency group makes a newer run wait for this one, so it cannot publish out of
+        # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
+        # language=bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" = "1" ]; then
+            exit 0
+          fi
+          head=$(gh api "repos/${REPOSITORY}/commits/${BRANCH}" --jq .sha)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::${BRANCH} is at ${head}, newer than ${GITHUB_SHA}. Publishing this commit would overwrite the newer images. Run the workflow for ${head} instead."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Bootstrap Action Workspace
+        uses: $/.github/actions/bootstrap
+
+      # Restore npm dependencies explicitly for supply-chain checks.
+      # The stamp is the one the Site project's NpmInstall target checks, so the build does not run `npm ci` a second time.
+      - name: Restore npm dependencies
+        working-directory: src/Elastic.Documentation.Site
+        run: |
+          npm ci
+          touch node_modules/.install-stamp
+
+      # Every leg installs from the registry in a job that holds `packages: write` and `id-token: write`, and pre-release and release
+      # do not wait for `ci.yml`. So the check stays in the leg and the callers never repeat it.
+      - name: Check shai-hulud supply-chain hashes
+        uses: $/.github/actions/check-shai-hulud
+        with:
+          path: src/Elastic.Documentation.Site
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Containers
+        env:
+          IMAGE: ${{ matrix.image }}
+          CHANNEL: ${{ inputs.channel }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+        # language=bash
+        run: ./build.sh publish-containers --image "$IMAGE" --channel "$CHANNEL" ${PR_NUMBER:+--pr "$PR_NUMBER"}
+
+      # The build wrote the digest of the manifest it pushed. A signed attestation needs that immutable digest, not a mutable tag.
+      # Consumers verify with:
+      #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
+      #     -R elastic/docs-builder
+      - name: Read the image digest
+        id: digest
+        env:
+          IMAGE: ${{ matrix.image }}
+        # language=bash
+        run: echo "digest=$(cat ".artifacts/digests/${IMAGE}.txt")" >> "$GITHUB_OUTPUT"
+
+      # `ci.yml` ran these two images before this moved here. The servers (`docs-builder-mcp`, `docs-builder-api`) would start, so they are left out.
+      # By digest, so it runs the image that was just pushed on every channel.
+      - name: Run the pushed image
+        if: matrix.image == 'docs-builder' || matrix.image == 'website-search-essc'
+        env:
+          IMAGE: ${{ matrix.image }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: docker run --rm "ghcr.io/elastic/${IMAGE}@${DIGEST}" --help
+
+      # Retries on its own and fails the job when every attempt failed: docs-internal-workflows checks the attestation before it deploys.
+      # A pull request image is never deployed that way.
+      - name: Attest image
+        if: inputs.channel != 'pr'
+        uses: $/.github/actions/attest-image
+        with:
+          subject-name: ghcr.io/elastic/${{ matrix.image }}
+          subject-digest: ${{ steps.digest.outputs.digest }}

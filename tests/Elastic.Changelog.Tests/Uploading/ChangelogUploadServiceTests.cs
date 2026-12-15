@@ -1222,6 +1222,17 @@ public class ChangelogUploadServiceTests : IAsyncDisposable
 	}
 
 	[Test]
+	public void DiscoverUploadTargets_IgnoredEntryWithoutPrs_ReplacesTheEntryOfThePrInTheFileName()
+	{
+		AddChangelog("12345-drop-this.yml", "ignore: true");
+
+		var targets = _service.DiscoverUploadTargets(_collector, _changelogDir, "elastic", "elasticsearch", "main");
+
+		targets.Should().ContainSingle().Which.S3Key.Should().Be("changelog/elastic/elasticsearch/main/12345.yaml");
+		_collector.Warnings.Should().Be(0);
+	}
+
+	[Test]
 	public void DiscoverUploadTargets_NoteFile_PassesThroughVerbatim()
 	{
 		// language=yaml

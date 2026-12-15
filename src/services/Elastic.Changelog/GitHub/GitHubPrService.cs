@@ -356,11 +356,39 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 	}
 
 	/// <inheritdoc />
-	public async Task<IReadOnlyList<string>?> FetchChangedFilesAsync(
+	public Task<IReadOnlyList<string>?> FetchChangedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default) =>
+		FetchFilesAsync(
+			owner,
+			repo,
+			prNumber,
+			// For a rename or a copy, filename is the destination path: the file the PR brings into the tree.
+			item => item.Status is "added" or "modified" or "renamed" or "copied" or "changed" ? [item.Filename] : [],
+			ctx
+		);
+
+	/// <inheritdoc />
+	public Task<IReadOnlyList<string>?> FetchRemovedFilesAsync(string owner, string repo, int prNumber, CancellationToken ctx = default) =>
+		FetchFilesAsync(
+			owner,
+			repo,
+			prNumber,
+			// A rename takes its old path out of the tree too.
+			item =>
+				item.Status switch
+				{
+					"removed" => [item.Filename],
+					"renamed" => [item.PreviousFilename],
+					_ => []
+				},
+			ctx
+		);
+
+	private async Task<IReadOnlyList<string>?> FetchFilesAsync(
 		string owner,
 		string repo,
 		int prNumber,
-		CancellationToken ctx = default
+		Func<GitHubPrFileItem, IEnumerable<string?>> select,
+		CancellationToken ctx
 	)
 	{
 		try
@@ -384,11 +412,7 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 				if (items is null or { Count: 0 })
 					break;
 
-				foreach (var item in items)
-				{
-					if (item.Filename is not null && (item.Status == "added" || item.Status == "modified"))
-						files.Add(item.Filename);
-				}
+				files.AddRange(items.SelectMany(select).OfType<string>());
 
 				if (items.Count < 100)
 					break;
@@ -573,6 +597,9 @@ public partial class GitHubPrService(ILoggerFactory loggerFactory, GitHubApiTran
 	{
 		[JsonPropertyName("filename")]
 		public string? Filename { get; set; }
+
+		[JsonPropertyName("previous_filename")]
+		public string? PreviousFilename { get; set; }
 
 		[JsonPropertyName("status")]
 		public string? Status { get; set; }

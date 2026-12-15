@@ -39,7 +39,7 @@ public record GithubDecisionMetadata
 	public CreateRules? CreateRules { get; init; }
 	/// <summary>Which validation gate wrote this record. Null for artifacts written before this field was added.</summary>
 	public ValidationGate? Gate { get; init; }
-	/// <summary>Outcome of the changelog commit step, written by <c>changelog github-decision</c> after apply.</summary>
+	/// <summary>Outcome of the changelog commit step, written by <c>changelog ci changelog-file record</c> after apply.</summary>
 	public CommitOutcome? CommitOutcome { get; init; }
 	/// <summary>Repo-relative path to the committed changelog file, when <see cref="CommitOutcome"/> is <c>Committed</c>.</summary>
 	public string? CommittedFile { get; init; }
@@ -51,9 +51,9 @@ public record GithubDecisionMetadata
 	public string? MissingSections { get; init; }
 	/// <summary>Comma-separated sections (<c>impact</c>, <c>action</c>) found in the PR description when a human-authored entry file already provides them.</summary>
 	public string? ConflictingSections { get; init; }
-	/// <summary>Resolved changelog type (for example <c>breaking-change</c>), written by <c>evaluate-pr</c> on success.</summary>
+	/// <summary>Resolved changelog type (for example <c>breaking-change</c>), written by <c>changelog validate</c> on success.</summary>
 	public string? ResolvedType { get; init; }
-	/// <summary>Impact section captured from the PR description, written by <c>evaluate-pr</c> for breaking changes so the comment can echo it without a staged entry file.</summary>
+	/// <summary>Impact section captured from the PR description, written by <c>changelog validate</c> for breaking changes so the comment can echo it without a staged entry file.</summary>
 	public string? Impact { get; init; }
 	/// <summary>Action section captured from the PR description. See <see cref="Impact"/>.</summary>
 	public string? Action { get; init; }
@@ -61,6 +61,58 @@ public record GithubDecisionMetadata
 	public bool CommentOnSuccess { get; init; }
 	/// <summary>Whether the PR ends up in the release notes. Carried forward across later writes so the comment job sees the first gate's verdict.</summary>
 	public ReleaseNoteOutcome? Outcome { get; init; }
+	/// <summary>The <c>note-*</c> files the PR adds or changes and where each one lands. Carried forward across later writes.</summary>
+	public List<NoteSummary>? Notes { get; init; }
+	/// <summary>The numbered amend files the PR adds or changes and what each one does to its parent bundle. Carried forward across later writes.</summary>
+	public List<AmendSummary>? Amends { get; init; }
+}
+
+/// <summary>Whether a release that a note names has been published.</summary>
+public enum NoteReleaseState
+{
+	/// <summary>The release is published: after upload the scrubber attaches the note to it.</summary>
+	Released,
+	/// <summary>No bundle exists yet: the note is included when the release is bundled.</summary>
+	Unreleased,
+	/// <summary>The bundle registry could not be read.</summary>
+	Unknown
+}
+
+/// <summary>One product and version of a note, with the state of that release.</summary>
+public record NoteRelease
+{
+	public required string Product { get; init; }
+	public required string Version { get; init; }
+	public required NoteReleaseState State { get; init; }
+}
+
+/// <summary>A note file in the PR and the releases it applies to.</summary>
+public record NoteSummary
+{
+	public required string File { get; init; }
+	public required List<NoteRelease> Releases { get; init; }
+}
+
+/// <summary>An amend file in the PR and its effect on the parent bundle.</summary>
+public record AmendSummary
+{
+	public required string File { get; init; }
+	/// <summary>File name of the parent bundle, for example <c>9.3.0.yaml</c>.</summary>
+	public required string Parent { get; init; }
+	/// <summary>The release version the amend is about, for example <c>9.3.0</c>. Absent in older metadata, where the parent name stands in.</summary>
+	public string? Version { get; init; }
+	public required int Added { get; init; }
+	/// <summary>
+	/// Exclusions that name an entry in the bundle. When <see cref="RemovalsUnchecked"/> is set the published bundle could not be read,
+	/// and this is the number of exclusions the amend requests.
+	/// </summary>
+	public required int Removed { get; init; }
+	/// <summary>Exclusions that name no entry in the bundle (a typo or a stale checksum), so they remove nothing.</summary>
+	public int Unmatched { get; init; }
+	/// <summary>The exclusions were not compared with the published bundle.</summary>
+	public bool RemovalsUnchecked { get; init; }
+	/// <summary>The amend sets <c>description</c>, which replaces (or, when empty, clears) the bundle intro.</summary>
+	public required bool IntroReplaced { get; init; }
 }
 
 /// <summary>What will happen to a PR at bundling time, as far as the PR-time gates can tell.</summary>
@@ -88,17 +140,17 @@ public record EntryFinding
 /// Which validation gate wrote the metadata, used by the comment renderer to select the
 /// stage-appropriate body.
 /// <list type="bullet">
-///   <item><see cref="Labels"/> — written by <c>validate-labels</c> (Step 1: label gate).</item>
-///   <item><see cref="File"/> — written by <c>evaluate-pr</c> (Step 2: changelog file gate).</item>
+///   <item><see cref="Labels"/> — written by <c>changelog validate</c> (Step 1: label gate).</item>
+///   <item><see cref="File"/> — written by <c>changelog validate</c> (Step 2: changelog file gate).</item>
 ///   <item><see cref="Entries"/> — written by <c>validate-entries</c> (Step 2: entry-file content gate).</item>
 /// </list>
 /// Nullable on the record so artifacts without this field still deserialize.
 /// </summary>
 public enum ValidationGate
 {
-	/// <summary>Written by <c>validate-labels</c>. Only label presence is checked.</summary>
+	/// <summary>Written by <c>changelog validate</c>. Only label presence is checked.</summary>
 	Labels,
-	/// <summary>Written by <c>evaluate-pr</c>. The changelog file presence is evaluated.</summary>
+	/// <summary>Written by <c>changelog validate</c>. The changelog file presence is evaluated.</summary>
 	File,
 	/// <summary>Written by <c>validate-entries</c>. The content of changelog entry files is validated.</summary>
 	Entries,
@@ -127,4 +179,10 @@ public enum CommitOutcome
 [JsonSerializable(typeof(ReleaseNoteOutcome))]
 [JsonSerializable(typeof(EntryFinding))]
 [JsonSerializable(typeof(List<EntryFinding>))]
+[JsonSerializable(typeof(NoteSummary))]
+[JsonSerializable(typeof(List<NoteSummary>))]
+[JsonSerializable(typeof(NoteRelease))]
+[JsonSerializable(typeof(NoteReleaseState))]
+[JsonSerializable(typeof(AmendSummary))]
+[JsonSerializable(typeof(List<AmendSummary>))]
 public sealed partial class GithubDecisionMetadataJsonContext : JsonSerializerContext;

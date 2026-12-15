@@ -1,0 +1,30 @@
+{
+  "$type": "site",
+  "locale": "en",
+  "modified_date": "2026-10-07T19:51:21.893+00:00",
+  "og": {
+    "title": "Unified data platform for context engineering and AI",
+    "description": "Ship context-driven AI applications on Elastic's unified data platform, optimized for accurate and efficient retrieval at petabyte scale. Get started in minutes.\n"
+  },
+  "twitter": {},
+  "http": {},
+  "title": "Unified data platform",
+  "search_title": "Unified data platform",
+  "content_type": "site",
+  "path": "/platform",
+  "url": "/platform",
+  "hash": "ff6b689cfd3ebcce",
+  "last_updated": "2026-10-07T19:51:21.893+00:00",
+  "description": "Ship context-driven AI applications on Elastic's unified data platform, optimized for accurate and efficient retrieval at petabyte scale. Get started in minutes.\n",
+  "headings": [],
+  "body": "Ship context-driven AI applications on Elastic's unified data platform, optimized for accurate and efficient retrieval at petabyte scale. Get started in minutes.\n",
+  "summary": "Ship context-driven AI applications on Elastic's unified data platform, optimized for accurate and efficient retrieval at petabyte scale. Get started in minutes.",
+  "parents": [],
+  "translated": true,
+  "section": "marketing",
+  "content_tier": "peripheral",
+  "navigation": {
+    "depth": 2,
+    "table_of_contents": 100
+  }
+}

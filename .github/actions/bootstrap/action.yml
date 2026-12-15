@@ -13,21 +13,28 @@ outputs:
 runs:
   using: "composite"
   steps:
+    # The cache key carries the month, and `restore-keys` only falls back to a cache of the same month.
+    # A fallback to any earlier cache restored every old package version and saved them again with the new ones,
+    # so the cache only grew: it reached 4GB on Windows and macOS and took a minute and a half to restore.
+    - id: month
+      shell: bash
+      run: echo "value=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
     # PRs only restore: each PR saving its own ~1GB per-OS NuGet cache pushes the repo past the
     # 10GB cache limit and evicts the main-branch caches every PR restores from.
     - if: ${{ github.event_name != 'pull_request' }}
       uses: actions/cache@v6
       with:
         path: ${{ github.workspace }}/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', '**/*.fsproj', 'dotnet-tools.json', 'global.json') }}
-        restore-keys: ${{ runner.os }}-nuget-
+        key: ${{ runner.os }}-nuget-${{ steps.month.outputs.value }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', '**/*.fsproj', 'dotnet-tools.json', 'global.json') }}
+        restore-keys: ${{ runner.os }}-nuget-${{ steps.month.outputs.value }}-
 
     - if: ${{ github.event_name == 'pull_request' }}
       uses: actions/cache/restore@v6
       with:
         path: ${{ github.workspace }}/.nuget/packages
-        key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', '**/*.fsproj', 'dotnet-tools.json', 'global.json') }}
-        restore-keys: ${{ runner.os }}-nuget-
+        key: ${{ runner.os }}-nuget-${{ steps.month.outputs.value }}-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', '**/*.fsproj', 'dotnet-tools.json', 'global.json') }}
+        restore-keys: ${{ runner.os }}-nuget-${{ steps.month.outputs.value }}-
 
     # MinVer needs the full history of HEAD and every tag. The explicit refspec keeps the fetch off the
     # ~130 remote branches that the default refspec would also pull.
@@ -45,7 +52,7 @@ runs:
       run: |
         git config --global init.defaultBranch main
 
-    - uses: actions/setup-dotnet@v6.0.0
+    - uses: actions/setup-dotnet@v6.1.0
       with:
         global-json-file: global.json
         

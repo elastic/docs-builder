@@ -18,14 +18,13 @@ internal sealed class ElasticsearchPageFeedbackGateway(
 	{
 		var document = new PageFeedbackDocument
 		{
-			FeedbackId = record.FeedbackId.ToString(),
+			FeedbackId = record.FeedbackId,
 			PageUrl = record.PageUrl,
 			PageTitle = record.PageTitle,
 			Reaction = record.Reaction,
 			Reasons = record.Reasons,
 			ReasonSetVersion = record.ReasonSetVersion,
 			Comment = record.Comment,
-			Euid = record.Euid,
 			Timestamp = DateTimeOffset.UtcNow
 		};
 

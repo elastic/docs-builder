@@ -130,10 +130,7 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 		foreach (var (markerFile, link) in markers)
 		{
 			var parent = entries.FirstOrDefault(
-				e => e.FileName.Equals($"{link}.yaml", StringComparison.OrdinalIgnoreCase) || e.FileName.Equals(
-					$"{link}.yml",
-					StringComparison.OrdinalIgnoreCase
-				)
+				e => ChangelogFileName.Spellings(link).Any(name => e.FileName.Equals(name, StringComparison.OrdinalIgnoreCase))
 			);
 
 			if (parent == null)
@@ -193,6 +190,13 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 			var normalizedYaml = ReleaseNotesSerialization.NormalizeYaml(fileContent);
 			var yamlDto = YamlSerializer.Deserialize<ChangelogEntryDto>(normalizedYaml, deserializerOptions with { SourceName = filePath })
 				?? throw new InvalidOperationException("Failed to deserialize changelog entry YAML.");
+
+			// An ignored file counts as absent: it matches no PR, so the PR is inferred from its metadata.
+			if (yamlDto.Ignore is true)
+			{
+				logger.LogInformation("Skipping {FileName}: it is marked ignore: true", fileName);
+				return null;
+			}
 
 			// Check for duplicates (using checksum)
 			if (seenChangelogs.Contains(checksum))
@@ -297,10 +301,10 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 		HashSet<string> matchedPrs
 	)
 	{
-		var fileNumbers = ChangelogPrIdentity.ParseLeadingPrNumbers(fileName);
+		var fileNumbers = ChangelogFileName.Parse(fileName).LeadingNumbers;
 		foreach (var pr in criteria.PrsToMatch)
 		{
-			var normalizedPrToMatch = ChangelogBundlingService.NormalizePrForComparison(pr, criteria.DefaultOwner, criteria.DefaultRepo);
+			var normalizedPrToMatch = PullRequestReference.Parse(pr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 			if (ChangelogPrIdentity.TryParseNumberFromNormalized(normalizedPrToMatch, out var prNumber) && fileNumbers.Contains(prNumber))
 			{
 				_ = matchedPrs.Add(pr);
@@ -314,14 +318,10 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 
 		foreach (var dataPr in prs.Where(pr => !string.IsNullOrWhiteSpace(pr)))
 		{
-			var normalizedPr = ChangelogBundlingService.NormalizePrForComparison(dataPr, criteria.DefaultOwner, criteria.DefaultRepo);
+			var normalizedPr = PullRequestReference.Parse(dataPr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 			foreach (var pr in criteria.PrsToMatch)
 			{
-				var normalizedPrToMatch = ChangelogBundlingService.NormalizePrForComparison(
-					pr,
-					criteria.DefaultOwner,
-					criteria.DefaultRepo
-				);
+				var normalizedPrToMatch = PullRequestReference.Parse(pr, criteria.DefaultOwner, criteria.DefaultRepo).ComparisonKey;
 				if (normalizedPr == normalizedPrToMatch)
 				{
 					_ = matchedPrs.Add(pr);

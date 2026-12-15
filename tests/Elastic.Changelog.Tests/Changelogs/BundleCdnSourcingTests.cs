@@ -10,6 +10,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
 using Nullean.Snapshots;
@@ -541,6 +542,40 @@ public class BundleCdnSourcingTests() : ChangelogTestBase()
 			      - "https://github.com/elastic/elasticsearch/pull/100"
 			"""
 		);
+	}
+
+	[Test]
+	[Arguments("pull/100")]
+	[Arguments("pull/200")]
+	public async Task IgnoredEntry_CountsAsAbsent_AndIsNotBundled(string requestedPr)
+	{
+		// 100 is ignored itself, or 200 is a marker whose parent 100 is ignored: either way the PR has no usable file.
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/100.yaml", StringComparison.Ordinal))
+				return Yaml("ignore: true\n" + EntryAlpha);
+			if (path.EndsWith("/200.yaml", StringComparison.Ordinal))
+				return Yaml(MarkerFor(100));
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var fetcher = new CdnChangelogEntryFetcher(new TestLoggerFactory(), handler, sleep: (_, _) => Task.CompletedTask);
+		var service = new ChangelogBundlingService(LoggerFactory, FileSystem, null, fetcher);
+
+		var output = OutputPath();
+		_ = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Prs = [$"https://github.com/elastic/elasticsearch/{requestedPr}"],
+				Output = output,
+				Repo = "elasticsearch"
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		FileSystem.File.Exists(output).Should().BeFalse("an ignored file is not bundled");
+		Collector.Diagnostics.Should().NotContain(d => d.Message.Contains("Alpha", StringComparison.Ordinal));
 	}
 
 	[Test]

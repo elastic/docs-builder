@@ -1,3 +1,4 @@
 version: 1
 publication:
+  publish_min_severity: P2
   approve_on_clean: true

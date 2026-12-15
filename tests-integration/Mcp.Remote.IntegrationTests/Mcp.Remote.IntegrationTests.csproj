@@ -11,4 +11,10 @@
     <ProjectReference Include="..\..\src\Elastic.Documentation.ServiceDefaults\Elastic.Documentation.ServiceDefaults.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Search.IntegrationTests\RelevanceSearch.cs" Link="RelevanceSearch.cs" />
+    <Compile Include="..\..\tests\Mcp.Remote.Tests\EmbeddedVersions.cs" Link="EmbeddedVersions.cs" />
+    <None Include="..\Search.IntegrationTests\relevance\agent-style-queries.judgements.yaml" Link="relevance\agent-style-queries.judgements.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

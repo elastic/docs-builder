@@ -70,7 +70,7 @@ describe('disclosure clicks on API pages', () => {
         expect(byId('section-body').hasAttribute('hidden')).toBe(true)
     })
 
-    it('toggles a param section on a topic page, where the content sits in #elastic-docs-v3', () => {
+    it('toggles a param section on a Markdown page, where the content sits in #elastic-docs-v3', () => {
         document.body.innerHTML = markup().replace(
             'id="elastic-api-v3"',
             'id="elastic-docs-v3"'

@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <PackageReference Include="Nullean.Argh.Hosting" />
+    <PackageReference Include="Nullean.Entities.Argh" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
     <PackageReference Include="Westwind.AspNetCore.LiveReload" />
     <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
@@ -37,6 +38,10 @@
 
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <ProjectReference Include="..\..\api\Elastic.Documentation.Api\Elastic.Documentation.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Documentation.Builder.Tests" />
   </ItemGroup>
 
   <ItemGroup>

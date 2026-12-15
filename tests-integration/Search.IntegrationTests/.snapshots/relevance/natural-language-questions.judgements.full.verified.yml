@@ -1,0 +1,39 @@
+set: natural-language-questions
+target: full
+k: 10
+labels: human
+queries: 20
+scorable: 20
+errors: 0
+scorecard:
+  success@1: 0.75
+  success@3: 0.85
+  mrr@10: 0.8259
+  ndcg@10: 0.8671
+  recall@10: 1
+  err@10: 0.7227
+  judged@10: 0.1
+by_tag:
+  "words:3+": {success@1: 0.75, success@3: 0.85, mrr@10: 0.8259, ndcg@10: 0.8671, recall@10: 1, err@10: 0.7227, judged@10: 0.1}
+columns: [first, ndcg@10]
+results:
+  how to skip rollover in index lifecycle management: [1, 1]
+  configure circuit breaker settings: [8, 0.3155]
+  upgrade elasticsearch running in docker: [1, 1]
+  define a runtime field in a search request: [1, 1]
+  histogram with buckets that adapt their width to the data: [7, 0.3333]
+  generate certificates with elasticsearch-certgen: [2, 0.6309]
+  rerank search results using an NLP model: [1, 1]
+  store failed documents in a data stream: [1, 1]
+  test what terms an analyzer produces: [1, 1]
+  not enough nodes to allocate shard replicas: [1, 1]
+  Elastic Agent fails to export traces under high load: [2, 0.6309]
+  elasticsearch-users command fails with extra arguments error: [1, 1]
+  encrypt a deployment with my own encryption key: [1, 1]
+  set up an Azure Blob Storage snapshot repository: [1, 1]
+  Beat pods keep crashing when kibanaRef is set: [1, 1]
+  convert indices into summarized indices with transforms: [1, 1]
+  configure which indices are used as log data sources: [4, 0.4307]
+  create a custom query detection rule with KQL: [1, 1]
+  nested kNN search to find passages in long documents: [1, 1]
+  attach timeline templates to detection rules: [1, 1]

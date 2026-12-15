@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information
 
 using System.Collections;
-using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
 using Elastic.Documentation.Diagnostics;
@@ -37,21 +36,49 @@ public interface IApplicableToElement
 	ApplicableTo? AppliesTo { get; }
 }
 
+/// <summary>The <c>applies_to</c> block of a page, section or toc entry: which stack, serverless, deployment and product versions a piece of documentation applies to, and in which lifecycle.</summary>
+/// <remarks>
+/// Constructed with <c>ApplicableToYamlConverter</c> or <c>ApplicableToJsonConverter</c>.
+/// Optional members are <c>internal init</c>: only tests (<c>InternalsVisibleTo</c>) can set them.
+/// </remarks>
 [JsonConverter(typeof(ApplicableToJsonConverter))]
-public record ApplicableTo
+public record ApplicableTo : Nullean.Entities.IHaveConstraints<ApplicableTo>
 {
-	public AppliesCollection? Stack { get; set; }
+	[YamlIgnore]
+	public static Nullean.Entities.ConstraintSet<ApplicableTo> Constraints => ApplicableToConstraints.All;
 
-	public DeploymentApplicability? Deployment { get; set; }
+	public AppliesCollection? Stack { get; internal init; }
 
-	public ServerlessProjectApplicability? Serverless { get; set; }
+	public DeploymentApplicability? Deployment { get; internal init; }
 
-	public AppliesCollection? Product { get; set; }
+	public ServerlessProjectApplicability? Serverless { get; internal init; }
 
-	public ProductApplicability? ProductApplicability { get; set; }
+	public AppliesCollection? Product { get; internal init; }
+
+	public AppliesCollection? Cloud { get; internal init; }
+
+	public ProductApplicability? ProductApplicability { get; internal init; }
+
+	/// <summary>
+	/// Every key this block holds, in the order every output writes them. The one enumeration of the keys: the Elasticsearch document, the JSON writer, <c>ToString</c>
+	/// and the model rules read it, and the table behind it is <see cref="ApplicabilityKeys.All"/>.
+	/// </summary>
+	[JsonIgnore]
+	[YamlIgnore]
+	public IEnumerable<ApplicabilityEntry> Entries
+	{
+		get
+		{
+			foreach (var key in ApplicabilityKeys.All)
+			{
+				if (key.Get(this) is { } items)
+					yield return new ApplicabilityEntry(key.Group, key.Key, key.WireName, items, key.Versionless);
+			}
+		}
+	}
 
 	[JsonIgnore]
-	public ApplicabilityDiagnosticsCollection? Diagnostics { get; set; }
+	public ApplicabilityDiagnosticsCollection? Diagnostics { get; internal init; }
 
 	// Static singletons, not YAML members — the source generator doesn't filter static properties
 	// on its own, so these must be explicitly ignored to avoid CS0176 in the generated (de)serializer.
@@ -63,6 +90,19 @@ public record ApplicableTo
 		Deployment = DeploymentApplicability.All,
 		Product = AppliesCollection.GenerallyAvailable
 	};
+
+	/// <summary>Only the stack applicability: the block <c>stack: &lt;lifecycle&gt; &lt;version&gt;</c> declares.</summary>
+	public static ApplicableTo ForStack(AppliesCollection stack) => new() { Stack = stack };
+
+	/// <summary>Only the stack applicability, of one lifecycle (<paramref name="version"/> null means every version).</summary>
+	public static ApplicableTo ForStack(ProductLifecycle lifecycle, VersionSpec? version) =>
+		ForStack(AppliesCollection.Of([new Applicability { Lifecycle = lifecycle, Version = version }]));
+
+	/// <summary>
+	/// The same applicability once its parse diagnostics were reported: a reader collects them where it has no collector, the renderer reports them
+	/// and drops them so they are not reported again.
+	/// </summary>
+	public ApplicableTo WithoutDiagnostics() => this with { Diagnostics = null };
 
 	private static readonly VersionSpec DefaultVersion = VersionSpec.TryParse("9.0", out var v) ? v : AllVersionsSpec.Instance;
 
@@ -80,49 +120,8 @@ public record ApplicableTo
 	public IReadOnlyCollection<AppliesToEntry> ToAppliesTo()
 	{
 		var entries = new List<AppliesToEntry>();
-
-		if (Stack is not null)
-			AddEntries(entries, "stack", "stack", Stack);
-
-		if (Deployment is not null)
-		{
-			if (Deployment.Self is not null)
-				AddEntries(entries, "deployment", "self", Deployment.Self);
-			if (Deployment.Ece is not null)
-				AddEntries(entries, "deployment", "ece", Deployment.Ece);
-			if (Deployment.Eck is not null)
-				AddEntries(entries, "deployment", "eck", Deployment.Eck);
-			if (Deployment.Ess is not null)
-				AddEntries(entries, "deployment", "ess", Deployment.Ess);
-		}
-
-		if (Serverless is not null)
-		{
-			if (Serverless.Elasticsearch is not null)
-				AddEntries(entries, "serverless", "elasticsearch", Serverless.Elasticsearch);
-			if (Serverless.Observability is not null)
-				AddEntries(entries, "serverless", "observability", Serverless.Observability);
-			if (Serverless.Security is not null)
-				AddEntries(entries, "serverless", "security", Serverless.Security);
-			if (Serverless.VectorDatabase is not null)
-				AddEntries(entries, "serverless", "vectordb", Serverless.VectorDatabase);
-		}
-
-		if (Product is not null)
-			AddEntries(entries, "product", "product", Product);
-
-		if (ProductApplicability is not null)
-		{
-			foreach (var prop in typeof(ProductApplicability).GetProperties())
-			{
-				var name = prop.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name;
-				if (name is null)
-					continue;
-				if (prop.GetValue(ProductApplicability) is AppliesCollection coll)
-					AddEntries(entries, "product", name, coll);
-			}
-		}
-
+		foreach (var entry in Entries)
+			AddEntries(entries, entry.WireType, entry.WireName, entry.Items);
 		return entries;
 	}
 
@@ -154,61 +153,35 @@ public record ApplicableTo
 	};
 
 	/// <inheritdoc />
-	public override string ToString()
-	{
-		var sb = new StringBuilder();
-		var hasContent = false;
+	public override string ToString() =>
+		string.Join(
+			", ",
+			ApplicabilityKeys
+				.Groups
+				.Select(g => (g.Id, Value: g.Get(this)))
+				.Where(g => g.Value is not null)
+				.Select(g => $"{g.Id}: {g.Value}")
+		);
 
-		if (Stack is not null)
-		{
-			_ = sb.Append("stack: ").Append(Stack);
-			hasContent = true;
-		}
-
-		if (Deployment is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("deployment: ").Append(Deployment);
-			hasContent = true;
-		}
-
-		if (Serverless is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("serverless: ").Append(Serverless);
-			hasContent = true;
-		}
-
-		if (Product is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("product: ").Append(Product);
-			hasContent = true;
-		}
-
-		if (ProductApplicability is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("products: ").Append(ProductApplicability);
-		}
-
-		return sb.ToString();
-	}
+	/// <summary>The keys of one group of this block as <c>name=items</c>, the text of the group's record.</summary>
+	internal string DescribeGroup(string group, string separator, Func<ApplicabilityEntry, string> name) =>
+		string.Join(separator, Entries.Where(e => e.Group == group).Select(e => $"{name(e)}={e.Items}"));
 }
 
+/// <summary>The <c>deployment</c> part of an <c>applies_to</c> block: self-managed, ECE, ECK and Elastic Cloud Hosted.</summary>
+/// <remarks>
+/// Constructed through <c>ApplicableTo</c>.
+/// Optional members are <c>internal init</c>: only tests (<c>InternalsVisibleTo</c>) can set them.
+/// </remarks>
 public record DeploymentApplicability
 {
-	public AppliesCollection? Self { get; set; }
+	public AppliesCollection? Self { get; internal init; }
 
-	public AppliesCollection? Ece { get; set; }
+	public AppliesCollection? Ece { get; internal init; }
 
-	public AppliesCollection? Eck { get; set; }
+	public AppliesCollection? Eck { get; internal init; }
 
-	public AppliesCollection? Ess { get; set; }
+	public AppliesCollection? Ess { get; internal init; }
 
 	[YamlIgnore]
 	public static DeploymentApplicability All { get; } = new()
@@ -220,53 +193,24 @@ public record DeploymentApplicability
 	};
 
 	/// <inheritdoc />
-	public override string ToString()
-	{
-		var sb = new StringBuilder();
-		var hasContent = false;
-
-		if (Self is not null)
-		{
-			_ = sb.Append("self=").Append(Self);
-			hasContent = true;
-		}
-
-		if (Ece is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("ece=").Append(Ece);
-			hasContent = true;
-		}
-
-		if (Eck is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("eck=").Append(Eck);
-			hasContent = true;
-		}
-
-		if (Ess is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("ess=").Append(Ess);
-		}
-
-		return sb.ToString();
-	}
+	public override string ToString() =>
+		new ApplicableTo { Deployment = this }.DescribeGroup(ApplicabilityKeys.Deployment, ", ", e => e.Key);
 }
 
+/// <summary>The <c>serverless</c> part of an <c>applies_to</c> block, one entry per project type.</summary>
+/// <remarks>
+/// Constructed through <c>ApplicableTo</c>.
+/// Optional members are <c>internal init</c>: only tests (<c>InternalsVisibleTo</c>) can set them.
+/// </remarks>
 public record ServerlessProjectApplicability
 {
-	public AppliesCollection? Elasticsearch { get; set; }
+	public AppliesCollection? Elasticsearch { get; internal init; }
 
-	public AppliesCollection? Observability { get; set; }
+	public AppliesCollection? Observability { get; internal init; }
 
-	public AppliesCollection? Security { get; set; }
+	public AppliesCollection? Security { get; internal init; }
 
-	public AppliesCollection? VectorDatabase { get; set; }
+	public AppliesCollection? VectorDatabase { get; internal init; }
 
 	/// <summary>
 	/// Returns if all serverless project types share the same applicability.
@@ -285,40 +229,6 @@ public record ServerlessProjectApplicability
 	};
 
 	/// <inheritdoc />
-	public override string ToString()
-	{
-		var sb = new StringBuilder();
-		var hasContent = false;
-
-		if (Elasticsearch is not null)
-		{
-			_ = sb.Append("elasticsearch=").Append(Elasticsearch);
-			hasContent = true;
-		}
-
-		if (Observability is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("observability=").Append(Observability);
-			hasContent = true;
-		}
-
-		if (Security is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("security=").Append(Security);
-			hasContent = true;
-		}
-
-		if (VectorDatabase is not null)
-		{
-			if (hasContent)
-				_ = sb.Append(", ");
-			_ = sb.Append("vectordb=").Append(VectorDatabase);
-		}
-
-		return sb.ToString();
-	}
+	public override string ToString() =>
+		new ApplicableTo { Serverless = this }.DescribeGroup(ApplicabilityKeys.Serverless, ", ", e => e.Key);
 }

@@ -4,6 +4,7 @@
 
 using Elastic.Changelog.Creation;
 using Elastic.Documentation.Configuration.Changelog;
+using Elastic.Documentation.ReleaseNotes;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -44,7 +45,7 @@ public sealed record PrLabelResolution(
 }
 
 /// <summary>
-/// Resolves the type and products of a PR from its labels. Shared by <c>validate-labels</c> and <c>evaluate-pr</c>
+/// Resolves the type and products of a PR from its labels. Shared by the label and changelog file checks of <c>changelog validate</c>
 /// so that both gates reach the same verdict.
 /// </summary>
 public static class PrLabelResolver

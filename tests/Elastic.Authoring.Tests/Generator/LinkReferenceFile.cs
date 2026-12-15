@@ -70,15 +70,17 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			  },
 			  "url_path_prefix": "",
 			  "links": {
+			    "cli/changelog/add/index.md": {},
 			    "cli/changelog/index.md": {},
+			    "cli/release/index.md": {},
 			    "data/cli-schema/index.md": {},
 			    "data/cli-schema/supplemental.md": {},
 			    "data/index.md": {},
 			    "data/mcp/index.md": {},
 			    "data/openapi/api-explorer.md": {},
-			    "data/release-notes/bundle.md": {},
 			    "data/release-notes/configure-ref.md": {},
 			    "data/release-notes/index.md": {},
+			    "data/release-notes/local-bundles.md": {},
 			    "development/ingest.md": {},
 			    "development/navigation.md": {},
 			    "documentation/assembler/add-repo.md": {},
@@ -336,10 +338,13 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "data/release-notes/index.md"
 			    },
 			    "contribute/bundle-changelogs.md": {
-			      "to": "data/release-notes/bundle.md"
+			      "to": "data/release-notes/local-bundles.md"
 			    },
 			    "contribute/publish-changelogs.md": {
 			      "to": "data/release-notes/index.md"
+			    },
+			    "data/release-notes/bundle.md": {
+			      "to": "data/release-notes/local-bundles.md"
 			    },
 			    "data/release-notes/overview.md": {
 			      "to": "data/release-notes/index.md"
@@ -390,10 +395,10 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "getting-started/installation.md"
 			    },
 			    "cli/changelog/add.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/changelog/add/index.md"
 			    },
 			    "cli/changelog/bundle-amend.md": {
-			      "to": "cli/changelog/index.md"
+			      "to": "cli/release/index.md"
 			    },
 			    "cli/changelog/bundle.md": {
 			      "to": "cli/changelog/index.md"
@@ -401,7 +406,22 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			    "cli/changelog/evaluate-pr.md": {
 			      "to": "cli/changelog/index.md"
 			    },
+			    "cli/changelog/validate-labels.md": {
+			      "to": "cli/changelog/index.md"
+			    },
 			    "cli/changelog/gh-release.md": {
+			      "to": "cli/release/index.md"
+			    },
+			    "cli/changelog/note.md": {
+			      "to": "cli/release/index.md"
+			    },
+			    "cli/changelog/upload.md": {
+			      "to": "cli/changelog/index.md"
+			    },
+			    "cli/changelog/backfill.md": {
+			      "to": "cli/changelog/index.md"
+			    },
+			    "cli/changelog/scrubber-allowlist.md": {
 			      "to": "cli/changelog/index.md"
 			    },
 			    "cli/changelog/init.md": {
@@ -411,6 +431,9 @@ public class TwoPagesWithAnchorsEndUpInArtifact : GeneratorTest
 			      "to": "cli/changelog/index.md"
 			    },
 			    "cli/changelog/render.md": {
+			      "to": "cli/changelog/index.md"
+			    },
+			    "cli/changelog/unpack.md": {
 			      "to": "cli/changelog/index.md"
 			    },
 			    "cli/assembler/assemble.md": {
