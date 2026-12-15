@@ -12,6 +12,7 @@ using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -66,6 +67,7 @@ public class AssemblerBuildService(
 		_logger.LogInformation("Creating assemble context");
 
 		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
+		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
 
 		// Explicit --assume-build on CI is not allowed: CI must produce fresh, reproducible output.
 		if (assumeBuild == true && _env.IsRunningOnCI)

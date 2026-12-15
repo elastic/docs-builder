@@ -16,7 +16,8 @@ public static class SearchTuningLoader
 
 	/// <summary>
 	/// The tuning of the provider's search file; <see cref="SearchTuning.None"/> when there is none. A file that cannot be read fails with the
-	/// parser's or mapper's own exception, as it always has: the warnings the model's rules find in a file are not reported here.
+	/// parser's or mapper's own exception, as it always has: the findings of the model's rules are not reported here, a build reports them with
+	/// <see cref="ReportFindings"/>.
 	/// </summary>
 	public static SearchTuning Load(ConfigurationFileProvider provider)
 	{
@@ -34,6 +35,17 @@ public static class SearchTuningLoader
 		// the loader reports a failure of the parse or the map step as a finding; running both again raises the exception itself
 		_ = ToRecord(ReadDto(text, searchFile.FullName));
 		throw new InvalidOperationException($"Could not load {searchFile.Name}");
+	}
+
+	/// <summary>
+	/// Writes what the model's rules find in the context's search file to <paramref name="collector"/>. A build calls it once, where it reads the
+	/// configuration: the load itself happens when the process starts, before there is a collector.
+	/// </summary>
+	public static void ReportFindings(SearchTuning tuning, ConfigurationFileProvider provider, IDiagnosticsCollector collector)
+	{
+		var checkedTuning = tuning.Check(provider.SearchFileSourceName);
+		foreach (var finding in checkedTuning.Findings)
+			collector.Write(finding);
 	}
 
 	private static SearchConfigDto ReadDto(string text, string file) => ConfigurationFileProvider.Deserialize<SearchConfigDto>(text, file);

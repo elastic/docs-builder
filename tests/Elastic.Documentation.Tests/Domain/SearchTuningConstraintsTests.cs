@@ -119,7 +119,8 @@ public class SearchTuningConstraintsTests
 	private static IReadOnlyDictionary<string, Func<SearchTuning, SearchTuning>> CounterExamples =>
 		new Dictionary<string, Func<SearchTuning, SearchTuning>>
 		{
-			["synonym-terms-single-word"] = s => s with { Synonyms = [.. s.Synonyms, new SynonymGroup(["ice cream", "gelato"])] },
+			["synonym-group-has-single-word-term"] =
+				s => s with { Synonyms = [.. s.Synonyms, new SynonymGroup(["ice cream", "frozen dessert"])] },
 			["query-rule-id-unique"] = s => WithRules(s, Rule("dup"), Rule("dup")),
 			["query-rule-complete"] = s => WithRules(s, Rule("incomplete") with { Criteria = [] }),
 			["query-rule-type-known"] = s => WithRules(s, Rule("typed") with { TypeRaw = "banana" }),
