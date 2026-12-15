@@ -35,7 +35,7 @@ public static class CrossLinkFetchDiagnostics
 	{
 		foreach (var hint in crossLinks.LinkHints)
 		{
-			if (alreadyEmitted is null || alreadyEmitted.Add($"{hint.File}|{hint.RuleId}"))
+			if (alreadyEmitted is null || alreadyEmitted.Add($"{hint.File}|{hint.RuleId}|{hint.Message}"))
 				collector.Write(hint with { Severity = Severity.Hint });
 		}
 	}

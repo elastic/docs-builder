@@ -227,6 +227,28 @@ public class CrossLinkFetcherSnapshotTests
 	}
 
 	[Test]
+	public void EmitLinkHints_DifferentHintsOfOneRuleAndFile_AreAllReported()
+	{
+		var collector = new CapturingCollector();
+		var emitted = new HashSet<string>();
+
+		FetchedCrossLinks Fetched(string message) =>
+			new()
+			{
+				DeclaredRepositories = [],
+				LinkReferences = System.Collections.Frozen.FrozenDictionary<string, LinkManifest>.Empty,
+				LinkIndexEntries = System.Collections.Frozen.FrozenDictionary<string, LinkRegistryEntry>.Empty,
+				LinkHints = [new Diagnostic { Severity = Severity.Hint, File = "link-index.json", RuleId = "rule", Message = message }]
+			};
+
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, Fetched("Entry alpha/main is legacy."), emitted);
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, Fetched("Entry zeta/main is legacy."), emitted);
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, Fetched("Entry zeta/main is legacy."), emitted);
+
+		collector.Diagnostics.Select(d => d.Message).Should().Equal("Entry alpha/main is legacy.", "Entry zeta/main is legacy.");
+	}
+
+	[Test]
 	public async Task EmitLinkHints_CleanManifests_ReportNothing()
 	{
 		var (_, _, fetcher) = Create(("alpha", "main", "etag-a"), ("beta", "master", "etag-b"));
