@@ -23,6 +23,7 @@ public class ApplicableToRulesMatchReaderTests
 	[Arguments("deployment:\n  ess: ga 9.0")]
 	[Arguments("serverless:\n  security: ga 9.0")]
 	[Arguments("serverless: ga 9.0")]
+	[Arguments("cloud: ga 9.0")]
 	[Arguments("deployment: beta =9.0, beta =9.1")]
 	[Arguments("stack: beta 9.0, beta =100001.0")]
 	public void Read_ProblemsTheRulesCover_AreWordedAsTheRulesWordThem(string yaml)
@@ -66,6 +67,8 @@ public class ApplicableToRulesMatchReaderTests
 		string[] shapes =
 		[
 			"stack: {0}",
+			"cloud: {0}",
+			"stack: ga 9.0\ncloud: {0}",
 			"serverless: {0}",
 			"deployment: {0}",
 			"deployment:\n  ece: {0}\n  eck: {0}",

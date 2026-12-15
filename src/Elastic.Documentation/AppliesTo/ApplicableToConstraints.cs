@@ -64,6 +64,8 @@ public static partial class ApplicableToConstraints
 			))
 				yield return collection;
 		}
+		if (a.Cloud is { } cloud)
+			yield return (ApplicabilityKeys.Cloud, cloud, true);
 		if (a.Product is { } product)
 			yield return (ApplicabilityKeys.Product, product, false);
 		if (a.ProductApplicability is { } p)
