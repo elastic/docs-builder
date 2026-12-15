@@ -52,32 +52,23 @@ public class ApplicableToConstraintsTests
 	/// projects) written without one, and at least one key.
 	/// </summary>
 	private static Gen<ApplicableTo> Generated =>
-		GenAuto.Of<ApplicableTo>(AutoMode.Plausible, o => o
-			.Use(
-				Gen.Select(
-					Gen.OneOf(Current),
-					Versions,
-					(lifecycle, version) => Collection(Of(lifecycle, null) with { Version = VersionSpec.GreaterThanOrEqual(version) })
-				)
+		GenAuto.Of<ApplicableTo>(AutoMode.Plausible, o => o.Use(
+			Gen.Select(
+				Gen.OneOf(Current),
+				Versions,
+				(lifecycle, version) => Collection(Of(lifecycle, null) with { Version = VersionSpec.GreaterThanOrEqual(version) })
 			)
-			.Normalize<DeploymentApplicability>(d => d with { Ess = d.Ess is null ? null : Versionless })
-			.Normalize<ServerlessProjectApplicability>(
-				s =>
-					s with
-					{
-						Elasticsearch = s.Elasticsearch is null ? null : Versionless,
-						Observability = s.Observability is null ? null : Versionless,
-						Security = s.Security is null ? null : Versionless,
-						VectorDatabase = s.VectorDatabase is null ? null : Versionless
-					}
-			)
-			.Normalize<ApplicableTo>(a =>
-			{
-				var cleaned = a with { Diagnostics = null, Cloud = a.Cloud is null ? null : Versionless };
-				return ApplicableToConstraints.Collections(cleaned).Any()
-					? cleaned
-					: cleaned with { Stack = Collection(Of(ProductLifecycle.GenerallyAvailable, "9.0")) };
-			}));
+		).Normalize<ApplicableTo>(a =>
+		{
+			// The keys that take no version come from the key table, so a key added there is generated without one too.
+			var cleaned = ApplicabilityKeys
+				.All
+				.Where(k => k.Versionless && k.Get(a) is not null)
+				.Aggregate(a with { Diagnostics = null }, (block, key) => key.Set(block, Versionless));
+			return ApplicableToConstraints.Collections(cleaned).Any()
+				? cleaned
+				: cleaned with { Stack = Collection(Of(ProductLifecycle.GenerallyAvailable, "9.0")) };
+		}));
 
 	private static IReadOnlyDictionary<string, Func<ApplicableTo, ApplicableTo>> CounterExamples =>
 		new Dictionary<string, Func<ApplicableTo, ApplicableTo>>
