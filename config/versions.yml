@@ -34,6 +34,8 @@ versioning_systems:
 
   # Serverless
   serverless: *all
+  # Elastic Cloud platform layer (console, organization, billing): a lifecycle only, no version
+  cloud: *all
   elasticsearch: *all
   observability: *all
   security: *all
