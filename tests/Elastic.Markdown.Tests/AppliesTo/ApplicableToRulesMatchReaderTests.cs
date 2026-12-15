@@ -58,25 +58,35 @@ public class ApplicableToRulesMatchReaderTests
 
 	private static readonly string[] Items = [.. Lifecycles.SelectMany(l => Versions.Select(v => v.Length == 0 ? l : $"{l} {v}"))];
 
+	/// <summary>
+	/// The shapes of a block: one per key of <see cref="ApplicabilityKeys.All"/> (so a key added to the table is covered at once), the shorthands, every pair of
+	/// neighbouring keys of a group, and stack with cloud.
+	/// </summary>
+	private static IEnumerable<string> Shapes()
+	{
+		foreach (var key in ApplicabilityKeys.All)
+			yield return ApplicabilityKeyReadersTests.Yaml(key, "{0}");
+		yield return "serverless: {0}";
+		yield return "deployment: {0}";
+		yield return "stack: ga 9.0\ncloud: {0}";
+		foreach (var group in ApplicabilityKeys
+			.All
+			.GroupBy(k => k.Group)
+			.Where(g => g.Key is ApplicabilityKeys.Deployment or ApplicabilityKeys.Serverless))
+		{
+			foreach (var (a, b) in group.Zip(group.Skip(1)))
+				yield return $"{group.Key}:\n  {a.Key}: {{0}}\n  {b.Key}: {{0}}";
+		}
+		yield return "product:\n  ecctl: {0}\n  apm_agent_java: {0}";
+	}
+
 	/// <summary>Every authored shape the rules cover: one item, and every pair of items, under each way of writing a key, shorthands included.</summary>
 	private static IEnumerable<string> AuthoredBlocks()
 	{
 		var values = Items.Concat(from a in Items
 								  from b in Items
 								  select $"{a}, {b}").ToList();
-		string[] shapes =
-		[
-			"stack: {0}",
-			"cloud: {0}",
-			"stack: ga 9.0\ncloud: {0}",
-			"serverless: {0}",
-			"deployment: {0}",
-			"deployment:\n  ece: {0}\n  eck: {0}",
-			"deployment:\n  self: {0}\n  ess: {0}",
-			"serverless:\n  security: {0}\n  elasticsearch: {0}",
-			"product:\n  ecctl: {0}\n  apm_agent_java: {0}"
-		];
-		foreach (var shape in shapes)
+		foreach (var shape in Shapes())
 		{
 			foreach (var value in values)
 				yield return string.Format(System.Globalization.CultureInfo.InvariantCulture, shape, value);
@@ -113,27 +123,20 @@ public class ApplicableToRulesMatchReaderTests
 	private static List<string> Findings(IEnumerable<(string Severity, string Message)> findings) =>
 		[.. findings.Select(f => $"{f.Severity}: {f.Message}").Order(StringComparer.Ordinal)];
 
-	public static IEnumerable<string> ProductKeys() =>
-		typeof(ProductApplicability).GetProperties().Where(p => p.PropertyType == typeof(AppliesCollection)).Select(p => p.Name);
+	public static IEnumerable<Func<ApplicabilityKey>> VersionedKeys() =>
+		ApplicabilityKeys.All.Where(k => !k.Versionless).Select(k => (Func<ApplicabilityKey>)(() => k));
 
-	// Every member of ProductApplicability, so a product added to the model but not to the rules cannot go unnoticed.
+	// Every key of the table that takes a version, so a key added to the model but not to the rules cannot go unnoticed.
 	[Test]
-	[MethodDataSource(nameof(ProductKeys))]
-	public void Read_ARepeatedVersionUnderAProductKey_IsReportedByTheRulesAtTheSameSeverityAndWording(string member)
+	[MethodDataSource(nameof(VersionedKeys))]
+	public void Read_ARepeatedVersionUnderAKey_IsReportedByTheRulesAtTheSameSeverityAndWording(ApplicabilityKey key)
 	{
-		var jsonName = typeof(ProductApplicability).GetProperty(member)!
-			.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)
-			.Cast<System.Text.Json.Serialization.JsonPropertyNameAttribute>()
-			.Single()
-			.Name;
-		var yamlKey = jsonName.Replace('-', '_');
-
-		var read = YamlSerialization.Deserialize<ApplicableTo>($"product:\n  {yamlKey}: beta =9.0, beta =9.1", Products);
+		var read = YamlSerialization.Deserialize<ApplicableTo>(ApplicabilityKeyReadersTests.Yaml(key, "beta =9.0, beta =9.1"), Products);
 
 		var reported = read.Diagnostics!.Select(d => (d.Item1, d.Item2)).ToList();
 		var byRules = ApplicableTo.Constraints.Validate(read).Select(v => (v.Severity, v.Message)).ToList();
 
-		reported.Should().ContainSingle().Which.Item2.Should().Contain($"Key '{yamlKey}':");
+		reported.Should().ContainSingle().Which.Item2.Should().Contain($"Key '{key.Key}':");
 		byRules.Should().BeEquivalentTo(reported);
 	}
 }

@@ -68,8 +68,13 @@ public static partial class SyncPlanCountsConstraints
 	public static readonly Constraint<SyncPlanCounts> SourceFilesPresent = Constraints<SyncPlanCounts>.Always(
 		p => p.TotalSourceFiles != 0,
 		"No files to sync"
+	).Describe("The build output has files to sync; an empty output would delete everything.");
+
+	public static readonly Constraint<SyncPlanCounts> SourceFileCountNotNegative = Constraints<SyncPlanCounts>.Always(
+		p => p.TotalSourceFiles >= 0,
+		"Total source files is negative, the plan file is corrupt or was edited by hand"
 	).Describe(
-		"The build output has files to sync; an empty output would delete everything. Only zero is rejected, as the validator always did: a persisted negative count passes."
+		"The number of build output files is never negative; the planner counts a list, so only a corrupt or hand-edited plan file has a negative count."
 	);
 
 	public static readonly Constraint<SyncPlanCounts> DeleteRatioWithinThreshold = Constraints<SyncPlanCounts>.Check(

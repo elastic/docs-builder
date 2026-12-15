@@ -408,17 +408,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		return true;
 	}
 
-	private static readonly HashSet<string> VersionlessKeys =
-	[
-		ApplicabilityKeys.Ess,
-		ApplicabilityKeys.Ech,
-		ApplicabilityKeys.Serverless,
-		ApplicabilityKeys.Cloud,
-		ApplicabilityKeys.Elasticsearch,
-		ApplicabilityKeys.Observability,
-		ApplicabilityKeys.Security,
-		ApplicabilityKeys.VectorDb
-	];
+	private static readonly IReadOnlySet<string> VersionlessKeys = ApplicabilityKeys.VersionlessReaderKeys;
 
 	private static bool TryGetApplicabilityOverTime(
 		Dictionary<string, object?> dictionary,

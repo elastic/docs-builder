@@ -12,7 +12,48 @@ namespace Elastic.Documentation.Tests.Domain;
 public class VersioningSystemConstraintsAutoTests
 {
 	public static IEnumerable<Func<AxisCase>> Axes() =>
-		AutoTest.For(VersioningSystemConstraints.Instance, CatalogGen.HostileVersioningCatalogs).Seed(RunSeed.Value).AsDataSource();
+		AutoTest
+			.For(VersioningSystemConstraints.Instance, CatalogGen.LawfulVersioningCatalogs)
+			.Seed(RunSeed.Value)
+			.CounterExamples(CounterExamples)
+			.AsDataSource();
+
+	private static readonly IReadOnlyDictionary<string, Func<VersioningSystemCatalog, VersioningSystemCatalog>> CounterExamples = new Dictionary<string, Func<VersioningSystemCatalog, VersioningSystemCatalog>>
+	{
+		["base-not-after-current"] =
+			catalog => Replace(
+				catalog,
+				VersioningSystemId.Stack,
+				v => v with { Base = new SemVersion(9, 0, 0), Current = new SemVersion(8, 0, 0) }
+			),
+		["versioning-systems-complete"] =
+			catalog => new VersioningSystemCatalog
+			{
+				VersioningSystems = catalog
+					.VersioningSystems
+					.Where(kv => kv.Key != VersioningSystemId.Stack)
+					.ToDictionary(kv => kv.Key, kv => kv.Value)
+			},
+		["versionless-base-matches-current"] =
+			catalog => Replace(
+				catalog,
+				VersioningSystemId.Cloud,
+				v => v with { Base = new SemVersion(1, 0, 0), Current = new SemVersion(VersioningSystem.VersionlessSentinel, 0, 0) }
+			),
+		["versioning-system-key-matches-id"] =
+			catalog => Replace(catalog, VersioningSystemId.Stack, v => v with { Id = VersioningSystemId.Ece })
+	};
+
+	private static VersioningSystemCatalog Replace(
+		VersioningSystemCatalog catalog,
+		VersioningSystemId key,
+		Func<VersioningSystem, VersioningSystem> change
+	)
+	{
+		var systems = catalog.VersioningSystems.ToDictionary(kv => kv.Key, kv => kv.Value);
+		systems[key] = change(systems[key]);
+		return new VersioningSystemCatalog { VersioningSystems = systems };
+	}
 
 	/// <summary>
 	/// Law: every rule of a versioning system catalog holds for every value the generator builds (hostile text, undefined enum values, keys that differ only in case or
@@ -43,26 +84,4 @@ public class VersioningSystemConstraintsAutoTests
 
 	[Test]
 	public void Operations_AreNone() => CatalogLaw.OperationsOf<VersioningSystemCatalog>().Should().BeEmpty();
-
-	/// <summary>
-	/// The set declares no rule of its own: the only rules are the "required" members the generator derives, and a base after a current version is
-	/// read without a finding today. The generator is not filtered, so every state (out-of-order versions, undefined ids, a key that is not the
-	/// system's id) must satisfy them.
-	/// </summary>
-	[Test]
-	public void BaseAfterCurrent_UndefinedIdAndMismatchedKey_AreReadWithoutFinding()
-	{
-		var backwards = new VersioningSystem
-		{
-			Id = new VersioningSystemId("unknown-system"),
-			Base = new SemVersion(9, 0, 0),
-			Current = new SemVersion(1, 0, 0)
-		};
-		var catalog = new VersioningSystemCatalog
-		{
-			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem> { [VersioningSystemId.Stack] = backwards }
-		};
-
-		VersioningSystemCatalog.Constraints.Report(catalog).Violations.Should().BeEmpty();
-	}
 }

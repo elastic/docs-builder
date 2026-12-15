@@ -30,7 +30,8 @@ public sealed record ChangelogConfigurationInCatalog(
 /// product ids while reading, since it normalizes them and only it still sees the authored spelling; the product rules
 /// here hold a configuration built any other way to the same standard.
 /// </summary>
-[Constraints<ChangelogConfigurationInCatalog>]
+// Not nested: the product catalog's own set runs when products.yml is read; running it here would add its findings to every changelog.yml.
+[Constraints<ChangelogConfigurationInCatalog>(ValidateNested = false)]
 public static partial class ChangelogConfigurationConstraints
 {
 	private static readonly string BreakingChange = ChangelogEntryType.BreakingChange.ToStringFast(true);

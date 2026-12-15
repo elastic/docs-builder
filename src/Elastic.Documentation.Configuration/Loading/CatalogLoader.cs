@@ -54,6 +54,20 @@ public static class CatalogLoader
 			: new Loaded<GlobalCatalog>(new GlobalCatalog(loadedVersions.Value, loadedProducts.Value, loadedLegacy.Value), findings);
 	}
 
+	/// <summary>
+	/// Writes what the rules of <c>versions.yml</c> and <c>products.yml</c> find to <paramref name="collector"/>. Both files are docs-builder's own
+	/// embedded configuration, so only the assembler build calls this, once, where it reads the configuration: a warning reported in every consumer's
+	/// build would fail a consumer that builds with <c>--strict</c> over a file it does not own. This repository's tests load the real files and
+	/// assert that nothing is reported.
+	/// </summary>
+	public static void ReportFindings(GlobalCatalog catalog, ConfigurationFileProvider provider, IDiagnosticsCollector collector)
+	{
+		foreach (var finding in catalog.VersioningSystems.Check(provider.VersionFile.Name).Findings)
+			collector.Write(finding);
+		foreach (var finding in catalog.Products.Check(provider.ProductsFile.Name).Findings)
+			collector.Write(finding);
+	}
+
 	// products.yml and legacy-url-mappings.yml are resolved against what was loaded before them, so their loaders close over it.
 	private static Loader<ProductConfigDto, ProductCatalog> ProductsLoader(VersioningSystemCatalog versions) =>
 		Loader.For(

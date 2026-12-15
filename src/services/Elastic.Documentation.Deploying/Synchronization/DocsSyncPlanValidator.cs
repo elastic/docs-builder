@@ -25,7 +25,7 @@ public class DocsSyncPlanValidator(ILoggerFactory logFactory)
 		var errors = counts.Check(SyncPlanFile).Findings.Where(d => d.Severity == Severity.Error).ToList();
 
 		// an incomplete listing or an empty build stops the verdict at that finding, as the checks always ran in this order
-		if (!counts.RemoteListingCompleted || counts.TotalSourceFiles == 0)
+		if (!counts.RemoteListingCompleted || counts.TotalSourceFiles <= 0)
 		{
 			foreach (var error in errors.Take(1))
 				LogError(error, counts);
@@ -50,6 +50,9 @@ public class DocsSyncPlanValidator(ILoggerFactory logFactory)
 				break;
 			case "source-files-present": // SourceFilesPresent
 				_logger.LogError("No files to sync");
+				break;
+			case "source-file-count-not-negative": // SourceFileCountNotNegative
+				_logger.LogError("Total source files is negative, the plan file is corrupt or was edited by hand");
 				break;
 			case "delete-ratio-within-threshold": // DeleteRatioWithinThreshold
 				_logger.LogError(

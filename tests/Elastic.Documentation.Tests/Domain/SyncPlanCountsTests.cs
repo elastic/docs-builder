@@ -53,7 +53,17 @@ public class SyncPlanCountsTests
 	[Test]
 	[Arguments(-1)]
 	[Arguments(int.MinValue)]
-	public void ANegativeSourceCount_IsNotRejected_AsOnMain(int source) => Errors(Counts(source: source)).Should().BeEmpty();
+	public void ANegativeSourceCount_IsAnError(int source) =>
+		SyncPlanCounts
+			.Constraints
+			.Report(Counts(source: source))
+			.Violations
+			.Should()
+			.ContainSingle()
+			.Which
+			.Message
+			.Should()
+			.Be("Total source files is negative, the plan file is corrupt or was edited by hand");
 
 	[Test]
 	public void DeletingMoreThanTheThreshold_IsAnError() =>

@@ -86,6 +86,7 @@ public class SyncPlanCountsAutoTests
 	{
 		["remote-listing-complete"] = c => c with { RemoteListingCompleted = false },
 		["source-files-present"] = c => c with { TotalSourceFiles = 0 },
+		["source-file-count-not-negative"] = c => c with { TotalSourceFiles = -1 },
 		["delete-ratio-within-threshold"] = c => c with { DeleteThresholdDefault = null, TotalRemoteFiles = 2000, DeleteCount = 2000 }
 	};
 
@@ -135,7 +136,12 @@ public class SyncPlanCountsAutoTests
 			iter: 20_000
 		);
 
-		broken.Should().BeEquivalentTo(["remote-listing-complete", "source-files-present", "delete-ratio-within-threshold"]);
+		broken.Should().BeEquivalentTo([
+			"remote-listing-complete",
+			"source-files-present",
+			"source-file-count-not-negative",
+			"delete-ratio-within-threshold"
+		]);
 		legal.Should().BeGreaterThan(0);
 	}
 

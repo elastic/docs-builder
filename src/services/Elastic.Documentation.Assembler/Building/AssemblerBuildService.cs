@@ -68,6 +68,7 @@ public class AssemblerBuildService(
 
 		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
 		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
+		CatalogLoader.ReportFindings(configurationContext.Catalog, configurationContext.ConfigurationFileProvider, collector);
 
 		// Explicit --assume-build on CI is not allowed: CI must produce fresh, reproducible output.
 		if (assumeBuild == true && _env.IsRunningOnCI)
