@@ -20,22 +20,9 @@ on:
         type: string
         default: ''
       images:
-        description: 'JSON array of {image, attest}. Default: every image'
+        description: 'JSON array of the images to publish. Default: every image'
         type: string
-        default: >-
-          [{"image":"docs-builder","attest":true},
-          {"image":"docs-builder-mcp","attest":true},
-          {"image":"docs-builder-api","attest":true},
-          {"image":"website-search-essc","attest":false},
-          {"image":"docs-builder-journeys","attest":true}]
-      guard-head-of:
-        description: 'A branch name. A retry of failed jobs then refuses to publish when the branch has moved on. Empty skips the check'
-        type: string
-        default: ''
-    outputs:
-      digests:
-        description: 'JSON map of image name to the digest that was pushed'
-        value: ${{ jobs.collect.outputs.digests }}
+        default: '["docs-builder","docs-builder-mcp","docs-builder-api","website-search-essc","docs-builder-journeys"]'
 
 permissions: {}
 
@@ -48,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.images) }}
+        image: ${{ fromJSON(inputs.images) }}
     permissions:
       contents: read
       packages: write
@@ -59,11 +46,11 @@ jobs:
 
     steps:
       - name: Refuse to publish an older commit
-        if: inputs.guard-head-of != ''
+        if: inputs.channel == 'edge'
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          BRANCH: ${{ inputs.guard-head-of }}
+          BRANCH: ${{ github.ref_name }}
         # A retry of failed jobs reuses the result of the caller's earlier checks, so each job that publishes checks again.
         # A first attempt needs no check here: the caller's concurrency group makes a newer run wait for this one, so it cannot publish out of
         # order, and failing it because a newer commit arrived while it was building would only raise a false alert.
@@ -115,44 +102,18 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           PR_NUMBER: ${{ inputs.pr-number }}
         # language=bash
-        run: |
-          set -euo pipefail
-          args=(--image "$IMAGE" --channel "$CHANNEL")
-          if [ -n "$PR_NUMBER" ]; then
-            args+=(--pr "$PR_NUMBER")
-          fi
-          ./build.sh publish-containers "${args[@]}"
+        run: ./build.sh publish-containers --image "$IMAGE" --channel "$CHANNEL" ${PR_NUMBER:+--pr "$PR_NUMBER"}
 
-      # Resolve the manifest digest of the pushed image so we can mint a signed attestation against the immutable digest, not
-      # a mutable tag. Consumers verify with:
+      # The build wrote the digest of the manifest it pushed. A signed attestation needs that immutable digest, not a mutable tag.
+      # Consumers verify with:
       #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
       #     -R elastic/docs-builder
-      - name: Resolve the pushed image digest
+      - name: Read the image digest
         id: digest
         env:
           IMAGE: ${{ matrix.image }}
         # language=bash
-        run: |
-          set -euo pipefail
-          # The build wrote the one tag that only it has (the version, or pr-<n>-<short sha>). `edge` can already belong to another run:
-          # release and pre-release do not wait for each other.
-          ref=$(cat ".artifacts/image-refs/${IMAGE}.txt")
-          # The registry can take a moment to serve a manifest that was pushed seconds ago, so retry before failing.
-          digest=""
-          for attempt in 1 2 3 4 5; do
-            digest=$(docker buildx imagetools inspect "$ref" | awk '/^Digest:/ {print $2; exit}') || true
-            [ -n "$digest" ] && break
-            echo "Attempt ${attempt}: ${ref} is not resolvable yet"
-            sleep $((attempt * 5))
-          done
-          if [ -z "$digest" ]; then
-            echo "::error::Could not resolve manifest digest for ${ref}"
-            exit 1
-          fi
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
-          echo "Resolved ${ref} -> ${digest}"
-          mkdir -p .artifacts/digests
-          echo "$digest" > ".artifacts/digests/${IMAGE}.txt"
+        run: echo "digest=$(cat ".artifacts/digests/${IMAGE}.txt")" >> "$GITHUB_OUTPUT"
 
       # `ci.yml` ran these two images before this moved here. The servers (`docs-builder-mcp`, `docs-builder-api`) would start, so they are left out.
       # By digest, so it runs the image that was just pushed on every channel.
@@ -164,44 +125,10 @@ jobs:
         run: docker run --rm "ghcr.io/elastic/${IMAGE}@${DIGEST}" --help
 
       # Retries on its own and fails the job when every attempt failed: docs-internal-workflows checks the attestation before it deploys.
-      # A pull request image is never deployed that way, and the retention script relies on it having no attestation next to it.
+      # A pull request image is never deployed that way.
       - name: Attest image
-        if: matrix.attest && inputs.channel != 'pr'
+        if: inputs.channel != 'pr'
         uses: $/.github/actions/attest-image
         with:
           subject-name: ghcr.io/elastic/${{ matrix.image }}
           subject-digest: ${{ steps.digest.outputs.digest }}
-
-      - name: Upload the digest
-        uses: actions/upload-artifact@v7
-        with:
-          name: digest-${{ matrix.image }}
-          path: .artifacts/digests/${{ matrix.image }}.txt
-          retention-days: 1
-          if-no-files-found: error
-
-  # Runs once every image is pushed, so a caller never sees a half-published set.
-  collect:
-    needs: [build]
-    runs-on: ubuntu-slim
-    permissions: {}
-    outputs:
-      digests: ${{ steps.map.outputs.digests }}
-    steps:
-      - name: Download the digests
-        uses: actions/download-artifact@v8
-        with:
-          pattern: digest-*
-          merge-multiple: true
-          path: digests
-
-      - name: Build the digest map
-        id: map
-        # language=bash
-        run: |
-          set -euo pipefail
-          map=$(for file in digests/*.txt; do
-            jq -n --arg image "$(basename "$file" .txt)" --arg digest "$(cat "$file")" '{($image): $digest}'
-          done | jq -sc 'add')
-          echo "digests=${map}" >> "$GITHUB_OUTPUT"
-          echo "$map" | jq .
