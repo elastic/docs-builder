@@ -46,11 +46,8 @@ public record GitRangeEntryResolutionOptions
 	/// </summary>
 	public bool TolerateMissingLabels { get; init; }
 
-	/// <summary>Called for each pull request that lacks a product, area or type label, or Impact and Action on a breaking change or deprecation.</summary>
+	/// <summary>Called for each pull request that lacks a product, area or type label.</summary>
 	public Action<GitRangePrProblem>? OnProblem { get; init; }
-
-	/// <summary>Feature ids hidden by the bundle. Entries with a matching feature id are not listed for missing Impact or Action.</summary>
-	public IReadOnlyList<string> HideFeatures { get; init; } = [];
 }
 
 /// <summary>A pull request of a commit range whose labels leave its release note in the wrong place, or whose breaking change or deprecation is missing Impact or Action.</summary>
@@ -233,7 +230,6 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 					}
 
 					entries.Add(match.Entry);
-					ReportIfIncompleteImpactAction(options, pr, match.Entry.Data.Title, match.Entry.Data);
 				}
 
 				rows.Add(new GitRangePrReportRow
@@ -514,44 +510,12 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 			FileName = fileName,
 			Checksum = ChangelogBundlingService.ComputeSha1(yaml)
 		};
-		ReportIfIncompleteImpactAction(options, pr, title, entryData);
 
 		var kind = description != null ? GitRangePrSourceKind.InferredPrBody : GitRangePrSourceKind.InferredTitle;
 		decisions.Record("entries", "inferred", $"#{pr.Number}", kind == GitRangePrSourceKind.InferredPrBody ? "PR body" : "title");
 		return (Row(pr, kind, fileName), entry, false);
 	}
 
-	private static void ReportIfIncompleteImpactAction(
-		GitRangeEntryResolutionOptions options,
-		CommitRangePullRequest pr,
-		string title,
-		ChangelogEntry entry
-	)
-	{
-		if (options.OnProblem is null)
-			return;
-		if (!string.IsNullOrWhiteSpace(entry.FeatureId) && options.HideFeatures.Contains(entry.FeatureId, StringComparer.OrdinalIgnoreCase))
-			return;
-		if (!string.IsNullOrWhiteSpace(entry.Impact) && !string.IsNullOrWhiteSpace(entry.Action))
-			return;
-
-		var kind = entry.Type switch
-		{
-			ChangelogEntryType.BreakingChange => PreviewProblemKind.MissingBreakingImpactAction,
-			ChangelogEntryType.Deprecation => PreviewProblemKind.MissingDeprecationImpactAction,
-			_ => (PreviewProblemKind?)null
-		};
-		if (kind is null)
-			return;
-
-		options.OnProblem(new GitRangePrProblem(pr.Number, pr.Url, title, kind.Value, string.Empty));
-	}
-
-	/// <summary>
-	/// The products of a pull request from the configuration, in the order <c>changelog add</c> uses: the products its
-	/// labels map to and imply (<paramref name="labelProducts"/>), else <c>products.default</c>, else the
-	/// concrete (non-wildcard) fallback products from the profile/CLI. Empty when none applies.
-	/// </summary>
 	private static void ReportProblem(
 		GitRangeEntryResolutionOptions options,
 		CommitRangePullRequest pr,
@@ -560,6 +524,11 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		IEnumerable<string>? labels
 	) => options.OnProblem?.Invoke(new GitRangePrProblem(pr.Number, pr.Url, summary.Title, kind, string.Join(", ", labels ?? [])));
 
+	/// <summary>
+	/// The products of a pull request from the configuration, in the order <c>changelog add</c> uses: the products its
+	/// labels map to and imply (<paramref name="labelProducts"/>), else <c>products.default</c>, else the
+	/// concrete (non-wildcard) fallback products from the profile/CLI. Empty when none applies.
+	/// </summary>
 	private static List<ProductArgument> ResolveProductsFromConfiguration(
 		List<ProductArgument> labelProducts,
 		ChangelogConfiguration? config,

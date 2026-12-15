@@ -1379,6 +1379,117 @@ public class BundleGitRefTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task PoolEntry_BreakingChangeHiddenByFeatureIdFile_DoesNotReportMissingImpactAction()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var hideFile = FileSystem.Path.Join(outputDir, "hidden-features.txt");
+		await FileSystem.File.WriteAllTextAsync(hideFile, "hidden-feature\n", TestContext.Current!.Execution.CancellationToken);
+		var configPath = await WriteProfileConfig(outputDir);
+		var config = await FileSystem.File.ReadAllTextAsync(configPath, TestContext.Current!.Execution.CancellationToken);
+		await FileSystem.File.WriteAllTextAsync(
+			configPath,
+			config.Replace(
+				"output_products:",
+				$"hide_features:\n        - \"{hideFile}\"\n      output_products:",
+				StringComparison.Ordinal
+			),
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var yaml =
+			"""
+			title: Hidden break
+			type: breaking-change
+			feature-id: hidden-feature
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeExcludedByBundleRules_DoesNotReportMissingImpactAction()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(
+			outputDir,
+			topLevel: """
+				rules:
+				  bundle:
+				    products:
+				      cloud-hosted:
+				        exclude_types: [breaking-change]
+				"""
+		);
+		var yaml =
+			"""
+			title: Remove the legacy API
+			type: breaking-change
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			impact: Callers of the legacy API.
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
 	public async Task InferredEntry_NoTypeMappingInAPreview_IsOneWarningForTheConfiguration()
 	{
 		var (result, _) = await BundleSinglePr(
