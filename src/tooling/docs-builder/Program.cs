@@ -9,8 +9,10 @@ using Documentation.Builder.Commands.Codex;
 using Documentation.Builder.Commands.ReleaseAutomation;
 using Documentation.Builder.Middleware;
 using Elastic.Documentation;
+using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Isolated;
 using Elastic.Documentation.Publishing;
 using Elastic.Documentation.ServiceDefaults;
 using Elastic.Documentation.ServiceDefaults.Telemetry;
@@ -18,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nullean.Argh;
 using Nullean.Argh.Hosting;
+using Nullean.Entities.Argh;
 
 // Pre-host fast path: run --help, --version, __schema, __completion directly and exit
 // before the host (and its startup logs) are ever constructed.
@@ -36,6 +39,10 @@ var builder = Host
 		Metrics = (_, m) => m.AddMeter(TelemetryConstants.AssemblerSyncInstrumentationName),
 		Tracing = (_, t) => t.AddSource(TelemetryConstants.AssemblerSyncInstrumentationName),
 	});
+
+// cross-field rules for the option objects of a command: Argh checks them with its own and reports them as --flag messages
+ArghConstraints.Register<IsolatedBuildOptions>();
+ArghConstraints.Register<AssemblerBuildOptions>();
 
 _ = builder.Services.AddArgh(args, app =>
 {
