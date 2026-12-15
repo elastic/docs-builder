@@ -52,6 +52,22 @@ public class SchemaTreeTests() : DirectiveTest<SchemaTreeBlock>(
 		LlmMarkdownExporter.ConvertToLlmMarkdown(Document, Set.Context).Should().MatchSnapshot();
 
 	[Test]
+	public void Export_Markdown_EmptyFieldName_DoesNotBreakAdjacentCodeSpans() =>
+		SchemaTreeText
+			.Render(
+				ArrowSchemaParser.Parse(
+					"""{"fields":[{"name":"","nullable":true,"type":{"name":"custom","detail":"a`b"},"children":[]}]}""",
+					"schema"
+				).Tree,
+				[]
+			)
+			.Should()
+			.MatchInlineSnapshot("""
+			- `""` (custom[detail="a\`b"]) — nullable
+
+			""");
+
+	[Test]
 	public void Parse_ArrowJson_EmitsNoErrors() => Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 
 	[Test]
