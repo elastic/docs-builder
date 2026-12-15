@@ -56,6 +56,8 @@ public record ApplicableTo : Nullean.Entities.IHaveConstraints<ApplicableTo>
 
 	public AppliesCollection? Product { get; internal init; }
 
+	public AppliesCollection? Cloud { get; internal init; }
+
 	public ProductApplicability? ProductApplicability { get; internal init; }
 
 	[JsonIgnore]
@@ -129,6 +131,9 @@ public record ApplicableTo : Nullean.Entities.IHaveConstraints<ApplicableTo>
 				AddEntries(entries, "serverless", "vectordb", Serverless.VectorDatabase);
 		}
 
+		if (Cloud is not null)
+			AddEntries(entries, "cloud", "cloud", Cloud);
+
 		if (Product is not null)
 			AddEntries(entries, "product", "product", Product);
 
@@ -199,6 +204,14 @@ public record ApplicableTo : Nullean.Entities.IHaveConstraints<ApplicableTo>
 			if (hasContent)
 				_ = sb.Append(", ");
 			_ = sb.Append("serverless: ").Append(Serverless);
+			hasContent = true;
+		}
+
+		if (Cloud is not null)
+		{
+			if (hasContent)
+				_ = sb.Append(", ");
+			_ = sb.Append("cloud: ").Append(Cloud);
 			hasContent = true;
 		}
 
