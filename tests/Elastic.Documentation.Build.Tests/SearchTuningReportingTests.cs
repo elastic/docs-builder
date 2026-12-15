@@ -30,7 +30,7 @@ public class SearchTuningReportingTests
 
 	private static IConfigurationContext Context(MockFileSystem fs)
 	{
-		var context = TestHelpers.CreateConfigurationContext(fs);
+		var context = TestHelpers.CreateConfigurationContext(fs, TestHelpers.CompleteVersioningSystems());
 		return new ConfigurationContext
 		{
 			Catalog = context.Catalog,

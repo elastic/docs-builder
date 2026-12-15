@@ -21,6 +21,11 @@ namespace Elastic.Documentation.Configuration.Tests.Loading;
 /// </summary>
 public class CatalogLoaderTests
 {
+	// The frozen baseline versions.yml predates some well-known versioning systems, so G90 warns about them; what these tests compare
+	// is the parsers' result and errors, and the rule itself is tested in CatalogReportTests.
+	private static IReadOnlyList<Diagnostic> FindingsOf(LoadResult<GlobalCatalog> result) =>
+		[.. result.Findings().Where(d => d.RuleId != "versioning-systems-complete")];
+
 	[Test]
 	public void Load_BaselineFiles_GivesTheRecordsTheParsersBuildAndNoFindings()
 	{
@@ -28,7 +33,7 @@ public class CatalogLoaderTests
 
 		var result = CatalogLoader.Load(provider);
 
-		result.Findings().Should().BeEmpty();
+		FindingsOf(result).Should().BeEmpty();
 		var catalog = result.OrThrow();
 		var versions = provider.CreateVersionConfiguration();
 		catalog.VersioningSystems.Should().Be(versions);
@@ -55,7 +60,7 @@ public class CatalogLoaderTests
 		var result = CatalogLoader.Load(provider);
 
 		(result.Value is Unreadable<GlobalCatalog>).Should().BeTrue();
-		var error = result.Findings().Should().ContainSingle().Subject;
+		var error = FindingsOf(result).Should().ContainSingle().Subject;
 		error.Severity.Should().Be(Severity.Error);
 		error.Message.Should().Be(thrown!.Message);
 		Catch(() => result.OrThrow()).Should().BeOfType<ConfigurationException>().Which.Message.Should().Be(thrown.Message);
@@ -81,7 +86,7 @@ public class CatalogLoaderTests
 
 		var result = CatalogLoader.Load(provider);
 
-		result.Findings().Should().BeEmpty();
+		FindingsOf(result).Should().BeEmpty();
 	}
 
 	[Test]
@@ -89,7 +94,7 @@ public class CatalogLoaderTests
 	{
 		using var provider = GoldenConfig.CreateProvider(GoldenConfig.Products, "bogus: 1\n");
 
-		var error = CatalogLoader.Load(provider).Findings().Should().ContainSingle().Subject;
+		var error = FindingsOf(CatalogLoader.Load(provider)).Should().ContainSingle().Subject;
 
 		error.File.Should().Be(provider.ProductsFile.FullName);
 	}

@@ -23,6 +23,18 @@ public class ProductCatalogConstraintsAutoTests
 
 	private static readonly IReadOnlyDictionary<string, Func<ProductCatalog, ProductCatalog>> CounterExamples = new Dictionary<string, Func<ProductCatalog, ProductCatalog>>
 	{
+		["product-id-matches-key"] =
+			catalog => With(
+				catalog,
+				"key",
+				new Product { Id = "other", DisplayName = "Other", Features = new ProductFeatures { PublicReference = false } }
+			),
+		["product-has-display-name"] =
+			catalog => With(
+				catalog,
+				"nameless",
+				new Product { Id = "nameless", DisplayName = " ", Features = new ProductFeatures { PublicReference = false } }
+			),
 		["public-reference-product-has-versioning"] =
 			catalog => new ProductCatalog
 			{
@@ -32,6 +44,9 @@ public class ProductCatalogConstraintsAutoTests
 					.ToFrozenDictionary(p => p.Key, p => p.Value)
 			}
 	};
+
+	private static ProductCatalog With(ProductCatalog catalog, string key, Product product) =>
+		new() { Products = catalog.Products.Append(KeyValuePair.Create(key, product)).ToFrozenDictionary(p => p.Key, p => p.Value) };
 
 	/// <summary>
 	/// Law: every rule of a product catalog holds for every value the generator builds (hostile text, undefined enum values, keys that differ only in case or

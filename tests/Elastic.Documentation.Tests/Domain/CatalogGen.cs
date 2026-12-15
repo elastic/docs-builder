@@ -169,9 +169,11 @@ internal static class CatalogGen
 	public static readonly Gen<ProductCatalog> HostileProductCatalogs = ProductsByKey(HostileProducts).Select(
 		p => new ProductCatalog { Products = p }
 	);
-	public static readonly Gen<ProductCatalog> LawfulProductCatalogs = ProductsByKey(LawfulProducts).Select(
-		p => new ProductCatalog { Products = p }
-	);
+	/// <summary>Products keyed by their own id, each with a display name: what G77 and G78 ask on top of the versioning rule.</summary>
+	public static readonly Gen<ProductCatalog> LawfulProductCatalogs = LawfulProducts
+		.Select(p => string.IsNullOrWhiteSpace(p.DisplayName) ? p with { DisplayName = "Display" } : p)
+		.List[0, 6]
+		.Select(products => new ProductCatalog { Products = ToFrozen(products.Select(p => (p.Id, p))) });
 
 	/// <summary>A catalog the type annotations forbid: null products, a product without features, and no products at all.</summary>
 	public static readonly Gen<ProductCatalog> NullProductCatalogs = Gen.Frequency(
@@ -231,6 +233,37 @@ internal static class CatalogGen
 	private static readonly Gen<VersioningSystemCatalog> KeyedVersioningCatalogs = VersioningSystems.List[0, 5].Select(
 		systems => new VersioningSystemCatalog { VersioningSystems = systems.GroupBy(v => v.Id).ToDictionary(g => g.Key, g => g.Last()) }
 	);
+
+	/// <summary>
+	/// Every well-known system (but the none sentinel) under its own id, with its base not after its current version, and a versionless one
+	/// holding the sentinel for both: what the versioning rules ask.
+	/// </summary>
+	public static readonly Gen<VersioningSystemCatalog> LawfulVersioningCatalogs = Gen
+		.Select(Versions, Versions)
+		.List[0, 3]
+		.Select(pairs =>
+		{
+			var ordered = pairs.Select(
+				p => p.Item1 > p.Item2 ? (Base: p.Item2, Current: p.Item1) : (Base: p.Item1, Current: p.Item2)
+			).ToArray();
+			var systems = VersioningSystemId
+				.GetWellKnown()
+				.Where(id => id != VersioningSystemId.None)
+				.Select((id, i) =>
+				{
+					var (baseVersion, current) = ordered.Length == 0
+						? (new SemVersion(1, 0, 0), new SemVersion(2, 0, 0))
+						: ordered[i % ordered.Length];
+					return new VersioningSystem
+					{
+						Id = id,
+						Base = current.Major >= VersioningSystem.VersionlessSentinel ? current : baseVersion,
+						Current = current
+					};
+				})
+				.ToDictionary(v => v.Id);
+			return new VersioningSystemCatalog { VersioningSystems = systems };
+		});
 
 	public static readonly Gen<VersioningSystemCatalog> HostileVersioningCatalogs = VersionCatalogOf(VersioningSystems);
 

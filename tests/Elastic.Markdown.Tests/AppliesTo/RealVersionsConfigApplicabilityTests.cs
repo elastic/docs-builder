@@ -24,7 +24,8 @@ public class RealVersionsConfigApplicabilityTests
 {
 	/// <summary>
 	/// Ids that code refers to and that <c>versions.yml</c> does not declare. Each needs a reason. This list only
-	/// shrinks: declare a new system in <c>versions.yml</c> instead of adding it here.
+	/// shrinks: declare a new system in <c>versions.yml</c> instead of adding it here. That every well-known id is declared is rule G90 of
+	/// <c>VersioningSystemConstraints</c>, checked against the real file in <c>CatalogReportTests</c> in Elastic.Documentation.Configuration.Tests.
 	/// </summary>
 	private static readonly Dictionary<string, string> UndeclaredIds = new()
 	{
@@ -90,18 +91,5 @@ public class RealVersionsConfigApplicabilityTests
 		var stale = UndeclaredIds.Keys.Where(id => Catalog.VersioningSystems.ContainsKey(new VersioningSystemId(id))).Order().ToList();
 
 		stale.Should().BeEmpty("versions.yml declares these now, remove them from UndeclaredIds: " + string.Join(", ", stale));
-	}
-
-	[Test]
-	public void EveryWellKnownVersioningSystemId_IsDeclaredInVersionsYml_OrAllowListed()
-	{
-		var missing = VersioningSystemId
-			.GetWellKnown()
-			.Where(id => !Catalog.VersioningSystems.ContainsKey(id) && !UndeclaredIds.ContainsKey(id.Value))
-			.Select(id => id.Value)
-			.Order()
-			.ToList();
-
-		missing.Should().BeEmpty("config/versions.yml has to declare these well-known versioning systems: " + string.Join(", ", missing));
 	}
 }
