@@ -3,7 +3,6 @@ name: preview-images
 # Builds the docs-builder, docs-builder-api and docs-builder-mcp images of a pull request, so a docs environment in elastic/docs-environments
 # can run them. Label the pull request `docs-environment`, and every push to it builds again.
 # The images are tagged pr-<number> and pr-<number>-<short sha>, and stay in the registry after the pull request closes.
-# When the label is added, a comment on the pull request shows the `follow` line that switches an environment.
 
 on:
   pull_request:
@@ -37,27 +36,3 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-
-  comment:
-    needs: [publish]
-    if: github.event.action == 'labeled'
-    runs-on: ubuntu-slim
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Comment how to follow the images
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        # language=bash
-        run: |
-          set -euo pipefail
-          fence='```'
-          gh pr comment "$PR_NUMBER" --repo "$REPOSITORY" --body "The images of this pull request are ready as \`pr-${PR_NUMBER}\`. To run a docs environment on them, set this in its \`values.yaml\` in elastic/docs-environments:
-
-          ${fence}yaml
-          follow: pr-${PR_NUMBER}
-          ${fence}
-
-          Argo CD Image Updater then rolls out this build, and every later push. Remove the line to go back to \`edge\`."
