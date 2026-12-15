@@ -53,6 +53,10 @@ A **link catalog** (`link-index.json`) at the service root lists all available l
 
 The assembler uses the catalog to discover which repos have published link indexes and to determine which commits to clone for each repository.
 
+### Hints about other repositories' link indexes
+
+A build that fetches the link index of another repository (an isolated build with `cross_links`, an assembler build, a codex build) checks what it fetched against the rules for `links.json` and `link-index.json`, for example a redirect that shadows an existing page or a redirect chain. The files belong to other repositories and a consumer cannot fix them, so each finding is reported as a hint, never as a warning or an error: hints do not fail a build, not even with `--strict`, and a build that hides hints does not show them. A rule that matches several times in one file is reported once, with the number of further matches. Only the repositories the build uses are reported on.
+
 ### Publish lifecycle
 
 ```mermaid

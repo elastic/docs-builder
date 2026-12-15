@@ -7,6 +7,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
@@ -24,9 +25,26 @@ namespace Elastic.Documentation.Build.Tests.CrossLinks;
 /// </summary>
 public class CrossLinkFetcherSnapshotTests
 {
+	private sealed class CapturingCollector() : DiagnosticsCollector([])
+	{
+		private readonly List<Diagnostic> _diagnostics = [];
+
+		public IReadOnlyCollection<Diagnostic> Diagnostics => _diagnostics;
+
+		public override void Write(Diagnostic diagnostic)
+		{
+			IncrementSeverityCount(diagnostic);
+			_diagnostics.Add(diagnostic);
+		}
+	}
+
 	private sealed class FakeReader(LinkRegistry registry, Dictionary<string, LinkManifest> links) : ILinkIndexReader
 	{
 		public List<string> Calls { get; } = [];
+
+		public LinkRegistry Registry => registry;
+
+		public Dictionary<string, LinkManifest> Links { get; } = links;
 
 		public string RegistryUrl => "https://registry.example.test";
 
@@ -39,7 +57,7 @@ public class CrossLinkFetcherSnapshotTests
 		public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
 		{
 			Calls.Add($"links {key}");
-			return Task.FromResult(links[key]);
+			return Task.FromResult(Links[key]);
 		}
 	}
 
@@ -62,11 +80,13 @@ public class CrossLinkFetcherSnapshotTests
 				references.Add(repository, await FetchLinkIndexEntry(repository, entry, ctx));
 			}
 
+			RecordRegistryHints(registry, RegistryUrl, [.. references.Keys]);
 			return new FetchedCrossLinks
 			{
 				DeclaredRepositories = [.. references.Keys],
 				LinkReferences = System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(references),
-				LinkIndexEntries = System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(entries)
+				LinkIndexEntries = System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(entries),
+				LinkHints = CollectedLinkHints
 			};
 		}
 
@@ -82,17 +102,32 @@ public class CrossLinkFetcherSnapshotTests
 			Branch = branch,
 			ETag = etag,
 			Path = $"elastic/{repository}/{branch}/links.json",
-			GitReference = "ref"
+			GitReference = "ref",
+			UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
 		};
 
 	private static LinkManifest Links(string repository) =>
 		LinkManifestJson.Read(
 			$$"""
 		{
-		  "origin": { "branch": "main", "remote": "https://github.com/example-org/{{repository}}", "ref": "abc" },
+		  "origin": { "branch": "main", "remote": "https://github.com/example-org/{{repository}}", "ref": "abc", "name": "{{repository}}" },
 		  "url_path_prefix": "/elastic/{{repository}}/tree/main",
 		  "cross_links": [],
 		  "links": { "index.md": {} }
+		}
+		"""
+		);
+
+	// a manifest that breaks rules of its own repository: a redirect that shadows a page, and two redirects that keep an anchor
+	private static LinkManifest BrokenLinks(string repository) =>
+		LinkManifestJson.Read(
+			$$"""
+		{
+		  "origin": { "branch": "main", "remote": "https://github.com/example-org/{{repository}}", "ref": "abc", "name": "{{repository}}" },
+		  "url_path_prefix": "/elastic/{{repository}}/tree/main",
+		  "cross_links": [],
+		  "links": { "index.md": {}, "old.md": {} },
+		  "redirects": { "old.md": { "to": "index.md" }, "a.md": { "anchors": {} }, "b.md": { "anchors": {} } }
 		}
 		"""
 		);
@@ -142,6 +177,78 @@ public class CrossLinkFetcherSnapshotTests
 		_ = sb.AppendLine("cache files:");
 		_ = sb.AppendLine(Cache(fileSystem));
 		sb.ToString().Should().MatchSnapshot();
+	}
+
+	[Test]
+	public async Task EmitLinkHints_ManifestsThatBreakRules_AreHintsOncePerRuleAndNeverFailTheBuild()
+	{
+		var (reader, fileSystem, _) = Create(("alpha", "main", "etag-a"), ("beta", "main", "etag-b"));
+		reader.Links["elastic/beta/main/links.json"] = BrokenLinks("beta");
+		var fetcher = new Fetcher(reader, fileSystem);
+		var collector = new CapturingCollector();
+
+		var fetched = await fetcher.FetchCrossLinks(default);
+		var cached = await new Fetcher(reader, fileSystem).FetchCrossLinks(default);
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, fetched);
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint elastic/beta/main/links.json Redirect 'old.md' shadows an existing page of the same path; the redirect wins. [redirect-source-is-not-a-page]
+			hint elastic/beta/main/links.json Redirect 'a.md' has empty anchors ('{}'), which keeps the anchor; write '!' to drop it. (and 1 more of the same rule) [redirect-empty-anchors-keeps-anchor]
+			hint elastic/beta/main/links.json Redirect 'a.md' has no 'to' and no anchors, so it redirects the page onto itself. (and 1 more of the same rule) [redirect-same-page-needs-anchors]
+			"""
+			);
+		cached.LinkHints.Should().BeEquivalentTo(fetched.LinkHints);
+		collector.Errors.Should().Be(0);
+		collector.Warnings.Should().Be(0);
+	}
+
+	[Test]
+	public async Task EmitLinkHints_ALegacyRegistryEntry_IsOneHintForTheRegistry()
+	{
+		var (reader, fileSystem, _) = Create(("alpha", "main", "etag-a"), ("beta", "main", "etag-b"));
+		foreach (var branches in reader.Registry.Repositories.Values)
+			branches["main"] = branches["main"] with { GitReference = LinkRegistryEntry.UnknownGitReference };
+		var collector = new CapturingCollector();
+
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, await new Fetcher(reader, fileSystem).FetchCrossLinks(default));
+
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"hint https://registry.example.test Entry alpha/main is a legacy entry: its ref is 'unknown'. (and 1 more of the same rule) [registry-entry-git-ref-known]"
+			);
+	}
+
+	[Test]
+	public async Task EmitLinkHints_CleanManifests_ReportNothing()
+	{
+		var (_, _, fetcher) = Create(("alpha", "main", "etag-a"), ("beta", "master", "etag-b"));
+		var collector = new CapturingCollector();
+
+		CrossLinkFetchDiagnostics.EmitLinkHints(collector, await fetcher.FetchCrossLinks(default));
+
+		collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+	}
+
+	[Test]
+	public async Task EmitLinkHints_AFileSharedByFetches_IsReportedOnce()
+	{
+		var (reader, fileSystem, _) = Create(("beta", "main", "etag-b"));
+		reader.Links["elastic/beta/main/links.json"] = BrokenLinks("beta");
+		var collector = new CapturingCollector();
+		var emitted = new HashSet<string>();
+
+		foreach (var _ in new[] { 1, 2 })
+			CrossLinkFetchDiagnostics.EmitLinkHints(collector, await new Fetcher(reader, fileSystem).FetchCrossLinks(default), emitted);
+
+		collector.Diagnostics.Select(d => d.RuleId).Should().OnlyHaveUniqueItems();
 	}
 
 	[Test]

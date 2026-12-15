@@ -206,6 +206,100 @@ public class LinkLoaderTests
 		read.Should().Throw<NullReferenceException>();
 	}
 
+	/// <summary>
+	/// Law: what a consumer of another repository's manifest is told is a hint, whatever severity the rule has, one per rule with a count. Consequence if
+	/// broken: a warning the consumer cannot fix fails every <c>--strict</c> build, or one line per page floods the output.
+	/// </summary>
+	[Test]
+	public void ManifestHints_EveryRuleBrokenByTheManifest_IsOneHintPerRule()
+	{
+		var manifest =
+			LinkLoader.LoadManifest(
+				"""
+				{
+				  "origin": { "branch": "main", "remote": "https://example.test/repo.git", "ref": "abc" },
+				  "url_path_prefix": "/docs",
+				  "links": { "a.md": {}, "b.md": {}, "c.md": {} },
+				  "cross_links": [],
+				  "redirects": {
+				    "a.md": { "to": "b.md" },
+				    "e.md": { "anchors": {} },
+				    "f.md": { "anchors": {} },
+				    "old1.md": { "to": "old2.md" },
+				    "old2.md": { "to": "b.md" },
+				    "m.md": { "to": "c.md", "anchors": { "q": "missing" } },
+				    "n.md": { "to": "c.md", "anchors": { "q": "missing" } }
+				  }
+				}
+				""",
+				"elastic/repo/main/links.json"
+			).ValueOrNull()!;
+
+		var hints = LinkLoader.ManifestHints(manifest, "elastic/repo/main/links.json");
+
+		hints.Should().OnlyContain(h => h.Severity == Severity.Hint);
+		hints.Select(h => h.RuleId).Should().OnlyHaveUniqueItems();
+		hints
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint elastic/repo/main/links.json The origin of the links.json names no repository. [link-manifest-origin-named]
+			hint elastic/repo/main/links.json Redirect 'a.md' shadows an existing page of the same path; the redirect wins. [redirect-source-is-not-a-page]
+			hint elastic/repo/main/links.json Redirect 'e.md' has empty anchors ('{}'), which keeps the anchor; write '!' to drop it. (and 1 more of the same rule) [redirect-empty-anchors-keeps-anchor]
+			hint elastic/repo/main/links.json Redirect 'e.md' has no 'to' and no anchors, so it redirects the page onto itself. (and 1 more of the same rule) [redirect-same-page-needs-anchors]
+			hint elastic/repo/main/links.json redirect-no-chains: 'old1.md' maps to 'old2.md', which maps onwards. [redirect-no-chains]
+			hint elastic/repo/main/links.json Redirect 'm.md' maps an anchor to '#missing', which 'c.md' does not have. (and 1 more of the same rule) [redirect-target-anchors-exist]
+			"""
+			);
+	}
+
+	[Test]
+	public void ManifestHints_AManifestThatBreaksNoRule_IsEmpty()
+	{
+		var manifest =
+			LinkLoader.LoadManifest(
+				Manifest(
+					"\"links\": { \"index.md\": {}, \"setup.md\": {} }, \"cross_links\": [], \"redirects\": { \"old.md\": { \"to\": \"setup.md\" } }"
+				),
+				"links.json"
+			).ValueOrNull()!;
+
+		LinkLoader.ManifestHints(manifest, "links.json").Should().BeEmpty();
+	}
+
+	[Test]
+	public void RegistryHints_LegacyEntries_AreHintsOnePerRule()
+	{
+		var registry =
+			LinkLoader.LoadRegistry(
+				"""
+				{ "repositories": {
+				  "alpha": { "main": { "repository": "alpha", "path": "elastic/alpha/main/links.json", "branch": "main", "etag": "e", "ref": "unknown", "updated_at": "0001-01-01T00:00:00Z" } },
+				  "beta": { "main": { "repository": "beta", "path": "elastic/beta/main/links.json", "branch": "main", "etag": "e", "ref": "unknown", "updated_at": "0001-01-01T00:00:00Z" } }
+				} }
+				""",
+				"link-index.json"
+			).ValueOrNull()!;
+
+		var hints = LinkLoader.RegistryHints(registry, "link-index.json");
+
+		hints.Should().OnlyContain(h => h.Severity == Severity.Hint);
+		hints
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			hint link-index.json Entry alpha/main is a legacy entry: its updated_at is unset. (and 1 more of the same rule) [registry-entry-has-ref-and-timestamp]
+			hint link-index.json Entry alpha/main is a legacy entry: its ref is 'unknown'. (and 1 more of the same rule) [registry-entry-git-ref-known]
+			"""
+			);
+	}
+
+	[Test]
+	public void RegistryHints_ACleanRegistry_IsEmpty() =>
+		LinkLoader.RegistryHints(LinkRegistryOf("kibana"), "link-index.json").Should().BeEmpty();
+
 	private static LinkRegistry LinkRegistryOf(string repository) =>
 		new()
 		{

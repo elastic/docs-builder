@@ -52,6 +52,7 @@ public class AssembleSources
 		var sw = System.Diagnostics.Stopwatch.StartNew();
 		var crossLinkFetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexProvider);
 		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
+		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
 		var crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
 		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
 
