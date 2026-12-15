@@ -50,7 +50,7 @@ public record BundleChangelogsArguments
 	/// </summary>
 	public bool TolerateMissingLabels { get; init; }
 
-	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label.</summary>
+	/// <summary>Called for each pull request of a commit range that lacks a product, area or type label, or Impact and Action on a breaking change or deprecation.</summary>
 	public Action<GitRangePrProblem>? OnPullRequestProblem { get; init; }
 
 	/// <summary>
@@ -611,6 +611,16 @@ public partial class ChangelogBundlingService(
 		// products[].repo is the checkout's GitHub name (filename convention), not products.yml
 		// repository:. Keep input.Repo intact so combined owner/repo still supplies the CDN owner.
 		var productRepo = BundleOutputNaming.ResolveRepo(_fileSystem, input.Config, _env, input.Repo);
+		if (input.OnPullRequestProblem is not null)
+		{
+			ReportIncompleteImpactAction(
+				filteredEntries,
+				featureHidingResult.FeatureIdsToHide,
+				input.OnPullRequestProblem,
+				(input.Owner ?? "elastic", productRepo ?? input.Repo ?? "unknown")
+			);
+		}
+
 		var bundleBuilder = new BundleBuilder();
 		var buildResult = bundleBuilder.BuildBundle(
 			collector,
@@ -1178,6 +1188,55 @@ public partial class ChangelogBundlingService(
 
 	private static bool RangeHasNoNotes(GitRangeEntryResolutionResult result) =>
 		result.Report.Rows.All(row => row.Source is GitRangePrSourceKind.Excluded or GitRangePrSourceKind.ExcludedBaseBranch);
+
+	/// <summary>
+	/// Records missing Impact or Action on breaking changes and deprecations that remain after <c>rules.bundle</c> and
+	/// after hidden feature ids are resolved. Notes and files that are not a pull request are skipped.
+	/// </summary>
+	private static void ReportIncompleteImpactAction(
+		IReadOnlyList<MatchedChangelogFile> entries,
+		HashSet<string> hiddenFeatureIds,
+		Action<GitRangePrProblem> onProblem,
+		(string Owner, string Repo) repository
+	)
+	{
+		foreach (var entry in entries)
+		{
+			if (ImpactActionKind(entry.Data) is not { } kind)
+				continue;
+			if (!string.IsNullOrWhiteSpace(entry.Data.FeatureId) && hiddenFeatureIds.Contains(entry.Data.FeatureId))
+				continue;
+			if (ChangelogFileName.Parse(entry.FileName) is not EntryFile file)
+				continue;
+
+			var reference = entry.Data.Prs is { Count: > 0 } ? entry.Data.Prs[0] : null;
+			onProblem(
+				new GitRangePrProblem(file.PrNumber, ProblemUrl(reference, file.PrNumber, repository), entry.Data.Title, kind, string.Empty)
+			);
+		}
+	}
+
+	private static string ProblemUrl(string? reference, int number, (string Owner, string Repo) repository) => PullRequestReference.Parse(
+		reference ?? string.Empty,
+		repository.Owner,
+		repository.Repo
+	) switch
+	{
+		ResolvedPullRequest resolved => $"https://github.com/{resolved.Owner}/{resolved.Repo}/pull/{resolved.Number}",
+		_ => $"https://github.com/{repository.Owner}/{repository.Repo}/pull/{number}"
+	};
+
+	private static PreviewProblemKind? ImpactActionKind(ChangelogEntry entry)
+	{
+		if (!string.IsNullOrWhiteSpace(entry.Impact) && !string.IsNullOrWhiteSpace(entry.Action))
+			return null;
+		return entry.Type switch
+		{
+			ChangelogEntryType.BreakingChange => PreviewProblemKind.MissingBreakingImpactAction,
+			ChangelogEntryType.Deprecation => PreviewProblemKind.MissingDeprecationImpactAction,
+			_ => null
+		};
+	}
 
 	/// <summary>
 	/// An entry that a bundle rule leaves out. A run with a decision log records it there, because a range bundle can leave out
