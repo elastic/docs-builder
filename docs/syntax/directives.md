@@ -77,7 +77,7 @@ The following directives are available:
 - [Math](math.md) - Mathematical expressions and equations
 - [Page cards](page-card.md) - Full-width clickable navigation rows
 - [Related learning](related-learning.md) - Catalog links to training and other learning destinations
-- [Schemas](schemas.md) - Expandable Arrow field trees
+- [Schemas](schemas.md) - Expandable field trees from Arrow JSON schemas
 - [Settings](automated_settings.md) - Configuration blocks
 - [Storybook](storybook.md) - Embedded Storybook stories
 - [Stepper](stepper.md) - Step-by-step content

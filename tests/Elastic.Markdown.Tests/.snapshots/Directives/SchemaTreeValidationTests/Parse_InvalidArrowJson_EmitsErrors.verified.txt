@@ -1,4 +1,4 @@
-error {repo}/docs/index.md:3 schema requires a supported format (arrow).
-error {repo}/docs/index.md:9 schema arrow requires one fenced json code block containing Arrow Schema.toJson() output.
+error {repo}/docs/index.md:3 schema requires a supported format (arrow-json).
+error {repo}/docs/index.md:9 schema arrow-json requires one fenced json code block containing Arrow Schema.toJson() output.
 error {repo}/docs/index.md:13 Invalid Arrow schema JSON: Field 'value' requires a boolean nullable value.
 error {repo}/docs/index.md:19 Invalid Arrow schema JSON: '}' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 107.
