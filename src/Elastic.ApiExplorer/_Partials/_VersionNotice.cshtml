@@ -1,6 +1,6 @@
 @inherits RazorSlice<Elastic.ApiExplorer.Infrastructure.ApiViewModel>
 @{
-	var designSystem = Model.BuildContext.Configuration.Features.NavigationPreviewEnabled;
+	var designSystem = Model.Settings.Features.NavigationPreviewEnabled;
 }
 @switch (Model.VersionNotice)
 {

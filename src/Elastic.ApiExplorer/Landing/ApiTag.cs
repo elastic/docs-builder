@@ -27,8 +27,8 @@ public record ApiTag(
 	internal static IReadOnlyList<ApiOverviewRow> OverviewRows(ApiRenderContext context) =>
 		ApiOverviewBuilder.BuildTagChildren(
 			context.CurrentNavigation,
-			context.BuildContext.Catalog.VersioningSystems,
-			context.BuildContext.Configuration.Features.NavigationPreviewEnabled
+			context.Settings.VersioningSystems,
+			context.Settings.Features.NavigationPreviewEnabled
 		);
 
 	/// <inheritdoc />

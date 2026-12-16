@@ -6,6 +6,7 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.FileProviders;
 
 namespace Elastic.ApiExplorer.Tests;
@@ -15,10 +16,12 @@ public class ApiCatalogViewRenderingTests(ApiExplorerFixture fixture)
 {
 	private static ApiCatalogEntry Entry(string key, string title) => new(key, title, $"/api/{key}/");
 
-	private async Task<string> RenderAsync(params ApiCatalogEntry[] entries)
+	private Task<string> RenderAsync(params ApiCatalogEntry[] entries) => RenderAsync(fixture.Context, entries);
+
+	private async Task<string> RenderAsync(ISiteRenderSettings settings, params ApiCatalogEntry[] entries)
 	{
 		var context = new ApiRenderContext(
-			fixture.Context,
+			settings,
 			fixture.Document,
 			new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(fixture.Context))
 		)
@@ -34,6 +37,44 @@ public class ApiCatalogViewRenderingTests(ApiExplorerFixture fixture)
 	private static int Count(string html, string value) => html.Split(value).Length - 1;
 
 	private static int PositionOf(string html, string key) => html.IndexOf($"href=\"/api/{key}/\"", StringComparison.Ordinal);
+
+	[Test]
+	public async Task Render_Catalog_FromPlainSiteRenderSettings_MatchesTheBuildContext()
+	{
+		ApiCatalogEntry[] entries = [Entry("elasticsearch", "Elasticsearch API"), Entry("kibana", "Kibana APIs")];
+		var settings = new SiteRenderSettings
+		{
+			FileSystem = fixture.Context.FileSystem,
+			Features = fixture.Context.Configuration.Features,
+			VersioningSystems = fixture.Context.Catalog.VersioningSystems,
+			BuildType = fixture.Context.BuildType,
+			CanonicalBaseUrl = fixture.Context.CanonicalBaseUrl,
+			UrlPathPrefix = fixture.Context.UrlPathPrefix
+		};
+
+		var fromSettings = await RenderAsync(settings, entries);
+
+		fromSettings.Should().Be(
+			await RenderAsync(fixture.Context, entries),
+			"the page reads only the settings, whichever object holds them"
+		);
+	}
+
+	[Test]
+	public async Task Render_Catalog_ReadsTheDesignSystemFlagFromTheSettings_NotFromTheBuildContext()
+	{
+		fixture.Context.Configuration.Features.NavigationPreviewEnabled.Should().BeFalse("the build context under test has the flag off");
+		var settings = new SiteRenderSettings
+		{
+			FileSystem = fixture.Context.FileSystem,
+			Features = fixture.Context.Configuration.Features.With("navigation-preview", true),
+			VersioningSystems = fixture.Context.Catalog.VersioningSystems
+		};
+
+		var html = await RenderAsync(settings, Entry("elasticsearch", "Elasticsearch API"));
+
+		html.Should().Contain("band band--soft band--wash-b");
+	}
 
 	[Test]
 	public async Task Render_Catalog_PlacesEachServerlessCardRightAfterItsParentExactlyOnce()

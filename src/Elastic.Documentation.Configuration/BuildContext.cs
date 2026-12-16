@@ -18,7 +18,7 @@ using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Configuration;
 
-public record BuildContext : IDocumentationSetContext, IDocumentationConfigurationContext
+public record BuildContext : IDocumentationSetContext, IDocumentationConfigurationContext, ISiteRenderSettings
 {
 	public static string Version { get; } = Assembly
 		.GetExecutingAssembly()
@@ -47,6 +47,9 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 	public GitCheckoutInformation Git => FileSystem.Paths.Git;
 
 	public ConfigurationFile Configuration { get; private set; }
+
+	FeatureFlags ISiteRenderSettings.Features => Configuration.Features;
+	VersioningSystemCatalog ISiteRenderSettings.VersioningSystems => Catalog.VersioningSystems;
 	public DocumentationSetDefinition Definition { get; set; }
 
 	public GlobalCatalog Catalog { get; }
@@ -98,6 +101,35 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 		DocumentationFileSystem fileSystem,
 		IConfigurationContext configurationContext,
 		IEnvironmentVariables? environment = null
+	) : this(
+			collector,
+			fileSystem,
+			configurationContext,
+			DocumentationSetLoader.LoadOrEmpty(collector, fileSystem.Paths.ConfigurationPath, fileSystem.Read),
+			environment,
+			requireDocsetFile: true
+		)
+	{ }
+
+	/// <summary>
+	/// A context for a documentation set that is already loaded: the definition is used as given, whether or not a
+	/// <c>docset.yml</c> exists at <see cref="ConfigurationPath"/>.
+	/// </summary>
+	public BuildContext(
+		IDiagnosticsCollector collector,
+		DocumentationFileSystem fileSystem,
+		IConfigurationContext configurationContext,
+		DocumentationSetDefinition definition,
+		IEnvironmentVariables? environment = null
+	) : this(collector, fileSystem, configurationContext, definition, environment, requireDocsetFile: false) { }
+
+	private BuildContext(
+		IDiagnosticsCollector collector,
+		DocumentationFileSystem fileSystem,
+		IConfigurationContext configurationContext,
+		DocumentationSetDefinition definition,
+		IEnvironmentVariables? environment,
+		bool requireDocsetFile
 	)
 	{
 		Collector = collector;
@@ -113,9 +145,9 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 		GoogleTagManager = new GoogleTagManagerConfiguration { Enabled = false };
 		Optimizely = new OptimizelyConfiguration { Enabled = false };
 
-		Definition = DocumentationSetLoader.LoadOrEmpty(collector, ConfigurationPath, fileSystem.Read);
+		Definition = definition;
 
-		Configuration = new ConfigurationFile(Definition, this, Catalog.VersioningSystems, Catalog.Products);
+		Configuration = new ConfigurationFile(Definition, this, Catalog.VersioningSystems, Catalog.Products, requireDocsetFile);
 	}
 
 	/// <summary>Re-reads docset.yml from disk and rebuilds the configuration. Used by the serve command on file changes.</summary>
