@@ -7,6 +7,7 @@ using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Serialization;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Configuration.Tests;
 

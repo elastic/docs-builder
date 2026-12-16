@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Elastic.ApiExplorer.Model;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.OpenApi;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.ApiExplorer.Tests;
 
