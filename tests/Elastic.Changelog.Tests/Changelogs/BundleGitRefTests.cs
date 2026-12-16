@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Net;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
@@ -9,6 +10,7 @@ using Elastic.Changelog.GitHub;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
 using Nullean.Snapshots;
@@ -455,6 +457,119 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			error {repo}/Guid_2/changelogs Directory does not exist
 			"""
 			);
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public async Task ProfileMode_LocalEntryThatCannotBeRead_FailsNamingTheFileAndWritesNoBundle(Type failure)
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, bundleExtra: "use_local_changelogs: true");
+		var directory = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelogs");
+		FileSystem.Directory.CreateDirectory(directory);
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		foreach (var name in new[] { "100.yaml", "200.yaml", "300.yaml" })
+			await FileSystem.File.WriteAllTextAsync(FileSystem.Path.Join(directory, name), PoolEntryByName, ct);
+		var unreadable = FileSystem.Path.Join(directory, "200.yaml");
+
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+		var service = new ChangelogBundlingService(
+			LoggerFactory,
+			fileSystem,
+			ConfigurationContext,
+			Fetcher(PoolHandler()),
+			A.Fake<IGitHubPrService>(),
+			RangeService(100)
+		);
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				Directory = directory,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef
+			},
+			ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("200.yaml") && d.Message.Contains("denied"));
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task ProfileMode_LocalEntryThatFailsAfterDiscoveryRead_FailsNamingTheFileAndWritesNoBundle()
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, bundleExtra: "use_local_changelogs: true");
+		var directory = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelogs");
+		FileSystem.Directory.CreateDirectory(directory);
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		await FileSystem.File.WriteAllTextAsync(FileSystem.Path.Join(directory, "100.yaml"), PoolEntryByName, ct);
+		var unreadable = FileSystem.Path.Join(directory, "100.yaml");
+
+		// Discovery reads the file to tell entries from bundles; the file goes bad before the second read that collects its content.
+		var reads = 0;
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).ReturnsLazily(
+			call => ++reads == 1
+				? FileSystem.File.ReadAllTextAsync(unreadable, call.GetArgument<CancellationToken>(1))
+				: throw new IOException("disk")
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+		var service = new ChangelogBundlingService(
+			LoggerFactory,
+			fileSystem,
+			ConfigurationContext,
+			Fetcher(PoolHandler()),
+			A.Fake<IGitHubPrService>(),
+			RangeService(100)
+		);
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				Directory = directory,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef
+			},
+			ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("'100.yaml'") && d.Message.Contains("disk"));
 		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
 	}
 

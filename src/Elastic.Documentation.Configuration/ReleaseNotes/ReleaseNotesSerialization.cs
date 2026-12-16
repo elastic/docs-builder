@@ -405,49 +405,6 @@ public static partial class ReleaseNotesSerialization
 		var normalized = VersionToTargetRegex().Replace(yamlWithoutComments, "$1target:");
 		return normalized;
 	}
-
-	/// <summary>
-	/// Loads the publish blocker configuration from a changelog.yml file.
-	/// Uses AOT-compatible deserialization via YamlStaticContext.
-	/// Supports the new 'rules:' format with include/exclude modes.
-	/// </summary>
-	/// <param name="fileSystem">The file system to read from.</param>
-	/// <param name="configPath">The path to the changelog.yml configuration file.</param>
-	/// <param name="productId">Optional product ID to load product-specific blocker.</param>
-	/// <returns>The publish blocker configuration, or null if not found or not configured.</returns>
-	private static PublishBlocker? ParsePublishBlocker(PublishRulesMinimalDto? dto, MatchMode matchAreas)
-	{
-		if (dto == null)
-			return null;
-
-		var excludeTypes = dto.ExcludeTypes?.Count > 0 ? dto.ExcludeTypes.ToList() : null;
-		var includeTypes = dto.IncludeTypes?.Count > 0 ? dto.IncludeTypes.ToList() : null;
-		var excludeAreas = dto.ExcludeAreas?.Count > 0 ? dto.ExcludeAreas.ToList() : null;
-		var includeAreas = dto.IncludeAreas?.Count > 0 ? dto.IncludeAreas.ToList() : null;
-
-		var types = excludeTypes ?? includeTypes;
-		var areas = excludeAreas ?? includeAreas;
-
-		if (types == null && areas == null)
-			return null;
-
-		return new PublishBlocker
-		{
-			Types = types,
-			TypesMode = includeTypes != null ? FieldMode.Include : FieldMode.Exclude,
-			Areas = areas,
-			AreasMode = includeAreas != null ? FieldMode.Include : FieldMode.Exclude,
-			MatchAreas = matchAreas
-		};
-	}
-
-	private static MatchMode? ParseMatchMode(string? value) => value?.ToLowerInvariant() switch
-	{
-		"any" => MatchMode.Any,
-		"all" => MatchMode.All,
-		"conjunction" => MatchMode.Conjunction,
-		_ => null
-	};
 }
 
 /// <summary>

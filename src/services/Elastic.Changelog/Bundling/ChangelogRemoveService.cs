@@ -206,8 +206,15 @@ public class ChangelogRemoveService(
 				// Directory is non-null here: ApplyConfigDefaults ensures a value and ValidateInput enforces non-empty.
 				var placeholderOutput = _fileSystem.Path.Join(input.Directory!, "changelog-bundle.yaml");
 				var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
-				var yamlFiles = await fileDiscovery.DiscoverChangelogFilesAsync(input.Directory!, placeholderOutput, ctx);
+				// A file that cannot be read stops the removal: removing "the rest" would leave an entry behind that the user asked to remove.
+				if (
+					(await fileDiscovery.DiscoverChangelogFilesAsync(input.Directory!, placeholderOutput, ctx)).Report(
+						collector
+					) is not Loaded<IReadOnlyList<string>> discovered
+				)
+					return false;
 
+				var yamlFiles = discovered.Value;
 				if (yamlFiles.Count == 0)
 				{
 					collector.EmitError(input.Directory!, "No changelog YAML files found in directory");

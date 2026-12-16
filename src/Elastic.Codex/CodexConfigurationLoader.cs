@@ -54,7 +54,8 @@ internal static class CodexConfigurationLoader
 			if (!configFile.Exists)
 				return Failed<T>($"Codex configuration file not found: {originalPath}");
 
-			text = configFile.OpenText().ReadToEnd();
+			using var reader = configFile.OpenText();
+			text = reader.ReadToEnd();
 		}
 		catch (Exception ex)
 		{

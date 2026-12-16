@@ -2,10 +2,12 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.ReleaseNotes;
+using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Changelogs.BundleLoading;
 
@@ -98,6 +100,60 @@ public class BundleLoaderTests()
 		// Assert
 		bundles.Should().HaveCount(2);
 		bundles.Select(b => b.Version).Should().Contain(["9.3.0", "9.2.0"]);
+		_warnings.Should().BeEmpty();
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public void LoadBundles_BundleThatCannotBeRead_WarnsNamingItAndLoadsTheOthers(Type failure)
+	{
+		var bundlesFolder = "/docs/changelog/bundles";
+		_fileSystem.Directory.CreateDirectory(bundlesFolder);
+		foreach (var version in new[] { "9.1.0", "9.2.0", "9.3.0" })
+		{
+			// language=yaml
+			var content =
+				$"""
+				products:
+				  - product: elasticsearch
+				    target: {version}
+				entries:
+				  - title: Feature {version}
+				    type: feature
+				    prs:
+				    - "100"
+				""";
+			_fileSystem.File.WriteAllText($"{bundlesFolder}/{version}.yaml", content);
+		}
+
+		var file = A.Fake<IFile>(o => o.Wrapping(_fileSystem.File));
+		_ = A.CallTo(() => file.ReadAllText(A<string>.That.EndsWith("9.2.0.yaml"))).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IFileSystem>(o => o.Wrapping(_fileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+
+		var bundles = new BundleLoader(fileSystem).LoadBundles(bundlesFolder, EmitWarning);
+
+		bundles.Select(b => b.Version).Should().BeEquivalentTo(["9.1.0", "9.3.0"]);
+		_warnings.Should().ContainSingle().Which.Should().Contain("Failed to read changelog bundle '9.2.0.yaml'").And.Contain("denied");
+	}
+
+	[Test]
+	public void LoadBundles_CancelledRead_IsNotReportedAsAnUnreadableBundle()
+	{
+		var bundlesFolder = "/docs/changelog/bundles";
+		_fileSystem.Directory.CreateDirectory(bundlesFolder);
+		_fileSystem.File.WriteAllText($"{bundlesFolder}/9.3.0.yaml", "products: []");
+		var file = A.Fake<IFile>(o => o.Wrapping(_fileSystem.File));
+		_ = A.CallTo(() => file.ReadAllText(A<string>._)).Throws(new OperationCanceledException());
+		var fileSystem = A.Fake<IFileSystem>(o => o.Wrapping(_fileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+
+		var load = () => new BundleLoader(fileSystem).LoadBundles(bundlesFolder, EmitWarning);
+
+		load.Should().Throw<OperationCanceledException>();
 		_warnings.Should().BeEmpty();
 	}
 
