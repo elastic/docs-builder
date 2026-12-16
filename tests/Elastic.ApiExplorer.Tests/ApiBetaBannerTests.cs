@@ -51,7 +51,10 @@ public class ApiBetaBannerTests
 
 	private static async Task<string> RenderAsync(string[]? enabledFlags = null, BuildType buildType = BuildType.Isolated)
 	{
-		var features = new FeatureFlags((enabledFlags ?? []).ToDictionary(static f => f, static _ => true));
+		var features = new FeatureFlags(
+			(enabledFlags ?? []).ToDictionary(static f => f, static _ => true),
+			EmptyEnvironmentVariables.Instance
+		);
 		var model = ApiPagesNavRenderingTests.CreateLayoutModel(
 			"/docs/api/elasticsearch",
 			"/docs/api/elasticsearch.md",

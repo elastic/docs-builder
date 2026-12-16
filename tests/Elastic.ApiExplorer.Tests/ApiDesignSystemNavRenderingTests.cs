@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.ApiExplorer._Partials.Layout;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration.Builder;
 using Nullean.Snapshots.Html;
 using RazorSlices;
@@ -12,7 +13,10 @@ namespace Elastic.ApiExplorer.Tests;
 
 public partial class ApiPagesNavRenderingTests
 {
-	private static readonly FeatureFlags NavigationPreview = new(new Dictionary<string, bool> { ["navigation-preview"] = true });
+	private static readonly FeatureFlags NavigationPreview = new(
+		new Dictionary<string, bool> { ["navigation-preview"] = true },
+		EmptyEnvironmentVariables.Instance
+	);
 
 	[Test]
 	public async Task DesignSystemNav_RendersSwitchersAsLinkMenusAboveTheTree()

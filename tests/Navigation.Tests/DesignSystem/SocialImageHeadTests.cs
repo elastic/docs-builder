@@ -193,7 +193,7 @@ public partial class SocialImageHeadTests : DocumentationSetNavigationTestBase
 			PublicBaseUrl = options.PublicBaseUrl,
 			EnvironmentName = options.EnvironmentName,
 			AllowIndexing = false,
-			Features = new FeatureFlags([]),
+			Features = new FeatureFlags([], EmptyEnvironmentVariables.Instance),
 			GoogleTagManager = new GoogleTagManagerConfiguration(),
 			Optimizely = new OptimizelyConfiguration(),
 			StaticFileContentHashProvider = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context)),

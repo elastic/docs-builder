@@ -67,8 +67,8 @@ public class TableOfContentsRenderingTests() : DocumentationSetNavigationTestBas
 			CanonicalBaseUrl = null,
 			AllowIndexing = false,
 			Features = navigationPreviewEnabled
-				? new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true })
-				: new FeatureFlags([]),
+				? new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance)
+				: new FeatureFlags([], EmptyEnvironmentVariables.Instance),
 			GoogleTagManager = new GoogleTagManagerConfiguration(),
 			Optimizely = new OptimizelyConfiguration(),
 			StaticFileContentHashProvider = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context)),

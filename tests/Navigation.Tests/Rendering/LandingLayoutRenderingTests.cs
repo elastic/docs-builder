@@ -133,7 +133,7 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 			UrlPathPrefix = "/docs",
 			CanonicalBaseUrl = null,
 			AllowIndexing = false,
-			Features = new FeatureFlags(flags),
+			Features = new FeatureFlags(flags, EmptyEnvironmentVariables.Instance),
 			GoogleTagManager = new GoogleTagManagerConfiguration(),
 			Optimizely = new OptimizelyConfiguration(),
 			StaticFileContentHashProvider = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context)),
