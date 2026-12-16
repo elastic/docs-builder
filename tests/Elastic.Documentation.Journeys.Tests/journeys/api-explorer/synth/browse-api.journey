@@ -2,7 +2,8 @@
 # Ported from synthetics/journeys/api-explorer.journey.ts. The version control differs by layout: a popover in the
 # API identity header (legacy), a link menu in the API sidebar (navigation-preview).
 # @tags api-explorer smoke
-# @requires build-type:assembler assembler-api-explorer
+# The /docs/api/doc/ URLs and the <summary> version picker are not on prod yet; drop "!env:prod" once they ship.
+# @requires build-type:assembler assembler-api-explorer !env:prod
 # @monitor schedule=15
 set viewport 1280 800
 open api/
