@@ -279,7 +279,7 @@ What is isolated, per case:
 |---|---|---|
 | A bundle in a group | that bundle's registry entry | the entry the registry already holds, untouched (none if it never had one) |
 | The parent of an amend that inherits its target | that amend (the parent is reported once, and is isolated itself) | the amend's existing entry |
-| An amend, a parent candidate or the registry, read while classifying notes | the (product, version) | its notes keep their `bundle_seq`, no sidecar is written or deleted |
+| An amend (listed in the registry, or an isolated one the registry does not list yet), a parent candidate or the registry, read while classifying notes | the (product, version) | its notes keep their `bundle_seq`, no sidecar is written or deleted |
 | A product notes index (unparsable, or the JSON literal `null`) | the (product, version) | the index and its `bundle_seq` values |
 
 If nothing in a group is readable and the registry holds nothing, no manifest is written: an

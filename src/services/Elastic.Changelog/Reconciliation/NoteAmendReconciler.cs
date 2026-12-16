@@ -308,6 +308,12 @@ public sealed class NoteAmendReconciler(
 			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
 			.ToList();
 
+		// An amend the registry does not list yet (the registry reconcile isolated it as unreadable, or has not run) is invisible above.
+		// If it cannot be read it could be what shipped a note, so it isolates the version like a listed one.
+		var unlisted = await FindUnreadableUnlistedAmendAsync(product, parentFile, numericAmends.Select(b => b.File!), ctx);
+		if (unlisted is { } hidden)
+			return new VersionIsolated(hidden);
+
 		var amendBundles = new List<Bundle>(numericAmends.Count);
 		foreach (var amend in numericAmends)
 		{
@@ -378,6 +384,44 @@ public sealed class NoteAmendReconciler(
 		}
 
 		return new VersionReconciled(changed);
+	}
+
+	private async Task<UnreadableObject?> FindUnreadableUnlistedAmendAsync(
+		string product,
+		string parentFile,
+		IEnumerable<string> listed,
+		Cancel ctx
+	)
+	{
+		var listedFiles = new HashSet<string>(listed, StringComparer.OrdinalIgnoreCase);
+		var stem = Path.GetFileNameWithoutExtension(parentFile);
+		var request = new ListObjectsV2Request
+		{
+			BucketName = publicBucketName,
+			Prefix = $"{ChangelogKeys.BundlePrefix}{product}/{stem}.amend-",
+			Delimiter = "/"
+		};
+
+		ListObjectsV2Response response;
+		do
+		{
+			response = await s3Client.ListObjectsV2Async(request, ctx);
+			foreach (var obj in response.S3Objects ?? [])
+			{
+				var file = obj.Key[$"{ChangelogKeys.BundlePrefix}{product}/".Length..];
+				var isNumericAmendOfParent = BundleAmendMerger.IsAmendFile(file)
+					&& BundleAmendMerger.GetAmendFileNumber(file) > 0
+					&& string.Equals(BundleAmendMerger.GetParentBundlePath(file), parentFile, StringComparison.OrdinalIgnoreCase);
+				if (!isNumericAmendOfParent || listedFiles.Contains(file))
+					continue;
+				if ((await TryReadBundleAsync(obj.Key, ctx)).Value is Unreadable<Bundle> bad)
+					return UnreadableObject.From(publicBucketName, obj.Key, bad.Findings);
+			}
+			request.ContinuationToken = response.NextContinuationToken;
+		}
+		while (response.IsTruncated == true);
+
+		return null;
 	}
 
 	private readonly record struct ParentBundle(string File, Bundle Bundle);

@@ -504,6 +504,33 @@ public class NoteAmendReconcilerTests
 	}
 
 	[Test]
+	public async Task UnreadableAmendTheRegistryDoesNotListYet_IsolatesTheVersion_InsteadOfClassingItsNotesLate()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedTwoVersions(parent, humanAmend);
+		// The registry reconcile isolated the amend, so the registry does not list it.
+		var registry = new ChangelogRegistry
+		{
+			Product = Product,
+			Bundles =
+			[
+				new ChangelogRegistryBundle { File = parent, Target = Version },
+				new ChangelogRegistryBundle { File = ParentOfNext, Target = NextVersion }
+			]
+		};
+		_s3.Seed(PublicBucket, RegistryKey(), JsonSerializer.Serialize(registry, ChangelogRegistryJsonContext.Default.ChangelogRegistry));
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+
+		var act = async () => await ReconcileTwoVersionsAsync(cveSeq: 1);
+
+		var incomplete = (await act.Should().ThrowAsync<ReconcileIncompleteException>()).Which;
+		incomplete.Unreadable.Should().ContainSingle().Which.Key.Should().Be(BundleKey(humanAmend));
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1);
+	}
+
+	[Test]
 	public async Task HumanAmendTransientlyUnreadable_TheRerunClassesTheNoteAsShipped()
 	{
 		const string parent = "elasticsearch-9.3.0.yaml";
