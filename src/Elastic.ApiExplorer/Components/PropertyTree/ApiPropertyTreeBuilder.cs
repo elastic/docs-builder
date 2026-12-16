@@ -60,7 +60,6 @@ public partial class ApiPropertyTreeBuilder(
 )
 {
 	// Keep in sync with the max-width of `.schema-type .type-constraint` in api-docs.css.
-	private const int MaxInlineConstraintLength = 40;
 
 	private readonly PageShapes _shapes = pageShapes ?? new();
 
@@ -198,7 +197,7 @@ public partial class ApiPropertyTreeBuilder(
 	{
 		var typeInfo = _analyzer.GetTypeInfo(schema);
 		var annotation = WithTypeLink(BuildAnnotation(typeInfo, HasActualProperties(schema)), OwnPageLink(typeInfo));
-		return schema is null ? annotation : WithConstraints(annotation, BuildConstraints(schema));
+		return schema is null ? annotation : annotation.WithConstraints(BuildConstraints(schema));
 	}
 
 	/// <summary>Validation constraint labels for a schema, then its default; empty when it declares none.</summary>
@@ -226,7 +225,7 @@ public partial class ApiPropertyTreeBuilder(
 	/// An object or array default longer than a chip holds. It reads as one line, so the row wraps it where a chip would cut it.
 	/// </summary>
 	public static string? LongDefault(IOpenApiSchema schema) =>
-		CompactDefault(schema) is { } compact && compact.Length > MaxInlineConstraintLength ? compact : null;
+		CompactDefault(schema) is { } compact && compact.Length > TypeAnnotation.MaxInlineConstraintLength ? compact : null;
 
 	/// <summary>The format and validation limits of a schema: what a value must look like, unlike its default.</summary>
 	private static List<ConstraintDisplay> BuildLimits(IOpenApiSchema schema)
@@ -275,23 +274,6 @@ public partial class ApiPropertyTreeBuilder(
 			: null;
 	}
 
-	private static TypeAnnotation WithConstraints(TypeAnnotation type, IReadOnlyList<ConstraintDisplay> constraints)
-	{
-		if (constraints.Count == 0)
-			return type;
-
-		var spans = new List<TypeSpan>(type.Spans.Count + constraints.Count);
-		spans.AddRange(type.Spans);
-		foreach (var constraint in constraints)
-		{
-			var label = constraint.Code is null ? constraint.Text : $"{constraint.Text}{constraint.Code}";
-			var title = label.Length > MaxInlineConstraintLength ? label : null;
-			spans.Add(new TypeSpan(label, SchemaHelpers.ConstraintCssClass, title, Lead: " · "));
-		}
-
-		return new TypeAnnotation(spans);
-	}
-
 	private bool HasActualProperties(IOpenApiSchema? schema) => _analyzer.GetSchemaProperties(schema)?.Count > 0;
 
 	private (HtmlString Html, string? Markdown) RenderDescription(string name, string? specDescription, PropertyTreeScope scope)
@@ -319,7 +301,6 @@ public partial class ApiPropertyTreeBuilder(
 		return new ApiProperty
 		{
 			Name = row.Name,
-			Schema = propSchema,
 			AnchorId = row.AnchorId,
 			JsonPath = row.JsonPath,
 			Depth = scope.Depth,
@@ -329,7 +310,7 @@ public partial class ApiPropertyTreeBuilder(
 			IsRecursive = isRecursive,
 			IsRequest = scope.IsRequest,
 			Type = WithTypeLink(
-				WithConstraints(BuildAnnotation(typeInfo, HasActualProperties(propSchema)), BuildRowConstraints(propSchema)),
+				BuildAnnotation(typeInfo, HasActualProperties(propSchema)).WithConstraints(BuildRowConstraints(propSchema)),
 				typeLink
 			),
 			DescriptionHtml = descriptionHtml,

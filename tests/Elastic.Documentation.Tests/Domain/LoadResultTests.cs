@@ -4,6 +4,7 @@
 
 using AwesomeAssertions;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Tests.Domain;
 
@@ -64,61 +65,6 @@ public class LoadResultTests
 		result.Report(collector).Should().Be(result);
 
 		collector.Written.Select(d => d.Message).Should().Equal("a", "b", "c");
-	}
-
-	[Test]
-	public void EmitTo_ReportsAndReturnsTheValue_EvenWithErrors()
-	{
-		var collector = new BufferedCollector();
-
-		Loaded(Of(Severity.Error, "e")).EmitTo(collector).Should().BeSameAs(Value);
-
-		collector.Written.Should().HaveCount(1);
-	}
-
-	[Test]
-	public void EmitTo_Unreadable_ReportsAndReturnsNull()
-	{
-		var collector = new BufferedCollector();
-
-		Unreadable(Of(Severity.Error, "e")).EmitTo(collector).Should().BeNull();
-
-		collector.Written.Should().HaveCount(1);
-	}
-
-	[Test]
-	public void EmitErrorsTo_WritesOnlyErrors_AndReturnsNullWhenThereAreSome()
-	{
-		var collector = new BufferedCollector();
-
-		Loaded(Of(Severity.Warning, "w"), Of(Severity.Error, "e")).EmitErrorsTo(collector).Should().BeNull();
-
-		collector.Written.Select(d => d.Message).Should().Equal("e");
-	}
-
-	[Test]
-	public void EmitErrorsTo_WithOnlyWarnings_WritesNothingAndReturnsTheValue()
-	{
-		var collector = new BufferedCollector();
-
-		Loaded(Of(Severity.Warning, "w")).EmitErrorsTo(collector).Should().BeSameAs(Value);
-
-		collector.Written.Should().BeEmpty();
-	}
-
-	[Test]
-	public void OwnWarning_IsInFindingsAndEmitTo_ButNotEmitErrorsTo()
-	{
-		var result = Loaded(Of(Severity.Warning, "own warning"));
-		var viaEmitTo = new BufferedCollector();
-		var viaEmitErrorsTo = new BufferedCollector();
-
-		_ = result.EmitTo(viaEmitTo);
-		_ = result.EmitErrorsTo(viaEmitErrorsTo);
-
-		result.Findings().Should().ContainSingle().Which.Message.Should().Be("own warning");
-		viaEmitTo.Written.Should().ContainSingle();
-		viaEmitErrorsTo.Written.Should().BeEmpty();
 	}
 
 	[Test]

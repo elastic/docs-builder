@@ -31,7 +31,7 @@ internal static class CodexConfigurationLoader
 			return false;
 
 		var result = CodexSiteLoader.LoadForPublish(text, originalPath);
-		if (!Report(result.Findings(), collector) || result.ValueOrNull() is not { } published)
+		if (!Report(result.Findings(), collector) || result is not Loaded<PublishedCodexConfiguration> { Value: var published })
 			return false;
 
 		config = published.Configuration;
@@ -50,7 +50,7 @@ internal static class CodexConfigurationLoader
 			return false;
 
 		var result = CodexSiteLoader.Load(text, originalPath);
-		if (!Report(result.Findings(), collector) || result.ValueOrNull() is not { } loaded)
+		if (!Report(result.Findings(), collector) || result is not Loaded<CodexConfiguration> { Value: var loaded })
 			return false;
 
 		config = loaded;
