@@ -24,9 +24,12 @@ public static partial class BundleToRenderConstraints
 	/// One pass over the entries: for each, a file named twice is a warning, then an entry without inline content or without products is an error.
 	/// The two are one rule because a render has always reported them entry by entry.
 	/// </summary>
-	public static readonly Constraint<BundleToRender> BundleEntriesRenderable = Constraints<BundleToRender>.Check(
-		b => Problems(b.Data)
-	).Describe("Every entry of a bundle is inlined (a title, a type and products) and a changelog file appears once in it.");
+	public static readonly ConstraintSet<BundleToRender> Rules = Constraints<BundleToRender>.Define.Add(
+		Constraints<BundleToRender>.Check(b => Problems(b.Data)).Describe(
+			"Every entry of a bundle is inlined (a title, a type and products) and a changelog file appears once in it."
+		),
+		"bundle-entries-renderable"
+	);
 
 	private static List<Violation> Problems(Bundle bundle)
 	{

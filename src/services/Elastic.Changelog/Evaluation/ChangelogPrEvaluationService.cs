@@ -45,7 +45,15 @@ public class ChangelogPrEvaluationService(
 			return await SetOutputs(PrEvaluationResult.Skipped);
 		}
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) ?? ChangelogConfiguration.Default;
+		// A missing file loads the defaults; Unreadable means the configuration is invalid and its errors are already reported.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
 		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 

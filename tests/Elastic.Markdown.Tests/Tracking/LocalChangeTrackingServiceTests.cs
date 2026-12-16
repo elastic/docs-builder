@@ -164,17 +164,161 @@ public sealed class LocalChangeTrackingServiceTests
 		collector.Errors.Should().Be(0);
 	}
 
+	[Test]
+	public async Task AssemblerRepository_NoRedirectsFile_DeletedMarkdown_EmitsError()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+
+		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeFalse();
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {temp}/diff-validate-test-{id}/redirects.yml Missing 'troubleshoot/deployments/serverless.md' in redirects.yml. 'troubleshoot/deployments/serverless.md' was deleted but it has no redirect targets. This will lead to broken links. The redirects file '{temp}/diff-validate-test-{id}/redirects.yml' does not exist yet: create it, repositories published through assembler.yml must provide redirects for removed or moved pages."
+			);
+	}
+
+	[Test]
+	public async Task AssemblerRepository_NoRedirectsFile_RenamedMarkdown_EmitsError()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("RENAMED_FILES", "troubleshoot/old.md:troubleshoot/new.md");
+
+		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeFalse();
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {temp}/diff-validate-test-{id}/redirects.yml Missing 'troubleshoot/old.md' in redirects.yml. 'troubleshoot/old.md' was renamed to 'troubleshoot/new.md' but it has no redirect configuration set. The redirects file '{temp}/diff-validate-test-{id}/redirects.yml' does not exist yet: create it, repositories published through assembler.yml must provide redirects for removed or moved pages."
+			);
+	}
+
+	[Test]
+	public async Task AssemblerRepository_NoRedirectsFile_NoDeletedOrRenamedFiles_Succeeds()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("MODIFIED_FILES", "index.md");
+
+		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+	}
+
+	[Test]
+	public async Task NonAssemblerRepository_NoRedirectsFile_DeletedMarkdown_Succeeds()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+
+		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: "not-in-assembler-yml");
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+	}
+
+	[Test]
+	public async Task AssemblerRepository_WithRedirectsFile_DeletedMarkdownWithRedirect_Succeeds()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+
+		var (service, collector, fs, source) = CreateService(
+			docsetAtRoot: true,
+			redirects: """
+				redirects:
+				  troubleshoot/deployments/serverless.md: troubleshoot/deployments.md
+				""",
+			repository: AssemblerRepository
+		);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+	}
+
+	[Test]
+	public async Task DocsetTwoLevelsBelowGitRoot_DeletedMarkdownWithoutRedirect_EmitsError()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("DELETED_FILES", "generated/docs/reference/old-page.md");
+
+		var (service, collector, fs, source) = CreateService(
+			docsetAtRoot: false,
+			redirects: "",
+			docsetSubPath: "generated/docs",
+			invokeFromRepositoryRoot: true
+		);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeFalse();
+		collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {temp}/diff-validate-test-{id}/generated/docs/redirects.yml Missing 'reference/old-page.md' in redirects.yml. 'generated/docs/reference/old-page.md' was deleted but it has no redirect targets. This will lead to broken links."
+			);
+	}
+
+	[Test]
+	public async Task DocsetTwoLevelsBelowGitRoot_DeletedMarkdownWithRedirect_Succeeds()
+	{
+		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
+		Environment.SetEnvironmentVariable("DELETED_FILES", "generated/docs/reference/old-page.md");
+
+		var (service, collector, fs, source) = CreateService(
+			docsetAtRoot: false,
+			redirects: """
+				redirects:
+				  reference/old-page.md: reference/new-page.md
+				""",
+			docsetSubPath: "generated/docs",
+			invokeFromRepositoryRoot: true
+		);
+
+		var ok = await service.ValidateRedirects(collector, source, fs);
+
+		ok.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+	}
+
+	// An entry of assembler.yml, so the repository must provide redirects.
+	private const string AssemblerRepository = "apm-server";
+
 	// LocalChangeTrackingService anchors on the physical file system (DocumentationFileSystem.Resolve),
 	// so the repository fixture is written to a real temporary directory.
 	private (LocalChangeTrackingService service, TestDiagnosticsCollector collector, ScopedFileSystem fs, string source) CreateService(
 		bool docsetAtRoot,
-		string? redirects
+		string? redirects,
+		string? repository = null,
+		string? docsetSubPath = null,
+		bool invokeFromRepositoryRoot = false
 	)
 	{
 		var repoPath = Path.Combine(Path.GetTempPath(), $"diff-validate-test-{Guid.NewGuid():N}");
 		_tempDirectories.Add(repoPath);
-		var docsetDir = docsetAtRoot ? repoPath : Path.Combine(repoPath, "docs");
+		var docsetDir = docsetAtRoot ? repoPath : Path.Combine(repoPath, docsetSubPath ?? "docs");
 		_ = Directory.CreateDirectory(Path.Combine(repoPath, ".git"));
+		if (repository is not null)
+			WriteGitCheckout(repoPath, repository);
 		_ = Directory.CreateDirectory(docsetDir);
 		File.WriteAllText(Path.Combine(docsetDir, "docset.yml"), "project: test\ntoc:\n- file: index.md\n");
 		File.WriteAllText(Path.Combine(docsetDir, "index.md"), "# Home");
@@ -186,13 +330,23 @@ public sealed class LocalChangeTrackingServiceTests
 			File.WriteAllText(Path.Combine(docsetDir, "redirects.yml"), contents);
 		}
 
-		var scoped = DocumentationFileSystem.Resolve(docsetDir);
+		var invocationPath = invokeFromRepositoryRoot ? repoPath : docsetDir;
+		var scoped = DocumentationFileSystem.Resolve(invocationPath);
 		var collector = new TestDiagnosticsCollector();
 		_ = collector.StartAsync(TestContext.Current!.Execution.CancellationToken);
 
 		var configurationContext = TestHelpers.CreateConfigurationContext(new MockFileSystem());
 		var service = new LocalChangeTrackingService(new TestLoggerFactory(), configurationContext);
 
-		return (service, collector, scoped, docsetDir);
+		return (service, collector, scoped, invocationPath);
+	}
+
+	private static void WriteGitCheckout(string repoPath, string repository)
+	{
+		File.WriteAllText(Path.Combine(repoPath, ".git", "HEAD"), "ref: refs/heads/main\n");
+		File.WriteAllText(
+			Path.Combine(repoPath, ".git", "config"),
+			$"[remote \"origin\"]\n\turl = git@github.com:elastic/{repository}.git\n[branch \"main\"]\n\tremote = origin\n"
+		);
 	}
 }

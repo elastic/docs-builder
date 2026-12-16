@@ -20,9 +20,12 @@ public sealed record EntryToBundle(ChangelogEntry Data) : IHaveConstraints<Entry
 public static partial class EntryToBundleConstraints
 {
 	/// <summary>The first missing field is reported and the rest are not: the bundle command has always named one problem per file.</summary>
-	public static readonly Constraint<EntryToBundle> EntryHasBundleFields = Constraints<EntryToBundle>.Check(
-		e => FirstProblem(e.Data)
-	).Describe("A changelog file has a title, a type and products, each with a product id, before it is inlined into a bundle.");
+	public static readonly ConstraintSet<EntryToBundle> Rules = Constraints<EntryToBundle>.Define.Add(
+		Constraints<EntryToBundle>.Check(e => FirstProblem(e.Data)).Describe(
+			"A changelog file has a title, a type and products, each with a product id, before it is inlined into a bundle."
+		),
+		"entry-has-bundle-fields"
+	);
 
 	private static List<Violation> FirstProblem(ChangelogEntry data)
 	{
