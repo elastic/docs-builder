@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using System.Text;
+using Elastic.Documentation;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
@@ -159,7 +160,8 @@ internal static class CrossLinkFixtures
 				Uri = uri,
 				PathPrefix = pathPrefix,
 				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = apiExplorer }
-			}
+			},
+			EmptyEnvironmentVariables.Instance
 		);
 
 	/// <summary>One of each environment shape a <see cref="IUriEnvironmentResolver"/> is created for.</summary>

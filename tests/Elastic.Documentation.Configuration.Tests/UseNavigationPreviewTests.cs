@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.FileSystems;
@@ -79,7 +80,7 @@ public class UseNavigationPreviewTests
 		// looks up normalized lower-kebab keys. ToFeatureFlags() must bridge this via Set().
 		var env = new PublishEnvironment { FeatureFlags = new Dictionary<string, bool> { ["NAVIGATION_PREVIEW"] = true } };
 
-		var flags = env.ToFeatureFlags();
+		var flags = env.ToFeatureFlags(EmptyEnvironmentVariables.Instance);
 		flags.NavigationPreviewEnabled.Should().BeTrue("ToFeatureFlags() normalizes UPPER_SNAKE keys through Set() before storing them");
 	}
 
@@ -88,7 +89,7 @@ public class UseNavigationPreviewTests
 	{
 		var env = new PublishEnvironment { FeatureFlags = new Dictionary<string, bool>() };
 
-		var flags = env.ToFeatureFlags();
+		var flags = env.ToFeatureFlags(EmptyEnvironmentVariables.Instance);
 		flags.NavigationPreviewEnabled.Should().BeFalse("flag must be inert when not declared in the environment");
 	}
 
@@ -98,7 +99,7 @@ public class UseNavigationPreviewTests
 		// NAVIGATION_PREVIEW enabled must not accidentally enable sibling flags
 		var env = new PublishEnvironment { FeatureFlags = new Dictionary<string, bool> { ["NAVIGATION_PREVIEW"] = true } };
 
-		var flags = env.ToFeatureFlags();
+		var flags = env.ToFeatureFlags(EmptyEnvironmentVariables.Instance);
 		flags.WebsiteSearchEnabled.Should().BeFalse();
 		flags.AirGappedEnabled.Should().BeFalse();
 		flags.PrimaryNavEnabled.Should().BeFalse();
