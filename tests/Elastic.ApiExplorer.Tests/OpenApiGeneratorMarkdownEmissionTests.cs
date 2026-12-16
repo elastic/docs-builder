@@ -358,7 +358,7 @@ public class OpenApiGeneratorMarkdownEmissionTests(ApiExplorerFixture fixture)
 		var queue = new ConcurrentQueue<OpenApiDocument>(documents);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(queue.TryDequeue(out var next) ? next : null)
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(queue.TryDequeue(out var next) ? next : null))
 		);
 		return reader;
 	}

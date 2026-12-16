@@ -208,7 +208,7 @@ public class OpenApiDocumentExporterTests
 		})
 		{
 			var stream = await HttpClient.GetStreamAsync(new Uri(VersionIndexClient.DefaultBaseUri, objectKey), ctx);
-			var spec = (await OpenApiReader.Instance.ReadAsync(stream, Path.GetFileName(objectKey)))!;
+			var spec = (await OpenApiReader.Instance.ReadAsync(stream, Path.GetFileName(objectKey)).DocumentOrNullAsync())!;
 			documents.AddRange(exporter.ConvertToDocuments(TestHelpers.Tree(key, key, "main", spec)).Take(limitPerSource));
 		}
 
@@ -459,7 +459,7 @@ public class OpenApiDocumentExporterTests
 	public async Task ConvertToDocuments_ElasticsearchFixture_IndexesTagNamesAsHeadings()
 	{
 		var specPath = Path.Join(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json");
-		var spec = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath));
+		var spec = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath)).DocumentOrNullAsync();
 
 		var docs = new OpenApiDocumentExporter(StackVersions())
 			.ConvertToDocuments(TestHelpers.Tree("elasticsearch", "elasticsearch", "main", spec!))
@@ -495,7 +495,7 @@ public class OpenApiDocumentExporterTests
 	private static async Task<List<DocumentationDocument>> ElasticsearchFixtureDocuments()
 	{
 		var specPath = Path.Join(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json");
-		var spec = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath));
+		var spec = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath)).DocumentOrNullAsync();
 		return new OpenApiDocumentExporter(StackVersions())
 			.ConvertToDocuments(TestHelpers.Tree("elasticsearch", "elasticsearch", "main", spec!))
 			.ToList();

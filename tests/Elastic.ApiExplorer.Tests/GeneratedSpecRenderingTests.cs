@@ -27,7 +27,7 @@ public class GeneratedSpecRenderingTests(ApiExplorerFixture fixture)
 			{
 				var collector = new CapturingCollector();
 				await using var spec = new MemoryStream(Encoding.UTF8.GetBytes(json));
-				var document = await OpenApiReader.Instance.ReadAsync(spec, "generated.json", collector);
+				var document = await OpenApiReader.Instance.ReadAsync(spec, "generated.json", collector).DocumentOrNullAsync();
 				document.Should().NotBeNull(json);
 				collector
 					.Captured

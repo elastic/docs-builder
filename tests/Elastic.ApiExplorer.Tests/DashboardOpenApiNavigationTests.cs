@@ -27,7 +27,7 @@ public class DashboardOpenApiNavigationTests
 		var fs = new FileSystem();
 		var path = fs.Path.Combine(AppContext.BaseDirectory, "TestData", "dashboard-openapi.json");
 		var fi = fs.FileInfo.New(path);
-		var doc = await OpenApiReader.Instance.ReadAsync(fi);
+		var doc = await OpenApiReader.Instance.ReadAsync(fi).DocumentOrNullAsync();
 
 		doc.Should().NotBeNull();
 
@@ -43,7 +43,7 @@ public class DashboardOpenApiNavigationTests
 		var context = TestHelpers.CreateBuildContext();
 		var fs = new FileSystem();
 		var fi = fs.FileInfo.New(fs.Path.Combine(AppContext.BaseDirectory, "TestData", "blank-summary-openapi.json"));
-		var doc = await OpenApiReader.Instance.ReadAsync(fi);
+		var doc = await OpenApiReader.Instance.ReadAsync(fi).DocumentOrNullAsync();
 
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, NoopMarkdownStringRenderer.Instance);
 		var navigation = generator.CreateNavigation("blank", doc!);
@@ -58,7 +58,7 @@ public class DashboardOpenApiNavigationTests
 		var context = TestHelpers.CreateBuildContext();
 		var fs = new FileSystem();
 		var fi = fs.FileInfo.New(fs.Path.Combine(AppContext.BaseDirectory, "TestData", "colliding-operation-ids-openapi.json"));
-		var doc = await OpenApiReader.Instance.ReadAsync(fi);
+		var doc = await OpenApiReader.Instance.ReadAsync(fi).DocumentOrNullAsync();
 
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, NoopMarkdownStringRenderer.Instance);
 		var navigation = generator.CreateNavigation("colliding", doc!);

@@ -19,7 +19,7 @@ public class InfinityEnumSpecTests
 			TestContext.Current!.Execution.CancellationToken
 		);
 		await using var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(yaml));
-		var document = await OpenApiReader.Instance.ReadAsync(stream, "infinity-enum.yaml");
+		var document = await OpenApiReader.Instance.ReadAsync(stream, "infinity-enum.yaml").DocumentOrNullAsync();
 		document.Should().NotBeNull();
 
 		await using var json = new MemoryStream();

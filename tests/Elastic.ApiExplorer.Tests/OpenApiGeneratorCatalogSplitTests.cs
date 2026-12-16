@@ -120,7 +120,7 @@ public class OpenApiGeneratorCatalogSplitTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, handler, sleep: (_, _) => Task.CompletedTask);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(SpecDocument("Elasticsearch main"))
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(SpecDocument("Elasticsearch main")))
 		);
 		var generator = new OpenApiGenerator(
 			NullLoggerFactory.Instance,
@@ -217,7 +217,7 @@ public class OpenApiGeneratorCatalogSplitTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, handler, sleep: (_, _) => Task.CompletedTask);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(SpecDocument("Elasticsearch main"))
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(SpecDocument("Elasticsearch main")))
 		);
 		var generator = new OpenApiGenerator(
 			NullLoggerFactory.Instance,
@@ -527,7 +527,7 @@ public class OpenApiGeneratorCatalogSplitTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, SharedProductHandler(), sleep: (_, _) => Task.CompletedTask);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(SpecDocument("Spec"))
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(SpecDocument("Spec")))
 		);
 		var generators = Enumerable
 			.Range(0, 2)
@@ -821,7 +821,7 @@ public class OpenApiGeneratorCatalogSplitTests
 		{
 			var specFileName = call.GetArgument<string>(1);
 			var title = specFileName == "cloud-billing.json" ? "Cloud Billing API" : "Elastic Cloud Connected API";
-			return Task.FromResult<OpenApiDocument?>(SpecDocument(title));
+			return Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(SpecDocument(title)));
 		});
 		var generator = new OpenApiGenerator(
 			NullLoggerFactory.Instance,
@@ -1068,7 +1068,7 @@ public class OpenApiGeneratorCatalogSplitTests
 		var queue = new ConcurrentQueue<OpenApiDocument>(documents);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(queue.TryDequeue(out var next) ? next : null)
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(queue.TryDequeue(out var next) ? next : null))
 		);
 		return reader;
 	}

@@ -73,9 +73,10 @@ public class ApiTreeExportUrlTests
 	private static async Task<OpenApiDocument> Fixture()
 	{
 		var spec =
-			(await OpenApiReader.Instance.ReadAsync(
-				new FileSystem().FileInfo.New(Path.Join(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json"))
-			))!;
+			(await OpenApiReader
+				.Instance
+				.ReadAsync(new FileSystem().FileInfo.New(Path.Join(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json")))
+				.DocumentOrNullAsync())!;
 		var operations = spec.Paths["/{index}/_search"].Operations!;
 		operations[HttpMethod.Get] = new OpenApiOperation(operations[HttpMethod.Post]) { OperationId = "search-1" };
 		return spec;

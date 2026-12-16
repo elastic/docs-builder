@@ -18,6 +18,7 @@ using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Navigation;
 using Elastic.Documentation.Site.StyleGuide;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.OpenApi;
 
 namespace Elastic.ApiExplorer.StyleGuide;
 
@@ -67,8 +68,12 @@ public static class ApiStyleGuidePreviews
 		var markdown = new PassthroughMarkdown();
 		var collector = new DiagnosticsCollector([]);
 		using var spec = new MemoryStream(Encoding.UTF8.GetBytes(LoremApiSpec.Json));
-		var document = await OpenApiReader.Instance.ReadAsync(spec, LoremApiSpec.FileName, collector)
-			?? throw new InvalidOperationException("The placeholder API spec could not be read.");
+		var document = await OpenApiReader.Instance.ReadAsync(spec, LoremApiSpec.FileName, collector) switch
+		{
+			Loaded<OpenApiDocument> loaded => loaded.Value,
+			Unreadable<OpenApiDocument> => throw new InvalidOperationException("The placeholder API spec could not be read."),
+			_ => throw new InvalidOperationException("LoadResult has no value")
+		};
 
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, markdown);
 		var navigation = generator.CreateNavigation("lorem", document);

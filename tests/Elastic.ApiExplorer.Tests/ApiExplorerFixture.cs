@@ -77,7 +77,7 @@ public class ApiExplorerFixture : IAsyncInitializer, IAsyncDisposable
 
 		var fs = new FileSystem();
 		var path = fs.Path.Combine(AppContext.BaseDirectory, "TestData", SpecFileName);
-		Document = await OpenApiReader.Instance.ReadAsync(fs.FileInfo.New(path))
+		Document = await OpenApiReader.Instance.ReadAsync(fs.FileInfo.New(path)).DocumentOrNullAsync()
 			?? throw new InvalidOperationException($"Could not read fixture spec at {path}");
 
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, Context, PassthroughMarkdownRenderer.Instance);

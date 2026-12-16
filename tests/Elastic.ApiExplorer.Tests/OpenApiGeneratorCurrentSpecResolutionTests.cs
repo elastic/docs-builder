@@ -40,7 +40,9 @@ public class OpenApiGeneratorCurrentSpecResolutionTests
 		var localFile = new FileSystem().FileInfo.New(Path.Combine(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json"));
 		var expectedDocument = SpecDocument();
 		var reader = A.Fake<IOpenApiSpecificationReader>();
-		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).Returns(expectedDocument);
+		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).Returns(
+			OpenApiReadTestExtensions.ReadSpec(expectedDocument)
+		);
 
 		var handler = new ThrowingHandler();
 		using var versionIndexClient = new VersionIndexClient(BaseUri, handler);
@@ -61,6 +63,51 @@ public class OpenApiGeneratorCurrentSpecResolutionTests
 		documents.Should().ContainSingle().Which.Document.Should().BeSameAs(expectedDocument);
 		handler.CallCount.Should().Be(0, "a versionless local spec must short-circuit remote version resolution");
 		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).MustHaveHappenedOnceExactly();
+	}
+
+	[Test]
+	public async Task ResolveDocumentsForProduct_VersionlessLocalSpecMissing_SkipsTheSpec()
+	{
+		var documents = await ResolveVersionlessLocalSpecAsync(new Missing());
+
+		documents.Should().BeEmpty("a local spec that does not exist is skipped");
+	}
+
+	[Test]
+	public async Task ResolveDocumentsForProduct_VersionlessLocalSpecUnreadable_SkipsTheSpec()
+	{
+		var documents = await ResolveVersionlessLocalSpecAsync(new Unreadable<OpenApiDocument>([]));
+
+		documents.Should().BeEmpty("a local spec that cannot be parsed is skipped; the parse errors are already in the collector");
+	}
+
+	private static async Task<IReadOnlyList<VersionedOpenApiDocument>> ResolveVersionlessLocalSpecAsync(ReadResult<OpenApiDocument> read)
+	{
+		var collector = new DiagnosticsCollector([]);
+		var versionless = TestHelpers.CreateVersionlessConfiguration();
+		var product = TestHelpers.CreateProduct("cloud-serverless", versionless.GetVersioningSystem(VersioningSystemId.Serverless));
+		var products = new ProductCatalog
+		{
+			Products = new Dictionary<string, Product> { [product.Id] = product }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase)
+		};
+		var context = TestHelpers.CreateScopedBuildContext(collector, versionless, products);
+		var localFile = new FileSystem().FileInfo.New(Path.Combine(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json"));
+		var reader = A.Fake<IOpenApiSpecificationReader>();
+		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).Returns(read);
+		using var versionIndexClient = new VersionIndexClient(BaseUri, new ThrowingHandler());
+		var generator = new OpenApiGenerator(
+			NullLoggerFactory.Instance,
+			context,
+			NoopMarkdownStringRenderer.Instance,
+			versionIndexClient,
+			reader
+		);
+
+		return (await generator.ResolveDocumentsForProduct(
+			"cloud-serverless",
+			ApiConfig(product, localFile),
+			TestContext.Current!.Execution.CancellationToken
+		)).Documents;
 	}
 
 	[Test]
@@ -95,7 +142,9 @@ public class OpenApiGeneratorCurrentSpecResolutionTests
 		using var versionIndexClient = new VersionIndexClient(BaseUri, handler, sleep: (_, _) => Task.CompletedTask);
 		var expectedDocument = SpecDocument();
 		var reader = A.Fake<IOpenApiSpecificationReader>();
-		A.CallTo(() => reader.ReadAsync(A<Stream>._, "elasticsearch-openapi.json", A<IDiagnosticsCollector?>._)).Returns(expectedDocument);
+		A.CallTo(() => reader.ReadAsync(A<Stream>._, "elasticsearch-openapi.json", A<IDiagnosticsCollector?>._)).Returns(
+			OpenApiReadTestExtensions.ParsedSpec(expectedDocument)
+		);
 		var generator = new OpenApiGenerator(
 			NullLoggerFactory.Instance,
 			context,

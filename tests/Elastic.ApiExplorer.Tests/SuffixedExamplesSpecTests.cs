@@ -396,7 +396,7 @@ public class SuffixedExamplesSpecTests
 	private static async Task<IReadOnlyList<ExampleScenario>> BuildScenarios(string fixture)
 	{
 		var file = new FileSystem().FileInfo.New(Path.Combine(AppContext.BaseDirectory, "TestData", fixture));
-		var document = await OpenApiReader.Instance.ReadAsync(file)
+		var document = await OpenApiReader.Instance.ReadAsync(file).DocumentOrNullAsync()
 			?? throw new InvalidOperationException($"Could not read {file.FullName}");
 		var operation = document.Paths["/{index}/_search"].Operations![HttpMethod.Post];
 		var requestExamples = operation.RequestBody?.Content?.FirstOrDefault().Value?.Examples;

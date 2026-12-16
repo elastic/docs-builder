@@ -30,10 +30,7 @@ public class LoaderReturnConventionTests
 		"ChangelogBundlingService.ReadLocalEntriesAsync",
 		"ChangelogConfigurationLoader.LoadPublishBlocker",
 		"FileFilterLoader.ReadListLinesAsync",
-		"GraphQlPullRequestSummaryProvider.ReadAsync",
-		"RedirectFile.ReadLinkRedirect",
-		"RedirectFile.ReadManyRedirects",
-		"RedirectFile.ReadRedirects"
+		"GraphQlPullRequestSummaryProvider.ReadAsync"
 	};
 
 	// Loaders that still report through a bool and an out parameter; converting one means deleting its entry.
