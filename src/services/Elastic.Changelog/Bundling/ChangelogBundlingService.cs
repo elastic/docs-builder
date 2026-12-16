@@ -1098,7 +1098,12 @@ public partial class ChangelogBundlingService(
 
 		var candidates = sourcing.UseCdn
 			? await FetchCdnEntriesAsync(collector, owner, sourcing.Repo, sourcing.Branch, onPoolMissing, ctx)
-			: await ReadLocalEntriesAsync(collector, directory, outputPath, ctx);
+			: (await ReadLocalEntriesAsync(directory, outputPath, ctx)).Report(collector) switch
+			{
+				Loaded<IReadOnlyList<(string FileName, string Content)>> loaded => loaded.Value,
+				// The missing directory is reported; null stops the bundle below, as it does for a CDN pool that could not be read.
+				Unreadable<IReadOnlyList<(string FileName, string Content)>> => null
+			};
 		if (poolMissing)
 			return true;
 
@@ -1257,8 +1262,7 @@ public partial class ChangelogBundlingService(
 	private void ExcludeFromBundle(MatchedChangelogFile entry, string why) => _decisions.Record("bundle", "exclude", entry.FileName, why);
 
 	/// <summary>Reads the local changelog directory into (file name, content) pairs for range matching.</summary>
-	private async Task<IReadOnlyList<(string FileName, string Content)>?> ReadLocalEntriesAsync(
-		IDiagnosticsCollector collector,
+	private async Task<LoadResult<IReadOnlyList<(string FileName, string Content)>>> ReadLocalEntriesAsync(
 		string directory,
 		string outputPath,
 		Cancel ctx
@@ -1266,8 +1270,9 @@ public partial class ChangelogBundlingService(
 	{
 		if (!_fileSystem.Directory.Exists(directory))
 		{
-			collector.EmitError(directory, "Directory does not exist");
-			return null;
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>([
+				new Diagnostic { Severity = Severity.Error, File = directory, Message = "Directory does not exist" }
+			]);
 		}
 
 		var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
@@ -1279,7 +1284,7 @@ public partial class ChangelogBundlingService(
 			entries.Add((_fileSystem.Path.GetFileName(filePath), content));
 		}
 
-		return entries;
+		return new Loaded<IReadOnlyList<(string FileName, string Content)>>(entries, []);
 	}
 
 	private BundleChangelogsArguments ApplyConfigDefaults(BundleChangelogsArguments input, ChangelogConfiguration? config)

@@ -126,8 +126,8 @@ public class ChangelogBundleAmendService(
 			}
 
 			var writeDirectory = ResolveWriteDirectory(parent, input, changelogConfig, collector, out var requestedAmendFileName);
-			var (amendsOk, existingAmends) = await LoadExistingAmendBundlesAsync(parent, writeDirectory, collector, ctx);
-			if (!amendsOk)
+			var existingAmendsRead = (await LoadExistingAmendBundlesAsync(parent, writeDirectory, ctx)).Report(collector);
+			if (existingAmendsRead is not Loaded<ExistingAmends> { Value: var existingAmends })
 				return false;
 			var nextAmendNumber = existingAmends.NextNumber;
 
@@ -231,8 +231,8 @@ public class ChangelogBundleAmendService(
 			{
 				foreach (var addSource in addSources)
 				{
-					var entry = LoadChangelogContent(collector, addSource);
-					if (entry == null)
+					var entryRead = LoadChangelogContent(addSource).Report(collector);
+					if (entryRead is not Loaded<BundledEntry> { Value: var entry })
 						return false;
 					if (
 						!ValidateAddedEntry(
@@ -624,8 +624,8 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 
-		var (ok, bundle) = await TryDeserializeParentBundleAsync(bundlePath, collector, ctx).ConfigureAwait(false);
-		if (!ok || bundle is null)
+		var parentRead = (await LoadParentBundleAsync(bundlePath, ctx).ConfigureAwait(false)).Report(collector);
+		if (parentRead is not Loaded<Bundle> { Value: var bundle })
 			return null;
 
 		var fileName = _fileSystem.Path.GetFileName(bundlePath);
@@ -763,12 +763,7 @@ public class ChangelogBundleAmendService(
 	/// is an error: the local copy would silently stand in for the published one. The <c>.amend-notes</c> sidecar is the scrubber's, built
 	/// for each tree, so a local copy of it is not compared.
 	/// </summary>
-	private async Task<(bool Ok, ExistingAmends Amends)> LoadExistingAmendBundlesAsync(
-		ResolvedParent parent,
-		string writeDirectory,
-		IDiagnosticsCollector collector,
-		Cancel ctx
-	)
+	private async Task<LoadResult<ExistingAmends>> LoadExistingAmendBundlesAsync(ResolvedParent parent, string writeDirectory, Cancel ctx)
 	{
 		var local = new Dictionary<string, (string Path, Bundle Bundle)>(StringComparer.OrdinalIgnoreCase);
 		var siblingParentPath = parent.IsCdn ? _fileSystem.Path.Join(writeDirectory, parent.FileName) : parent.LocalPath!;
@@ -779,20 +774,15 @@ public class ChangelogBundleAmendService(
 			if (parent.PublishedAmends.Count > 0 && BundleAmendMerger.IsNotesAmendFile(_fileSystem.Path.GetFileName(amendPath)))
 				continue;
 
-			try
-			{
-				var content = await TryReadAllTextAsync(amendPath, collector, ctx);
-				if (content is null)
-					return (false, ExistingAmends.None);
+			var read = await ReadAllTextAsync(amendPath, ctx);
+			if (read is not Loaded<string> text)
+				return new Unreadable<ExistingAmends>(read.Findings());
 
-				local[_fileSystem.Path.GetFileName(amendPath)] = (amendPath, ReleaseNotesSerialization.DeserializeBundle(content));
-			}
-			catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
-			{
-				_logger.LogDebug(ex, "Could not parse a changelog bundle");
-				collector.EmitError(amendPath, $"Couldn't read '{Path.GetFileName(amendPath)}': it isn't valid YAML.");
-				return (false, ExistingAmends.None);
-			}
+			var parse = DeserializeBundle(amendPath, Path.GetFileName(amendPath), text.Value);
+			if (parse is not Loaded<Bundle> parsed)
+				return new Unreadable<ExistingAmends>(parse.Findings());
+
+			local[_fileSystem.Path.GetFileName(amendPath)] = (amendPath, parsed.Value);
 		}
 
 		// Without a published amend there is one history: the local amends next to the parent.
@@ -805,9 +795,10 @@ public class ChangelogBundleAmendService(
 			var byFileName = new Dictionary<string, Bundle>(StringComparer.OrdinalIgnoreCase);
 			foreach (var (fileName, content) in tree.Amends)
 			{
-				if (!TryDeserializeAmend(fileName, content, collector, out var bundle) || bundle is null)
-					return (false, ExistingAmends.None);
-				byFileName[fileName] = bundle;
+				var parse = DeserializeBundle(fileName, fileName, content);
+				if (parse is not Loaded<Bundle> publishedAmend)
+					return new Unreadable<ExistingAmends>(parse.Findings());
+				byFileName[fileName] = publishedAmend.Value;
 			}
 
 			foreach (var (fileName, (amendPath, localBundle)) in local)
@@ -828,8 +819,7 @@ public class ChangelogBundleAmendService(
 					&& AmendFingerprint.Compute(publishedCopy) != AmendFingerprint.Compute(localBundle)
 				)
 				{
-					collector.EmitError(amendPath, AmendMessages.LocalAmendOutOfDate(fileName));
-					return (false, ExistingAmends.None);
+					return Failed<ExistingAmends>(amendPath, AmendMessages.LocalAmendOutOfDate(fileName));
 				}
 
 				// The name is compared with every tree's copy above, but joins only the history of a tree it is uploaded to.
@@ -849,49 +839,48 @@ public class ChangelogBundleAmendService(
 		var highest = allNames.Select(BundleAmendMerger.GetAmendFileNumber).DefaultIfEmpty(0).Max();
 		if (highest == int.MaxValue)
 		{
-			collector.EmitError(
+			return Failed<ExistingAmends>(
 				string.Empty,
 				AmendMessages.AmendNumbersUsedUp(AmendMessages.VersionOf(parent.Bundle.Products, parent.FileName))
 			);
-			return (false, ExistingAmends.None);
 		}
 
-		return (true, new ExistingAmends(trees, highest + 1));
+		return new Loaded<ExistingAmends>(new ExistingAmends(trees, highest + 1), []);
 	}
 
-	/// <summary>Reads a file; a file that can't be opened is reported as that, not as invalid YAML.</summary>
-	private async Task<string?> TryReadAllTextAsync(string path, IDiagnosticsCollector collector, Cancel ctx)
+	/// <summary>Reads a file; a file that can't be opened is <see cref="Unreadable{T}"/> and says so, rather than that it is invalid YAML.</summary>
+	private async Task<LoadResult<string>> ReadAllTextAsync(string path, Cancel ctx)
 	{
 		try
 		{
-			return await _fileSystem.File.ReadAllTextAsync(path, ctx);
+			return new Loaded<string>(await _fileSystem.File.ReadAllTextAsync(path, ctx), []);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
 			_logger.LogDebug(ex, "Could not read {Path}", path);
-			collector.EmitError(path, AmendMessages.UnreadableFile(Path.GetFileName(path)));
-			return null;
+			return Failed<string>(path, AmendMessages.UnreadableFile(Path.GetFileName(path)));
 		}
 	}
+
+	private static LoadResult<T> Failed<T>(string file, string message) where T : class =>
+		new Unreadable<T>([new Diagnostic { Severity = Severity.Error, File = file, Message = message }]);
 
 	private static bool AppliesToTree(Bundle amend, string product) =>
 		string.IsNullOrEmpty(product)
 			|| amend.Products.Count == 0
 			|| amend.Products.Any(p => string.Equals(p.ProductId, product, StringComparison.Ordinal));
 
-	private bool TryDeserializeAmend(string fileName, string content, IDiagnosticsCollector collector, out Bundle? bundle)
+	/// <summary>A bundle or amend that does not parse is <see cref="Unreadable{T}"/>, with the error at <paramref name="file"/> naming <paramref name="name"/>.</summary>
+	private LoadResult<Bundle> DeserializeBundle(string file, string name, string content)
 	{
 		try
 		{
-			bundle = ReleaseNotesSerialization.DeserializeBundle(content);
-			return true;
+			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(content), []);
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
-			collector.EmitError(fileName, $"Couldn't read '{fileName}': it isn't valid YAML.");
-			bundle = null;
-			return false;
+			return Failed<Bundle>(file, $"Couldn't read '{name}': it isn't valid YAML.");
 		}
 	}
 
@@ -1042,27 +1031,13 @@ public class ChangelogBundleAmendService(
 		}
 	}
 
-	private async Task<(bool Ok, Bundle? Bundle)> TryDeserializeParentBundleAsync(
-		string bundlePath,
-		IDiagnosticsCollector collector,
-		Cancel ctx
-	)
+	private async Task<LoadResult<Bundle>> LoadParentBundleAsync(string bundlePath, Cancel ctx)
 	{
-		var text = await TryReadAllTextAsync(bundlePath, collector, ctx);
-		if (text is null)
-			return (false, null);
+		var read = await ReadAllTextAsync(bundlePath, ctx);
+		if (read is not Loaded<string> text)
+			return new Unreadable<Bundle>(read.Findings());
 
-		try
-		{
-			var bundle = ReleaseNotesSerialization.DeserializeBundle(text);
-			return (true, bundle);
-		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
-		{
-			_logger.LogDebug(ex, "Could not parse a changelog bundle");
-			collector.EmitError(bundlePath, $"Couldn't read '{Path.GetFileName(bundlePath)}': it isn't valid YAML.");
-			return (false, null);
-		}
+		return DeserializeBundle(bundlePath, Path.GetFileName(bundlePath), text.Value);
 	}
 
 	/// <summary>
@@ -1401,42 +1376,41 @@ public class ChangelogBundleAmendService(
 		return valid;
 	}
 
-	private BundledEntry? LoadChangelogContent(IDiagnosticsCollector collector, SourcedChangelog source)
+	private LoadResult<BundledEntry> LoadChangelogContent(SourcedChangelog source)
 	{
 		try
 		{
 			if (source.Content is null)
-			{
-				collector.EmitError(source.DisplayPath, $"Couldn't read the content of '{source.FileName}', so it can't be added.");
-				return null;
-			}
+				return Failed<BundledEntry>(source.DisplayPath, $"Couldn't read the content of '{source.FileName}', so it can't be added.");
 
 			var checksum = ChangelogBundlingService.ComputeSha1(source.Content);
 			var normalizedYaml = ReleaseNotesSerialization.NormalizeYaml(source.Content);
 			var entry = ReleaseNotesSerialization.DeserializeEntry(normalizedYaml);
 
-			return new BundledEntry
-			{
-				File = new BundledFile { Name = source.FileName, Checksum = checksum },
-				Type = entry.Type,
-				Title = entry.Title,
-				Products = entry.Products,
-				Description = entry.Description,
-				Impact = entry.Impact,
-				Action = entry.Action,
-				FeatureId = entry.FeatureId,
-				Highlight = entry.Highlight,
-				Subtype = entry.Subtype,
-				Areas = entry.Areas,
-				Prs = entry.Prs,
-				Issues = entry.Issues
-			};
+			return new Loaded<BundledEntry>(
+				new BundledEntry
+				{
+					File = new BundledFile { Name = source.FileName, Checksum = checksum },
+					Type = entry.Type,
+					Title = entry.Title,
+					Products = entry.Products,
+					Description = entry.Description,
+					Impact = entry.Impact,
+					Action = entry.Action,
+					FeatureId = entry.FeatureId,
+					Highlight = entry.Highlight,
+					Subtype = entry.Subtype,
+					Areas = entry.Areas,
+					Prs = entry.Prs,
+					Issues = entry.Issues
+				},
+				[]
+			);
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
-			collector.EmitError(source.DisplayPath, $"Couldn't read '{source.FileName}': it isn't valid YAML.");
-			return null;
+			return Failed<BundledEntry>(source.DisplayPath, $"Couldn't read '{source.FileName}': it isn't valid YAML.");
 		}
 	}
 

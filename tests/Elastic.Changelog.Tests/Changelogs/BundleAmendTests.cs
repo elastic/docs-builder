@@ -522,4 +522,53 @@ public class BundleAmendTests : ChangelogTestBase
 		var amendFiles = ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath);
 		amendFiles.Should().HaveCount(1, "corrupt amend should not produce a second amend file");
 	}
+
+	[Test]
+	public async Task AmendBundle_ParentIsNotValidYaml_FailsWithoutWritingAmend()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var bundlePath = await CreateBundle(ct);
+		await FileSystem.File.WriteAllTextAsync(bundlePath, "entries:\n  - file: [invalid yaml", ct);
+
+		var amendCollector = new TestDiagnosticsCollector();
+		var input = new AmendBundleArguments { BundlePath = bundlePath, Description = "A description" };
+
+		var result = await Service.AmendBundle(amendCollector, input, ct);
+
+		result.Should().BeFalse();
+		amendCollector
+			.Diagnostics
+			.Should()
+			.ContainSingle(d => d.Severity == Severity.Error)
+			.Which
+			.Message
+			.Should()
+			.Be("Couldn't read 'bundle.yaml': it isn't valid YAML.");
+		ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task AmendBundle_AddedFileIsNotValidYaml_FailsWithoutWritingAmend()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var bundlePath = await CreateBundle(ct);
+		var newFile = FileSystem.Path.Join(_changelogDir, "1755268200-broken.yaml");
+		await FileSystem.File.WriteAllTextAsync(newFile, "title: [invalid yaml", ct);
+
+		var amendCollector = new TestDiagnosticsCollector();
+		var input = new AmendBundleArguments { BundlePath = bundlePath, AddFiles = [newFile], ForceLocal = true };
+
+		var result = await Service.AmendBundle(amendCollector, input, ct);
+
+		result.Should().BeFalse();
+		amendCollector
+			.Diagnostics
+			.Should()
+			.ContainSingle(d => d.Severity == Severity.Error)
+			.Which
+			.Message
+			.Should()
+			.Be("Couldn't read '1755268200-broken.yaml': it isn't valid YAML.");
+		ChangelogBundleAmendService.DiscoverAmendFiles(FileSystem, bundlePath).Should().BeEmpty();
+	}
 }
