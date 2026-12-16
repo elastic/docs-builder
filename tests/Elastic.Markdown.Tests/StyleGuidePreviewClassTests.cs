@@ -52,17 +52,9 @@ public partial class StyleGuidePreviewClassTests
 			"api-expand-standalone",
 			"api-expand-toggle",
 			"api-param-summary-list",
-			"api-rail-fact",
-			"api-rail-fact-list",
-			"api-rail-facts",
-			"api-rail-facts--inline",
-			"api-rail-facts--rail",
 			"api-rail-request",
-			"api-server",
-			"api-server-field",
 			"api-url-param",
 			"content-container",
-			"copybtn--in-header",
 			"example-media-body",
 			"example-response-panel",
 			"has-children",
@@ -80,17 +72,9 @@ public partial class StyleGuidePreviewClassTests
 			"api-expand-standalone",
 			"api-expand-toggle",
 			"api-param-summary-list",
-			"api-rail-fact",
-			"api-rail-fact-list",
-			"api-rail-facts",
-			"api-rail-facts--inline",
-			"api-rail-facts--rail",
 			"api-rail-request",
-			"api-server",
-			"api-server-field",
 			"api-url-param",
 			"content-container",
-			"copybtn--in-header",
 			"example-media-body",
 			"example-response-panel",
 			"has-children",
@@ -108,17 +92,9 @@ public partial class StyleGuidePreviewClassTests
 			"api-expand-standalone",
 			"api-expand-toggle",
 			"api-param-summary-list",
-			"api-rail-fact",
-			"api-rail-fact-list",
-			"api-rail-facts",
-			"api-rail-facts--inline",
-			"api-rail-facts--rail",
 			"api-rail-request",
-			"api-server",
-			"api-server-field",
 			"api-url-param",
 			"content-container",
-			"copybtn--in-header",
 			"example-media-body",
 			"example-response-panel",
 			"has-children",
@@ -136,17 +112,9 @@ public partial class StyleGuidePreviewClassTests
 			"api-expand-standalone",
 			"api-expand-toggle",
 			"api-param-summary-list",
-			"api-rail-fact",
-			"api-rail-fact-list",
-			"api-rail-facts",
-			"api-rail-facts--inline",
-			"api-rail-facts--rail",
 			"api-rail-request",
-			"api-server",
-			"api-server-field",
 			"api-url-param",
 			"content-container",
-			"copybtn--in-header",
 			"example-media-body",
 			"example-response-panel",
 			"highlight-console",
@@ -157,19 +125,11 @@ public partial class StyleGuidePreviewClassTests
 		["api-product"] =
 		[
 			"absolute",
-			"api-rail-fact",
-			"api-rail-fact-list",
-			"api-rail-facts",
-			"api-rail-facts--inline",
-			"api-rail-facts--rail",
-			"api-server",
-			"api-server-field",
 			"bg-blue-elastic",
 			"block",
 			"border-l-1",
 			"border-l-grey-20",
 			"content-container",
-			"copybtn--in-header",
 			"duration-200",
 			"ease-out",
 			"font-body",
@@ -252,7 +212,12 @@ public partial class StyleGuidePreviewClassTests
 			.BeEmpty(
 				$"every class a flag-on page emits must be styled by the design system; fix the markup or the stylesheet. Undefined: [{string.Join(", ", undefined)}]"
 			);
-		known.Except(undefined).Should().BeEmpty("these classes are defined now, so take them out of the known gaps");
+		known
+			.Except(undefined)
+			.Should()
+			.BeEmpty(
+				$"these classes are defined now, so take them out of the known gaps. Defined now: [{string.Join(", ", known.Except(undefined))}]"
+			);
 	}
 
 	[GeneratedRegex(@"\.([a-zA-Z_][\w-]*)", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]

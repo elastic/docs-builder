@@ -16,9 +16,7 @@
 			return;
 		if (Model.Servers.Count > 0)
 		{
-			<dl class="api-rail-facts api-rail-facts--rail">
-				@await RenderPartialAsync(_BaseUrlFact.Create(Model.Servers))
-			</dl>
+			@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.Servers(Model.Servers, RailFactsPlacement.Rail)))
 		}
 		if (Model.ExamplesPanel is { } examplesPanel)
 		{
@@ -40,9 +38,7 @@
 	</div>
 	@if (Model.Servers.Count > 0)
 	{
-		<dl class="api-rail-facts api-rail-facts--inline">
-			@await RenderPartialAsync(_BaseUrlFact.Create(Model.Servers))
-		</dl>
+		@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.Servers(Model.Servers, RailFactsPlacement.Inline)))
 	}
 
 	@{

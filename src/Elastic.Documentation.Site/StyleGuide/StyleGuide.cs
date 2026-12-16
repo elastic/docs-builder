@@ -36,11 +36,13 @@ using Elastic.Documentation.Site.Components.Overlays.AskAi;
 using Elastic.Documentation.Site.Components.Overlays.Flyout;
 using Elastic.Documentation.Site.Components.Overlays.SearchDialog;
 using Elastic.Documentation.Site.Components.Overlays.Toast;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts;
 using Elastic.Documentation.Site.Components.Pages.SearchPage;
 using Elastic.Documentation.Site.Components.Primitives.AppliesBadge;
 using Elastic.Documentation.Site.Components.Primitives.AppliesPopover;
 using Elastic.Documentation.Site.Components.Primitives.Badge;
 using Elastic.Documentation.Site.Components.Primitives.Button;
+using Elastic.Documentation.Site.Components.Primitives.CopyButton;
 using Elastic.Documentation.Site.Components.Primitives.Kbd;
 using Elastic.Documentation.Site.Components.Primitives.Link;
 using Elastic.Documentation.Site.Components.Primitives.Method;
@@ -159,6 +161,12 @@ public static class StyleGuideCatalog
 		),
 		new("badges", "Labels and badges", "Components", "Status and tag badges, HTTP methods, applies-to badges and keyboard keys."),
 		new(
+			"api",
+			"API reference",
+			"Components",
+			"The pieces of the API pages: the facts beside the intro, and the rest as they are built."
+		),
+		new(
 			"previews",
 			"Page previews",
 			"Previews",
@@ -187,8 +195,10 @@ public static class StyleGuideCatalog
 			ChipExamples.Chips,
 			SegmentedExamples.Segmenteds,
 			FilterBarExamples.FilterBars,
-			SplitButtonExamples.SplitButtons
+			SplitButtonExamples.SplitButtons,
+			CopyButtonExamples.Buttons
 		],
+		["api"] = [RailFactsExamples.Facts],
 		["content"] = [],
 		["chrome"] =
 		[

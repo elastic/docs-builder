@@ -11,14 +11,7 @@
 			return;
 		if (Model.ExternalDocsDisplay is { } ed)
 		{
-			<dl class="api-rail-facts">
-				<div class="api-rail-fact">
-					<dt>Learn more</dt>
-					<dd>
-						<a href="@ed.Url" class="docs-reference-btn" target="@(ed.IsElasticDocs ? null : "_blank")" rel="@(ed.IsElasticDocs ? null : "noopener noreferrer")">@ed.LinkText</a>
-					</dd>
-				</div>
-			</dl>
+			@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.LearnMore(ed)))
 		}
 		@await RenderPartialAsync(_ApiToc.Create(Model.TocItems))
 	}

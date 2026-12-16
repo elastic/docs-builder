@@ -128,7 +128,7 @@ With the flag on, these layouts also use design-system markup:
 |---|---|
 | Full-page search | The `SearchPage` component: a form, facets and results drawn by script from the same search API as the dialog. Questions also get a streamed AI answer above the results, from the same endpoint as Ask AI |
 | Codex | The same shell as documentation pages, with the search dialog in the header and landing pages built from `codex-card` markup |
-| API reference | The documentation shell with the API switchers above the tree as link menus, a jump field that filters the tree, and `api-reference.css`, the previous API styles ported onto tokens |
+| API reference | The documentation shell with the API switchers above the tree as link menus, a jump field that filters the tree, and `api-reference.css`, the previous API styles ported onto tokens. The pieces of an API page are components under `Components/Pages/ApiReference/`, such as the base URL and version facts. They write the same markup with the flag on or off: `api-docs.css` styles it with the flag off and the component's stylesheet with the flag on |
 | Hub | A full-bleed hero band on the gradient with the cluster art, a pastel page wash behind the sections, no sidebar, and a Get started slab built from `GetStartedDesignView.cshtml`. Compare against the Hub board in the design zip |
 | Landing, archive, 404, Codex landing, search | Built to the Landing, Archive, NotFound, Codex and Search boards. The footer is light by default and dark on archive and Codex pages, and the Codex header is a dark band |
 

@@ -1,0 +1,108 @@
+/* Facts about an API page: base URLs, version, a link to the reference. Quiet, like the metadata under a title. */
+.api-rail-facts {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	margin: 0;
+	font-family: var(--font-body);
+	font-size: var(--text-sm);
+	line-height: 1.4;
+}
+
+.api-rail-fact {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-1);
+}
+
+.api-rail-fact dt {
+	margin: 0;
+	color: var(--color-text-muted);
+	font-weight: var(--weight-semibold);
+}
+
+.api-rail-fact dd {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	margin: 0;
+	color: var(--color-text);
+}
+
+.api-rail-fact dd.api-rail-fact-list {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.api-server {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* A URL and its copy button share one chip, drawn like inline code so a URL reads as code. */
+.api-server-field {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	min-width: 0;
+	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-md);
+	background: var(--color-surface-sunken);
+	color: var(--color-heading);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-regular);
+	overflow-wrap: anywhere;
+}
+
+.api-server-field code {
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: inherit;
+	overflow-wrap: anywhere;
+}
+
+/* The copy button shows on hover on endpoint rows; here it always shows so touch screens can use it. */
+.api-server-field .api-url-copy.copybtn {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.api-server-description {
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+/* The facts are drawn twice: the rail copy beside the article, and the inline copy under the intro for when the rail has dropped under the article. */
+.api-rail-facts--inline {
+	margin: var(--space-5) 0;
+}
+
+.api-rail-facts--inline .api-rail-fact {
+	align-self: stretch;
+}
+
+.api-rail-facts--inline .api-server {
+	width: 100%;
+}
+
+/* Only inside the three-column page layout the API pages use: the style guide shows both copies, because its stage is not that layout. */
+@media (max-width: 1100px) {
+	.layout--three .api-rail-facts--rail {
+		display: none;
+	}
+}
+
+@media (min-width: 1101px) {
+	.layout--three .api-rail-facts--inline {
+		display: none;
+	}
+}
