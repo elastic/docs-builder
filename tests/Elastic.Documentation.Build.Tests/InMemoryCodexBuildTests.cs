@@ -59,7 +59,7 @@ public class InMemoryCodexBuildTests
 
 	private static async Task<Built> BuildAsync(Cancel ctx, string? brokenRepository = null)
 	{
-		var fileSystem = new MockFileSystem(new MockFileSystemOptions { CurrentDirectory = Clones, CreateDefaultTempDir = false });
+		var fileSystem = new MockFileSystem();
 		var references = Repositories.Select(
 			r => CodexDocumentationSetReference.ForRepository(r, "main", "docs", r == "apm-agent" ? "observability" : null, null)
 		).ToArray();

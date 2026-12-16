@@ -21,7 +21,8 @@ namespace Elastic.Documentation.Build.Tests;
 public class UnifiedReleaseNotesTests
 {
 	private readonly MockFileSystem _fileSystem = new(new MockFileSystemOptions { CreateDefaultTempDir = false });
-	private const string Root = "/unified-release-notes";
+	// rooted on the current drive: the options hold real DirectoryInfo objects, which resolve a bare "/folder" against it
+	private static readonly string Root = Path.GetFullPath("/unified-release-notes");
 
 	private static Product CreateProduct(string id, string display, ReleaseNotesPath path) =>
 		new()
