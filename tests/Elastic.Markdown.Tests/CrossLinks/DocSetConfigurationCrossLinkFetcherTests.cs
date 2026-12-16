@@ -120,7 +120,7 @@ public class DocSetConfigurationCrossLinkFetcherTests
 
 		var fetched = await FetchAsync(Configuration(declared), reader);
 
-		fetched.LinkHints.Select(h => h.RuleId).Contains(LinkRegistryConstraints.RegistryEntryGitRefKnown.Name).Should().Be(hinted);
+		fetched.LinkHints.Select(h => h.RuleId).Contains(LinkRegistryConstraints.Ids.RegistryEntryGitRefKnown).Should().Be(hinted);
 		fetched.LinkHints.Should().OnlyContain(h => h.Severity == Severity.Hint);
 	}
 

@@ -1,0 +1,5 @@
+passed: false
+error https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json 'elastic/alpha' links to unknown file: 'missing-listed.md' in the 'beta' cross link index: https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json
+error https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json 'elastic/alpha' redirects 'missing.md' to unknown file: 'missing.md' in the 'beta' cross link index: https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json
+error https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/gamma/main/links.json 'elastic/alpha' redirects 'gamma.md' to unknown file: 'gone.md' in the 'gamma' cross link index: https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/gamma/main/links.json
+error https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json 'elastic/alpha' redirects 'many.md' to unknown file: 'many-missing.md' in the 'beta' cross link index: https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/beta/main/links.json

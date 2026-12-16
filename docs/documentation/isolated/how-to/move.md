@@ -27,5 +27,8 @@ Arguments:
 
 Options:
   --dry-run <bool?>      Dry run the move operation (Default: null)
-  -p|--path <string?>    Defaults to the`{pwd}` folder (Default: null)
 ```
+
+:::{note}
+The `-p|--path` option is deprecated and hidden. It still works, but run `docs-builder mv` from the documentation root instead.
+:::
