@@ -36,6 +36,7 @@ public static class ApiStyleGuidePreviews
 		"api-operation-deprecated",
 		"api-operation-union",
 		"api-operation-auth",
+		"api-schema",
 		"api-operation-older-major",
 		"api-operation-next"
 	];
@@ -148,7 +149,7 @@ public static class ApiStyleGuidePreviews
 		var id = request.Id;
 		INavigationItem? current = id switch
 		{
-			"api-product" => navigation,
+			"api-product" or "api-schema" => navigation,
 			"api-group" => Tags(navigation).FirstOrDefault(),
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
@@ -196,12 +197,16 @@ public static class ApiStyleGuidePreviews
 			CurrentApiKey = "lorem"
 		};
 
-		IApiModel model = current switch
-		{
-			OperationNavigationItem operation => operation.Model,
-			TagNavigationItem tag => tag.Index.Model,
-			_ => navigation.Index.Model
-		};
+		IApiModel model = id == "api-schema"
+			&& document.Components?.Schemas is { } schemas
+			&& schemas.TryGetValue("SearchRequest", out var schema)
+			? new Elastic.ApiExplorer.Types.ApiSchema("SearchRequest", "SearchRequest", "Types", schema)
+			: current switch
+			{
+				OperationNavigationItem operation => operation.Model,
+				TagNavigationItem tag => tag.Index.Model,
+				_ => navigation.Index.Model
+			};
 		var pageModel = model.CreatePageModel(renderContext);
 		return await WriteAsync(stream => model.RenderAsync(stream, renderContext, pageModel, ctx));
 	}

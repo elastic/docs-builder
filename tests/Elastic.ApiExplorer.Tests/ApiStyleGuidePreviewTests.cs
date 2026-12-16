@@ -28,6 +28,7 @@ public class ApiStyleGuidePreviewTests(ApiExplorerFixture fixture)
 	[Arguments("api-operation-deprecated", "Update a mapping")]
 	[Arguments("api-operation-union", "Run bulk actions")]
 	[Arguments("api-operation-auth", "api-authentication")]
+	[Arguments("api-schema", "The query to run.")]
 	[Arguments("api-operation-older-major", "Version 8")]
 	[Arguments("api-operation-next", "api-version-notice--unreleased")]
 	public async Task Preview_RendersTheRealPageWithTheNewDesign(string id, string expected)
