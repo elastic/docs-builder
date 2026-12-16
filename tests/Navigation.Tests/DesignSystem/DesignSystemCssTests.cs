@@ -161,12 +161,16 @@ public partial class DesignSystemCssTests
 	[Arguments("calm")]
 	public void Family_RedeclaresEveryCoreRoleAndPinsTrueBlack(string family)
 	{
-		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "themes", $"{family}.css"));
+		var css = File.ReadAllText(
+			Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "themes", $"{family}.css")
+		).ReplaceLineEndings("\n");
 
 		// The roles must be in the family's main rule, not only in its black or contrast overrides.
 		var open = css.IndexOf($":root[data-family='{family}'],", StringComparison.Ordinal);
 		open.Should().BeGreaterThan(-1);
-		var main = css[open..css.IndexOf("\n}\n", open, StringComparison.Ordinal)];
+		var close = css.IndexOf("\n}\n", open, StringComparison.Ordinal);
+		close.Should().BeGreaterThan(open);
+		var main = css[open..close];
 		foreach (var role in CoreRoles)
 			main.Should().Contain($"\t{role}:", $"{family}.css must define {role} in its main rule");
 		css
