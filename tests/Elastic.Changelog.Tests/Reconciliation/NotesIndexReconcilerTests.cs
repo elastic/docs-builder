@@ -93,13 +93,33 @@ public class NotesIndexReconcilerTests
 		(await _reconciler.ReadIndexPathsAsync(IndexKey, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
 
 	[Test]
-	public async Task ReadIndexPaths_IndexHoldingJsonNull_IsNoNotesIndex()
+	public async Task ReadIndexPaths_IndexHoldingJsonNull_ThrowsNamingTheIndex()
 	{
-		// Behaviour kept, candidate bug: an index object that holds the JSON literal null reads as "no index", so no filtering happens.
 		var key = IndexKey;
 		_ = _s3.Seed(PublicBucket, key, "null");
 
-		(await _reconciler.ReadIndexPathsAsync(key, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
+		var act = async () => await _reconciler.ReadIndexPathsAsync(key, Ctx);
+
+		var thrown = (await act.Should().ThrowAsync<UnreadableObjectException>()).Which;
+		thrown.Message.Should().Contain($"s3://{PublicBucket}/{key}");
+	}
+
+	[Test]
+	public async Task StampBundleSeq_IndexHoldingJsonNull_ThrowsAndLeavesTheIndexUntouched()
+	{
+		var key = IndexKey;
+		_ = _s3.Seed(PublicBucket, key, "null");
+
+		var act =
+			async () => await _reconciler.StampBundleSeqAsync(
+				key,
+				new NotesIndexMetadata("elasticsearch", "9.0.0"),
+				new Dictionary<string, int> { ["main/a.yml"] = 1 },
+				Ctx
+			);
+
+		_ = await act.Should().ThrowAsync<UnreadableObjectException>();
+		_s3.Puts.Should().BeEmpty();
 	}
 
 	[Test]

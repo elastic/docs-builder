@@ -211,33 +211,105 @@ public class BundleRegistryReconcilerTests
 		entry.Target.Should().BeNull("the parent has not landed yet; a later reconcile self-corrects");
 	}
 
+	private const string UnparsableYaml = "products: [unclosed\nentries: {";
+
 	[Test]
-	public async Task ReconcileGroup_UnreadableBundle_RecordsNullTargetAndStillWritesTheRegistry()
+	public async Task ReconcileGroup_UnreadableBundle_ThrowsNamingTheObjectAndWritesNothing()
 	{
-		// Behaviour kept, candidate bug: a bundle that cannot be parsed is recorded exactly like one that is absent.
 		var scope = BundleScope();
 		_ = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
-		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.2.0.yaml", "products: [unclosed\nentries: {");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.2.0.yaml", UnparsableYaml);
 
-		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+		var act = async () => await _reconciler.ReconcileGroupAsync(scope, Ctx);
 
-		outcome.Should().Be(GroupReconcileOutcome.Written);
-		var bundles = WrittenManifest().Bundles;
-		bundles.Single(b => b.File == "es-9.1.0.yaml").Target.Should().Be("9.1.0");
-		bundles.Single(b => b.File == "es-9.2.0.yaml").Target.Should().BeNull();
+		var thrown = (await act.Should().ThrowAsync<UnreadableObjectException>()).Which;
+		thrown.Message.Should().Contain($"s3://{PublicBucket}/{scope.Prefix}es-9.2.0.yaml");
+		_s3.Puts.Should().BeEmpty();
+		_s3.Exists(PublicBucket, scope.RegistryKey).Should().BeFalse();
 	}
 
 	[Test]
-	public async Task ReconcileGroup_AmendWithUnreadableParent_RecordsNullTarget()
+	public async Task ReconcileGroup_UnreadableBundleWithExistingManifest_LeavesTheManifestUntouched()
 	{
 		var scope = BundleScope();
-		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.yaml", "products: [unclosed\nentries: {");
-		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.amend-1.yaml", AmendYaml);
+		var etag1 = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.2.0.yaml", UnparsableYaml);
+		SeedManifest(scope, new RegistryBundle { File = "es-9.1.0.yaml", Target = "9.1.0", ETag = etag1 });
+		var before = _s3.ContentOf(PublicBucket, scope.RegistryKey);
+
+		var act = async () => await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		_ = await act.Should().ThrowAsync<UnreadableObjectException>();
+		_s3.Puts.Should().BeEmpty();
+		_s3.ContentOf(PublicBucket, scope.RegistryKey).Should().Be(before);
+	}
+
+	[Test]
+	public async Task ReconcileGroup_AfterATransientReadFailure_TheRerunConvergesToTheCorrectRegistry()
+	{
+		var scope = BundleScope();
+		_ = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
+		_ = SeedBundle(scope, "es-9.2.0.yaml", "9.2.0");
+		_s3.GetFault = r => r.Key == scope.Prefix + "es-9.2.0.yaml" ? FakeS3.ServiceUnavailable() : null;
+
+		var failing = async () => await _reconciler.ReconcileGroupAsync(scope, Ctx);
+		_ = await failing.Should().ThrowAsync<UnreadableObjectException>();
+		_s3.Puts.Should().BeEmpty();
+
+		_s3.GetFault = null;
+		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		outcome.Should().Be(GroupReconcileOutcome.Written);
+		WrittenManifest().Bundles.Select(b => (b.File, b.Target)).Should().Equal(("es-9.2.0.yaml", "9.2.0"), ("es-9.1.0.yaml", "9.1.0"));
+	}
+
+	[Test]
+	public async Task ReconcileGroup_NullTargetAlreadyInTheRegistry_IsRecomputedEvenWhenTheETagIsUnchanged()
+	{
+		// An earlier version recorded a null target for a bundle it could not read; the ETag still matches, so only
+		// distrusting a null target lets the registry correct itself.
+		var scope = BundleScope();
+		var etag1 = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
+		SeedManifest(scope, new RegistryBundle { File = "es-9.1.0.yaml", Target = null, ETag = etag1 });
 
 		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
 
 		outcome.Should().Be(GroupReconcileOutcome.Written);
-		WrittenManifest().Bundles.Single(b => b.File == "es-9.3.0.amend-1.yaml").Target.Should().BeNull();
+		WrittenManifest().Bundles.Should().ContainSingle().Which.Target.Should().Be("9.1.0");
+	}
+
+	[Test]
+	public async Task ReconcileGroup_BundleGoneBetweenListingAndRead_IsNotRecorded()
+	{
+		var scope = BundleScope();
+		_ = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
+		_ = SeedBundle(scope, "es-9.2.0.yaml", "9.2.0");
+		_s3.GetFault = r => r.Key == scope.Prefix + "es-9.2.0.yaml" ? FakeS3.NotFoundFault() : null;
+
+		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		outcome.Should().Be(GroupReconcileOutcome.Written);
+		WrittenManifest().Bundles.Select(b => b.File).Should().Equal("es-9.1.0.yaml");
+	}
+
+	[Test]
+	public async Task ReconcileGroup_AmendWithUnreadableParent_ThrowsNamingTheParentAndWritesNothing()
+	{
+		var scope = BundleScope();
+		_ = SeedBundle(scope, "es-9.3.0.yaml", "9.3.0");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.amend-1.yaml", AmendYaml);
+		// The parent goes bad right after the amend itself was read, so the amend's own parent read finds it unreadable.
+		_s3.AfterGet = (key, call) =>
+		{
+			if (call > 0 && key == scope.Prefix + "es-9.3.0.amend-1.yaml")
+				_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.yaml", UnparsableYaml);
+		};
+
+		var act = async () => await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		var thrown = (await act.Should().ThrowAsync<UnreadableObjectException>()).Which;
+		thrown.Message.Should().Contain($"s3://{PublicBucket}/{scope.Prefix}es-9.3.0.yaml");
+		_s3.Puts.Should().BeEmpty();
 	}
 
 	[Test]

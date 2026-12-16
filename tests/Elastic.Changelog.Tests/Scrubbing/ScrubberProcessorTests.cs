@@ -28,9 +28,10 @@ public class ScrubberProcessorTests
 	public ScrubberProcessorTests()
 	{
 		// The real scrub pass has its own tests; here it just marks content so assertions can
-		// tell a scrubbed write from a raw copy.
+		// tell a scrubbed write from a raw copy. A scrubbed bundle stays a readable (empty) bundle, because the
+		// registry reconcile reads every public bundle and refuses to write when one cannot be read.
 		_ = A.CallTo(() => _scrubber.ScrubAsync(A<string>._, A<string>._, A<Cancel>._)).ReturnsLazily(
-			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult { Content = "scrubbed: " + content })
+			(string key, string content, Cancel _) => Task.FromResult(new ScrubResult { Content = ScrubbedMarker(key) + content })
 		);
 
 		var reconciler = new BundleRegistryReconciler(
@@ -76,6 +77,9 @@ public class ScrubberProcessorTests
 		);
 	}
 
+	private static string ScrubbedMarker(string key) =>
+		key.StartsWith("bundle/", StringComparison.Ordinal) ? "entries: []\n# scrubbed: " : "scrubbed: ";
+
 	private Cancel Ctx => TestContext.Current!.Execution.CancellationToken;
 
 	private static int MessageCounter;
@@ -108,7 +112,7 @@ public class ScrubberProcessorTests
 		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml")], Ctx);
 
 		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("scrubbed: content-1");
+		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("entries: []\n# scrubbed: content-1");
 		PublicManifest("bundle/elasticsearch/registry.json").Bundles.Select(b => b.File).Should().Equal("es-9.1.0.yaml");
 	}
 
@@ -123,7 +127,7 @@ public class ScrubberProcessorTests
 		var failed = await _processor.ProcessAsync([Message("ObjectRemoved:Delete", "bundle/elasticsearch/es-9.1.0.yaml")], Ctx);
 
 		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("scrubbed: recreated");
+		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("entries: []\n# scrubbed: recreated");
 		_s3.Deletes.Should().NotContain(d => d.Key == "bundle/elasticsearch/es-9.1.0.yaml");
 	}
 
@@ -326,7 +330,7 @@ public class ScrubberProcessorTests
 		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml")], Ctx);
 
 		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("scrubbed: v2");
+		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("entries: []\n# scrubbed: v2");
 		_metrics.ObjectReconcileRetries.Should().Be(1);
 	}
 
@@ -431,6 +435,29 @@ public class ScrubberProcessorTests
 			[first.MessageId, second.MessageId],
 			"every record that contributed to the failed group must redeliver"
 		);
+	}
+
+	[Test]
+	public async Task Process_BundleUnreadableInThePublicBucket_FailsItsMessagesWithoutWritingTheRegistry_AndTheRedeliveryHeals()
+	{
+		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.1.0.yaml", "one");
+		_s3.GetFault =
+			r => r.BucketName == PublicBucket && r.Key == "bundle/elasticsearch/es-9.1.0.yaml" ? FakeS3.ServiceUnavailable() : null;
+		var message = Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml");
+
+		var failed = await _processor.ProcessAsync([message], Ctx);
+
+		failed.Should().BeEquivalentTo([message.MessageId]);
+		_s3
+			.Exists(PublicBucket, "bundle/elasticsearch/registry.json")
+			.Should()
+			.BeFalse("nothing is written on the strength of an unreadable bundle");
+
+		_s3.GetFault = null;
+		var redelivered = await _processor.ProcessAsync([message], Ctx);
+
+		redelivered.Should().BeEmpty();
+		PublicManifest("bundle/elasticsearch/registry.json").Bundles.Should().ContainSingle().Which.File.Should().Be("es-9.1.0.yaml");
 	}
 
 	[Test]

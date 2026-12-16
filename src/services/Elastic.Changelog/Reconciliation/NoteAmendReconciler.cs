@@ -253,14 +253,21 @@ public sealed class NoteAmendReconciler(
 		var amendBundles = new List<Bundle>(numericAmends.Count);
 		foreach (var amend in numericAmends)
 		{
-			var read = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{amend.File}", ctx);
+			var amendKey = $"{ChangelogKeys.BundlePrefix}{product}/{amend.File}";
+			var read = await TryReadBundleAsync(amendKey, ctx);
 			amendBundles.AddRange(read switch
 			{
 				Loaded<Bundle> loaded => [loaded.Value],
 				Missing => [],
-				// The read logged why. Behaviour kept, candidate bug: an unreadable amend leaves its entries out of the shipped set,
-				// so its notes can be classed late, exactly as if the amend did not exist.
-				Unreadable<Bundle> => []
+				// Without the amend, the notes it shipped would be classed late and rewritten into the amend-notes sidecar and the
+				// bundle_seq values. Stop before anything is written from this run's classification; the next run starts over.
+				Unreadable<Bundle> unreadable =>
+					throw UnreadableObjectException.For(
+						publicBucketName,
+						amendKey,
+						unreadable.Findings,
+						$"Amend-notes for {product} {version} were not reconciled; the reconcile is retried when the message is redelivered."
+					)
 			});
 		}
 
@@ -568,7 +575,7 @@ public sealed class NoteAmendReconciler(
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			_logger.LogWarning(ex, "Could not read bundle {Key}; skipping", key);
+			_logger.LogWarning(ex, "Could not read bundle {Key}", key);
 			return new Unreadable<Bundle>([new Diagnostic { Severity = Severity.Warning, File = key, Message = ex.Message }]);
 		}
 	}

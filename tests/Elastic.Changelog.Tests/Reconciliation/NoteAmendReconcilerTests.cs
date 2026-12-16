@@ -387,28 +387,96 @@ public class NoteAmendReconcilerTests
 
 	private const string UnparsableYaml = "products: [unclosed\nentries: {";
 
-	[Test]
-	[Arguments(false)]
-	[Arguments(true)]
-	public async Task HumanAmendMissingOrUnreadable_IsSkipped_TheNoteItShippedIsClassedLate(bool unreadable)
+	private void SeedParentWithHumanAmend(string parent, string humanAmend)
 	{
-		// A missing and an unreadable amend are skipped alike (behaviour kept, candidate bug for the unreadable one):
-		// the note the amend shipped looks late, so the amend-notes sidecar is written.
-		const string parent = "elasticsearch-9.3.0.yaml";
-		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
 		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent, humanAmend));
 		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
-		if (unreadable)
-			_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
 		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+	}
 
-		await _reconciler.ReconcileAsync(
+	private Task ReconcileCveNoteAsync() =>
+		_reconciler.ReconcileAsync(
 			NotesScope(),
 			NotesByVersion(Version, "main/note-cve.yml"),
 			TestContext.Current!.Execution.CancellationToken
 		);
 
+	[Test]
+	public async Task HumanAmendMissing_IsSkipped_TheNoteItShippedIsClassedLate()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		SeedParentWithHumanAmend(parent, "elasticsearch-9.3.0.amend-1.yaml");
+
+		await ReconcileCveNoteAsync();
+
 		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeTrue();
+	}
+
+	[Test]
+	public async Task HumanAmendUnreadable_Throws_NamingTheAmend_AndWritesNothing()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedParentWithHumanAmend(parent, humanAmend);
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+
+		var act = ReconcileCveNoteAsync;
+
+		var thrown = (await act.Should().ThrowAsync<UnreadableObjectException>()).Which;
+		thrown.Message.Should().Contain($"s3://{PublicBucket}/{BundleKey(humanAmend)}");
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse("the note the amend shipped must not be classed late");
+		_s3.Puts.Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task HumanAmendTransientlyUnreadable_TheRerunClassesTheNoteAsShipped()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedParentWithHumanAmend(parent, humanAmend);
+		var amend = new Bundle
+		{
+			Products = [new BundledProduct(Product, target: Version, lifecycle: Lifecycle.Ga)],
+			Entries =
+			[
+				new BundledEntry
+				{
+					File = new BundledFile { Name = "main/note-cve.yml", Checksum = "def456" },
+					Title = "CVE",
+					Type = ChangelogEntryType.Security
+				}
+			]
+		};
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), ReleaseNotesSerialization.SerializeBundle(amend));
+		_s3.GetFault = r => r.Key == BundleKey(humanAmend) ? FakeS3.ServiceUnavailable() : null;
+
+		var failing = ReconcileCveNoteAsync;
+		_ = await failing.Should().ThrowAsync<UnreadableObjectException>();
+
+		_s3.GetFault = null;
+		await ReconcileCveNoteAsync();
+
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		var index = ReadNotesIndex(_s3.ContentOf(PublicBucket, ChangelogKeys.NotesIndexKey(Org, Repo, Version)));
+		index.Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(1);
+	}
+
+	[Test]
+	public async Task ProductIndexHoldingJsonNull_Throws_AndNothingIsClassifiedOrWritten()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+		var productIndexKey = ChangelogKeys.NotesIndexKey(Org, Repo, Product, Version);
+		_s3.Seed(PublicBucket, productIndexKey, "null");
+
+		var act = ReconcileCveNoteAsync;
+
+		var thrown = (await act.Should().ThrowAsync<UnreadableObjectException>()).Which;
+		thrown.Message.Should().Contain($"s3://{PublicBucket}/{productIndexKey}");
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		_s3.ContentOf(PublicBucket, productIndexKey).Should().Be("null");
 	}
 
 	[Test]

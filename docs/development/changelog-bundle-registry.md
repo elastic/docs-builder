@@ -112,7 +112,7 @@ narrowed reconciliation to the bundle tree):
 | `product` | Grouping identifier — the product for a bundle index (`bundle/{product}/…`) or the `{org}/{repo}/{branch}` prefix for a changelog-entry index (`changelog/{org}/{repo}/{branch}/…`). |
 | `generated_at` | UTC timestamp of the last reconcile that wrote the manifest. Never the only thing that changes — a reconcile whose entries are identical skips the write. |
 | `bundles[].file` | Bundle file name, resolved at `bundle/{product}/{file}` (or entry file at `changelog/{org}/{repo}/{branch}/{file}` for the entry index). |
-| `bundles[].target` | Target version/date from the bundle's declaration of **this** product (may be null). For an amend sidecar (`{name}.amend-{N}.yaml`), recomputed on every reconcile against its parent in the same public prefix; a missing parent records `null` and self-corrects once the parent lands. Entry indexes record no target. |
+| `bundles[].target` | Target version/date from the bundle's declaration of **this** product (may be null). For an amend sidecar (`{name}.amend-{N}.yaml`), recomputed on every reconcile against its parent in the same public prefix; a missing parent records `null` and self-corrects once the parent lands. A bundle that exists but cannot be read or parsed records nothing: the reconcile fails and the manifest is not written (see [Unreadable objects](#unreadable-objects)). A `null` target is never reused by ETag, so it is recomputed on the next reconcile. Entry indexes record no target. |
 | `bundles[].etag` | The **public (CDN) object's ETag**, recorded verbatim from the public listing. Usable for HTTP cache revalidation against the CDN and as the reconciler's cheap change detector. |
 
 Bundles are sorted by `target` descending (newest first) with a deterministic tiebreak on
@@ -259,6 +259,23 @@ cannot be allowlisted) is never written to the public bucket; its message lands 
 (alerting and the triage/redrive runbook are tracked in
 [elastic/docs-eng-team#692](https://github.com/elastic/docs-eng-team/pull/692)), and the
 manifest — describing actual public state — never lists it.
+
+### Unreadable objects [unreadable-objects]
+
+An object that exists but cannot be read (a transient S3 error, or content that does not parse) is
+never treated as absent. The reconcile stops without writing anything on the strength of that
+read, logs an error that names the object (`Could not read s3://{bucket}/{key}: {reason}`), and the
+Lambda fails the SQS messages that contributed to it, so they are redelivered and eventually reach
+the DLQ if the object stays unreadable. Reconciles rebuild from current state, so the redelivery
+converges once the object is readable. This applies to:
+
+- a bundle YAML read for the group's registry, including the parent of an amend that inherits its target;
+- a numeric amend bundle read when classifying notes as shipped or late;
+- a notes index whose body is not a usable index (an unparsable body, or the JSON literal `null`).
+
+A genuinely missing object keeps its meaning: a bundle that vanished between the listing and the
+read is not recorded, an amend whose parent is absent records a `null` target until the parent
+lands, and a missing notes index is a legacy repo.
 
 ### Out-of-band drift repair
 

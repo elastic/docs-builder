@@ -8,6 +8,7 @@ using System.Text.Json;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Reconciliation;
@@ -333,14 +334,30 @@ public sealed class NotesIndexReconciler(
 		}
 	}
 
-	/// <summary>The note paths an existing index lists, or <see cref="NoNotesIndex"/> when the index does not exist.</summary>
+	/// <summary>
+	/// The note paths an existing index lists, or <see cref="NoNotesIndex"/> when the index does not exist. An index that exists but
+	/// holds no usable body (an unparsable one, or the JSON literal <c>null</c>) throws <see cref="UnreadableObjectException"/>: reading
+	/// it as absent would make the caller treat the repo as legacy and not filter anything.
+	/// </summary>
 	public async Task<NotesIndexPaths> ReadIndexPathsAsync(string key, Cancel ctx)
 	{
-		var (index, _) = await ReadIndexAsync(key, ctx);
-		// ReadIndexAsync also returns a null index for an object whose JSON is the literal null.
-		// Behaviour kept, candidate bug: that is reported as no index, so the caller treats the repo as legacy and does not filter.
-		return index is null ? new NoNotesIndex() : new IndexedNotePaths(index.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal));
+		var read = await ReadIndexAsync(key, ctx);
+		return read switch
+		{
+			Loaded<IndexRead> loaded =>
+				new IndexedNotePaths(loaded.Value.Index.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal)),
+			Missing => new NoNotesIndex(),
+			Unreadable<IndexRead> unreadable => throw UnreadableIndex(key, unreadable)
+		};
 	}
+
+	private UnreadableObjectException UnreadableIndex(string key, Unreadable<IndexRead> unreadable) =>
+		UnreadableObjectException.For(
+			publicBucketName,
+			key,
+			unreadable.Findings,
+			"The notes were not reconciled against it; the reconcile is retried when the message is redelivered."
+		);
 
 	/// <summary>
 	/// Sets <c>bundle_seq</c> on the entries of an existing index. The write is conditional on the
@@ -353,9 +370,17 @@ public sealed class NotesIndexReconciler(
 		for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
 		{
 			ctx.ThrowIfCancellationRequested();
-			var (index, etag) = await ReadIndexAsync(key, ctx);
-			if (index is null)
+			var read = await ReadIndexAsync(key, ctx);
+			var current = read switch
+			{
+				Loaded<IndexRead> loaded => loaded.Value,
+				// Nothing to stamp: the index is not there (yet).
+				Missing => default,
+				Unreadable<IndexRead> unreadable => throw UnreadableIndex(key, unreadable)
+			};
+			if (current is null)
 				return;
+			var (index, etag) = current;
 
 			var stamped = index with
 			{
@@ -390,18 +415,25 @@ public sealed class NotesIndexReconciler(
 		}
 	}
 
-	private async Task<(NotesIndex? Index, string ETag)> ReadIndexAsync(string key, Cancel ctx)
+	private sealed record IndexRead(NotesIndex Index, string ETag);
+
+	private async Task<ReadResult<IndexRead>> ReadIndexAsync(string key, Cancel ctx)
 	{
 		try
 		{
 			using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = publicBucketName, Key = key }, ctx);
 			await using var stream = response.ResponseStream;
 			var index = await JsonSerializer.DeserializeAsync(stream, NotesIndexJsonContext.Default.NotesIndex, ctx);
-			return (index, response.ETag);
+			// The JSON literal null deserializes to no value: the object exists but holds no index.
+			return index is null
+				? new Unreadable<IndexRead>([
+					new Diagnostic { Severity = Severity.Error, File = key, Message = "the index body is the JSON literal null" }
+				])
+				: new Loaded<IndexRead>(new IndexRead(index, response.ETag), []);
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
-			return (null, string.Empty);
+			return new Missing();
 		}
 	}
 

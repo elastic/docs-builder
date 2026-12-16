@@ -34,6 +34,14 @@ public enum GroupReconcileOutcome
 	RefusedNewerSchema
 }
 
+/// <summary>The target read for a listed bundle: computed (possibly null), or the object is gone.</summary>
+internal sealed record TargetComputed(string? Target);
+
+/// <summary>A listed bundle that no longer exists when it is read.</summary>
+internal sealed record BundleVanished;
+
+internal readonly union TargetOutcome(TargetComputed, BundleVanished);
+
 /// <summary>A conditional registry write kept losing races after every retry; the SQS message should be redelivered.</summary>
 public sealed class ReconcileConflictException(string message) : Exception(message);
 
@@ -252,9 +260,12 @@ public sealed class BundleRegistryReconciler(
 
 			// Amends are never ETag-skipped: their target depends on the parent bundle too,
 			// and a parent appearing or changing does not touch the amend's own ETag.
+			// A null target is never trusted either: it is what an older version recorded for a bundle it could not
+			// read, and a legitimately null target is cheap to recompute.
 			if (
 				!BundleAmendMerger.IsAmendFile(file)
 				&& byFile.TryGetValue(file, out var previous)
+				&& previous.Target is not null
 				&& string.Equals(previous.ETag, etag, StringComparison.Ordinal)
 			)
 			{
@@ -263,9 +274,13 @@ public sealed class BundleRegistryReconciler(
 				return;
 			}
 
-			var target = await ComputeTarget(scope, file, ct);
+			var computed = await ComputeTarget(scope, file, ct);
 			_metrics.IncrementEntriesRecomputed();
-			built[i] = new RegistryBundle { File = file, Target = target, ETag = etag };
+			built[i] = computed switch
+			{
+				TargetComputed c => new RegistryBundle { File = file, Target = c.Target, ETag = etag },
+				BundleVanished => null
+			};
 		});
 
 		// A null slot means the object vanished between the listing and the read; the delete's own
@@ -277,19 +292,25 @@ public sealed class BundleRegistryReconciler(
 	/// Reads the scrubbed public YAML and extracts the target for the group's product — matching
 	/// the product id, never blindly the first product. Amends without products inherit the parent
 	/// bundle's target; an absent parent yields a null target and a warning, self-correcting once
-	/// the parent lands (never a permanent error, which would block the whole group).
+	/// the parent lands (never a permanent error, which would block the whole group). A bundle that
+	/// exists but cannot be read throws <see cref="UnreadableObjectException"/>: nothing is recorded for it,
+	/// and the group's manifest is not written, so a retry starts from the same state.
 	/// </summary>
-	private async Task<string?> ComputeTarget(ChangelogScope scope, string file, Cancel ctx)
+	private async Task<TargetOutcome> ComputeTarget(ChangelogScope scope, string file, Cancel ctx)
 	{
 		var read = await TryReadBundle(scope, file, ctx);
 		return read switch
 		{
-			Loaded<Bundle> loaded => await TargetOfBundle(scope, file, loaded.Value, ctx),
-			Missing => null,
-			// The read already logged why. The null target is written to the registry, and an unchanged ETag reuses it later,
-			// so unlike a missing bundle this never self-corrects.
-			// Behaviour kept, candidate bug: a transient read failure is recorded like an absent object.
-			Unreadable<Bundle> => null
+			Loaded<Bundle> loaded => new TargetComputed(await TargetOfBundle(scope, file, loaded.Value, ctx)),
+			// Listed a moment ago and gone now: the delete's own event covers it, so no entry is recorded.
+			Missing => new BundleVanished(),
+			Unreadable<Bundle> unreadable =>
+				throw UnreadableObjectException.For(
+					publicBucketName,
+					scope.Prefix + file,
+					unreadable.Findings,
+					$"The registry {scope.RegistryKey} was not written; the reconcile is retried when the message is redelivered."
+				)
 		};
 	}
 
@@ -308,7 +329,14 @@ public sealed class BundleRegistryReconciler(
 			Loaded<Bundle> { Value.Products.Count: > 0 } loaded => TargetForProduct(loaded.Value, scope.Group),
 			Loaded<Bundle> => NoParentTarget(scope, file, parentFile),
 			Missing => NoParentTarget(scope, file, parentFile),
-			Unreadable<Bundle> => NoParentTarget(scope, file, parentFile)
+			// The amend's target is the parent's, so an unreadable parent must not be recorded as a null target.
+			Unreadable<Bundle> unreadable =>
+				throw UnreadableObjectException.For(
+					publicBucketName,
+					scope.Prefix + parentFile,
+					unreadable.Findings,
+					$"The registry {scope.RegistryKey} was not written; the reconcile is retried when the message is redelivered."
+				)
 		};
 	}
 
@@ -343,7 +371,7 @@ public sealed class BundleRegistryReconciler(
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			_logger.LogWarning(ex, "Could not read bundle target from {Prefix}{File}; recording a null target", scope.Prefix, file);
+			_logger.LogWarning(ex, "Could not read bundle {Prefix}{File}", scope.Prefix, file);
 			return new Unreadable<Bundle>([
 				new Diagnostic { Severity = Severity.Warning, File = scope.Prefix + file, Message = ex.Message }
 			]);
