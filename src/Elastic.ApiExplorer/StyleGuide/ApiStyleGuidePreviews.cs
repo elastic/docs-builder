@@ -41,18 +41,19 @@ public static class ApiStyleGuidePreviews
 	}
 
 	/// <summary>Renders a preview as a complete HTML document, or <c>null</c> when the id is unknown.</summary>
-	/// <param name="template">The context of the running site. A copy of it, with the new design on, renders the pages.</param>
+	/// <param name="template">The context of the running site. A copy of it, with the new design on or off as asked, renders the pages.</param>
 	public static async Task<string?> RenderAsync(
-		string id,
+		PreviewRequest request,
 		BuildContext template,
 		EmbeddedOrPhysicalFileProvider staticFiles,
 		Cancel ctx = default
 	)
 	{
+		var id = request.Id;
 		if (!Ids.Contains(id))
 			return null;
 
-		var context = Context(template);
+		var context = Context(template, request.NavigationPreview);
 		var markdown = new PassthroughMarkdown();
 		var collector = new DiagnosticsCollector([]);
 		using var spec = new MemoryStream(Encoding.UTF8.GetBytes(LoremApiSpec.Json));
@@ -65,10 +66,10 @@ public static class ApiStyleGuidePreviews
 
 		return id == "api-catalog"
 			? await RenderCatalogAsync(context, markdown, hashes, ctx)
-			: await RenderPageAsync(context, document, navigation, markdown, hashes, id, ctx);
+			: await RenderPageAsync(context, document, navigation, markdown, hashes, request, ctx);
 	}
 
-	private static BuildContext Context(BuildContext template)
+	private static BuildContext Context(BuildContext template, bool navigationPreview)
 	{
 		var configuration = new ConfigurationContext
 		{
@@ -79,7 +80,7 @@ public static class ApiStyleGuidePreviews
 		};
 		// The API reference is part of the assembled site, so its pages are written with the assembler chrome.
 		var context = new BuildContext(template.Collector, template.FileSystem, configuration) { BuildType = BuildType.Assembler };
-		context.OverrideFeatures(f => f.With("navigation-preview", true));
+		context.OverrideFeatures(f => f.With("navigation-preview", navigationPreview));
 		return context;
 	}
 
@@ -135,10 +136,11 @@ public static class ApiStyleGuidePreviews
 		LandingNavigationItem navigation,
 		IMarkdownStringRenderer markdown,
 		StaticFileContentHashProvider hashes,
-		string id,
+		PreviewRequest request,
 		Cancel ctx
 	)
 	{
+		var id = request.Id;
 		INavigationItem? current = id switch
 		{
 			"api-product" => navigation,
@@ -157,11 +159,13 @@ public static class ApiStyleGuidePreviews
 			_ => (ApiPageType.Versionless, "9")
 		};
 		// Each version links to the preview of the same operation in that version, because the lorem API is not served.
+		// The link keeps the flag, so the reader stays on the design they came in on.
+		var flags = request.NavigationPreview ? string.Empty : "?flags=off";
 		ApiVersionSwitcherItem[] versions =
 		[
-			new("main", "Next (unreleased)", $"{StyleGuidePreviewCatalog.Route}/api-operation-next", selected == "main", "Next"),
-			new("9", "v9 (latest)", $"{StyleGuidePreviewCatalog.Route}/api-operation", selected == "9", "v9"),
-			new("8", "v8", $"{StyleGuidePreviewCatalog.Route}/api-operation-older-major", selected == "8", "v8")
+			new("main", "Next (unreleased)", $"{StyleGuidePreviewCatalog.Route}/api-operation-next{flags}", selected == "main", "Next"),
+			new("9", "v9 (latest)", $"{StyleGuidePreviewCatalog.Route}/api-operation{flags}", selected == "9", "v9"),
+			new("8", "v8", $"{StyleGuidePreviewCatalog.Route}/api-operation-older-major{flags}", selected == "8", "v8")
 		];
 		var renderer = new IsolatedBuildNavigationHtmlWriter(
 			context,

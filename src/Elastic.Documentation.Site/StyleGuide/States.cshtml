@@ -1,0 +1,51 @@
+@inherits RazorSlice<StyleGuideViewModel>
+@using Elastic.Documentation.Site.StyleGuide
+@implements IUsesLayout<Elastic.Documentation.Site.StyleGuide._StyleGuideLayout, StyleGuideViewModel>
+@functions {
+	public StyleGuideViewModel LayoutModel => Model;
+}
+@{
+	var states = UiStateCatalog.All();
+}
+<section class="sg-section">
+	<p>Every page and state the UI exposes, @states.Count in all. Each one has its own address under <code>@UiStateCatalog.Route</code>; add <code>?flags=off</code> to see it without the design system. The tests walk this same list.</p>
+	<p><label>Filter <input type="search" class="sg-states__filter" id="sg-states-filter" placeholder="Title, id or group" autocomplete="off"></label></p>
+</section>
+@foreach (var kind in states.GroupBy(s => s.Kind))
+{
+	<section class="sg-section" id="@kind.Key.ToString().ToLowerInvariant()">
+		<h2>@kind.Key (@kind.Count())</h2>
+		<table class="sg-states">
+			<thead><tr><th scope="col">State</th><th scope="col">Id</th><th scope="col">Group</th><th scope="col">Design system</th><th scope="col">Legacy</th></tr></thead>
+			<tbody>
+			@foreach (var state in kind)
+			{
+				<tr data-state="@($"{state.Title} {state.Id} {state.Group}".ToLowerInvariant())">
+					<th scope="row">@state.Title</th>
+					<td><code>@state.Id</code></td>
+					<td>@state.Group</td>
+					<td><a href="@state.Url()" target="_blank" rel="noopener">On<span class="sr-only">: @state.Title</span></a></td>
+					<td>
+						@if (state.SupportsFlagOff)
+						{
+							<a href="@state.Url(false)" target="_blank" rel="noopener">Off<span class="sr-only">: @state.Title</span></a>
+						}
+					</td>
+				</tr>
+			}
+			</tbody>
+		</table>
+	</section>
+}
+<script>
+	(function () {
+		var input = document.getElementById('sg-states-filter');
+		if (!input) return;
+		input.addEventListener('input', function () {
+			var query = input.value.trim().toLowerCase();
+			document.querySelectorAll('[data-state]').forEach(function (row) {
+				row.hidden = query !== '' && row.getAttribute('data-state').indexOf(query) === -1;
+			});
+		});
+	})();
+</script>

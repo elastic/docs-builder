@@ -20,6 +20,20 @@ Besides the components, the guide lists the heroes and landing sections in every
 The previews are written by the real pipeline, not copied from it. A small sample documentation set, including a hub page and a page that uses every directive and role, is built by the real generator with the new design on. The Codex landing and group pages come from the real Codex navigation and views over a few sample sets, and the API pages from the real API Explorer over a made-up spec. The previews need no repository.
 Each is also served on its own at `/style-guide/preview/<id>`.
 
+### All states
+
+The **All states** page, at `/style-guide/states`, lists every page and state the UI exposes: guide pages, every component example, layout samples and whole-page previews.
+Each state has a stable id and its own address, `/style-guide/state/<id>`, which renders it alone, for example `/style-guide/state/component/actions/btn/primary` or `/style-guide/state/preview/api-operation`.
+Add `?flags=off` to render a state without `NAVIGATION_PREVIEW`: the page then loads `styles.css` and `main.js` and is built by the legacy views.
+The previews can be shown both ways, except for two that are built from design-system parts with no legacy counterpart (`assembler-article-island` and `codex-docs-group`); those answer `404` with `?flags=off`.
+Component examples only have the design-system form for now.
+The ids come from `UiStateCatalog`, which is also the list the tests walk, so a new example or preview shows up on the page and in the checks without being named anywhere else.
+`/style-guide/preview/<id>` takes the same `?flags=off`.
+
+Tests render each preview with the flag on and off, and a guard test fails when a flag-on preview uses a class that no design-system stylesheet defines.
+The classes that are still undefined are pinned in `StyleGuidePreviewClassTests`; the test fails when a class gets a rule and is still listed, so the list only shrinks.
+The exported zip leaves the states page out, because it links to routes only the dev server has.
+
 The **Download** button in the guide header downloads a zip with every guide page and preview as static HTML, next to the design-system assets in `_static`.
 The pages link to each other and to the assets with relative paths, so the folder opens from disk or can be shared.
 

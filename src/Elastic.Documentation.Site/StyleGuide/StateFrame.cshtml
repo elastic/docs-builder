@@ -1,0 +1,29 @@
+@inherits RazorSlice<StateFrameModel>
+@using Elastic.Documentation.Site.StyleGuide
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="robots" content="noindex, nofollow">
+	<title>@Model.Title</title>
+	@if (Model.NavigationPreview)
+	{
+		@Elastic.Documentation.Site.Components.Chrome.ThemeSwitch.PreferencesScript.Inline
+		<link rel="stylesheet" href="@Model.Static("ds-layers.css")">
+		<link rel="stylesheet" href="@Model.Static("ds.css")">
+		<script type="module" src="@Model.Static("ds.js")"></script>
+		<meta name="docs:features" content="navigation-preview">
+	}
+	else
+	{
+		<link rel="stylesheet" href="@Model.Static("styles.css")">
+		<script type="module" src="@Model.Static("main.js")"></script>
+	}
+</head>
+<body>
+<div id="main-container">
+	<div class="sg-state"@(Model.Theme is { } theme ? new HtmlString($" data-theme=\"{theme}\"") : HtmlString.Empty)>@(new HtmlString(Model.Html))</div>
+</div>
+</body>
+</html>
