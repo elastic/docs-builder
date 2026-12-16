@@ -78,6 +78,7 @@ public static class StyleGuidePreviewCatalog
 		new("assembler-not-found", "Page not found", "Assembler", "The 404 page."),
 		new("api-catalog", "API catalog", "API", "The page that lists every API, one card each."),
 		new("api-product", "API landing page", "API", "One API's landing page: its overview and the groups of operations."),
+		new("api-group", "API group page", "API", "The page of one group of operations: its description and the operations it holds."),
 		new(
 			"api-operation",
 			"Operation with examples",
