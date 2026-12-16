@@ -145,6 +145,10 @@ public sealed class ScrubberProcessor(
 				var changedProducts = await noteAmendReconciler.ReconcileAsync(work.Scope, notesByVersion, ctx);
 				await ReconcileChangedRegistriesAsync(changedProducts, ctx);
 			}
+			catch (AmendReconcileAbortedException e)
+			{
+				await RefreshThenFailAsync(e, work, failedIds, ctx);
+			}
 			catch (Exception e) when (e is not OperationCanceledException)
 			{
 				_logger.LogError(
@@ -178,6 +182,29 @@ public sealed class ScrubberProcessor(
 
 		_metrics.AddFailedMessages(failedIds.Count);
 		return [.. failedIds];
+	}
+
+	// Sidecars written before the abort raise no event, so their registries are rebuilt now; the message still fails and is redelivered.
+	private async Task RefreshThenFailAsync(AmendReconcileAbortedException aborted, GroupWork work, HashSet<string> failedIds, Cancel ctx)
+	{
+		_logger.LogError(
+			aborted.InnerException,
+			"Notes reconcile for {Scope} stopped on an unreadable object; failing its {Count} contributing message(s)",
+			work.Scope,
+			work.MessageIds.Count
+		);
+		failedIds.UnionWith(work.MessageIds);
+		try
+		{
+			await ReconcileChangedRegistriesAsync(aborted.ChangedProducts, ctx);
+		}
+		catch (Exception e) when (e is not OperationCanceledException)
+		{
+			_logger.LogError(
+				e,
+				"Refreshing the registries of the products changed before the abort failed; the redelivery repeats the notes reconcile"
+			);
+		}
 	}
 
 	// The amend-notes file is written straight to the public bucket, which raises no event, so the

@@ -19,3 +19,15 @@ public sealed class UnreadableObjectException(string message) : Exception(messag
 		return new UnreadableObjectException($"Could not read s3://{bucket}/{key}: {reason}. {consequence}");
 	}
 }
+
+/// <summary>
+/// An <see cref="UnreadableObjectException"/> that stopped the amend reconcile after some products had already changed their
+/// amend-notes sidecar. The caller refreshes <see cref="ChangedProducts"/> registries, then fails the message.
+/// </summary>
+public sealed class AmendReconcileAbortedException(
+	IReadOnlyCollection<string> changedProducts,
+	UnreadableObjectException inner
+) : Exception(inner.Message, inner)
+{
+	public IReadOnlyCollection<string> ChangedProducts { get; } = [.. changedProducts];
+}

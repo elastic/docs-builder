@@ -57,6 +57,7 @@ public sealed class NoteAmendReconciler(
 	/// <param name="notesScope">The notes scope for this repo.</param>
 	/// <param name="notesByVersion">Output of <see cref="NotesIndexReconciler.ReconcileRepoAsync"/>.</param>
 	/// <param name="ctx">Cancellation token.</param>
+	/// <exception cref="AmendReconcileAbortedException">An object could not be read after earlier products changed their sidecars.</exception>
 	/// <returns>
 	/// The products whose registry needs a rebuild: the amend-notes file was written or deleted, or it
 	/// exists but the registry does not list it yet. Writing the file raises no event that would do it.
@@ -86,8 +87,17 @@ public sealed class NoteAmendReconciler(
 		foreach (var product in products)
 		{
 			ctx.ThrowIfCancellationRequested();
-			if (await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, ctx))
-				changedProducts.Add(product);
+			try
+			{
+				if (await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, ctx))
+					changedProducts.Add(product);
+			}
+			catch (UnreadableObjectException e) when (changedProducts.Count > 0)
+			{
+				// Sidecars already changed raise no event, and a redelivery finds them unchanged and listed, so
+				// the caller must still refresh their registries before it fails the message.
+				throw new AmendReconcileAbortedException(changedProducts, e);
+			}
 		}
 
 		// Re-write notes indexes with the updated bundle_seq values.

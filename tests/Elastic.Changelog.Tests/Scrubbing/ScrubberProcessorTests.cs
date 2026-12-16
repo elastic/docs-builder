@@ -602,6 +602,75 @@ public class ScrubberProcessorTests
 	}
 
 	[Test]
+	public async Task Process_UnreadableAmendInALaterProduct_StillListsTheSidecarAnEarlierProductWrote_AndFailsTheMessage()
+	{
+		const string noteKey = "changelog/elastic/elasticsearch/main/note-rollover.yml";
+		// language=yaml
+		const string noteYaml =
+			"""
+			title: Known rollover issue
+			type: known-issue
+			products:
+			  - product: elasticsearch
+			    versions: [9.3.0]
+			    lifecycle: ga
+			""";
+		_ = _s3.Seed(PrivateBucket, noteKey, noteYaml);
+		_ = A.CallTo(() => _scrubber.ScrubAsync(A<string>._, A<string>._, A<Cancel>._)).ReturnsLazily(
+			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult { Content = content })
+		);
+
+		string ParentOf(string product) =>
+			ReleaseNotesSerialization.SerializeBundle(new Bundle
+			{
+				Products = [new BundledProduct(product, target: "9.3.0", lifecycle: Lifecycle.Ga)],
+				Entries =
+				[
+					new BundledEntry
+					{
+						File = new BundledFile { Name = "main/pr-100.yaml", Checksum = "abc123" },
+						Title = "Shipped entry",
+						Type = ChangelogEntryType.BugFix
+					}
+				]
+			});
+
+		_ = _s3.Seed(PublicBucket, "bundle/elasticsearch/elasticsearch-9.3.0.yaml", ParentOf("elasticsearch"));
+		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/elasticsearch-9.3.0.yaml", ParentOf("elasticsearch"));
+		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", "bundle/elasticsearch/elasticsearch-9.3.0.yaml")], Ctx);
+		failed.Should().BeEmpty();
+
+		// Kibana sorts after elasticsearch and lists a human amend that cannot be read.
+		_ = _s3.Seed(PublicBucket, "bundle/kibana/kibana-9.3.0.yaml", ParentOf("kibana"));
+		_ = _s3.Seed(PublicBucket, "bundle/kibana/kibana-9.3.0.amend-1.yaml", "products: [unclosed\nentries: {");
+		var kibanaRegistry = new ChangelogRegistry
+		{
+			Product = "kibana",
+			Bundles =
+			[
+				new ChangelogRegistryBundle { File = "kibana-9.3.0.yaml", Target = "9.3.0" },
+				new ChangelogRegistryBundle { File = "kibana-9.3.0.amend-1.yaml", Target = "9.3.0" }
+			]
+		};
+		_ = _s3.Seed(
+			PublicBucket,
+			"bundle/kibana/registry.json",
+			JsonSerializer.Serialize(kibanaRegistry, ChangelogRegistryJsonContext.Default.ChangelogRegistry)
+		);
+
+		var message = Message("ObjectCreated:Put", noteKey);
+		failed = await _processor.ProcessAsync([message], Ctx);
+
+		failed.Should().BeEquivalentTo([message.MessageId]);
+		_s3.Exists(PublicBucket, "bundle/elasticsearch/elasticsearch-9.3.0.amend-notes.yaml").Should().BeTrue();
+		PublicManifest("bundle/elasticsearch/registry.json")
+			.Bundles
+			.Select(b => b.File)
+			.Should()
+			.Contain("elasticsearch-9.3.0.amend-notes.yaml");
+	}
+
+	[Test]
 	public async Task Process_PassThroughMarker_DoesNotOverwriteExistingCanonicalContent()
 	{
 		// Issue 1: a private marker derived from raw (pre-allowlist) PRs can arrive after the
