@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
@@ -18,7 +17,7 @@ public record ApiSchema(string SchemaId, string DisplayName, string Category, IO
 {
 	public SchemaPageModel? CreatePageModel(ApiRenderContext context) => SchemaPageModel.Create(this, context);
 
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, SchemaPageModel? pageModel, Cancel ctx = default)
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, SchemaPageModel? pageModel, Cancel ctx = default)
 	{
 		var page = pageModel ?? SchemaPageModel.Create(this, context);
 		var viewModel = new SchemaViewModel(context) { Schema = this, Page = page };
@@ -49,7 +48,7 @@ public class SchemaNavigationItem(
 
 public record SchemaCategory(string Name, string Description) : IApiGroupingModel
 {
-	public Task RenderAsync(FileSystemStream stream, ApiRenderContext context, CancellationToken ctx = default) => Task.CompletedTask;
+	public Task RenderAsync(Stream stream, ApiRenderContext context, CancellationToken ctx = default) => Task.CompletedTask;
 }
 
 /// <summary>The Types sidebar heading. It groups the shared type pages after the endpoint groups.</summary>

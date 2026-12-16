@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Navigation;
@@ -26,7 +25,7 @@ public class ApiLanding : IApiGroupingModel
 			tag => ApiMarkdownFrontMatter.TagSummary(tag, context)
 		);
 
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default)
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default)
 	{
 		var overviewRows = pageModel as IReadOnlyList<ApiOverviewRow> ?? OverviewRows(context);
 		var viewModel = new LandingViewModel(context) { Landing = this, ApiInfo = context.Model.Info, OverviewRows = overviewRows };
@@ -34,7 +33,7 @@ public class ApiLanding : IApiGroupingModel
 		await slice.RenderAsync(stream, cancellationToken: ctx);
 	}
 
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, Cancel ctx = default) =>
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, Cancel ctx = default) =>
 		await RenderAsync(stream, context, null, ctx);
 
 	public Task<string?> RenderCommonMarkAsync(ApiRenderContext context, object? pageModel, Cancel ctx = default)
