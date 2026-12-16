@@ -93,24 +93,72 @@ public class NotesIndexReconcilerTests
 		(await _reconciler.ReadIndexPathsAsync(IndexKey, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
 
 	[Test]
-	public async Task ReadIndexPaths_IndexHoldingJsonNull_IsNoNotesIndex()
+	public async Task ReadIndexPaths_IndexHoldingJsonNull_IsUnreadableNotAbsent()
 	{
-		// Behaviour kept, candidate bug: an index object that holds the JSON literal null reads as "no index", so no filtering happens.
 		var key = IndexKey;
 		_ = _s3.Seed(PublicBucket, key, "null");
 
-		(await _reconciler.ReadIndexPathsAsync(key, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
+		var result = await _reconciler.ReadIndexPathsAsync(key, Ctx);
+
+		result.Value.Should().BeOfType<UnreadableNotesIndex>().Which.Problem.Key.Should().Be(key);
 	}
 
 	[Test]
-	public async Task ReadIndexPaths_UnparsableIndex_Throws()
+	public async Task StampBundleSeq_IndexHoldingJsonNull_IsSkippedAndLeftUntouched()
+	{
+		var key = IndexKey;
+		_ = _s3.Seed(PublicBucket, key, "null");
+
+		var result = await _reconciler.StampBundleSeqAsync(
+			key,
+			new NotesIndexMetadata("elasticsearch", "9.0.0"),
+			new Dictionary<string, int> { ["main/a.yml"] = 1 },
+			Ctx
+		);
+
+		result.Value.Should().BeOfType<StampSkipped>().Which.Problem.Key.Should().Be(key);
+		_s3.Puts.Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task ReconcileRepo_ExistingIndexWithStampedBundleSeq_KeepsTheValuesForListedNotes()
+	{
+		SeedNote("main", "note-a.yml", NoteYaml);
+		_ = _s3.Seed(
+			PublicBucket,
+			ChangelogKeys.NotesIndexKey("elastic", "elasticsearch", "9.0.0"),
+			JsonSerializer.Serialize(
+				new NotesIndex { Notes = [new NoteIndexEntry { Path = "main/note-a.yml", BundleSeq = 2 }] },
+				NotesIndexJsonContext.Default.NotesIndex
+			)
+		);
+
+		var byVersion = await _reconciler.ReconcileRepoAsync(NotesScope(), Ctx);
+
+		ReadIndex("9.0.0").Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(2);
+		byVersion["9.0.0"].Should().ContainSingle().Which.BundleSeq.Should().Be(2);
+	}
+
+	[Test]
+	public async Task ReconcileRepo_IndexHoldingJsonNull_IsRebuiltFromTheNotes()
+	{
+		SeedNote("main", "note-a.yml", NoteYaml);
+		_ = _s3.Seed(PublicBucket, ChangelogKeys.NotesIndexKey("elastic", "elasticsearch", "9.0.0"), "null");
+
+		_ = await _reconciler.ReconcileRepoAsync(NotesScope(), Ctx);
+
+		ReadIndex("9.0.0").Notes.Should().ContainSingle().Which.Path.Should().Be("main/note-a.yml");
+	}
+
+	[Test]
+	public async Task ReadIndexPaths_UnparsableIndex_IsUnreadableNotAbsent()
 	{
 		var key = IndexKey;
 		_ = _s3.Seed(PublicBucket, key, "{ not json");
 
-		var act = () => _reconciler.ReadIndexPathsAsync(key, Ctx);
+		var result = await _reconciler.ReadIndexPathsAsync(key, Ctx);
 
-		_ = await act.Should().ThrowAsync<JsonException>();
+		result.Value.Should().BeOfType<UnreadableNotesIndex>().Which.Problem.Key.Should().Be(key);
 	}
 
 	private static string IndexKey => ChangelogKeys.NotesIndexKey("elastic", "elasticsearch", "elasticsearch", "9.0.0");

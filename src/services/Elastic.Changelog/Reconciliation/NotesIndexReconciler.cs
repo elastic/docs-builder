@@ -8,6 +8,7 @@ using System.Text.Json;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.Reconciliation;
@@ -90,7 +91,7 @@ public sealed class NotesIndexReconciler(
 			return new Dictionary<string, IReadOnlyList<NoteIndexEntry>>();
 		}
 
-		var writes = BuildIndexWrites(org, repo, byProductVersion, byVersion);
+		var writes = await CarryForwardBundleSeqAsync(BuildIndexWrites(org, repo, byProductVersion, byVersion), ctx);
 		var written = new Dictionary<string, IReadOnlyList<NoteIndexEntry>>(StringComparer.Ordinal);
 		try
 		{
@@ -118,6 +119,29 @@ public sealed class NotesIndexReconciler(
 		}
 
 		return written;
+	}
+
+	// An existing index keeps the bundle_seq it holds for notes that are still listed. The amend reconcile restamps every item it can
+	// read; an item it has to isolate (an unreadable bundle) would otherwise be reset to 0 here and stay wrong.
+	private async Task<List<NotesIndexWrite>> CarryForwardBundleSeqAsync(List<NotesIndexWrite> writes, Cancel ctx)
+	{
+		var carried = new List<NotesIndexWrite>(writes.Count);
+		foreach (var write in writes)
+		{
+			var read = await ReadIndexAsync(write.Key, ctx);
+			var prior = read switch
+			{
+				Loaded<IndexRead> loaded => loaded.Value.Index.Notes.ToDictionary(n => n.Path, n => n.BundleSeq, StringComparer.Ordinal),
+				// Absent or unreadable: the index is rebuilt from the notes alone, which is what repairs it.
+				Missing => [],
+				Unreadable<IndexRead> => []
+			};
+			carried.Add(write with
+			{
+				Entries = [.. write.Entries.Select(e => prior.TryGetValue(e.Path, out var seq) ? e with { BundleSeq = seq } : e)]
+			});
+		}
+		return carried;
 	}
 
 	private static void AddIndexEntry(Dictionary<string, List<NoteIndexEntry>> map, string groupKey, string poolRelativePath)
@@ -333,36 +357,61 @@ public sealed class NotesIndexReconciler(
 		}
 	}
 
-	/// <summary>The note paths an existing index lists, or <see cref="NoNotesIndex"/> when the index does not exist.</summary>
+	/// <summary>
+	/// The note paths an existing index lists, <see cref="NoNotesIndex"/> when the index does not exist, or
+	/// <see cref="UnreadableNotesIndex"/> when it exists but holds no usable body (an unparsable one, or the JSON literal <c>null</c>).
+	/// Reading that as absent would make the caller treat the repo as legacy and not filter anything.
+	/// </summary>
 	public async Task<NotesIndexPaths> ReadIndexPathsAsync(string key, Cancel ctx)
 	{
-		var (index, _) = await ReadIndexAsync(key, ctx);
-		// ReadIndexAsync also returns a null index for an object whose JSON is the literal null.
-		// Behaviour kept, candidate bug: that is reported as no index, so the caller treats the repo as legacy and does not filter.
-		return index is null ? new NoNotesIndex() : new IndexedNotePaths(index.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal));
+		var read = await ReadIndexAsync(key, ctx);
+		return read switch
+		{
+			Loaded<IndexRead> loaded =>
+				new IndexedNotePaths(loaded.Value.Index.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal)),
+			Missing => new NoNotesIndex(),
+			Unreadable<IndexRead> unreadable => new UnreadableNotesIndex(UnreadableObject.From(publicBucketName, key, unreadable.Findings))
+		};
 	}
 
 	/// <summary>
 	/// Sets <c>bundle_seq</c> on the entries of an existing index. The write is conditional on the
 	/// ETag of the body the new one is derived from and starts over when another reconcile got
-	/// there first, so a note added or removed in the meantime is never undone. Read failures other
-	/// than "not found" propagate so the event is redelivered.
+	/// there first, so a note added or removed in the meantime is never undone. An index that exists
+	/// but is unreadable is reported as <see cref="StampSkipped"/> and left untouched; other read failures
+	/// propagate so the event is redelivered.
 	/// </summary>
-	public async Task StampBundleSeqAsync(string key, NotesIndexMetadata metadata, IReadOnlyDictionary<string, int> seqByPath, Cancel ctx)
+	public async Task<StampOutcome> StampBundleSeqAsync(
+		string key,
+		NotesIndexMetadata metadata,
+		IReadOnlyDictionary<string, int> seqByPath,
+		Cancel ctx
+	)
 	{
 		for (var attempt = 1; attempt <= MaxWriteAttempts; attempt++)
 		{
 			ctx.ThrowIfCancellationRequested();
-			var (index, etag) = await ReadIndexAsync(key, ctx);
-			if (index is null)
-				return;
+			var read = await ReadIndexAsync(key, ctx);
+			// Isolated: the index stays exactly as it is.
+			if (read.Value is Unreadable<IndexRead> bad)
+				return new StampSkipped(UnreadableObject.From(publicBucketName, key, bad.Findings));
+			var current = read switch
+			{
+				Loaded<IndexRead> loaded => loaded.Value,
+				// Nothing to stamp: the index is not there (yet).
+				Missing => default,
+				Unreadable<IndexRead> => default
+			};
+			if (current is null)
+				return new StampDone();
+			var (index, etag) = current;
 
 			var stamped = index with
 			{
 				Notes = [.. index.Notes.Select(n => n with { BundleSeq = seqByPath.TryGetValue(n.Path, out var seq) ? seq : n.BundleSeq })]
 			};
 			if (stamped.Notes.SequenceEqual(index.Notes))
-				return;
+				return new StampDone();
 
 			var put = new PutObjectRequest
 			{
@@ -379,7 +428,7 @@ public sealed class NotesIndexReconciler(
 			{
 				_ = await s3Client.PutObjectAsync(put, ctx);
 				_metrics.IncrementRegistryWrites();
-				return;
+				return new StampDone();
 			}
 			catch (AmazonS3Exception ex) when (ex.StatusCode is HttpStatusCode.PreconditionFailed || (int)ex.StatusCode == 409)
 			{
@@ -388,20 +437,33 @@ public sealed class NotesIndexReconciler(
 				await Task.Delay((_retryBaseDelay * attempt) + TimeSpan.FromMilliseconds(Random.Shared.NextDouble() * 100), ctx);
 			}
 		}
+
+		return new StampDone();
 	}
 
-	private async Task<(NotesIndex? Index, string ETag)> ReadIndexAsync(string key, Cancel ctx)
+	private sealed record IndexRead(NotesIndex Index, string ETag);
+
+	private async Task<ReadResult<IndexRead>> ReadIndexAsync(string key, Cancel ctx)
 	{
 		try
 		{
 			using var response = await s3Client.GetObjectAsync(new GetObjectRequest { BucketName = publicBucketName, Key = key }, ctx);
 			await using var stream = response.ResponseStream;
 			var index = await JsonSerializer.DeserializeAsync(stream, NotesIndexJsonContext.Default.NotesIndex, ctx);
-			return (index, response.ETag);
+			// The JSON literal null deserializes to no value: the object exists but holds no index.
+			return index is null
+				? new Unreadable<IndexRead>([
+					new Diagnostic { Severity = Severity.Error, File = key, Message = "the index body is the JSON literal null" }
+				])
+				: new Loaded<IndexRead>(new IndexRead(index, response.ETag), []);
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
-			return (null, string.Empty);
+			return new Missing();
+		}
+		catch (JsonException ex)
+		{
+			return new Unreadable<IndexRead>([new Diagnostic { Severity = Severity.Error, File = key, Message = ex.Message }]);
 		}
 	}
 

@@ -55,6 +55,9 @@ internal sealed class FakeS3
 	/// <summary>Runs before every <c>ListObjectsV2</c> evaluation with the 1-based call number.</summary>
 	public Action<int>? OnList { get; set; }
 
+	/// <summary>Decides per <c>GetObject</c> whether it fails: return an exception to throw it (a 503 for a transient failure, a 404 for an object that vanished), null to serve the object.</summary>
+	public Func<GetObjectRequest, Exception?>? GetFault { get; set; }
+
 	private int _puts;
 	private int _deletes;
 	private int _gets;
@@ -169,6 +172,8 @@ internal sealed class FakeS3
 		{
 			Gets.Add(request);
 			n = ++_gets;
+			if (GetFault?.Invoke(request) is { } fault)
+				throw fault;
 			if (!Store(request.BucketName).TryGetValue(request.Key, out obj))
 				throw NotFound();
 		}
@@ -246,6 +251,12 @@ internal sealed class FakeS3
 		}
 		return new DeleteObjectResponse();
 	}
+
+	/// <summary>A transient S3 failure (HTTP 503) for <see cref="GetFault"/>.</summary>
+	public static AmazonS3Exception ServiceUnavailable() => new("Service Unavailable") { StatusCode = HttpStatusCode.ServiceUnavailable };
+
+	/// <summary>An S3 not-found for <see cref="GetFault"/>.</summary>
+	public static AmazonS3Exception NotFoundFault() => NotFound();
 
 	private static AmazonS3Exception NotFound() => new("Not Found") { StatusCode = HttpStatusCode.NotFound };
 
