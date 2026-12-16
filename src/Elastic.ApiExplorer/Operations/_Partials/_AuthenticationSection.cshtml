@@ -5,7 +5,7 @@
 @if (Model.Requirements.Count > 0)
 {
 	<div @ParamSectionHeader.WrapAttributes()>
-		@(await RenderPartialAsync<_ParamSectionHeader, ParamSectionHeader>(new ParamSectionHeader("Authentication", "authentication", [.. Model.Requirements.Select(static r => r.Label)], Style: SummaryStyle.Variants)))
+		@(await RenderPartialAsync<_ParamSectionHeader, ParamSectionHeader>(new ParamSectionHeader("Authentication", "authentication", [.. Model.Requirements.Select(static r => r.Label)], Style: ParamSummaryStyle.Variants)))
 		<div @ParamSectionHeader.BodyAttributes("authentication-list")>
 			@(await RenderPartialAsync<_AuthenticationTabs, AuthenticationSectionModel>(Model))
 		</div>

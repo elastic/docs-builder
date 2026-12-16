@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Operations;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
 using Elastic.Documentation.Site.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using static Elastic.ApiExplorer.Tests.TestSpecs;
@@ -47,7 +48,7 @@ public class MapBodyPageTests(ApiExplorerFixture fixture)
 	{
 		var page = await Build();
 
-		page.RequestSummaryStyle.Should().Be(SummaryStyle.Fields);
+		page.RequestSummaryStyle.Should().Be(ParamSummaryStyle.Fields);
 		page.RequestPropertyNames.Should().Equal("property name*");
 	}
 
