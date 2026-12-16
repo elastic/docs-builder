@@ -55,6 +55,14 @@ The `date` renders as you write it. Use sentence case, for example `Aug 2026`.
 
 Every field except `title` is optional. The example file uses each one once, so you can start from it and delete what you do not need.
 
+When the build cannot render the panel it reports one error and renders nothing:
+
+| Situation | Error |
+|---|---|
+| `hub-whats-new.yml` is missing, or has no entry for the product | `:product:` was not found in `hub-whats-new.yml`. |
+| The file is not valid YAML | The parse error, with its line and column. |
+| The file is empty, or `products:` has no entries | `:product:` cannot be resolved because the file defines no `products`. |
+
 ## Inline body
 
 Omit `:product:` and give the directive the same schema as a YAML body, for a one-off panel that does not belong in the shared file:

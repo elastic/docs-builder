@@ -223,7 +223,8 @@ public class SettingsBlock(DirectiveBlockParser parser, ParserContext context) :
 
 	/// <summary>
 	/// <see cref="Missing"/> when there is no settings file to read (the include was not found). <see cref="Unreadable{T}"/> when the YAML is invalid:
-	/// nothing is written to the collector for it, so its findings are empty and every caller renders no settings.
+	/// nothing is written to the collector here, so its findings are empty and every caller renders no settings. The anchors and the table of contents
+	/// read the file on the minimal parse, which suppresses diagnostics; the HTML and LLM renderers report the invalid YAML on the full parse.
 	/// </summary>
 	private ReadResult<YamlSettings> LoadSettings()
 	{
