@@ -281,14 +281,26 @@ public partial class ChangelogBundlingService(
 				}
 				// When an explicit config path is provided, load it (required, no fallback).
 				// Otherwise, discover from CWD: ./changelog.yml then ./docs/changelog.yml.
-				config = string.IsNullOrWhiteSpace(input.Config)
+				var profileLoad = string.IsNullOrWhiteSpace(input.Config)
 					? await _configLoader.LoadChangelogConfigurationForProfileMode(collector, ctx)
 					: await _configLoader.LoadChangelogConfigurationRequired(collector, input.Config, ctx);
-				if (config == null)
+				if (profileLoad is not Loaded<ChangelogConfiguration> profileConfig)
 					return false;
+				config = profileConfig.Value;
 			}
 			else if (_configLoader != null)
-				config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+			{
+				// Unreadable means the configuration is invalid and its errors are already reported
+				if (
+					await _configLoader.LoadChangelogConfiguration(
+						collector,
+						input.Config,
+						ctx
+					) is not Loaded<ChangelogConfiguration> loadedConfig
+				)
+					return false;
+				config = loadedConfig.Value;
+			}
 
 			// Handle profile-based bundling
 			if (!string.IsNullOrWhiteSpace(input.Profile))

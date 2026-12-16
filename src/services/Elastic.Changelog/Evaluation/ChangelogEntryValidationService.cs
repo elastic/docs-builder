@@ -46,7 +46,15 @@ public class ChangelogEntryValidationService(
 	/// </summary>
 	public async Task<bool> ValidateEntries(IDiagnosticsCollector collector, ValidateEntriesArguments input, Cancel ctx)
 	{
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.ConfigFile, ctx) ?? ChangelogConfiguration.Default;
+		// A missing file loads the defaults; Unreadable means the configuration is invalid and its errors are already reported.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.ConfigFile, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
 		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 

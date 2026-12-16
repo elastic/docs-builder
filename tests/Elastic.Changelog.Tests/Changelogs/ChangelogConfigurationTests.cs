@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Testing;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
@@ -35,7 +36,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -81,7 +86,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -129,7 +138,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -177,7 +190,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -226,7 +243,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -276,7 +297,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().BeNull();
@@ -321,7 +346,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().BeNull();
@@ -367,7 +396,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().BeNull();
@@ -418,7 +451,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -461,7 +498,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().BeNull();
@@ -952,7 +993,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		try
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
-			return await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			return (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 		}
 		finally
 		{
@@ -991,7 +1036,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1033,7 +1082,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1059,7 +1112,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert – ChangelogConfiguration.Default is returned; Bundle is null so CLI fallbacks apply
 			config.Should().NotBeNull("LoadChangelogConfiguration returns Default when no file is found");
@@ -1102,7 +1159,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1151,7 +1212,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1198,7 +1263,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1244,7 +1313,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		{
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			config.Should().NotBeNull();
 			Collector.Errors.Should().Be(0);
@@ -1295,7 +1368,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().NotBeNull();
@@ -1339,7 +1416,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			FileSystem.Directory.SetCurrentDirectory(configDir);
 
 			// Act
-			var config = await configLoader.LoadChangelogConfiguration(Collector, null, TestContext.Current!.Execution.CancellationToken);
+			var config = (await configLoader.LoadChangelogConfiguration(
+				Collector,
+				null,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 
 			// Assert
 			config.Should().BeNull();
@@ -1372,7 +1453,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1401,7 +1486,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			""";
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		Collector.Errors.Should().Be(0);
@@ -1426,7 +1515,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().BeNull();
@@ -1590,7 +1683,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().BeNull();
@@ -1617,7 +1714,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert — config loads (backward compat) but warns
 		config.Should().NotBeNull();
@@ -1652,7 +1753,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1774,7 +1879,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1817,7 +1926,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().BeNull();
@@ -1850,7 +1963,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1879,7 +1996,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1911,7 +2032,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().BeNull();
@@ -1933,7 +2058,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			""";
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		Collector.Errors.Should().Be(0);
@@ -1957,7 +2086,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
 		// Act
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		// Assert
 		config.Should().NotBeNull();
@@ -1989,7 +2122,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			""";
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		Collector.Errors.Should().Be(0);
@@ -2020,7 +2157,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 			""";
 		await FileSystem.File.WriteAllTextAsync(configPath, configContent, TestContext.Current!.Execution.CancellationToken);
 
-		var config = await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		Collector.Errors.Should().Be(0);
@@ -2033,7 +2174,11 @@ public class ChangelogConfigurationTests() : ChangelogTestBase()
 		var configPath = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelog.yml");
 		FileSystem.Directory.CreateDirectory(FileSystem.Path.GetDirectoryName(configPath)!);
 		await FileSystem.File.WriteAllTextAsync(configPath, bundleYaml, TestContext.Current!.Execution.CancellationToken);
-		return await configLoader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		return (await configLoader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 	}
 
 	[Test]

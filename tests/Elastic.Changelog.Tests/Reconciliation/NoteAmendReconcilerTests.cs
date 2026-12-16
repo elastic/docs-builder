@@ -385,6 +385,55 @@ public class NoteAmendReconcilerTests
 		index.Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(1);
 	}
 
+	private const string UnparsableYaml = "products: [unclosed\nentries: {";
+
+	[Test]
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task HumanAmendMissingOrUnreadable_IsSkipped_TheNoteItShippedIsClassedLate(bool unreadable)
+	{
+		// A missing and an unreadable amend are skipped alike (behaviour kept, candidate bug for the unreadable one):
+		// the note the amend shipped looks late, so the amend-notes sidecar is written.
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent, humanAmend));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		if (unreadable)
+			_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeTrue();
+	}
+
+	[Test]
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task ParentBundleMissingOrUnreadable_IsSkippedLikeNoParent_SeqRemainsZero(bool unreadable)
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		if (unreadable)
+			_s3.Seed(PublicBucket, BundleKey(parent), UnparsableYaml);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		var changed = await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		changed.Should().BeEmpty();
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		var index = ReadNotesIndex(_s3.ContentOf(PublicBucket, ChangelogKeys.NotesIndexKey(Org, Repo, Version)));
+		index.Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(0);
+	}
+
 	[Test]
 	public async Task ParentBundleHasNoFileAnnotations_Skipped_SeqRemainsZero()
 	{

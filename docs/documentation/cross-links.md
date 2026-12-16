@@ -90,6 +90,12 @@ This downloads all published link indexes and checks if any of them reference pa
 - **Removing a heading** — a heading change can break fragment links from other repos
 - **Reorganizing structure** — moving files between directories invalidates existing cross-links
 
+The check covers each repository's `cross_links` and the targets of its [redirects](./redirects.md) that point into another repository (`other-repo://path/page.md`), whether or not the redirect target is listed under `cross_links`. Removing or moving a page that another repository redirects to fails the check in your repository, with an error that names the redirect source:
+
+```text
+'elastic/<repo>' redirects '<source>' to unknown file: '<path>' in the '<your-repo>' cross link index
+```
+
 When inbound validation fails, it reports which repos and files contain the broken references, so you can coordinate fixes or add [redirects](./redirects.md).
 
 For how all of this is enabled by the distributed build model, see [distributed builds](./distributed-builds.md).

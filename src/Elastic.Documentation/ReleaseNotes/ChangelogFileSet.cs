@@ -10,9 +10,25 @@ namespace Elastic.Documentation.ReleaseNotes;
 /// The changelog files of one directory that a change touches, with the files already there: the paths whose entries must be unique per pull request.
 /// Notes and other files are not entries and do not count.
 /// </summary>
-public sealed record ChangelogFileSet(IReadOnlyList<string> Paths) : IHaveConstraints<ChangelogFileSet>
+[Constraints]
+public sealed partial record ChangelogFileSet(IReadOnlyList<string> Paths)
 {
-	public static ConstraintSet<ChangelogFileSet> Constraints => ChangelogFileSetConstraints.All;
+	/// <summary>Every rule a <see cref="ChangelogFileSet"/> satisfies.</summary>
+	private static readonly ConstraintSet<ChangelogFileSet> Rules = Constraints<ChangelogFileSet>.Define.Add(
+		Constraints<ChangelogFileSet>.Check(
+			set =>
+				[
+					.. set.Duplicates().Select(
+						d => Violation.Error(
+							$"PR #{d.PrNumber} has more than one changelog file: {string.Join(", ", d.Paths)}. " +
+								"Each pull request has one entry, and only one of these files is kept in the release notes. " +
+								"Merge them into one file or delete all but one."
+						)
+					)
+				]
+		).Describe("A pull request has at most one changelog entry file in a directory."),
+		"one-entry-file-per-pull-request"
+	);
 
 	/// <summary>The entry files of the set grouped by pull request number, in path order, for every number that has more than one.</summary>
 	public IReadOnlyList<(int PrNumber, IReadOnlyList<string> Paths)> Duplicates() =>
@@ -26,22 +42,4 @@ public sealed record ChangelogFileSet(IReadOnlyList<string> Paths) : IHaveConstr
 				.OrderBy(g => g.Key)
 				.Select(g => (g.Key, (IReadOnlyList<string>)[.. g.Select(f => f.Path).Order(StringComparer.Ordinal)]))
 		];
-}
-
-/// <summary>Every rule a <see cref="ChangelogFileSet"/> satisfies.</summary>
-[Constraints<ChangelogFileSet>]
-public static partial class ChangelogFileSetConstraints
-{
-	public static readonly Constraint<ChangelogFileSet> OneEntryFilePerPullRequest = Constraints<ChangelogFileSet>.Check(
-		set =>
-			[
-				.. set.Duplicates().Select(
-					d => Violation.Error(
-						$"PR #{d.PrNumber} has more than one changelog file: {string.Join(", ", d.Paths)}. " +
-							"Each pull request has one entry, and only one of these files is kept in the release notes. " +
-							"Merge them into one file or delete all but one."
-					)
-				)
-			]
-	).Describe("A pull request has at most one changelog entry file in a directory.");
 }

@@ -1,0 +1,2 @@
+passed: false
+error https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/gamma/main/links.json 'elastic/alpha' redirects 'gamma.md' to unknown file: 'gone.md' in the 'gamma' cross link index: https://elastic-docs-link-index.s3.us-east-2.amazonaws.com/elastic/gamma/main/links.json

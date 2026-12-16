@@ -107,7 +107,10 @@ public class ChangelogUploadService(
 
 		var directories = args.ArtifactType is ArtifactType.Bundle or ArtifactType.Amend
 			? await ResolveBundleScanDirectories(collector, args, ctx)
-			: [await ResolveChangelogDirectory(collector, args, ctx) ?? "docs/changelog"];
+			: await ResolveChangelogDirectories(collector, args, ctx);
+		// null means the configuration is invalid and its errors are already reported
+		if (directories == null)
+			return false;
 
 		var existing = directories.Where(d => !string.IsNullOrWhiteSpace(d) && _fileSystem.Directory.Exists(d)).ToList();
 		if (existing.Count == 0)
@@ -665,7 +668,7 @@ public class ChangelogUploadService(
 		dirs.Add(directory);
 	}
 
-	private async Task<IReadOnlyList<string>> ResolveBundleScanDirectories(
+	private async Task<IReadOnlyList<string>?> ResolveBundleScanDirectories(
 		IDiagnosticsCollector collector,
 		ChangelogUploadArguments args,
 		Cancel ctx
@@ -674,19 +677,29 @@ public class ChangelogUploadService(
 		if (!string.IsNullOrWhiteSpace(args.Directory) || _configLoader == null)
 			return CollectBundleScanDirectories(args.Directory, null);
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx).ConfigureAwait(false);
-		return CollectBundleScanDirectories(null, config, _fileSystem);
+		return await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx).ConfigureAwait(false) switch
+		{
+			Loaded<ChangelogConfiguration> loaded => CollectBundleScanDirectories(null, loaded.Value, _fileSystem),
+			Unreadable<ChangelogConfiguration> => null
+		};
 	}
 
-	private async Task<string?> ResolveChangelogDirectory(IDiagnosticsCollector collector, ChangelogUploadArguments args, Cancel ctx)
+	private async Task<IReadOnlyList<string>?> ResolveChangelogDirectories(
+		IDiagnosticsCollector collector,
+		ChangelogUploadArguments args,
+		Cancel ctx
+	)
 	{
 		if (!string.IsNullOrWhiteSpace(args.Directory))
-			return args.Directory;
+			return [args.Directory];
 
 		if (_configLoader == null)
-			return "docs/changelog";
+			return ["docs/changelog"];
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx);
-		return config?.Bundle?.Directory ?? "docs/changelog";
+		return await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx) switch
+		{
+			Loaded<ChangelogConfiguration> loaded => [loaded.Value.Bundle?.Directory ?? "docs/changelog"],
+			Unreadable<ChangelogConfiguration> => null
+		};
 	}
 }
