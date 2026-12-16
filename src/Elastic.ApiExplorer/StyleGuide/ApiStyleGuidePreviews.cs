@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
@@ -209,20 +210,13 @@ public static class ApiStyleGuidePreviews
 		}
 	}
 
-	// The views write to a file stream, so a page is rendered to a temporary file and read back.
+	// The views write to a file stream, so a page is rendered to a file of an in-memory file system and read back.
 	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
 	{
-		var fileSystem = new FileSystem();
-		var path = fileSystem.Path.Combine(fileSystem.Path.GetTempPath(), $"style-guide-api-{Guid.NewGuid():N}.html");
-		try
-		{
-			await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
-				await render(stream);
-			return await fileSystem.File.ReadAllTextAsync(path);
-		}
-		finally
-		{
-			fileSystem.File.Delete(path);
-		}
+		var fileSystem = new MockFileSystem();
+		var path = fileSystem.Path.Combine(fileSystem.Path.GetPathRoot(Environment.CurrentDirectory)!, "style-guide-api.html");
+		await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
+			await render(stream);
+		return await fileSystem.File.ReadAllTextAsync(path);
 	}
 }
