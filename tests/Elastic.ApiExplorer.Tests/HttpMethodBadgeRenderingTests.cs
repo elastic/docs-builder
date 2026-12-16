@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using AwesomeAssertions;
-using Elastic.ApiExplorer._Partials;
+using Elastic.Documentation.Site.Components.Primitives.Method;
 using Nullean.Snapshots;
 using RazorSlices;
 
@@ -12,7 +12,9 @@ namespace Elastic.ApiExplorer.Tests;
 public class HttpMethodBadgeRenderingTests
 {
 	private static ValueTask<string> RenderAsync(params string[] methods) =>
-		_HttpMethodBadge.Create(methods).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		_MethodChip.Create(new MethodChipModel { Methods = methods }).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 
 	[Test]
 	public async Task Render_OneMethod_IsALoneChip()
