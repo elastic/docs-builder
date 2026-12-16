@@ -88,7 +88,7 @@
 		@(await RenderPartialAsync<_RequiredPrivileges, AuthorizationSectionModel>(Model.Authorization))
 	}
 	@(await RenderPartialAsync<_AuthorizationSection, AuthorizationSectionModel>(Model.Authorization))
-	@(await RenderPartialAsync(_ExpandAllControl.Create(true)))
+	@(await RenderPartialAsync(_ExpandAll.Create(new ExpandAllModel { Standalone = true })))
 	@foreach (var section in pageModel.ParameterSections)
 	{
 		@(await RenderPartialAsync<_ParameterListSection, ParameterListSection>(section))

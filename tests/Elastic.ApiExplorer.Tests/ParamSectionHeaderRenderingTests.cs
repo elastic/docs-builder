@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Operations._Partials;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
 using Nullean.Snapshots.Html;
 using RazorSlices;
 
@@ -16,7 +17,7 @@ public class ParamSectionHeaderRenderingTests
 	[Test]
 	public async Task Render_UnionRequestBody_ListsVariantsAsAlternatives()
 	{
-		var html = await Render(new ParamSectionHeader("Request", "request-body", ["EqlRule", "QueryRule"], SummaryStyle.Variants));
+		var html = await Render(new ParamSectionHeader("Request", "request-body", ["EqlRule", "QueryRule"], ParamSummaryStyle.Variants));
 
 		html.Should().MatchInlineHtmlSnapshot(
 			"""
@@ -42,7 +43,7 @@ public class ParamSectionHeaderRenderingTests
 	[Test]
 	public async Task Render_JsonFields_AreBracedAsAnObject()
 	{
-		var html = await Render(new ParamSectionHeader("Request", "request-body", ["name", "query"], SummaryStyle.Fields));
+		var html = await Render(new ParamSectionHeader("Request", "request-body", ["name", "query"], ParamSummaryStyle.Fields));
 
 		html.Should().MatchInlineHtmlSnapshot(
 			"""
@@ -72,7 +73,7 @@ public class ParamSectionHeaderRenderingTests
 	[Test]
 	public async Task Render_ParametersAndOtherNames_ArePlainLists()
 	{
-		var html = await Render(new ParamSectionHeader("Query parameters", "query-params", ["pretty", "human"], SummaryStyle.List));
+		var html = await Render(new ParamSectionHeader("Query parameters", "query-params", ["pretty", "human"], ParamSummaryStyle.List));
 
 		html.Should().MatchInlineHtmlSnapshot(
 			"""
@@ -98,7 +99,7 @@ public class ParamSectionHeaderRenderingTests
 	[Test]
 	public async Task Render_SummaryNames_AreGeneratedContentSoFindInPageSkipsThem()
 	{
-		var html = await Render(new ParamSectionHeader("Query parameters", "query-params", ["pretty"], SummaryStyle.List));
+		var html = await Render(new ParamSectionHeader("Query parameters", "query-params", ["pretty"], ParamSummaryStyle.List));
 
 		// The name is an attribute, not text in the page, so Ctrl+F finds the field in the section body instead.
 		html.Should().MatchInlineHtmlSnapshot(
@@ -124,7 +125,7 @@ public class ParamSectionHeaderRenderingTests
 	[Test]
 	public async Task Render_FieldsWithNoNames_HaveNothingToBrace()
 	{
-		var html = await Render(new ParamSectionHeader("Request body", "request-body", [], SummaryStyle.Fields));
+		var html = await Render(new ParamSectionHeader("Request body", "request-body", [], ParamSummaryStyle.Fields));
 
 		html.Should().MatchInlineHtmlSnapshot(
 			"""

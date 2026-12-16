@@ -8,6 +8,7 @@ using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Operations._Partials;
 using Elastic.Documentation.Navigation;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
 using Elastic.Documentation.Site.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nullean.Snapshots.Html;
@@ -69,7 +70,7 @@ public class ArrayBodyTests(ApiExplorerFixture fixture)
 		var response = page.Responses.Single(r => r.StatusCode == "200").Contents.Single();
 		response.IsArray.Should().BeTrue();
 		response.Properties!.Items.Select(p => p.Name).Should().Equal("alias", "index");
-		page.RequestSummaryStyle.Should().Be(SummaryStyle.ArrayOfFields);
+		page.RequestSummaryStyle.Should().Be(ParamSummaryStyle.ArrayOfFields);
 		page.RequestPropertyNames.Should().Equal("alias", "index");
 	}
 
@@ -120,9 +121,11 @@ public class ArrayBodyTests(ApiExplorerFixture fixture)
 	[Test]
 	public async Task Render_ArrayRequestSummary_WrapsTheFieldNamesInBracketsAndBraces()
 	{
-		var html = await _ParamSummary.Create(
-			new ParamSectionHeader("Request body", "request-body", ["alias"], SummaryStyle.ArrayOfFields)
-		).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+		var html = await _ParamSummary.Create(new ParamSummaryModel
+		{
+			Names = ["alias"],
+			Style = ParamSummaryStyle.ArrayOfFields
+		}).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
 		html.Should().MatchInlineHtmlSnapshot(
 			"""
