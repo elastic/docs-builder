@@ -40,6 +40,7 @@ using Elastic.Documentation.Site.Components.Pages.ApiReference.ExpandAll;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.Privileges;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.SectionLinks;
 using Elastic.Documentation.Site.Components.Pages.SearchPage;
 using Elastic.Documentation.Site.Components.Primitives.AppliesBadge;
 using Elastic.Documentation.Site.Components.Primitives.AppliesPopover;
@@ -201,7 +202,14 @@ public static class StyleGuideCatalog
 			SplitButtonExamples.SplitButtons,
 			CopyButtonExamples.Buttons
 		],
-		["api"] = [RailFactsExamples.Facts, ParamSummaryExamples.Summaries, ExpandAllExamples.Toggles, PrivilegesExamples.Privileges],
+		["api"] =
+		[
+			RailFactsExamples.Facts,
+			ParamSummaryExamples.Summaries,
+			ExpandAllExamples.Toggles,
+			PrivilegesExamples.Privileges,
+			SectionLinksExamples.Bars
+		],
 		["content"] = [],
 		["chrome"] =
 		[
