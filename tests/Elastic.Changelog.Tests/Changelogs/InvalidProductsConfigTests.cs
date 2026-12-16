@@ -14,6 +14,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Changelogs;
@@ -102,7 +103,7 @@ public class InvalidProductsConfigTests : ChangelogTestBase
 	{
 		await Write(Types + "\n" + products);
 
-		var config = await Loader.LoadChangelogConfiguration(Collector, ConfigPath, Ct);
+		var config = (await Loader.LoadChangelogConfiguration(Collector, ConfigPath, Ct)).ValueOrNull();
 
 		config.Should().BeNull(scenario);
 		AssertFailedWith(message);
@@ -113,7 +114,7 @@ public class InvalidProductsConfigTests : ChangelogTestBase
 	{
 		await Write(Types + "\nproducts:\n  available: [elasticsearch]\n  default:\n    - product: kibana\n");
 
-		var config = await Loader.LoadChangelogConfiguration(Collector, ConfigPath, Ct);
+		var config = (await Loader.LoadChangelogConfiguration(Collector, ConfigPath, Ct)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		config!.ProductsConfiguration!.Default!.Single().Product.Should().Be("kibana");
@@ -123,7 +124,7 @@ public class InvalidProductsConfigTests : ChangelogTestBase
 	[Test]
 	public async Task Load_NoFile_FallsBackToDefaults()
 	{
-		var config = await Loader.LoadChangelogConfiguration(Collector, MissingPath, Ct);
+		var config = (await Loader.LoadChangelogConfiguration(Collector, MissingPath, Ct)).ValueOrNull();
 
 		config.Should().NotBeNull();
 		Collector.Errors.Should().Be(0);

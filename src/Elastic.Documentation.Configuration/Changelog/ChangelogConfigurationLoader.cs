@@ -23,6 +23,9 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 {
 	private const string EmptyDocumentMessage = "Failed to deserialize changelog configuration YAML.";
 
+	// An unreadable load whose errors were already written to the caller's collector, so it carries no findings of its own.
+	private static readonly LoadResult<ChangelogConfiguration> Reported = new Unreadable<ChangelogConfiguration>([]);
+
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogConfigurationLoader>();
 
 	private static readonly YamlSerializerOptions ConfigurationOptions = YamlStaticContext.Default.CreateOptions(
@@ -91,9 +94,13 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 	}
 
 	/// <summary>
-	/// Loads changelog configuration from file or returns default configuration
+	/// Loads changelog configuration from file; a missing file loads the defaults. Findings are written to the collector and also ride in the result.
 	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfiguration(IDiagnosticsCollector collector, string? configPath, Cancel ctx)
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfiguration(
+		IDiagnosticsCollector collector,
+		string? configPath,
+		Cancel ctx
+	)
 	{
 		// Determine config file path
 		var finalConfigPath = configPath ?? fileSystem.Path.Join(fileSystem.Directory.GetCurrentDirectory(), "docs", "changelog.yml");
@@ -103,14 +110,14 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 
 		// Use default configuration if file doesn't exist. It goes through the same set as a file would (and satisfies it: a test pins that).
 		_logger.LogWarning("Changelog configuration not found at {ConfigPath}, using defaults", finalConfigPath);
-		return Check(ChangelogConfiguration.Default, finalConfigPath).Report(collector).ValueOrNull();
+		return Check(ChangelogConfiguration.Default, finalConfigPath).Report(collector);
 	}
 
 	/// <summary>
 	/// Loads changelog configuration from a specific path, treating a missing file as a hard error.
 	/// Used in profile mode when an explicit config path was provided (e.g. in tests).
 	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfigurationRequired(
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfigurationRequired(
 		IDiagnosticsCollector collector,
 		string configPath,
 		Cancel ctx
@@ -124,7 +131,7 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			$"Changelog configuration file not found at '{configPath}'. " + "Either run 'docs-builder changelog init' to create one, " +
 				"or re-run from the folder where changelog.yml exists."
 		);
-		return null;
+		return Reported;
 	}
 
 	/// <summary>
@@ -133,7 +140,10 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 	/// hard error. It searches for <c>changelog.yml</c> then <c>docs/changelog.yml</c> relative to the
 	/// current working directory, so the command works when run from any folder that contains the file.
 	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfigurationForProfileMode(IDiagnosticsCollector collector, Cancel ctx)
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfigurationForProfileMode(
+		IDiagnosticsCollector collector,
+		Cancel ctx
+	)
 	{
 		var cwd = fileSystem.Directory.GetCurrentDirectory();
 		var candidates = new[] { fileSystem.Path.Join(cwd, "changelog.yml"), fileSystem.Path.Join(cwd, "docs", "changelog.yml") };
@@ -149,10 +159,10 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 				"or re-run this command from the folder where changelog.yml exists " +
 				"(e.g. the project root if the file is at docs/changelog.yml)."
 		);
-		return null;
+		return Reported;
 	}
 
-	private async Task<ChangelogConfiguration?> LoadFileAsync(IDiagnosticsCollector collector, string configPath, Cancel ctx)
+	private async Task<LoadResult<ChangelogConfiguration>> LoadFileAsync(IDiagnosticsCollector collector, string configPath, Cancel ctx)
 	{
 		try
 		{
@@ -161,17 +171,17 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			// an empty document has always thrown here rather than reporting
 			if (result is Unreadable<ChangelogConfiguration> { Findings: [{ Message: EmptyDocumentMessage }] })
 				throw new InvalidOperationException(EmptyDocumentMessage);
-			return result.Report(collector).ValueOrNull();
+			return result.Report(collector);
 		}
 		catch (IOException ex)
 		{
 			collector.EmitError(configPath, $"I/O error loading changelog configuration: {ex.Message}", ex);
-			return null;
+			return Reported;
 		}
 		catch (UnauthorizedAccessException ex)
 		{
 			collector.EmitError(configPath, $"Access denied loading changelog configuration: {ex.Message}", ex);
-			return null;
+			return Reported;
 		}
 	}
 

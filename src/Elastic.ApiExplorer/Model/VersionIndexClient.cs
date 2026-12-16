@@ -280,7 +280,7 @@ public sealed class VersionIndexClient : IDisposable
 			try
 			{
 				var loaded = await FetchIndexAsync(ctx).ConfigureAwait(false);
-				_rootIndex = loaded.ValueOrNull();
+				_rootIndex = loaded is Loaded<VersionIndex> { Value: var index } ? index : null;
 				_rootIndexFetchError = _rootIndex is null
 					? loaded.Findings().Where(d => d.Severity == Severity.Error).Select(d => d.Message).LastOrDefault()
 						?? VersionIndexLoader.EmptyMessage

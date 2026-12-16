@@ -36,7 +36,11 @@ public class ChangelogConfigurationSnapshotTests : ChangelogTestBase
 		Exception? exception = null;
 		try
 		{
-			config = await loader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+			config = (await loader.LoadChangelogConfiguration(
+				Collector,
+				configPath,
+				TestContext.Current!.Execution.CancellationToken
+			)).ValueOrNull();
 		}
 		catch (Exception e)
 		{
@@ -62,11 +66,11 @@ public class ChangelogConfigurationSnapshotTests : ChangelogTestBase
 	public async Task NoFile_UsesDefaults()
 	{
 		var loader = new ChangelogConfigurationLoader(LoggerFactory, ConfigurationContext, FileSystem);
-		var config = await loader.LoadChangelogConfiguration(
+		var config = (await loader.LoadChangelogConfiguration(
 			Collector,
 			"/nowhere/changelog.yml",
 			TestContext.Current!.Execution.CancellationToken
-		);
+		)).ValueOrNull();
 		ChangelogConfigurationDump.ToJson(config, Collector.Diagnostics).Should().MatchJsonSnapshot();
 	}
 

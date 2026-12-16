@@ -25,7 +25,11 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 		);
 
 		var loader = new ChangelogConfigurationLoader(LoggerFactory, ConfigurationContext, FileSystem);
-		var config = await loader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
+		var config = (await loader.LoadChangelogConfiguration(
+			Collector,
+			configPath,
+			TestContext.Current!.Execution.CancellationToken
+		)).ValueOrNull();
 		if (loads)
 			config.Should().NotBeNull("a warning never stops the load");
 		else
