@@ -278,15 +278,10 @@ public static class ApiStyleGuidePreviews
 		}
 	}
 
-	// The views write to a file stream, so a page is rendered to a file of an in-memory file system and read back.
-	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
+	private static async Task<string> WriteAsync(Func<Stream, Task> render)
 	{
-		var fileSystem = new MockFileSystem();
-		var directory = fileSystem.Directory.GetCurrentDirectory();
-		_ = fileSystem.Directory.CreateDirectory(directory);
-		var path = fileSystem.Path.Combine(directory, "style-guide-api.html");
-		await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
-			await render(stream);
-		return await fileSystem.File.ReadAllTextAsync(path);
+		await using var stream = new MemoryStream();
+		await render(stream);
+		return Encoding.UTF8.GetString(stream.ToArray());
 	}
 }
