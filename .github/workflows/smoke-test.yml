@@ -54,8 +54,9 @@ jobs:
       - name: Build documentation
         if: ${{ needs.changes.outputs.code == 'true' }}
         id: docs-build
+        working-directory: test-repo
         run: |
-          dotnet run --project src/tooling/docs-builder -- --strict --path-prefix "/docs" -p test-repo
+          dotnet run --project "$GITHUB_WORKSPACE/src/tooling/docs-builder" -- --strict --path-prefix "/docs"
       
       - name: Verify landing-page-path output
         if: ${{ needs.changes.outputs.code == 'true' }}
@@ -65,6 +66,7 @@ jobs:
 
       - name: Verify link validation
         if: ${{ needs.changes.outputs.code == 'true' }}
+        working-directory: test-repo
         run: |
-          dotnet run --project src/tooling/docs-builder -- inbound-links validate-link-reference -p test-repo
+          dotnet run --project "$GITHUB_WORKSPACE/src/tooling/docs-builder" -- inbound-links validate-link-reference
       
