@@ -230,10 +230,7 @@ public static class ApiStyleGuidePreviews
 	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
 	{
 		var fileSystem = new MockFileSystem();
-		var path = fileSystem.Path.Combine(
-			fileSystem.Path.GetPathRoot(fileSystem.Directory.GetCurrentDirectory())!,
-			"style-guide-api.html"
-		);
+		var path = fileSystem.Path.Combine(fileSystem.Directory.GetCurrentDirectory(), "style-guide-api.html");
 		await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
 			await render(stream);
 		return await fileSystem.File.ReadAllTextAsync(path);
