@@ -33,7 +33,9 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			.WithoutAmbient()
 			.ToSnapshotText()
 			.Replace('\\', '/')
-			.Replace(Paths.WorkingDirectoryRoot.FullName.Replace('\\', '/'), "{root}", StringComparison.Ordinal);
+			.Replace(Paths.WorkingDirectoryRoot.FullName.Replace('\\', '/'), "{root}", StringComparison.Ordinal)
+			// the snapshot writer already masks a root it recognizes (Windows) as {repo}
+			.Replace("{repo}/docs/", "{root}/docs/", StringComparison.Ordinal);
 	}
 
 	[Test]
