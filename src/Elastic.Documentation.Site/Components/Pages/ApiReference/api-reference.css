@@ -3431,6 +3431,64 @@ button.example-response-tab:focus-visible {
 	line-clamp: 1;
 }
 
+/* The catalog grids step from one to two to three columns at the same widths, so cards of different groups stay the same size.
+   Two featured cards fill a row of two, so the pairs modifier keeps every grid on the page at two columns. */
+.api-catalog-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.api-catalog-item {
+	margin: 0;
+	list-style: none;
+}
+
+.api-catalog-featured {
+	margin-bottom: var(--space-4);
+}
+
+@media (min-width: 761px) {
+	.api-catalog-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1101px) {
+	.api-catalog-grid:not(.api-catalog-grid--pairs) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.api-catalog .api-catalog-card-attached .api-catalog-desc {
+	margin-top: 0.125rem;
+}
+
+/* The finder under the catalog lede: the box is narrower than the hero so its results open below it at the same width, and 640px
+   is the width the sidebar's results get, which a route line needs to read in full. */
+.api-catalog-finder {
+	max-width: 640px;
+	margin: 14px auto 0;
+	text-align: left;
+}
+
+.api-catalog-finder navigation-search {
+	width: 100%;
+}
+
+/* EUI caps an input popover at 400px unless it is told to be full width. The cap left the box at the left edge of the finder instead of filling it. */
+.api-catalog-finder .euiInputPopover {
+	max-width: none;
+}
+
+/* The hero is left-aligned, so the finder lines up with its title and lede. */
+.landing__hero-text .api-catalog-finder {
+	margin-inline: 0;
+}
+
 .api-catalog .api-catalog-card-parent {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
