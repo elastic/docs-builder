@@ -18,5 +18,5 @@
 			<a href="#@link.Anchor" data-toc-link>@link.Label</a>
 		}
 	</div>
-	@(await RenderPartialAsync(_ExpandAllControl.Create(false)))
+	@(await RenderPartialAsync(_ExpandAll.Create(new ExpandAllModel())))
 </nav>
