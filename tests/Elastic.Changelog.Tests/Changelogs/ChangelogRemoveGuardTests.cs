@@ -223,6 +223,27 @@ public class ChangelogRemoveGuardTests : ChangelogTestBase
 	}
 
 	[Test]
+	public void Guard_LinkTargetWithParentSegmentAfterALink_IsOutside()
+	{
+		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+		var top = Paths.WorkingDirectoryRoot.FullName;
+		var root = fs.Path.Join(top, "entries");
+		var outside = fs.Path.Join(top, "outside");
+		fs.Directory.CreateDirectory(root);
+		fs.Directory.CreateDirectory(fs.Path.Join(outside, "sub"));
+		fs.Directory.CreateDirectory(fs.Path.Join(outside, "victim"));
+		fs.File.WriteAllText(fs.Path.Join(outside, "victim", "1.yaml"), ValidEntry);
+		fs.Directory.CreateSymbolicLink(fs.Path.Join(top, "alias"), root);
+		fs.Directory.CreateSymbolicLink(fs.Path.Join(root, "detour"), fs.Path.Join(outside, "sub"));
+		// The system follows "detour" before "..", so this lands in outside/victim, not entries/victim.
+		fs.Directory.CreateSymbolicLink(fs.Path.Join(root, "pick"), fs.Path.Join(top, "alias", "detour", "..", "victim"));
+
+		var violations = new ChangelogRemoveGuard(fs).Check([fs.Path.Join(root, "pick", "1.yaml")], root, []);
+
+		violations.Should().ContainSingle().Which.Message.Should().Contain("is outside the directory");
+	}
+
+	[Test]
 	public void Guard_PathInAnotherCase_IsRefusedRatherThanGuessed()
 	{
 		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();

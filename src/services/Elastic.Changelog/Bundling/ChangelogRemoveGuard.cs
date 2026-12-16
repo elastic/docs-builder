@@ -35,7 +35,7 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 				violations.Add(
 					new RemoveGuardViolation(file, "This is the changelog configuration file, not a changelog entry. Nothing was removed.")
 				);
-			else if (!IsUnder(root, full) || EscapesThroughLink(root, full))
+			else if (!IsInside(directory, file))
 				violations.Add(new RemoveGuardViolation(file, $"This file is outside the directory {root}. Nothing was removed."));
 		}
 
@@ -49,39 +49,54 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 			|| configs.Any(c => PathComparer.Equals(c, fullPath));
 	}
 
-	/// <summary>True when the file, once every link on its path is followed, lies outside the directory.</summary>
-	private bool EscapesThroughLink(string root, string fullPath) =>
-		Canonical(fullPath) is not { } real || !IsUnder(Canonical(root) ?? root, real);
+	/// <summary>True when the file, once every link on its path is followed, lies inside the directory.</summary>
+	private bool IsInside(string directory, string file) =>
+		Canonical(directory) is { } realRoot && Canonical(file) is { } real && IsUnder(realRoot, real);
 
 	/// <summary>
-	/// The path with every link on it resolved, folder by folder, so a link whose target passes through another link is followed too.
-	/// Returns null when a link cannot be followed or the chain is too long, which callers treat as outside.
+	/// The path as the operating system resolves it: components are walked left to right, a link is replaced by its target
+	/// before the components after it are read, and <c>..</c> steps up from where the walk has got to, not from where the text says.
+	/// Returns null when a link cannot be followed or there are too many of them, which callers treat as outside.
 	/// </summary>
-	private string? Canonical(string fullPath, int depth = 0)
+	private string? Canonical(string path)
 	{
-		if (depth > MaxLinkDepth)
-			return null;
-
-		var current = fileSystem.Path.GetPathRoot(fullPath) ?? string.Empty;
-		var rest = fullPath[current.Length..];
-		foreach (var part in rest.Split(
-			[fileSystem.Path.DirectorySeparatorChar, fileSystem.Path.AltDirectorySeparatorChar],
-			StringSplitOptions.RemoveEmptyEntries
-		))
+		var absolute = fileSystem.Path.IsPathRooted(path) ? path : fileSystem.Path.Join(fileSystem.Directory.GetCurrentDirectory(), path);
+		var root = fileSystem.Path.GetPathRoot(absolute) ?? string.Empty;
+		var pending = new Stack<string>(Split(absolute[root.Length..]).Reverse());
+		var current = root;
+		var links = 0;
+		while (pending.Count > 0)
 		{
+			var part = pending.Pop();
+			if (part == ".")
+				continue;
+			if (part == "..")
+			{
+				current = fileSystem.Path.GetDirectoryName(current) ?? root;
+				continue;
+			}
+
 			current = fileSystem.Path.Join(current, part);
 			var target = TryResolveLink(current);
 			if (target == null)
 				continue;
-			if (target.Length == 0)
+			if (target.Length == 0 || ++links > MaxLinkDepth)
 				return null;
-			current = Canonical(target, depth + 1);
-			if (current == null)
-				return null;
+
+			var targetRoot = fileSystem.Path.GetPathRoot(target) ?? string.Empty;
+			current = targetRoot;
+			foreach (var step in Split(target[targetRoot.Length..]).Reverse())
+				pending.Push(step);
 		}
 
 		return current;
 	}
+
+	private string[] Split(string path) =>
+		path.Split(
+			[fileSystem.Path.DirectorySeparatorChar, fileSystem.Path.AltDirectorySeparatorChar],
+			StringSplitOptions.RemoveEmptyEntries
+		);
 
 	private string? TryResolveLink(string path)
 	{
@@ -93,7 +108,7 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 			if (info.LinkTarget is not { Length: > 0 } stored)
 				return null;
 			var parent = fileSystem.Path.GetDirectoryName(path) ?? string.Empty;
-			return fileSystem.Path.GetFullPath(fileSystem.Path.IsPathRooted(stored) ? stored : fileSystem.Path.Join(parent, stored));
+			return fileSystem.Path.IsPathRooted(stored) ? stored : fileSystem.Path.Join(parent, stored);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or NotImplementedException)
 		{
