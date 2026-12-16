@@ -7,6 +7,7 @@ using System.IO.Abstractions;
 using Elastic.Codex;
 using Elastic.Documentation;
 using Elastic.Documentation.Assembler.Deploying;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -35,7 +36,14 @@ internal sealed class CodexUpdateRedirectsCommand(IDiagnosticsCollector collecto
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
 		var fs = new CodexFileSystem(config.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig))
+		var loaded = CodexConfigurationLoader.Load(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<CodexConfiguration> found => found.Value,
+			// The findings are reported.
+			Unreadable<CodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
 
 		var resolvedEnvironment = environment ?? codexConfig.Environment ?? Environment.GetEnvironmentVariable("ENVIRONMENT") ?? "internal";

@@ -2,10 +2,13 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Codex;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 
 namespace Elastic.Documentation.Navigation.Tests.Codex;
@@ -24,6 +27,33 @@ public class CodexConfigurationLoaderTests()
 
 	private TestDiagnosticsCollector Collector() => new();
 
+	// The commands' shape: report the findings, then continue only with a loaded configuration.
+	private static bool LoadForPublish(
+		IFileInfo file,
+		string path,
+		IDiagnosticsCollector collector,
+		out CodexConfiguration config,
+		out string environment
+	)
+	{
+		config = default!;
+		environment = string.Empty;
+		if (CodexConfigurationLoader.LoadForPublish(file, path).ReportGlobally(collector) is not Loaded<PublishedCodexConfiguration> loaded)
+			return false;
+		config = loaded.Value.Configuration;
+		environment = config.Environment!;
+		return true;
+	}
+
+	private static bool Load(IFileInfo file, string path, IDiagnosticsCollector collector, out CodexConfiguration config)
+	{
+		config = default!;
+		if (CodexConfigurationLoader.Load(file, path).ReportGlobally(collector) is not Loaded<CodexConfiguration> loaded)
+			return false;
+		config = loaded.Value;
+		return true;
+	}
+
 	[Test]
 	public void TryLoad_FileNotFound_ReturnsFalseWithError()
 	{
@@ -31,7 +61,7 @@ public class CodexConfigurationLoaderTests()
 		var configFile = fs.FileInfo.New(ConfigPath);
 		var collector = Collector();
 
-		var result = CodexConfigurationLoader.TryLoad(configFile, ConfigPath, collector, out _, out _);
+		var result = LoadForPublish(configFile, ConfigPath, collector, out _, out _);
 
 		result.Should().BeFalse();
 		collector.Errors.Should().Be(1);
@@ -49,7 +79,7 @@ public class CodexConfigurationLoaderTests()
 		var configFile = fs.FileInfo.New(ConfigPath);
 		var collector = Collector();
 
-		var result = CodexConfigurationLoader.TryLoad(configFile, ConfigPath, collector, out _, out _);
+		var result = LoadForPublish(configFile, ConfigPath, collector, out _, out _);
 
 		result.Should().BeFalse();
 		collector.Errors.Should().Be(1);
@@ -64,7 +94,7 @@ public class CodexConfigurationLoaderTests()
 		var configFile = fs.FileInfo.New(ConfigPath);
 		var collector = Collector();
 
-		var result = CodexConfigurationLoader.TryLoad(configFile, ConfigPath, collector, out var config, out var environment);
+		var result = LoadForPublish(configFile, ConfigPath, collector, out var config, out var environment);
 
 		result.Should().BeTrue();
 		collector.Errors.Should().Be(0);
@@ -83,7 +113,7 @@ public class CodexConfigurationLoaderTests()
 		var configFile = fs.FileInfo.New(ConfigPath);
 		var collector = Collector();
 
-		var result = CodexConfigurationLoader.TryLoad(configFile, ConfigPath, collector, out var config);
+		var result = Load(configFile, ConfigPath, collector, out var config);
 
 		result.Should().BeTrue();
 		collector.Errors.Should().Be(0);
@@ -103,7 +133,7 @@ public class CodexConfigurationLoaderTests()
 		var configFile = fs.FileInfo.New(outsidePath);
 		var collector = Collector();
 
-		var result = CodexConfigurationLoader.TryLoad(configFile, outsidePath, collector, out _, out _);
+		var result = LoadForPublish(configFile, outsidePath, collector, out _, out _);
 
 		result.Should().BeFalse();
 		collector.Errors.Should().Be(1);

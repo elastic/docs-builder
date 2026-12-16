@@ -9,6 +9,7 @@ using Elastic.Codex;
 using Elastic.Codex.Building;
 using Elastic.Codex.Sourcing;
 using Elastic.Documentation;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -53,8 +54,17 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName, output?.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out var environment))
+		var loaded = CodexConfigurationLoader.LoadForPublish(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<PublishedCodexConfiguration> published => published.Value.Configuration,
+			// The findings are reported.
+			Unreadable<PublishedCodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
+
+		var environment = codexConfig.Environment!;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs, null, output?.FullName);
 
@@ -106,8 +116,17 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out var environment))
+		var loaded = CodexConfigurationLoader.LoadForPublish(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<PublishedCodexConfiguration> published => published.Value.Configuration,
+			// The findings are reported.
+			Unreadable<PublishedCodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
+
+		var environment = codexConfig.Environment!;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs);
 
@@ -138,7 +157,14 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName, output?.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out _))
+		var loaded = CodexConfigurationLoader.Load(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<CodexConfiguration> found => found.Value,
+			// The findings are reported.
+			Unreadable<CodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs, null, output?.FullName);

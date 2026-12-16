@@ -71,29 +71,6 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 	}
 
 	/// <summary>
-	/// Loads the publish blocker configuration from a changelog.
-	/// </summary>
-	/// <param name="fileSystem">The file system to read from.</param>
-	/// <param name="configPath">The path to the changelog.yml configuration file.</param>
-	/// <returns>The publish blocker configuration, or null if not found.</returns>
-	public static PublishBlocker? LoadPublishBlocker(IFileSystem fileSystem, string configPath)
-	{
-		if (!fileSystem.File.Exists(configPath))
-			return null;
-
-		var yamlContent = fileSystem.File.ReadAllText(configPath);
-		var yamlConfig = DeserializeConfiguration(yamlContent, configPath);
-
-		if (yamlConfig.Rules?.Publish == null)
-			return null;
-
-		var globalMatch = ParseMatchMode(yamlConfig.Rules.Match) ?? MatchMode.Any;
-		var publishMatchAreas = ParseMatchMode(yamlConfig.Rules.Publish.MatchAreas) ?? globalMatch;
-
-		return ParsePublishBlocker(yamlConfig.Rules.Publish, publishMatchAreas);
-	}
-
-	/// <summary>
 	/// Loads changelog configuration from file; a missing file loads the defaults. Findings are written to the collector and also ride in the result.
 	/// </summary>
 	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfiguration(
@@ -1366,32 +1343,6 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			TypesMode = typesMode,
 			Areas = areas?.Count > 0 ? areas.ToList() : null,
 			AreasMode = areasMode,
-			MatchAreas = matchAreas
-		};
-	}
-
-	private static PublishBlocker? ParsePublishBlocker(ChangelogPublishRulesDto? yaml, MatchMode matchAreas)
-	{
-		if (yaml == null)
-			return null;
-
-		var excludeTypes = yaml.ExcludeTypes?.Values;
-		var includeTypes = yaml.IncludeTypes?.Values;
-		var excludeAreas = yaml.ExcludeAreas?.Values;
-		var includeAreas = yaml.IncludeAreas?.Values;
-
-		var types = excludeTypes ?? includeTypes;
-		var areas = excludeAreas ?? includeAreas;
-
-		if ((types == null || types.Count == 0) && (areas == null || areas.Count == 0))
-			return null;
-
-		return new PublishBlocker
-		{
-			Types = types?.Count > 0 ? types.ToList() : null,
-			TypesMode = includeTypes is { Count: > 0 } ? FieldMode.Include : FieldMode.Exclude,
-			Areas = areas?.Count > 0 ? areas.ToList() : null,
-			AreasMode = includeAreas is { Count: > 0 } ? FieldMode.Include : FieldMode.Exclude,
 			MatchAreas = matchAreas
 		};
 	}
