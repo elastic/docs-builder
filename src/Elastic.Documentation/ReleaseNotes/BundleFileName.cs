@@ -12,9 +12,20 @@ namespace Elastic.Documentation.ReleaseNotes;
 /// The name of a file in a bundle directory: a bundle (<c>9.3.0.yaml</c>), a numbered amend (<c>9.3.0.amend-1.yaml</c>)
 /// or the sidecar the changelog scrubber owns (<c>9.3.0.amend-notes.yaml</c>).
 /// </summary>
-public closed partial record BundleFileName(string Path) : IHaveConstraints<BundleFileName>
+[Constraints]
+public closed partial record BundleFileName(string Path)
 {
-	public static ConstraintSet<BundleFileName> Constraints => BundleFileNameConstraints.All;
+	/// <summary>Every rule a <see cref="BundleFileName"/> satisfies.</summary>
+	private static readonly ConstraintSet<BundleFileName> Rules = Constraints<BundleFileName>.Define.Add(
+		Constraints<BundleFileName>.Check(
+			f => f is AmendedBundleFile a && a.SuffixIndex - (f.Path.Length - System.IO.Path.GetFileName(f.Path).Length) <= 0
+				? [Violation.Error($"'{f.Path}' is an amend but names no parent bundle.")]
+				: []
+		).Describe(
+			"An amend is named after its parent bundle: the parent's name, '.amend-' and a number or 'notes', then the parent's extension."
+		),
+		"amend-has-a-parent-bundle"
+	);
 
 	/// <summary>The path with the amend suffix removed and the amend's own extension kept; null for a bundle.</summary>
 	public string? ParentPath => this is AmendedBundleFile a ? string.Concat(Path.AsSpan(0, a.SuffixIndex), a.Extension) : null;
@@ -63,16 +74,3 @@ public sealed record NumberedAmendFile(string Path, int SuffixIndex, string Exte
 
 /// <summary>The sidecar the changelog scrubber writes for notes that arrived after a release shipped. Nobody edits it.</summary>
 public sealed record AmendNotesFile(string Path, int SuffixIndex, string Extension) : AmendedBundleFile(Path, SuffixIndex, Extension);
-
-/// <summary>Every rule a <see cref="BundleFileName"/> satisfies.</summary>
-[Constraints<BundleFileName>]
-public static partial class BundleFileNameConstraints
-{
-	public static readonly Constraint<BundleFileName> AmendHasAParentBundle = Constraints<BundleFileName>.Check(
-		f => f is AmendedBundleFile a && a.SuffixIndex - (f.Path.Length - System.IO.Path.GetFileName(f.Path).Length) <= 0
-			? [Violation.Error($"'{f.Path}' is an amend but names no parent bundle.")]
-			: []
-	).Describe(
-		"An amend is named after its parent bundle: the parent's name, '.amend-' and a number or 'notes', then the parent's extension."
-	);
-}
