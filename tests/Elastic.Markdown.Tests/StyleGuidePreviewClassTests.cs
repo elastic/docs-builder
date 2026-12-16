@@ -49,30 +49,6 @@ public partial class StyleGuidePreviewClassTests
 	// a class that gets a rule is removed from it (the test says so), and a new undefined class fails the test.
 	private static readonly Dictionary<string, string[]> KnownGaps = new(StringComparer.Ordinal)
 	{
-		["api-product"] =
-		[
-			"absolute",
-			"bg-blue-elastic",
-			"block",
-			"border-l-1",
-			"border-l-grey-20",
-			"duration-200",
-			"ease-out",
-			"font-body",
-			"h-0",
-			"has-[.toc-current]:border-l-blue-elastic!",
-			"has-[:hover]:border-l-grey-80",
-			"inline-block",
-			"items-center",
-			"my-1.5",
-			"page-toc",
-			"relative",
-			"toc-progress-container",
-			"toc-progress-indicator",
-			"top-0",
-			"transition-[transform,height]",
-			"w-[1px]"
-		],
 		["assembler-archive"] = ["archive__inner"],
 		["assembler-landing"] = ["landing__art--calendar", "landing__grid", "landing__promos"],
 		["assembler-not-found"] = ["page-message__art"],

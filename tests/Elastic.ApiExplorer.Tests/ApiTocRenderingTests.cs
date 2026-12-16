@@ -29,6 +29,27 @@ public class ApiTocRenderingTests
 		html.Should().MatchHtmlSnapshot();
 	}
 
-	private static async Task<string> Render(IReadOnlyList<HeadingItem> tocItems) =>
-		await _ApiToc.Create(tocItems).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
+	[Test]
+	public async Task Render_WithTheDesignSystemOn_UsesTheTocComponentAndNoTailwind()
+	{
+		var html = await Render([new HeadingItem("Paths", "paths", 2)], designSystem: true);
+
+		html.Should().MatchInlineHtmlSnapshot(
+			"""
+			<div class="api-rail-toc">
+				<nav class="toc" aria-labelledby="toc-title" data-toc="">
+					<p class="toc__title" id="toc-title">On this page</p>
+					<ul class="toc__list">
+						<li class="toc__item"><a class="toc__link" href="#paths" data-toc-link="">Paths</a></li>
+					</ul>
+				</nav>
+			</div>
+			"""
+		);
+	}
+
+	private static async Task<string> Render(IReadOnlyList<HeadingItem> tocItems, bool designSystem = false) =>
+		await _ApiToc.Create(new ApiTocModel(tocItems, designSystem)).RenderAsync(
+			cancellationToken: TestContext.Current!.Execution.CancellationToken
+		);
 }

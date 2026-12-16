@@ -4368,48 +4368,6 @@ body[data-api-column-dragging] {
 	}
 }
 
-/* The docs list's Tailwind classes, which the design system bundle does not build: no bullets, a rule down the left that
-   marks the current heading, and level 3 headings set in. */
-.api-rail-toc ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.api-rail-toc li {
-	padding: 0 1rem;
-	border-left: 1px solid var(--color-border);
-}
-
-/* The scroll spy (Assets/ds/toc.ts) marks the heading in view with aria-current, as the docs outline does. */
-.api-rail-toc li:has([aria-current='location']) {
-	border-left-color: var(--color-accent);
-}
-
-.api-rail-toc .sidebar-link[aria-current='location'] {
-	color: var(--color-accent);
-	font-weight: var(--weight-semibold);
-}
-
-.api-rail-toc .sidebar-link.ml-4 {
-	margin-left: 1rem;
-}
-
-/* The API rail is not inside the docs .sidebar, so its On this page links take the docs sidebar link size here. */
-.api-rail-toc .sidebar-link {
-	display: inline-block;
-	margin: 0.375rem 0;
-	color: var(--color-text-muted);
-	font-size: 0.875rem;
-	line-height: 1.2em;
-	text-wrap: pretty;
-	word-break: break-word;
-}
-
-.api-rail-toc .sidebar-link:hover {
-	color: var(--color-heading);
-}
-
 /* A sample docs-builder built says so at the end of its own code block, so the note is about this sample and no other.
    It is part of the scrolling code area (so the strip height measured from it counts the note) but not of the code:
    selection and the copy button leave it out, like the line numbers. */
