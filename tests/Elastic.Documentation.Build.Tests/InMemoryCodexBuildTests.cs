@@ -27,8 +27,9 @@ namespace Elastic.Documentation.Build.Tests;
 /// </summary>
 public class InMemoryCodexBuildTests
 {
-	private const string Clones = "/codex/clone";
-	private const string Output = "/codex/out";
+	private static readonly string Clones = Path.GetFullPath("/codex/clone");
+	private static readonly string Output = Path.GetFullPath("/codex/out");
+	private static readonly string CodexFile = Path.GetFullPath("/codex/codex.yml");
 
 	private static readonly string[] Repositories = ["apm-agent", "standalone"];
 
@@ -102,16 +103,9 @@ public class InMemoryCodexBuildTests
 		);
 		var configuration = CodexSiteLoader.Load(
 			"title: Test Codex\nsite_prefix: /docs\nenvironment: dev\ngroups:\n  - id: observability\n    name: Observability\n",
-			"/codex/codex.yml"
+			CodexFile
 		).OrThrow();
-		var context = new CodexContext(
-			configuration,
-			fileSystem.FileInfo.New("/codex/codex.yml"),
-			collector,
-			codexFileSystem,
-			Clones,
-			Output
-		);
+		var context = new CodexContext(configuration, fileSystem.FileInfo.New(CodexFile), collector, codexFileSystem, Clones, Output);
 
 		var service = new CodexBuildService(NullLoggerFactory.Instance, configurationContext, new LinkIndexMustNotBeRead());
 		var result = await service.BuildAll(
