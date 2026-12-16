@@ -68,6 +68,7 @@ public partial class StyleGuideStatesTests(JourneyTarget target)
 			.MatchInlineSnapshot(
 				"""
 				/style-guide/state/preview/api-group at 375px
+				/style-guide/state/preview/api-markdown at 375px
 				/style-guide/state/preview/api-operation at 375px
 				/style-guide/state/preview/api-operation-auth at 375px
 				/style-guide/state/preview/api-operation-deprecated at 375px

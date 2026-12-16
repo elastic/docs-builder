@@ -2,7 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions.TestingHelpers;
+using System.Text;
 using AwesomeAssertions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
@@ -133,11 +133,10 @@ public class DocumentSecurityRenderingTests(DocumentSecurityFixture fixture)
 		var nav = fixture.Walk().OfType<OperationNavigationItem>().Single(n => n.Model.Operation.OperationId == operationId);
 		var renderContext = RenderContext(nav);
 
-		var fs = new MockFileSystem();
-		await using (var stream = fs.FileStream.New("/out.html", FileMode.Create, FileAccess.Write))
-			await nav.Model.RenderAsync(stream, renderContext, null, TestContext.Current!.Execution.CancellationToken);
+		await using var stream = new MemoryStream();
+		await nav.Model.RenderAsync(stream, renderContext, null, TestContext.Current!.Execution.CancellationToken);
 
-		return fs.File.ReadAllText("/out.html");
+		return Encoding.UTF8.GetString(stream.ToArray());
 	}
 
 	private ApiRenderContext RenderContext(Elastic.Documentation.Navigation.INavigationItem current) =>

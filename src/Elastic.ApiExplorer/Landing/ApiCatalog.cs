@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Navigation;
@@ -34,7 +33,7 @@ public class ApiCatalog : IApiGroupingModel
 
 	public required IReadOnlyList<ApiCatalogEntry> Entries { get; init; }
 
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, Cancel ctx = default)
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, Cancel ctx = default)
 	{
 		var viewModel = ApiCatalogViewModel.FromEntries(context, Entries);
 		await ApiCatalogView.Create(viewModel).RenderAsync(stream, cancellationToken: ctx);
