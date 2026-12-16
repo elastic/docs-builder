@@ -5,6 +5,7 @@
 using System.IO.Abstractions;
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation;
+using Elastic.Documentation.Diagnostics;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -50,9 +51,15 @@ public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVari
 {
 	public async Task<PrCheckContext> ResolveAsync(int prNumber, string owner, string repo, PrCheckOverrides overrides, Cancel ctx)
 	{
-		var payload = GithubPullRequestEvent.TryRead(fileSystem, environmentVariables.GetEnvironmentVariable("GITHUB_EVENT_PATH"));
-		if (payload is not null && payload.Number != prNumber)
-			payload = null;
+		var read = GithubPullRequestEvent.TryRead(fileSystem, environmentVariables.GetEnvironmentVariable("GITHUB_EVENT_PATH"));
+		var payload = read switch
+		{
+			// An event for another pull request is not this one's payload.
+			Loaded<GithubPullRequestEvent> loaded => loaded.Value.Number == prNumber ? loaded.Value : null,
+			Missing => null,
+			// Behaviour kept, candidate bug: an event file that exists but cannot be used is dropped silently, so the API stands in without a warning.
+			Unreadable<GithubPullRequestEvent> => null
+		};
 
 		var api = payload is null && NeedsApi(overrides)
 			? await prService.FetchPrInfoAsync(prNumber.ToString(System.Globalization.CultureInfo.InvariantCulture), owner, repo, ctx)

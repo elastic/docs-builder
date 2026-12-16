@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Microsoft.Extensions.Logging;
 
@@ -59,7 +60,14 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 		if (metadata.Outcome is not null && metadata.CommentOnSuccess && metadata.Notes is not null && metadata.Amends is not null)
 			return metadata;
 
-		var existing = await ReadAsync(path, ctx);
+		var read = await ReadAsync(path, ctx);
+		var existing = read switch
+		{
+			Loaded<GithubDecisionMetadata> loaded => loaded.Value,
+			Missing => null,
+			// The read logged why. Behaviour kept, candidate bug: an unreadable file is overwritten as if it were absent, so what an earlier gate decided is lost.
+			Unreadable<GithubDecisionMetadata> => null
+		};
 		if (existing is null || existing.PrNumber != metadata.PrNumber)
 			return metadata;
 
@@ -85,30 +93,35 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 	}
 
 	/// <summary>
-	/// Reads the metadata file from the conventional location and returns the deserialised record,
-	/// or <c>null</c> when the file is absent or cannot be parsed.
+	/// Reads the metadata file from the conventional location: <see cref="Missing"/> when the file is absent,
+	/// <see cref="Unreadable{T}"/> when it cannot be parsed or read.
 	/// </summary>
-	internal async Task<GithubDecisionMetadata?> ReadAsync(string metadataPath, Cancel ctx)
+	internal async Task<ReadResult<GithubDecisionMetadata>> ReadAsync(string metadataPath, Cancel ctx)
 	{
 		try
 		{
 			var json = await fileSystem.File.ReadAllTextAsync(metadataPath, ctx);
-			return JsonSerializer.Deserialize(json, GithubDecisionMetadataJsonContext.Default.GithubDecisionMetadata);
+			// A file holding the JSON literal null deserializes to null and used to be reported as absent without a log line.
+			return JsonSerializer.Deserialize(json, GithubDecisionMetadataJsonContext.Default.GithubDecisionMetadata) is { } metadata
+				? new Loaded<GithubDecisionMetadata>(metadata, [])
+				: new Unreadable<GithubDecisionMetadata>([Warning(metadataPath, "The file holds no metadata.")]);
 		}
 		catch (FileNotFoundException)
 		{
 			_logger.LogInformation("Decision metadata not found at {Path}", metadataPath);
-			return null;
+			return new Missing();
 		}
 		catch (DirectoryNotFoundException)
 		{
 			_logger.LogInformation("Decision metadata not found at {Path}", metadataPath);
-			return null;
+			return new Missing();
 		}
 		catch (Exception ex) when (ex is IOException or JsonException)
 		{
 			_logger.LogWarning(ex, "Failed to read decision metadata from {Path}", metadataPath);
-			return null;
+			return new Unreadable<GithubDecisionMetadata>([Warning(metadataPath, ex.Message)]);
 		}
 	}
+
+	private static Diagnostic Warning(string path, string message) => new() { Severity = Severity.Warning, File = path, Message = message };
 }

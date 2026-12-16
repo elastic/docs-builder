@@ -333,11 +333,13 @@ public sealed class NotesIndexReconciler(
 		}
 	}
 
-	/// <summary>The note paths an existing index lists, or null when the index does not exist.</summary>
-	public async Task<HashSet<string>?> ReadIndexPathsAsync(string key, Cancel ctx)
+	/// <summary>The note paths an existing index lists, or <see cref="NoNotesIndex"/> when the index does not exist.</summary>
+	public async Task<NotesIndexPaths> ReadIndexPathsAsync(string key, Cancel ctx)
 	{
 		var (index, _) = await ReadIndexAsync(key, ctx);
-		return index?.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal);
+		// ReadIndexAsync also returns a null index for an object whose JSON is the literal null.
+		// Behaviour kept, candidate bug: that is reported as no index, so the caller treats the repo as legacy and does not filter.
+		return index is null ? new NoNotesIndex() : new IndexedNotePaths(index.Notes.Select(n => n.Path).ToHashSet(StringComparer.Ordinal));
 	}
 
 	/// <summary>
