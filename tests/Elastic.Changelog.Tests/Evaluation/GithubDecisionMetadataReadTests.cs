@@ -15,7 +15,10 @@ public class GithubDecisionMetadataReadTests() : ChangelogTestBase()
 {
 	private static readonly string Root = Paths.WorkingDirectoryRoot.FullName;
 
-	private string MetadataPath => Path.Join(Root, GithubDecisionMetadataWriter.ArtifactDir, GithubDecisionMetadataWriter.MetadataFilename);
+	private string MetadataPath =>
+		RunnerTempFileSystem.Path.GetFullPath(
+			RunnerTempFileSystem.Path.Combine(Root, GithubDecisionMetadataWriter.ArtifactDir, GithubDecisionMetadataWriter.MetadataFilename)
+		);
 
 	private GithubDecisionMetadataWriter Writer => new(LoggerFactory, RunnerTempFileSystem);
 
