@@ -20,7 +20,7 @@ Rules for the pieces:
 
 ## Where rules live
 
-Rules are declared as one chain, `Constraints<T>.Define`, in a static `ConstraintSet<T>` field. The generator reads the chain and gives the type its set; the chain is the only list of rules, so there is nothing to keep in sync. A rule that needs a factory the chain has no method for (`Check`, `EachCheck`, `MonotonicPerKey`, `Each` with a message per item) goes in with `Add(rule, "id")`.
+Rules are declared as one chain, `Constraints<T>.Define`, in a static `ConstraintSet<T>` field. The generator reads the chain and gives the type its set; the chain is the only list of rules, so there is nothing to keep in sync. A rule that needs a factory the chain has no method for goes in with `Add(rule, "id")`: `Check`, `EachCheck`, `MonotonicPerKey`, `Each` with a message per item (the chain's `Each` takes one fixed message), and `Relation.Unique`. Use `Relation.Unique` rather than the chain's `Unique` where a generator builds the type: only the relation tells `GenAuto.From(set)` to generate distinct keys, so the chain form makes `AutoTest` fail on generated duplicates. Reach for the chain method whenever one fits; changing a message to make it fit is a behaviour change, not a refactor.
 
 ```csharp
 [Constraints]
