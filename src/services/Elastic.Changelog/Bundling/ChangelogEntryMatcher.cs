@@ -198,6 +198,15 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 				return null;
 			}
 
+			if (criteria.RequireEntryShape && DescribeShapeProblem(yamlDto) is { } problem)
+			{
+				collector.EmitError(
+					filePath,
+					$"Not removed: this file is not a changelog entry ({problem}). An entry needs a title and a known type."
+				);
+				return null;
+			}
+
 			// Check for duplicates (using checksum)
 			if (seenChangelogs.Contains(checksum))
 			{
@@ -228,6 +237,19 @@ public class ChangelogEntryMatcher(IFileSystem fileSystem, YamlSerializerOptions
 			collector.EmitError(filePath, $"Error processing file: {ex.Message}");
 			return null;
 		}
+	}
+
+	/// <summary>
+	/// What is missing for a file to count as an entry. Uses the type parsing of <see cref="ReleaseNotesSerialization.ConvertEntry"/>,
+	/// the one the entry validator applies, and nothing stricter: product and area rules depend on a configuration the caller may not have.
+	/// </summary>
+	private static string? DescribeShapeProblem(ChangelogEntryDto dto)
+	{
+		if (string.IsNullOrWhiteSpace(dto.Title))
+			return "title is missing";
+		return ReleaseNotesSerialization.ConvertEntry(dto).Type == ChangelogEntryType.Invalid
+			? string.IsNullOrWhiteSpace(dto.Type) ? "type is missing" : $"type '{dto.Type}' is not recognised"
+			: null;
 	}
 
 	private static bool MatchesFilter(
@@ -396,6 +418,12 @@ public record ChangelogFilterCriteria
 	public required HashSet<string> IssuesToMatch { get; init; }
 	public string? DefaultOwner { get; init; }
 	public string? DefaultRepo { get; init; }
+
+	/// <summary>
+	/// When set, a file that parses but lacks the title or type of an entry is reported as an error and left out,
+	/// instead of being matched. Set by <c>changelog remove</c>, which must not delete anything that is not an entry.
+	/// </summary>
+	public bool RequireEntryShape { get; init; }
 }
 
 /// <summary>

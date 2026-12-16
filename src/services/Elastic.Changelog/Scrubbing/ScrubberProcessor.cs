@@ -9,6 +9,7 @@ using Amazon.S3.Model;
 using Amazon.S3.Util;
 using Elastic.Changelog.Reconciliation;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -360,11 +361,7 @@ public sealed class ScrubberProcessor(
 					// with the scrubber writing canonical public content at the same key. If canonical
 					// content already occupies the public key, skip the marker write so it cannot
 					// overwrite the canonical entry that the primary object's scrub already produced.
-					// A null return from TryDeserializeEntry (unparseable content) is treated as
-					// canonical — the safest assumption when we cannot classify the existing object.
-					var skipWrite = scrubResult.IsMarker
-						&& oldPublicContent is not null
-						&& TryDeserializeEntry(oldPublicContent)?.IsMarker != true;
+					var skipWrite = scrubResult.IsMarker && oldPublicContent is not null && IsCanonicalContent(oldPublicContent);
 
 					if (skipWrite)
 					{
@@ -414,9 +411,17 @@ public sealed class ScrubberProcessor(
 				// (b) Any other key (canonical entry, secondary-PR marker, note-* file): clean up
 				//     any markers the canonical may have emitted and delete the key itself.
 				var publicContent = await TryGetPublicObject(key, ctx);
-				var publicEntry = publicContent is not null ? TryDeserializeEntry(publicContent) : null;
+				var publicEntry = publicContent is null
+					? null
+					: TryDeserializeEntry(publicContent) switch
+					{
+						Loaded<ChangelogEntry> { Value.SourceRedirect: true } loaded => loaded.Value,
+						Loaded<ChangelogEntry> => null,
+						// Unparseable content cannot be a source pointer, so it is cleaned up like any other key.
+						Unreadable<ChangelogEntry> => null
+					};
 
-				if (publicEntry?.SourceRedirect == true)
+				if (publicEntry is not null)
 				{
 					var lastSlash = key.LastIndexOf('/');
 					var keyPrefix = lastSlash >= 0 ? key[..(lastSlash + 1)] : string.Empty;
@@ -498,17 +503,27 @@ public sealed class ScrubberProcessor(
 		}
 	}
 
-	private static ChangelogEntry? TryDeserializeEntry(string? content)
+	/// <summary>
+	/// Whether the existing public object is canonical content rather than a marker. Unparseable content is treated as
+	/// canonical: the safest assumption when we cannot classify the existing object.
+	/// </summary>
+	private static bool IsCanonicalContent(string content) => TryDeserializeEntry(content) switch
 	{
-		if (content is null)
-			return null;
+		Loaded<ChangelogEntry> loaded => !loaded.Value.IsMarker,
+		Unreadable<ChangelogEntry> => true
+	};
+
+	private static LoadResult<ChangelogEntry> TryDeserializeEntry(string content)
+	{
 		try
 		{
-			return ReleaseNotesSerialization.DeserializeEntry(content);
+			return new Loaded<ChangelogEntry>(ReleaseNotesSerialization.DeserializeEntry(content), []);
 		}
-		catch
+		catch (Exception ex)
 		{
-			return null;
+			return new Unreadable<ChangelogEntry>([
+				new Diagnostic { Severity = Severity.Warning, File = string.Empty, Message = ex.Message }
+			]);
 		}
 	}
 

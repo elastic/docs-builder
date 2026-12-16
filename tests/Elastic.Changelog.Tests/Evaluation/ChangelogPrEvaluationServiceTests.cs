@@ -1183,6 +1183,26 @@ public class ChangelogPrEvaluationServiceTests : ChangelogTestBase
 	}
 
 	[Test]
+	public async Task EvaluatePr_UnreadableEntryFile_IsNotABreakingEntry_AndTheBodyDecides()
+	{
+		// Behaviour kept, candidate bug: an entry file that cannot be parsed is treated as no breaking entry.
+		await WriteMinimalConfig();
+		FileSystem.Directory.CreateDirectory(Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog"));
+		await FileSystem.File.WriteAllTextAsync(
+			Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog/42.yaml"),
+			"type: [unclosed\ntitle: {",
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var args = DefaultArgs(prLabels: ["type:breaking"], prBody: ImpactActionBody) with { RequireImpactAction = true };
+
+		var result = await CreateService().EvaluatePr(Collector, args, CancellationToken.None);
+
+		result.Should().BeTrue();
+		Collector.Errors.Should().Be(0);
+		VerifyOutputSet("status", "proceed");
+	}
+
+	[Test]
 	public async Task EvaluatePr_BotAuthoredBreakingEntry_MatchingBody_Proceeds()
 	{
 		await WriteMinimalConfig();

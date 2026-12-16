@@ -8,6 +8,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -252,9 +253,15 @@ public sealed class NoteAmendReconciler(
 		var amendBundles = new List<Bundle>(numericAmends.Count);
 		foreach (var amend in numericAmends)
 		{
-			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{amend.File}", ctx);
-			if (bundle is not null)
-				amendBundles.Add(bundle);
+			var read = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{amend.File}", ctx);
+			amendBundles.AddRange(read switch
+			{
+				Loaded<Bundle> loaded => [loaded.Value],
+				Missing => [],
+				// The read logged why. Behaviour kept, candidate bug: an unreadable amend leaves its entries out of the shipped set,
+				// so its notes can be classed late, exactly as if the amend did not exist.
+				Unreadable<Bundle> => []
+			});
 		}
 
 		// Shipped set = parent entries merged with all numeric amends.
@@ -327,9 +334,17 @@ public sealed class NoteAmendReconciler(
 		);
 		foreach (var candidate in candidates)
 		{
-			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}", ctx);
-			if (bundle is not null && ParentBelongsToRepo(bundle, repo))
-				return new ParentBundle(candidate.File!, bundle);
+			var read = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}", ctx);
+			var parent = read switch
+			{
+				Loaded<Bundle> loaded when ParentBelongsToRepo(loaded.Value, repo) => new ParentBundle(candidate.File!, loaded.Value),
+				Loaded<Bundle> => (ParentBundle?)null,
+				Missing => null,
+				// The read logged why. A candidate that cannot be read is skipped like one that does not exist.
+				Unreadable<Bundle> => null
+			};
+			if (parent is { } found)
+				return found;
 		}
 
 		return null;
@@ -352,8 +367,12 @@ public sealed class NoteAmendReconciler(
 	)
 	{
 		var paths = await notesIndexReconciler.ReadIndexPathsAsync(ChangelogKeys.NotesIndexKey(org, repo, product, version), ctx);
-		// No product index means a legacy repo that only has the version-union index.
-		return paths is null ? versionNotes : [.. versionNotes.Where(n => paths.Contains(n.Path))];
+		return paths switch
+		{
+			IndexedNotePaths indexed => [.. versionNotes.Where(n => indexed.Paths.Contains(n.Path))],
+			// No product index means a legacy repo that only has the version-union index.
+			NoNotesIndex => versionNotes
+		};
 	}
 
 	// -----------------------------------------------------------------------------------------
@@ -532,7 +551,7 @@ public sealed class NoteAmendReconciler(
 	// S3 bundle reading
 	// -----------------------------------------------------------------------------------------
 
-	private async Task<Bundle?> TryReadBundleAsync(string key, Cancel ctx)
+	private async Task<ReadResult<Bundle>> TryReadBundleAsync(string key, Cancel ctx)
 	{
 		try
 		{
@@ -540,17 +559,17 @@ public sealed class NoteAmendReconciler(
 			await using var stream = response.ResponseStream;
 			using var reader = new StreamReader(stream);
 			var yaml = await reader.ReadToEndAsync(ctx);
-			return ReleaseNotesSerialization.DeserializeBundle(yaml);
+			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(yaml), []);
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
 			_logger.LogDebug("Bundle {Key} not found; skipping", key);
-			return null;
+			return new Missing();
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			_logger.LogWarning(ex, "Could not read bundle {Key}; skipping", key);
-			return null;
+			return new Unreadable<Bundle>([new Diagnostic { Severity = Severity.Warning, File = key, Message = ex.Message }]);
 		}
 	}
 

@@ -10,8 +10,11 @@ namespace Elastic.Documentation.Publishing;
 [Constraints<Repository>]
 public static partial class RepositoryConstraints
 {
-	public static readonly Constraint<Repository> ConfigurationCheckoutIsIdempotent = Constraints<Repository>.Idempotent(
-		r => r.AsConfigurationCheckout(),
-		"Checking out only the configuration of a configuration checkout must change nothing."
-	).Describe("The configuration checkout of a repository is idempotent: doing it twice is doing it once.");
+	public static readonly ConstraintSet<Repository> Rules = Constraints<Repository>
+		.Define
+		.Idempotent(
+			r => r.AsConfigurationCheckout(),
+			"Checking out only the configuration of a configuration checkout must change nothing."
+		)
+		.Configure(rule => rule.Describe("The configuration checkout of a repository is idempotent: doing it twice is doing it once."));
 }

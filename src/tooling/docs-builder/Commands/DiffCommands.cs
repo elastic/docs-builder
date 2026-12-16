@@ -11,6 +11,7 @@ using Elastic.Documentation.Refactor.Tracking;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 using Nullean.Argh;
+using Nullean.Argh.Documentation;
 
 namespace Documentation.Builder.Commands;
 
@@ -21,10 +22,10 @@ internal sealed class DiffCommand(ILoggerFactory logFactory, IDiagnosticsCollect
 	/// Compares the git diff of the working branch against the redirect file. Exits 1 if any moved
 	/// or deleted page is missing a redirect entry. Run before merging to catch broken links early.
 	/// </remarks>
-	/// <param name="path">-p, Root of the documentation source. Defaults to <c>cwd/docs</c>.</param>
+	/// <param name="path">-p, Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.</param>
 	[NoOptionsInjection]
 	[CommandName("diff")]
-	public async Task<int> Validate(string? path = null, CancellationToken ct = default)
+	public async Task<int> Validate([Hidden(Schema = true)] string? path = null, CancellationToken ct = default)
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
