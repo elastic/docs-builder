@@ -30,6 +30,7 @@ public static class ApiStyleGuidePreviews
 	[
 		"api-catalog",
 		"api-product",
+		"api-group",
 		"api-operation",
 		"api-operation-plain",
 		"api-operation-older-major",
@@ -145,6 +146,7 @@ public static class ApiStyleGuidePreviews
 		INavigationItem? current = id switch
 		{
 			"api-product" => navigation,
+			"api-group" => Tags(navigation).FirstOrDefault(),
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
@@ -191,10 +193,24 @@ public static class ApiStyleGuidePreviews
 		IApiModel model = current switch
 		{
 			OperationNavigationItem operation => operation.Model,
+			TagNavigationItem tag => tag.Index.Model,
 			_ => navigation.Index.Model
 		};
 		var pageModel = model.CreatePageModel(renderContext);
 		return await WriteAsync(stream => model.RenderAsync(stream, renderContext, pageModel, ctx));
+	}
+
+	private static IEnumerable<TagNavigationItem> Tags(INavigationItem item)
+	{
+		if (item is TagNavigationItem tag)
+			yield return tag;
+		if (item is not INodeNavigationItem<INavigationModel, INavigationItem> node)
+			yield break;
+		foreach (var child in node.NavigationItems)
+		{
+			foreach (var found in Tags(child))
+				yield return found;
+		}
 	}
 
 	private static IEnumerable<OperationNavigationItem> Operations(INavigationItem item)
@@ -214,10 +230,7 @@ public static class ApiStyleGuidePreviews
 	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
 	{
 		var fileSystem = new MockFileSystem();
-		var path = fileSystem.Path.Combine(
-			fileSystem.Path.GetPathRoot(fileSystem.Directory.GetCurrentDirectory())!,
-			"style-guide-api.html"
-		);
+		var path = fileSystem.Path.Combine(fileSystem.Directory.GetCurrentDirectory(), "style-guide-api.html");
 		await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
 			await render(stream);
 		return await fileSystem.File.ReadAllTextAsync(path);

@@ -22,6 +22,7 @@ public class ApiStyleGuidePreviewTests(ApiExplorerFixture fixture)
 	[Test]
 	[Arguments("api-catalog", "Elastic APIs")]
 	[Arguments("api-product", "Lorem API")]
+	[Arguments("api-group", "api-group")]
 	[Arguments("api-operation", "Run a search")]
 	[Arguments("api-operation-plain", "Get a document")]
 	[Arguments("api-operation-older-major", "Version 8")]
