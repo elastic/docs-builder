@@ -30,7 +30,9 @@ public static class StyleGuidePreviews
 		"assembler-product",
 		"assembler-landing",
 		"assembler-archive",
-		"assembler-not-found"
+		"assembler-not-found",
+		"assembler-search",
+		"isolated-search"
 	];
 
 	/// <summary>Renders a preview as a complete HTML document, or <c>null</c> when the id is unknown.</summary>
@@ -76,6 +78,7 @@ public static class StyleGuidePreviews
 		"assembler-landing" => "landing.md",
 		"assembler-archive" => "archive.md",
 		"assembler-not-found" => "not-found.md",
+		"assembler-search" or "isolated-search" => "search.md",
 		_ => "index.md"
 	};
 

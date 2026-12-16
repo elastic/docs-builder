@@ -1,0 +1,147 @@
+/*
+ * Calm: a quiet reading look, after docs.docker.com.
+
+ * A warm canvas page, white raised surfaces, hairline edges, an indigo accent, soft elevation and a faint wash behind the top of the page.
+ * Same roles as bold-minimal.css, redeclared under [data-family='calm'], so a component never knows which family it is in.
+ */
+
+:root[data-family='calm'],
+[data-family='calm'] [data-theme],
+[data-family='calm'] .hero-block:not(.hero-block--paper),
+[data-family='calm'] .band--ink,
+[data-family='calm'] .band--blue,
+[data-family='calm'] .band--dusk,
+[data-family='calm'] .band--aurora,
+[data-family='calm'] .cta-band:not(.cta-band--teal),
+[data-family='calm'] .band--lagoon,
+[data-family='calm'] .cta-band--teal {
+	--color-page: var(--ds-l, #f6f4f1) var(--ds-d, #0a0a0a);
+	--color-surface: var(--ds-l, #ffffff) var(--ds-d, #171717);
+	--color-surface-sunken: var(--ds-l, #eeebe6) var(--ds-d, #0f0f0f);
+	--color-heading: var(--ds-l, #1f1f1f) var(--ds-d, #fafafa);
+	--color-text: var(--ds-l, #383838) var(--ds-d, #d4d4d4);
+	--color-text-muted: var(--ds-l, #5f5b56) var(--ds-d, #a3a3a3);
+	--color-border: var(--ds-l, #e4e0da) var(--ds-d, #2a2a2a);
+	--color-border-strong: var(--ds-l, #8c8780) var(--ds-d, #6b6b6b);
+	--color-border-control: var(--ds-l, #8c8780) var(--ds-d, #737373);
+	--color-accent: var(--ds-l, #4f46e5) var(--ds-d, #818cf8);
+	--color-accent-hover: var(--ds-l, #4338ca) var(--ds-d, #a5b4fc);
+	--color-on-accent: var(--ds-l, #ffffff) var(--ds-d, #0a0a0a);
+	--color-accent-surface: var(--ds-l, #eef0ff) var(--ds-d, #1c1d3f);
+	--color-accent-border: var(--ds-l, #c7cdfb) var(--ds-d, #3b3f8f);
+	--color-action: #4f46e5;
+	--color-action-hover: var(--ds-l, #5b52ee) var(--ds-d, #6366f1);
+	--color-action-hover-deep: var(--ds-l, #4338ca) var(--ds-d, #4f46e5);
+	--color-action-deep: var(--ds-l, #4338ca) var(--ds-d, #4338ca);
+	--color-action-edge: var(--ds-l, #3730a3) var(--ds-d, #3730a3);
+	--color-action-border: var(--ds-l, #4338ca) var(--ds-d, #4338ca);
+	--color-brand-deep: var(--ds-l, #4338ca) var(--ds-d, #818cf8);
+	--color-highlight: var(--ds-l, #a21caf) var(--ds-d, #e879f9);
+	--color-highlight-surface: var(--ds-l, #f9e8fb)
+		var(--ds-d, rgb(232 121 249 / 12%));
+	--color-emphasis: var(--ds-l, #26262b) var(--ds-d, #2a2a2a);
+	--gradient-wash: var(
+			--ds-l,
+			radial-gradient(
+				ellipse 85% 110% at 20% -20%,
+				rgb(165 180 252 / 45%),
+				transparent 80%
+			),
+			radial-gradient(
+				ellipse 90% 110% at 85% 0%,
+				rgb(220 230 255 / 85%),
+				transparent 85%
+			),
+			#f6f4f1
+		)
+		var(
+			--ds-d,
+			radial-gradient(
+				ellipse 85% 110% at 20% -20%,
+				rgb(64 64 64 / 32%),
+				transparent 80%
+			),
+			#0a0a0a
+		);
+	--color-hatch: var(--ds-l, rgb(0 0 0 / 3%))
+		var(--ds-d, rgb(255 255 255 / 3%));
+	--color-code-bg: var(--ds-l, #1f1f24) var(--ds-d, #0e0e10);
+	--color-focus-ring: var(--ds-l, #4f46e5) var(--ds-d, #a5b4fc);
+	--color-slab-plate: var(--ds-l, #eeebe6) var(--ds-d, #0f0f0f);
+	--shadow-slab: 0 1px 3px rgb(0 0 0 / 12%), 0 1px 2px -1px rgb(0 0 0 / 12%);
+	--shadow-slab-sm: 0 1px 2px rgb(0 0 0 / 10%);
+	--shadow-slab-rest: 0 1px 2px rgb(0 0 0 / 6%);
+	--shadow-overlay:
+		0 10px 15px -3px rgb(0 0 0 / 18%), 0 4px 6px -4px rgb(0 0 0 / 18%);
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--label-transform: none;
+}
+
+:root[data-family='calm'][data-theme='black'],
+[data-family='calm'] [data-theme='black'] {
+	--color-page: #000;
+	--color-surface: #0a0a0a;
+	--color-surface-sunken: #000;
+	--color-border: #262626;
+	--color-accent-surface: #12132e;
+	--gradient-wash: #000;
+	--color-code-bg: #0a0a0a;
+	--color-slab-plate: #000;
+}
+
+:root[data-family='calm'][data-contrast='more'],
+:root[data-family='calm'][data-contrast='more'] [data-theme] {
+	--color-heading: var(--ds-l, #000000) var(--ds-d, #ffffff);
+	--color-text: var(--ds-l, #1f1f1f) var(--ds-d, #ffffff);
+	--color-text-muted: var(--ds-l, #3f3b36) var(--ds-d, #e5e5e5);
+	--color-border: var(--ds-l, #7a766f) var(--ds-d, #8f8f8f);
+	--color-border-control: var(--ds-l, #5f5b56) var(--ds-d, #b3b3b3);
+	--color-accent: var(--ds-l, #3730a3) var(--ds-d, #c7d2fe);
+}
+
+/* Calm surfaces: a quiet wash at the top of the page, soft hero fields, hairline edges. */
+[data-family='calm'] {
+	--hero-bg:
+		radial-gradient(
+			60% 120% at 80% -10%,
+			rgba(129, 140, 248, 0.35),
+			rgba(129, 140, 248, 0) 70%
+		),
+		#17172b;
+}
+
+[data-family='calm'] .band--wash,
+[data-family='calm'] .band--tint {
+	background: var(--color-surface-sunken);
+}
+
+[data-family='calm'] .band--ink {
+	background: #17172b;
+}
+
+[data-family='calm'] .band--blue {
+	background: linear-gradient(135deg, #4f46e5, #3730a3);
+}
+
+[data-family='calm'] .cta-band {
+	background:
+		radial-gradient(
+			60% 140% at 100% 100%,
+			rgba(165, 180, 252, 0.45),
+			transparent 65%
+		),
+		linear-gradient(120deg, #17172b, #312e81);
+}
+
+/* The wash sits behind the page content, on the canvas, because body paints its own background in a later layer. */
+[data-family='calm'] body::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: 720px;
+	background: var(--gradient-wash);
+	pointer-events: none;
+	z-index: -1;
+}

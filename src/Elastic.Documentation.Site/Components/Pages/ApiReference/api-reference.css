@@ -2903,12 +2903,17 @@ button.example-response-tab:focus-visible {
 	--layout-rail-max: 30rem;
 }
 
-/* Three real columns up to a 1920px window: the shell takes the wide limit and is centred beyond it. The token changes on the shell
-   only. The header keeps the page's --layout-max, because the elastic.co masthead follows that token and the assembler has to stay
-   contained. */
-@media (min-width: 1101px) {
-	.api-page-shell.layout--three {
-		--layout-max: var(--layout-max-wide);
+/* Three real columns up to a 1920px window. The page is full width (layout-full on the body), which widens the header's content
+   too. The shell keeps the contained columns, because its content takes the room the rail leaves instead of a reading measure. */
+.layout-full .api-page-shell.layout--three {
+	--layout-columns: var(--layout-columns-contained);
+	--layout-areas: var(--layout-areas-contained);
+}
+
+@media (max-width: 1100px) {
+	.layout-full .api-page-shell.layout--three {
+		--layout-columns: var(--layout-columns-tablet);
+		--layout-areas: var(--layout-areas-contained-tablet);
 	}
 }
 

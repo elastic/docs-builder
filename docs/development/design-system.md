@@ -152,7 +152,7 @@ Every page is one of a few named layouts, defined in `Assets/ds/patterns/layout.
 
 A page whose rail holds what it cannot do without, such as the API pages' request and response examples, adds `layout--rail-after`. On narrow screens the rail then sits under the content, instead of above it or hidden.
 
-There are two width modes. **Contained** is the default: the page box is `--layout-max` (84.5rem, 1352px) wide, centred, with a `--layout-gutter` (1rem) on each side, and it is the width of the elastic.co header, which follows the token; the assembler has to be contained. **Full width** is a mode of the page, not of one layout: `FullWidth` on the layout model adds `layout-full` to the body. The header bar is always the whole window, and its content shares `--layout-max` with the page, so in full width both widen together and the sidebar stays under the header's left edge. The sidebar anchors there and the content and rail are centred in the rest, up to `--layout-max-wide` (120rem), so a 4K window is not sparse.
+There are two width modes. **Contained** is the default: the page box is `--layout-max` (84.5rem, 1352px) wide, centred, with a `--layout-gutter` (1rem) on each side, and it is the width of the elastic.co header, which follows the token; the assembler has to be contained. **Full width** is a mode of the page, not of one layout: `FullWidth` on the layout model adds `layout-full` to the body. The header bar is always the whole window, and its content shares `--layout-max` with the page, so in full width both widen together and the sidebar stays under the header's left edge. The sidebar anchors there and the content and rail are centred in the rest, up to `--layout-max-wide` (120rem), so a 4K window is not sparse. API reference pages (not the API catalog) are full width with the new design, so the injected masthead widens with them.
 
 The content is optimised for `--layout-measure` (90ch; `--layout-measure-wide`, 110ch, in full width). The sidebar and rail take what is left of the box after the content and `--layout-gap`: 55% to the sidebar and 45% to the rail, each clamped between its `--layout-nav-min`/`--layout-nav-max` or `--layout-rail-min`/`--layout-rail-max`. Beyond the maxima the content grows (contained) or the group is centred (full width). The parts are `layout__nav`, `layout__main`, `layout__content` and `layout__rail`.
 
@@ -206,15 +206,25 @@ The order also names the `theme`, `base`, `components` and `utilities` layers th
 
 ## Themes
 
+The look is a **family** (`data-family`: `labs`, `bold` or `calm`) and a mode (`data-theme`). Labs, after the Observability Labs pages, is the default; Bold is the original Bold Minimal look; Calm is a quiet reading look after docs.docker.com. `bold-minimal.css` declares every role, and `labs.css` and `calm.css` declare the same roles again under `[data-family]`, so a component never knows which family it is in. A test checks that each family redeclares the core roles for light, dark and true black. A theme can also set `--radius-*`, the shadow tokens and `--label-transform`, which sets whether eyebrow labels are upper case.
+
 The default theme, Bold Minimal, writes each colour role once, with the light and dark values side by side: `var(--ds-l, light) var(--ds-d, dark)`.
 `--ds-l` and `--ds-d` are a toggle pair. The one for the active mode is `initial` and the other is empty, so only the active value survives. This is what the native `light-dark()` does, written out so it works in browsers that predate it.
 The mode follows the system.
 Setting `data-theme="light"` or `data-theme="dark"` on any element, usually `<html>`, pins the mode for that element and its descendants.
 The theme declares the roles again on every `[data-theme]` element, so a dark section can sit on a light page.
 There are three themes: `light`, `dark` and `black`, a true black for OLED screens. `data-contrast="more"` pushes text and borders further from their surfaces, and `data-motion="reduce"` calms large movement.
-The theme switch, in the second navigation bar and in the style guide header, picks light or dark directly and keeps theme, contrast and motion, each with a "match system" choice, in a menu.
-The choices persist in `localStorage` under `docs-theme`, `docs-contrast` and `docs-motion`, and a script in `<head>` applies them before first paint.
+The theme switch, in the second navigation bar and in the style guide header, picks light or dark directly and keeps style, theme, contrast and motion, each with a "match system" choice, in a menu.
+The choices persist in `localStorage` under `docs-family`, `docs-theme`, `docs-contrast` and `docs-motion`, and a script in `<head>` applies them before first paint.
 Without JavaScript the page follows the system settings.
+
+### The injected elastic.co header
+
+On assembler builds the masthead is injected by `elastic-nav.js`. It has a dark mode of its own, keyed on `data-theme="dark"`, that turns its text light but leaves its bars and menus white, and it does not know `black`. In dark and true black only, `ds/elastic-nav.ts` marks `#elastic-nav` as dark, and `ds/patterns/elastic-nav.css` paints its bars, menus and links from the page's roles. Colours only: no font, size or spacing changes, and in light themes the masthead is exactly what elastic.co ships. That file is unlayered because the masthead's own CSS is, and it uses `!important` in the one place the masthead does. The masthead's class names are hashed, so the rules use tags, `data-state` and `data-component`; check them against the live header when elastic.co changes it. The style guide's *Assembler documentation page* preview loads the real script, so it is the page to check against.
+
+### Checking every state
+
+`/style-guide/states` links every page and state. `?family=`, `?theme=` and `?open=drawer|theme-menu` on any style guide address pin the look and show a control open. With a site up (`FEATURE_NAVIGATION_PREVIEW=true docs-builder serve`), `OVERFLOW_BASE_URL=http://localhost:3000 npm run visual:overflow` loads every preview and a set of real pages in every family and mode and fails when anything leaves the window or its column. `OVERFLOW_FULL=1` runs the whole width and mode matrix, and `OVERFLOW_SHOTS=1` saves screenshots to `.artifacts/visual/themes/`.
 
 To write your own theme, load a stylesheet after `ds.css` that overrides roles. A theme that doesn't need a dark mode can write plain values:
 

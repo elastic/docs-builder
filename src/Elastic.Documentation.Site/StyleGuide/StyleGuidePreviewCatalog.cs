@@ -76,6 +76,13 @@ public static class StyleGuidePreviewCatalog
 			"The page that lists the versions of documentation that are no longer maintained."
 		),
 		new("assembler-not-found", "Page not found", "Assembler", "The 404 page."),
+		new(
+			"assembler-search",
+			"Search page",
+			"Assembler",
+			"The full search page: the field, the filters and the results, under the site header."
+		),
+		new("isolated-search", "Search page", "Isolated", "The full search page of a docs-builder site for one repository."),
 		new("api-catalog", "API catalog", "API", "The page that lists every API, one card each."),
 		new("api-product", "API landing page", "API", "One API's landing page: its overview and the groups of operations."),
 		new("api-group", "API group page", "API", "The page of one group of operations: its description and the operations it holds."),
@@ -109,6 +116,12 @@ public static class StyleGuidePreviewCatalog
 			"Operation in the unreleased version",
 			"API",
 			"An operation page of the unreleased version at /next, with the warning that it can change."
+		),
+		new(
+			"api-operation-newest-major-copy",
+			"Operation at the newest major's own address",
+			"API",
+			"The copy of the newest major's operation page that lives under its version number, with a canonical link to the unversioned page."
 		),
 		new("codex-landing", "Landing page", "Codex", "The Codex home: hero with the MCP card, then every group of documentation sets."),
 		new("codex-group", "Group page", "Codex", "A group of documentation sets, under a hero of its own."),

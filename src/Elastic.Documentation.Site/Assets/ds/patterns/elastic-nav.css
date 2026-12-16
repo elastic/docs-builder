@@ -7,3 +7,86 @@
 		max-width: var(--layout-max);
 	}
 }
+
+/* Reserve the space elastic-nav.js fills in, so the page does not jump when it renders. These heights are the masthead's own. */
+#elastic-nav-wrapper {
+	min-height: 102px;
+}
+
+@media (min-width: 768px) {
+	#elastic-nav-wrapper {
+		min-height: 110px;
+	}
+}
+
+@media (min-width: 1180px) {
+	#elastic-nav-wrapper {
+		min-height: 118px;
+	}
+}
+
+/*
+ * Dark and true black only. The masthead ships a half dark mode: with data-theme="dark" on an ancestor its text turns light, but its
+ * bars and menus stay white, and it knows nothing of "black". ds/elastic-nav.ts mirrors dark and black onto #elastic-nav as
+ * data-theme="dark" so the text rules apply to both; these rules paint the surfaces from the page's roles. Colours only: no font,
+ * size or spacing is touched, and light themes keep the masthead exactly as elastic.co ships it.
+ * The roles are read on <html> so true black gets its own surfaces rather than the dark ones the masthead's data-theme would give.
+ */
+:root[data-theme='dark'],
+:root[data-theme='black'] {
+	--nav-bg: var(--color-surface);
+	--nav-panel-bg: var(--color-surface);
+	--nav-border: var(--color-border);
+	--nav-heading: var(--color-heading);
+	--nav-text: var(--color-text);
+	--nav-muted: var(--color-text-muted);
+	--nav-accent: var(--color-accent);
+}
+
+:is(:root[data-theme='dark'], :root[data-theme='black']) #elastic-nav {
+	& header.primary > div,
+	& header.primary > div > div {
+		background-color: var(--nav-bg);
+	}
+
+	& header.primary > div > div {
+		border-bottom: 1px solid var(--nav-border);
+		box-shadow: none;
+	}
+
+	& nav div[data-state='open'] {
+		background-color: var(--nav-panel-bg);
+		border: 1px solid var(--nav-border);
+		box-shadow: var(--shadow-overlay);
+	}
+
+	/*
+	 * The menu columns are painted by a white-to-pale-blue gradient the masthead marks !important, and background-blend-mode is not
+	 * part of that shorthand. Multiplying the gradient into the panel colour makes the white half the panel's colour.
+	 */
+	& nav div[data-state='open'] > div {
+		background-color: var(--nav-panel-bg) !important;
+		background-blend-mode: multiply;
+	}
+
+	& nav div[data-state='open'] h5 {
+		color: var(--nav-muted);
+	}
+
+	& nav div[data-state='open'] h6 {
+		color: var(--nav-heading);
+	}
+
+	& nav div[data-state='open'] p {
+		color: var(--nav-text);
+	}
+
+	& nav div[data-state='open'] a:not([data-component]):not(:has(h6)) {
+		border-color: var(--nav-accent);
+		color: var(--nav-accent);
+	}
+
+	& nav div[data-state='open'] a:hover h6 {
+		color: var(--nav-accent);
+	}
+}

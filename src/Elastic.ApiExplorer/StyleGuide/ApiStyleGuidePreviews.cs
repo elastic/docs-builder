@@ -43,7 +43,8 @@ public static class ApiStyleGuidePreviews
 		"api-structural-auth",
 		"api-structural-servers",
 		"api-operation-older-major",
-		"api-operation-next"
+		"api-operation-next",
+		"api-operation-newest-major-copy"
 	];
 
 	private sealed class PassthroughMarkdown : IMarkdownStringRenderer
@@ -189,7 +190,7 @@ public static class ApiStyleGuidePreviews
 		{
 			"api-product" or "api-schema" or "api-markdown" or "api-structural-auth" or "api-structural-servers" => navigation,
 			"api-group" => Tags(navigation).FirstOrDefault(),
-			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
+			"api-operation" or "api-operation-older-major" or "api-operation-next" or "api-operation-newest-major-copy" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
 			"api-operation-deprecated" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "mapping"),
 			"api-operation-auth" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "health"),
@@ -204,6 +205,7 @@ public static class ApiStyleGuidePreviews
 		{
 			"api-operation-older-major" => (ApiPageType.OlderMajor, "8"),
 			"api-operation-next" => (ApiPageType.Unreleased, "main"),
+			"api-operation-newest-major-copy" => (ApiPageType.NewestMajorCopy, "9"),
 			_ => (ApiPageType.Versionless, "9")
 		};
 		// Each version links to the preview of the same operation in that version, because the lorem API is not served.

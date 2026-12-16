@@ -160,6 +160,18 @@
 	background: var(--swatch-black);
 }
 
+.theme-menu__option[data-v='labs'] .theme-menu__swatch {
+	background: var(--swatch-labs);
+}
+
+.theme-menu__option[data-v='bold'] .theme-menu__swatch {
+	background: var(--swatch-bold);
+}
+
+.theme-menu__option[data-v='calm'] .theme-menu__swatch {
+	background: var(--swatch-calm);
+}
+
 .theme-menu__option[data-v='system'] .theme-menu__swatch {
 	background: linear-gradient(
 		135deg,

@@ -83,6 +83,16 @@ public class UiStateCatalogTests
 	}
 
 	[Test]
+	public async Task StatesPage_MakesEveryStateTitleALinkInTheSameTab()
+	{
+		var html = await StyleGuideCatalog.RenderAsync(UiStateCatalog.StatesPage, StaticUrl, Ct);
+
+		html.Should().NotBeNull();
+		foreach (var state in UiStateCatalog.All())
+			html.Should().Contain($"<a class=\"sg-states__open\" href=\"{state.Url()}\">");
+	}
+
+	[Test]
 	public async Task StatesPage_IsLeftOutOfTheExportedGuide()
 	{
 		var html = await StyleGuideCatalog.RenderPageAsync("foundations", StaticUrl, offline: true, Ct);
@@ -98,4 +108,23 @@ public class UiStateCatalogTests
 	[Arguments("nonsense", true)]
 	public void NavigationPreviewOn_OnlyOffTurnsTheDesignSystemOff(string? flags, bool expected) =>
 		UiStateCatalog.NavigationPreviewOn(flags).Should().Be(expected);
+
+	[Test]
+	public void StyleGuideLook_PinsKnownChoicesAfterTheHeadScripts()
+	{
+		var html = StyleGuideLook.Apply("<html><head><script>saved()</script></head><body></body></html>", "calm", "black");
+
+		html.Should().Contain("d.dataset.family=\"calm\";d.dataset.theme=\"black\";");
+		html.IndexOf("saved()", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("d.dataset.family", StringComparison.Ordinal));
+	}
+
+	[Test]
+	[Arguments("\"><script>x</script>", "nope")]
+	[Arguments(null, null)]
+	public void StyleGuideLook_IgnoresValuesThatAreNotKnownChoices(string? family, string? theme)
+	{
+		const string html = "<html><head></head></html>";
+
+		StyleGuideLook.Apply(html, family, theme).Should().Be(html);
+	}
 }

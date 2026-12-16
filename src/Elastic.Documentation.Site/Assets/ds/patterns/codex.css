@@ -47,7 +47,7 @@
 	font-size: var(--text-xs);
 	font-weight: var(--weight-medium);
 	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .codex-hero__title {

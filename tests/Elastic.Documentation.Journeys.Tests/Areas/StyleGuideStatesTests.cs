@@ -67,19 +67,6 @@ public partial class StyleGuideStatesTests(JourneyTarget target)
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-				/style-guide/state/preview/api-group at 375px
-				/style-guide/state/preview/api-markdown at 375px
-				/style-guide/state/preview/api-operation at 375px
-				/style-guide/state/preview/api-operation-auth at 375px
-				/style-guide/state/preview/api-operation-deprecated at 375px
-				/style-guide/state/preview/api-operation-next at 375px
-				/style-guide/state/preview/api-operation-older-major at 375px
-				/style-guide/state/preview/api-operation-plain at 375px
-				/style-guide/state/preview/api-operation-union at 375px
-				/style-guide/state/preview/api-product at 375px
-				/style-guide/state/preview/api-schema at 375px
-				/style-guide/state/preview/api-structural-auth at 375px
-				/style-guide/state/preview/api-structural-servers at 375px
 				/style-guide/state/preview/isolated-article?flags=off at 375px
 				/style-guide/state/preview/isolated-branded?flags=off at 375px
 				/style-guide/state/preview/isolated-directives?flags=off at 375px

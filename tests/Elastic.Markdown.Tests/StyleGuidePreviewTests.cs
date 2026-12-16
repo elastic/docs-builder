@@ -82,6 +82,8 @@ public partial class StyleGuidePreviewTests
 	[Arguments("assembler-landing", "class=\"landing layout layout--bands\"")]
 	[Arguments("assembler-archive", "Archive")]
 	[Arguments("assembler-not-found", "Page not found")]
+	[Arguments("assembler-search", "search-page")]
+	[Arguments("isolated-search", "search-page")]
 	[Arguments("codex-landing", "codex-hero")]
 	[Arguments("codex-landing", "Lorem Ipsum")]
 	[Arguments("codex-group", "codex-group__title")]

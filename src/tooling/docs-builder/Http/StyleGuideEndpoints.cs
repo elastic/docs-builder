@@ -25,10 +25,16 @@ public static class StyleGuideEndpoints
 
 		string StaticUrl(string path) => hashes.GetUrl(path, string.Empty);
 
-		async Task<IResult> Serve(string? page, Cancel ctx)
+		// ?family= and ?theme= pin the look of any page the guide serves.
+		IResult Page(string html, HttpRequest request) =>
+			DocumentationWebHost.LiveReloadHtml(
+				StyleGuideLook.Apply(html, request.Query["family"], request.Query["theme"], request.Query["open"])
+			);
+
+		async Task<IResult> Serve(string? page, HttpRequest request, Cancel ctx)
 		{
 			var html = await StyleGuideCatalog.RenderAsync(page, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : DocumentationWebHost.LiveReloadHtml(html);
+			return html is null ? Results.NotFound() : Page(html, request);
 		}
 
 		// The previews of the isolated and assembler builds, then Codex, then the API, ask in turn which of them has the id.
@@ -40,10 +46,10 @@ public static class StyleGuideEndpoints
 				?? await ApiStyleGuidePreviews.RenderAsync(request, context, provider, ctx);
 		}
 
-		_ = app.MapGet($"{LayoutSamples.Route}/{{name}}", async (string name, Cancel ctx) =>
+		_ = app.MapGet($"{LayoutSamples.Route}/{{name}}", async (string name, HttpRequest request, Cancel ctx) =>
 		{
 			var html = await LayoutSamples.RenderAsync(name, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : DocumentationWebHost.LiveReloadHtml(html);
+			return html is null ? Results.NotFound() : Page(html, request);
 		});
 
 		_ = app.MapGet($"{StyleGuideCatalog.Route}/download.zip", async (Cancel ctx) =>
@@ -52,13 +58,13 @@ public static class StyleGuideEndpoints
 			var zip = await StyleGuideExport.BuildZipAsync(provider, async id => await RenderPreviewAsync(id, ctx), ctx);
 			return Results.File(zip, "application/zip", "style-guide.zip");
 		});
-		_ = app.MapGet($"{StyleGuidePreviewCatalog.Route}/{{id}}", async (string id, string? flags, Cancel ctx) =>
+		_ = app.MapGet($"{StyleGuidePreviewCatalog.Route}/{{id}}", async (string id, string? flags, HttpRequest request, Cancel ctx) =>
 		{
 			var html = await RenderPreviewAsync(new PreviewRequest(id, UiStateCatalog.NavigationPreviewOn(flags)), ctx);
-			return html is null ? Results.NotFound() : DocumentationWebHost.LiveReloadHtml(html);
+			return html is null ? Results.NotFound() : Page(html, request);
 		});
 		// Every state has an address here, with the design system on, or off with ?flags=off.
-		_ = app.MapGet($"{UiStateCatalog.Route}/{{**id}}", async (string id, string? flags, Cancel ctx) =>
+		_ = app.MapGet($"{UiStateCatalog.Route}/{{**id}}", async (string id, string? flags, HttpRequest request, Cancel ctx) =>
 		{
 			var navigationPreview = UiStateCatalog.NavigationPreviewOn(flags);
 			if (UiStateCatalog.Find(id) is not { } state || !state.SupportsFlag(navigationPreview))
@@ -71,9 +77,12 @@ public static class StyleGuideEndpoints
 				UiStateKind.Preview => await RenderPreviewAsync(new PreviewRequest(state.Id["preview/".Length..], navigationPreview), ctx),
 				_ => await UiStateFrame.RenderComponentAsync(state.Id, navigationPreview, StaticUrl, ctx)
 			};
-			return html is null ? Results.NotFound() : DocumentationWebHost.LiveReloadHtml(html);
+			return html is null ? Results.NotFound() : Page(html, request);
 		});
-		_ = app.MapGet(StyleGuideCatalog.Route, (Cancel ctx) => Serve(null, ctx));
-		_ = app.MapGet($"{StyleGuideCatalog.Route}/{{**page}}", (string? page, Cancel ctx) => Serve(page, ctx));
+		_ = app.MapGet(StyleGuideCatalog.Route, (HttpRequest request, Cancel ctx) => Serve(null, request, ctx));
+		_ = app.MapGet(
+			$"{StyleGuideCatalog.Route}/{{**page}}",
+			(string? page, HttpRequest request, Cancel ctx) => Serve(page, request, ctx)
+		);
 	}
 }

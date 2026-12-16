@@ -17,6 +17,8 @@
 @import './ds/tokens/scales.css' layer(ds.tokens);
 @import './ds/themes/bold-minimal.css' layer(ds.theme);
 @import './ds/themes/surfaces.css' layer(ds.theme);
+@import './ds/themes/labs.css' layer(ds.theme);
+@import './ds/themes/calm.css' layer(ds.theme);
 @import './ds/reset.css' layer(ds.reset);
 @import './ds/base.css' layer(ds.base);
 

@@ -37,7 +37,7 @@
 	font-size: var(--text-xs);
 	font-weight: var(--weight-bold);
 	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .nav-side__heading--island {
@@ -51,6 +51,7 @@
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
 	scrollbar-width: thin;
 	padding-bottom: var(--space-7);
 }
