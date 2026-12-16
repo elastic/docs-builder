@@ -38,6 +38,7 @@ using Elastic.Documentation.Site.Components.Overlays.SearchDialog;
 using Elastic.Documentation.Site.Components.Overlays.Toast;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.ExpandAll;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.Privileges;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts;
 using Elastic.Documentation.Site.Components.Pages.SearchPage;
 using Elastic.Documentation.Site.Components.Primitives.AppliesBadge;
@@ -200,7 +201,7 @@ public static class StyleGuideCatalog
 			SplitButtonExamples.SplitButtons,
 			CopyButtonExamples.Buttons
 		],
-		["api"] = [RailFactsExamples.Facts, ParamSummaryExamples.Summaries, ExpandAllExamples.Toggles],
+		["api"] = [RailFactsExamples.Facts, ParamSummaryExamples.Summaries, ExpandAllExamples.Toggles, PrivilegesExamples.Privileges],
 		["content"] = [],
 		["chrome"] =
 		[

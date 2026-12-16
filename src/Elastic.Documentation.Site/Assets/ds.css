@@ -106,6 +106,8 @@
 	layer(ds.components);
 @import '../Components/Pages/ApiReference/ParamSummary/param-summary.css'
 	layer(ds.components);
+@import '../Components/Pages/ApiReference/Privileges/privileges.css'
+	layer(ds.components);
 @import '../Components/Pages/ApiReference/RailFacts/rail-facts.css'
 	layer(ds.components);
 @import './ds/utilities.css' layer(ds.utilities);
