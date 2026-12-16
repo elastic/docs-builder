@@ -27,10 +27,12 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 		var loader = new ChangelogConfigurationLoader(LoggerFactory, ConfigurationContext, FileSystem);
 		var config = await loader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
 		config.Should().NotBeNull("a warning or a hint never stops the load");
+		// Windows renders the root with backslashes, which the slash-normalised needle never matches
 		return Collector
 			.Diagnostics
 			.WithoutAmbient()
 			.ToSnapshotText()
+			.Replace('\\', '/')
 			.Replace(Paths.WorkingDirectoryRoot.FullName.Replace('\\', '/'), "{root}", StringComparison.Ordinal);
 	}
 
