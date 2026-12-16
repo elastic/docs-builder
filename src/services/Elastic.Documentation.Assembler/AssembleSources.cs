@@ -47,7 +47,7 @@ public class AssembleSources
 
 		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
 		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
+		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
 
 		var sw = System.Diagnostics.Stopwatch.StartNew();
 		var crossLinkFetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexProvider);
@@ -138,7 +138,7 @@ public class AssembleSources
 	)
 	{
 		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
+		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
 		var sources = new AssembleSources(
 			logFactory,
 			context,
@@ -165,7 +165,7 @@ public class AssembleSources
 		AssembleSets = assembleSets;
 		NavigationTocMappings = [];
 		LegacyUrlMappings = context.Catalog.LegacyUrlMappings;
-		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment);
+		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment, context.EnvironmentVariables);
 		CrossLinkResolver = NoopCrossLinkResolver.Instance;
 	}
 

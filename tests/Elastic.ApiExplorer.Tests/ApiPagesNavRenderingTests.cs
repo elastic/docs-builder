@@ -78,7 +78,7 @@ public partial class ApiPagesNavRenderingTests
 		var model = CreateLayoutModel(
 			"/api/elasticsearch/",
 			"/api/elasticsearch.md",
-			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true })
+			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance)
 		);
 
 		var html = await _Layout.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
@@ -105,7 +105,7 @@ public partial class ApiPagesNavRenderingTests
 		var model = CreateLayoutModel(
 			"/api/elasticsearch/",
 			"/api/elasticsearch.md",
-			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }),
+			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance),
 			buildType: BuildType.Assembler
 		);
 
@@ -188,7 +188,7 @@ public partial class ApiPagesNavRenderingTests
 		var model = CreateLayoutModel(
 			"/api/elasticsearch/",
 			"/api/elasticsearch.md",
-			features: new FeatureFlags(new Dictionary<string, bool> { ["air-gapped"] = true }),
+			features: new FeatureFlags(new Dictionary<string, bool> { ["air-gapped"] = true }, EmptyEnvironmentVariables.Instance),
 			buildType: BuildType.Assembler
 		);
 
@@ -388,7 +388,7 @@ public partial class ApiPagesNavRenderingTests
 			CanonicalBaseUrl = null,
 			GoogleTagManager = new GoogleTagManagerConfiguration(),
 			Optimizely = new OptimizelyConfiguration(),
-			Features = features ?? new FeatureFlags([]),
+			Features = features ?? new FeatureFlags([], EmptyEnvironmentVariables.Instance),
 			BuildType = buildType,
 			StaticFileContentHashProvider = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context)),
 			TocItems = [],

@@ -135,7 +135,10 @@ public class AssemblerBuildService(
 			navigationFileInfo.FullName
 		);
 		var documentationSets = assembleSources.AssembleSets.Values.Select(s => s.DocumentationSet.Navigation).ToArray();
-		var navigationPreviewEnabled = assembleContext.Environment.ToFeatureFlags().NavigationPreviewEnabled;
+		var navigationPreviewEnabled = assembleContext
+			.Environment
+			.ToFeatureFlags(assembleContext.EnvironmentVariables)
+			.NavigationPreviewEnabled;
 		using var apiSections = AssemblerApiSections.For(assembleContext, assembleSources, exporters);
 		var navigation = new SiteNavigation(
 			siteNavigationFile,

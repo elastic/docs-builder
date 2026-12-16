@@ -55,7 +55,7 @@ public class NavigationPrefixChecker
 		_logFactoryFactory = logFactory;
 
 		var tocTopLevelMappings = AssembleSources.GetTocMappings(context);
-		_uriResolver = new PublishEnvironmentUriResolver(tocTopLevelMappings, context.Environment);
+		_uriResolver = new PublishEnvironmentUriResolver(tocTopLevelMappings, context.Environment, context.EnvironmentVariables);
 	}
 
 	private sealed record SeenPaths
