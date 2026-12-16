@@ -107,7 +107,12 @@ public class AssembleSources
 
 		if (declaredProducts.Length > 0 || inferredProducts.Length > 0)
 		{
-			var releaseNotesFetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem, seams?.ReleaseNotesHandler);
+			var releaseNotesFetcher = new ReleaseNotesFetcher(
+				logFactory,
+				context.ReadFileSystem,
+				context.EnvironmentVariables,
+				seams?.ReleaseNotesHandler
+			);
 			var fetched = await releaseNotesFetcher.FetchAsync(
 				context.Collector,
 				declaredProducts,
