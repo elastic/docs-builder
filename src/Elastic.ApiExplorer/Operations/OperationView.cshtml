@@ -62,7 +62,7 @@
 		{
 			Title = operation.Summary,
 			Links = Model.SectionLinks,
-			TitleLead = new HtmlString(await _HttpMethodBadge.Create(endpoint.Methods).RenderAsync()),
+			TitleLead = new HtmlString(await _MethodChip.Create(new MethodChipModel { Methods = endpoint.Methods }).RenderAsync()),
 			Action = new HtmlString(await _ExpandAll.Create(new ExpandAllModel()).RenderAsync())
 		})))
 	}
