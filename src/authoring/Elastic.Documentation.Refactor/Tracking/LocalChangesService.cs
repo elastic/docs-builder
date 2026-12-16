@@ -5,9 +5,11 @@
 using System.IO.Abstractions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Extensions;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Links;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 using Nullean.ScopedFileSystem;
@@ -25,28 +27,36 @@ public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfiguratio
 		var docFs = DocumentationFileSystem.Resolve(path);
 		var buildContext = new BuildContext(collector, docFs, configurationContext) { AvailableExporters = ExportOptions.MetadataOnly };
 		var redirectFile = new RedirectFile(buildContext);
-		if (!redirectFile.Source.Exists)
+		Dictionary<string, LinkRedirect> redirects;
+		var redirectsFileMissing = !redirectFile.Source.Exists;
+		if (redirectsFileMissing)
 		{
-			_logger.LogInformation("Redirect file {RedirectFile} does not exist, no redirects to validate.", redirectFile.Source);
-			return Task.FromResult(true);
+			var requirement = GetRedirectRequirement(buildContext.Git);
+			if (requirement is RedirectsOptional(var reason))
+			{
+				_logger.LogInformation(
+					"Redirect file {RedirectFile} does not exist, no redirects to validate. {Reason}",
+					redirectFile.Source,
+					reason
+				);
+				return Task.FromResult(true);
+			}
+			_logger.LogInformation(
+				"Redirect file {RedirectFile} does not exist but the repository is published through assembler.yml, validating changes against an empty set of redirects.",
+				redirectFile.Source
+			);
+			redirects = [];
 		}
-
-		var redirects = redirectFile.Redirects;
-		if (redirects is null)
+		else if (redirectFile.Redirects is { } parsed)
+			redirects = parsed;
+		else
 		{
 			collector.EmitError(redirectFile.Source, "It was not possible to parse the redirects file.");
 			return Task.FromResult(false);
 		}
 
-		var root = Paths.FindGitRoot(buildContext.DocumentationSourceDirectory);
-		if (root is null)
-		{
-			collector.EmitError(
-				redirectFile.Source,
-				$"Unable to determine the root of the source directory {buildContext.DocumentationSourceDirectory}."
-			);
-			return Task.FromResult(false);
-		}
+		// the checkout is resolved from the docset anchor with a depth that covers docsets nested several levels below the repository root
+		var root = buildContext.DocumentationCheckoutDirectory;
 		var relativePath = Path.GetRelativePath(root.FullName, buildContext.DocumentationSourceDirectory.FullName);
 		_logger.LogInformation("Using relative path {RelativePath} for validating changes", relativePath);
 		IRepositoryTracker tracker = runningOnCi
@@ -66,6 +76,7 @@ public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfiguratio
 
 		var deletedAndRenamed = changed.Where(c => c.ChangeType is GitChangeType.Deleted or GitChangeType.Renamed).ToArray();
 		var missingCount = 0;
+		var missingFileHint = redirectsFileMissing ? MissingRedirectsFileHint(redirectFile.Source) : string.Empty;
 		foreach (var change in deletedAndRenamed)
 		{
 			var lookupPath = change is RenamedGitChange renamed ? renamed.OldFilePath : change.FilePath;
@@ -93,12 +104,12 @@ public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfiguratio
 			if (change is RenamedGitChange rename)
 				collector.EmitError(
 					redirectFile.Source,
-					$"Missing '{docSetRelativePath}' in redirects.yml. '{rename.OldFilePath}' was renamed to '{rename.NewFilePath}' but it has no redirect configuration set."
+					$"Missing '{docSetRelativePath}' in redirects.yml. '{rename.OldFilePath}' was renamed to '{rename.NewFilePath}' but it has no redirect configuration set.{missingFileHint}"
 				);
 			else if (change.ChangeType is GitChangeType.Deleted)
 				collector.EmitError(
 					redirectFile.Source,
-					$"Missing '{docSetRelativePath}' in redirects.yml. '{change.FilePath}' was deleted but it has no redirect targets. This will lead to broken links."
+					$"Missing '{docSetRelativePath}' in redirects.yml. '{change.FilePath}' was deleted but it has no redirect targets. This will lead to broken links.{missingFileHint}"
 				);
 		}
 
@@ -114,4 +125,28 @@ public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfiguratio
 
 		return Task.FromResult(collector.Errors == 0);
 	}
+
+	private RedirectRequirement GetRedirectRequirement(GitCheckoutInformation git)
+	{
+		if (!git.IsAvailable || git.Remote is "elastic/docs-builder-unknown")
+			return new RedirectsOptional("The repository could not be determined from git.");
+
+		var assembler = AssemblyLoader.Deserialize(
+			configurationContext.ConfigurationFileProvider.AssemblerFile.ReadToEnd(),
+			skipPrivateRepositories: false
+		);
+		// private repositories are part of the assembled site too, so the configuration is read without filtering them out
+		return assembler.AvailableRepositories.ContainsKey(git.RepositoryName)
+			? new RedirectsRequired()
+			: new RedirectsOptional($"Repository '{git.RepositoryName}' is not published through assembler.yml, redirects are optional.");
+	}
+
+	private static string MissingRedirectsFileHint(IFileInfo redirectFile) =>
+		$" The redirects file '{redirectFile.FullName}' does not exist yet: create it, repositories published through assembler.yml must provide redirects for removed or moved pages.";
 }
+
+internal readonly union RedirectRequirement(RedirectsRequired, RedirectsOptional);
+
+internal sealed record RedirectsRequired;
+
+internal sealed record RedirectsOptional(string Reason);
