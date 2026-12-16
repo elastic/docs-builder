@@ -35,7 +35,7 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 				violations.Add(
 					new RemoveGuardViolation(file, "This is the changelog configuration file, not a changelog entry. Nothing was removed.")
 				);
-			else if (!IsInside(directory, file))
+			else if (!IsInside(root, full))
 				violations.Add(new RemoveGuardViolation(file, $"This file is outside the directory {root}. Nothing was removed."));
 		}
 
@@ -49,9 +49,12 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 			|| configs.Any(c => PathComparer.Equals(c, fullPath));
 	}
 
-	/// <summary>True when the file, once every link on its path is followed, lies inside the directory.</summary>
-	private bool IsInside(string directory, string file) =>
-		Canonical(directory) is { } realRoot && Canonical(file) is { } real && IsUnder(realRoot, real);
+	/// <summary>
+	/// True when the file is inside the directory by its own path, which is the path that gets unlinked, and after every link on it is followed.
+	/// <paramref name="full"/> has its <c>..</c> segments collapsed as text, as <c>File.Delete</c> does, before the links are followed.
+	/// </summary>
+	private bool IsInside(string root, string full) =>
+		IsUnder(root, full) && Canonical(root) is { } realRoot && Canonical(full) is { } real && IsUnder(realRoot, real);
 
 	/// <summary>
 	/// The path as the operating system resolves it: components are walked left to right, a link is replaced by its target

@@ -244,6 +244,37 @@ public class ChangelogRemoveGuardTests : ChangelogTestBase
 	}
 
 	[Test]
+	public void Guard_LinkOutsideTheDirectoryToAFileInside_IsOutside()
+	{
+		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+		var top = Paths.WorkingDirectoryRoot.FullName;
+		var root = fs.Path.Join(top, "entries");
+		fs.Directory.CreateDirectory(root);
+		fs.Directory.CreateDirectory(fs.Path.Join(top, "archive"));
+		fs.File.WriteAllText(fs.Path.Join(root, "1.yaml"), ValidEntry);
+		fs.File.CreateSymbolicLink(fs.Path.Join(top, "archive", "alias.yaml"), fs.Path.Join(root, "1.yaml"));
+
+		// File.Delete removes the link itself, which lives outside the directory.
+		new ChangelogRemoveGuard(fs).Check([fs.Path.Join(top, "archive", "alias.yaml")], root, []).Should().ContainSingle();
+	}
+
+	[Test]
+	public void Guard_ParentSegmentsAfterALink_AreCollapsedAsTextLikeDelete()
+	{
+		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+		var top = Paths.WorkingDirectoryRoot.FullName;
+		var root = fs.Path.Join(top, "entries");
+		fs.Directory.CreateDirectory(fs.Path.Join(root, "a", "b", "c"));
+		fs.File.WriteAllText(fs.Path.Join(root, "x.yaml"), ValidEntry);
+		fs.Directory.CreateSymbolicLink(fs.Path.Join(root, "deep"), fs.Path.Join(root, "a", "b", "c"));
+
+		// File.Delete turns this into top/x.yaml; following the link first would read it as entries/x.yaml.
+		var sneaky = fs.Path.Join(root, "deep", "..", "..", "..", "x.yaml");
+
+		new ChangelogRemoveGuard(fs).Check([sneaky], root, []).Should().ContainSingle();
+	}
+
+	[Test]
 	public void Guard_PathInAnotherCase_IsRefusedRatherThanGuessed()
 	{
 		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
