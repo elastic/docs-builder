@@ -106,7 +106,10 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 				}
 			}
 		);
-		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration) { BuildType = options.BuildType };
+		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration, EmptyEnvironmentVariables.Instance)
+		{
+			BuildType = options.BuildType
+		};
 		context.OverrideFeatures(f => f.With("navigation-preview", options.NavigationPreview));
 
 		var set = new DocumentationSet(context, NullLoggerFactory.Instance, NoopCrossLinkResolver.Instance);

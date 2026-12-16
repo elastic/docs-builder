@@ -115,7 +115,10 @@ public static class ApiStyleGuidePreviews
 			}
 		);
 		// The API reference is part of the assembled site, so its pages are written with the assembler chrome.
-		var context = new BuildContext(template.Collector, docFs, configuration) { BuildType = BuildType.Assembler };
+		var context = new BuildContext(template.Collector, docFs, configuration, EmptyEnvironmentVariables.Instance)
+		{
+			BuildType = BuildType.Assembler
+		};
 		context.OverrideFeatures(f => f.With("navigation-preview", navigationPreview));
 		return context;
 	}
