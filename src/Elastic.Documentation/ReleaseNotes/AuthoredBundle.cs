@@ -30,19 +30,24 @@ public sealed record AuthoredBundle(Bundle Data) : IHaveConstraints<AuthoredBund
 [Constraints<AuthoredBundle>]
 public static partial class AuthoredBundleConstraints
 {
-	public static readonly Constraint<AuthoredBundle> BundleProductSingleTarget = Constraints<AuthoredBundle>.Check(
-		b =>
-			[
-				.. b
-					.Data
-					.Products
-					.GroupBy(p => p.ProductId, StringComparer.OrdinalIgnoreCase)
-					.Where(g => g.Count() > 1)
-					.Select(
-						g => Violation.Warning($"Product '{g.Key}' has multiple targets in bundle: {string.Join(", ", g.Select(Target))}")
-					)
-			]
-	).Describe("A bundle lists a product with one target, not several.");
+	public static readonly ConstraintSet<AuthoredBundle> Rules = Constraints<AuthoredBundle>.Define.Add(
+		Constraints<AuthoredBundle>.Check(
+			b =>
+				[
+					.. b
+						.Data
+						.Products
+						.GroupBy(p => p.ProductId, StringComparer.OrdinalIgnoreCase)
+						.Where(g => g.Count() > 1)
+						.Select(
+							g => Violation.Warning(
+								$"Product '{g.Key}' has multiple targets in bundle: {string.Join(", ", g.Select(Target))}"
+							)
+						)
+				]
+		).Describe("A bundle lists a product with one target, not several."),
+		"bundle-product-single-target"
+	);
 
 	private static string Target(BundledProduct p)
 	{

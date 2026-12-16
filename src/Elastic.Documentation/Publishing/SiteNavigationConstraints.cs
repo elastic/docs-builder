@@ -10,15 +10,22 @@ namespace Elastic.Documentation.Publishing;
 [Constraints<SiteNavigationDefinition>]
 public static partial class SiteNavigationConstraints
 {
-	public static readonly Constraint<SiteNavigationDefinition> MountHasPathPrefix = Constraints<SiteNavigationDefinition>.Each(
-		AllMounts,
-		MountWithoutPathPrefix,
-		toc => toc.Position is { } p ? new SourceLocation(null, p.Line, p.Column, p.Column - p.EndColumn) : null
-	).Describe("Every mounted table of contents has a path_prefix, except a bare 'toc: name', which is published under its name.");
-
-	public static readonly Constraint<SiteNavigationDefinition> PathPrefixesUnique = Constraints<SiteNavigationDefinition>.Check(
-		DuplicatePathPrefixes
-	).Describe("No two repositories publish under the same path prefix.");
+	public static readonly ConstraintSet<SiteNavigationDefinition> Rules = Constraints<SiteNavigationDefinition>
+		.Define
+		.Add(
+			Constraints<SiteNavigationDefinition>.Each(
+				AllMounts,
+				MountWithoutPathPrefix,
+				toc => toc.Position is { } p ? new SourceLocation(null, p.Line, p.Column, p.Column - p.EndColumn) : null
+			).Describe("Every mounted table of contents has a path_prefix, except a bare 'toc: name', which is published under its name."),
+			"mount-has-path-prefix"
+		)
+		.Add(
+			Constraints<SiteNavigationDefinition>.Check(DuplicatePathPrefixes).Describe(
+				"No two repositories publish under the same path prefix."
+			),
+			"path-prefixes-unique"
+		);
 
 	/// <summary>Every mount, depth-first in declaration order, including those under sections.</summary>
 	public static IEnumerable<SiteTableOfContentsRef> AllMounts(SiteNavigationDefinition navigation)

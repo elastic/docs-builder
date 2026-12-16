@@ -344,7 +344,12 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 		// Process products configuration
 		ProductsConfig? productsConfig = null;
 		if (yamlConfig.Products != null)
+		{
+			// A misconfigured products block fails the load: falling back without it would hide the repository's defaults and implied products.
 			productsConfig = ParseProductsConfig(collector, yamlConfig.Products, configPath, validProductIds);
+			if (productsConfig == null)
+				return null;
+		}
 
 		// An implied-products key only fires for a product that a label maps to. Warn, not fail: a config can
 		// name a product before its labels exist.

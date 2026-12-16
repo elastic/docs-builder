@@ -20,14 +20,32 @@ Rules for the pieces:
 
 ## Where rules live
 
-A record's rules are declared once, in a `*Constraints` class in `Elastic.Documentation` tagged `[Constraints<T>]` (the generator collects every static `Constraint<T>` field into `All`). The record exposes them as its one static set:
+Rules are declared as one chain, `Constraints<T>.Define`, in a static `ConstraintSet<T>` field. The generator reads the chain and gives the type its set; the chain is the only list of rules, so there is nothing to keep in sync. A rule that needs a factory the chain has no method for (`Check`, `EachCheck`, `MonotonicPerKey`, `Each` with a message per item) goes in with `Add(rule, "id")`.
+
+```csharp
+[Constraints]
+public sealed partial record Widget(string Name, int Size)
+{
+	private static readonly ConstraintSet<Widget> Rules = Constraints<Widget>.Define
+		.Must(w => w.Size > 0, "A widget has a size.")
+			.Configure(rule => rule.Describe("A widget with no size cannot be placed."))
+		.Add(Constraints<Widget>.Check(w => NameProblems(w)).Describe("A widget name is one word."), "name-is-one-word");
+}
+```
+
+The chain declares the rule's id, severity (`Configure(rule => rule.WithSeverity(...))`) and `Describe` text (the `G77`/`M96`-style code goes at the start of it). Order is the order of the chain, and reports follow it.
+
+- **Ids.** `Must`, `Each`, `Unique`, `Monotonic` and `Idempotent` derive the id from the message or the members (`as-configuration-checkout-idempotent`), and the generator writes every id it can read as a constant (`Widget.Ids.NameIsOneWord`). Code and tests name a rule by that constant, not by a string. A message that reads as a sentence makes a poor id and changes when someone rewords it: pin it with `.Configure(rule => rule.Named("source-files-present"))`. An `Add` takes its id as an argument.
+- **On the record, or in a static class.** A record with a few rules (up to about three) whose helpers are small declares the chain on itself, as a `partial` record tagged `[Constraints]`: the generator adds `Widget.Constraints` and `IHaveConstraints<Widget>`, so the record writes neither. A set with many rules, one shared by several types, one whose helpers other code calls, and every stage or wrapper set (`AuthoredBundle`, `BundleToRender`, `EntryToBundle`, a docset stage, a catalog pair) keeps a static class, `[Constraints<Widget>] static partial class WidgetConstraints`, holding the chain and generating `WidgetConstraints.All`; the record then points at it:
 
 ```csharp
 public sealed record Widget(string Name, int Size) : IHaveConstraints<Widget>
 {
-    public static ConstraintSet<Widget> Constraints => WidgetConstraints.All;
+	public static ConstraintSet<Widget> Constraints => WidgetConstraints.All;
 }
 ```
+
+- **Nested values** are checked by default. Opt out with `ValidateNested = false` or `[ConstraintIgnore]`, as the docset stages and the catalog pair wrappers do.
 
 Everything that checks a record reads `T.Constraints`. There is no way to pass another set, and no `ConstraintSet.Merge/From/Pair` outside the domain.
 
@@ -116,7 +134,7 @@ Tolerant loaders on the open area branches. This is a snapshot of open PRs, read
 
 | Loader (file) | Behaviour | Maps to | Verified against |
 | --- | --- | --- | --- |
-| `changelog.yml`: `ChangelogConfigurationLoader.Load` (Configuration/Changelog), hand-rolled | Errors written while reading go to a private buffer and keep the value. An error from the constraint check (`ChangelogConfigurationInCatalog`) is `Unreadable`. A parse step that returns null (the old `block:` key) or a `YamlException` is `Unreadable` with the findings so far. | `Fatal.CheckErrors(because)`, with a `TryMap` that returns null to give up | `origin/split/10a-changelog-config@7cbba5d34` |
+| `changelog.yml`: `ChangelogConfigurationLoader.Load` (Configuration/Changelog), hand-rolled | Errors written while reading go to a private buffer and keep the value. An error from the constraint check (`ChangelogConfigurationInCatalog`) is `Unreadable`. A parse step that returns null (the old `block:` key, or an invalid `products` block: `ParseProductsConfig`) or a `YamlException` is `Unreadable` with the findings so far. | `Fatal.CheckErrors(because)`, with a `TryMap` that returns null to give up | `origin/split/10a-changelog-config@7cbba5d34` |
 | links: `LinkLoader.Manifest` and `LinkLoader.Registry` (Configuration/Loading) | Already `Loader.For(..., errorsAreFatal: false)`: text that parses always returns its record with every finding, errors included; unparsable text is `Unreadable`. Consumers go through `ReadManifest`/`ReadRegistry`, which return the value or throw the `JsonException` and never report the findings (`CrossLinkFetcher`, `LinkIndexLinkChecker`, `GitLinkIndexReader`, `LinkIndexReader`, `NavigationPrefixChecker`, `RepositorySourcesFetcher`, `CodexCloneService`). | legacy `Fatal.None` (the bool `false`) | `origin/split/05-links@c802e919b` |
 | version index: `VersionIndexLoader.Json` (ApiExplorer/Model) | `Loader.For(..., errorsAreFatal: false)`: the index belongs to the CDN, so a finding never stops the render. `VersionIndexClient` reads the `LoadResult`. | legacy `Fatal.None` (the bool `false`) | `origin/split/09-codex@db5630699` (the same file is on the later area branches) |
 | `docset.yml`: `DocumentationSetLoader.Load` (Configuration/Loading), hand-rolled, not `Loader.For` | Reports to the caller's collector while reading, always returns `Loaded` (the check's findings never make it `Unreadable`), and lets every exception propagate unchanged. | Would be `Fatal.None(because)`, but it cannot use `Loader.For`: a `Loader` turns an exception into a finding, and callers and snapshots depend on the exceptions. The code says so. | `origin/split/06b-docset-definition@afa300a11`, `origin/split/06c1-resolved-set@16e8b6a63` |

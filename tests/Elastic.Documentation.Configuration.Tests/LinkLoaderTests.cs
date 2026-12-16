@@ -121,7 +121,7 @@ public class LinkLoaderTests
 
 		var loaded = result.Value.Should().BeOfType<Loaded<LinkRegistry>>().Subject;
 		loaded.Value.ETag.Should().Be("\"etag-1\"");
-		loaded.Findings.Select(d => d.RuleId).Should().Equal(LinkRegistryConstraints.RepositoryHasMainOrMaster.Name);
+		loaded.Findings.Select(d => d.RuleId).Should().Equal(LinkRegistryConstraints.Ids.RepositoryHasMainOrMaster);
 	}
 
 	[Test]

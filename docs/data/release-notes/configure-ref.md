@@ -324,6 +324,10 @@ Specifies the allowed product values, the default products, and the products tha
 The product values must exist in [products.yml](https://github.com/elastic/docs-builder/blob/main/config/products.yml). All products in the catalog are valid for changelogs, including those that have `public-reference` disabled.
 :::
 
+:::{important}
+An invalid `products` block fails the configuration load, so every changelog command that reads `changelog.yml` stops with the error and none falls back to the default configuration. This covers a `products.default` entry without a `product`, and a product ID in `products.available`, `products.default`, or `products.implies` that is not in `products.yml`. A repository without a `changelog.yml` still uses the defaults.
+:::
+
 :::{table}
 :widths: description
 
