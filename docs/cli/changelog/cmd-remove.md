@@ -23,6 +23,17 @@ Both modes use the same ordered fallback to locate changelog YAML files.
 
 Setting `bundle.directory` in `changelog.yml` is recommended so you don't need to rely on running the command from a specific directory.
 
+With `--all`, when neither `--directory` nor `bundle.directory` names a folder, the command uses the current directory and warns about it, naming the folder. Pass `--directory` to make that explicit.
+
+## What is deleted, and what is protected
+
+`changelog remove` deletes only changelog entry files under the resolved directory. Subdirectories of that directory are allowed, so entries can be organized in folders. With `--all` and the filters that scan the directory (`--products`, `--prs`, `--issues`), only the YAML files directly in the directory are considered.
+
+- **Not an entry.** A YAML file that is readable but has no `title`, or no recognised `type`, is not a changelog entry. The command reports an error naming the file, says why it was skipped, and leaves it in place. The other matching entries are still removed. A marker (`link:`) file and a file with `ignore: true` are never removed.
+- **Outside the directory.** With `--files`, or with a profile that lists files, every file must be inside the resolved directory. A path that leads out of it, through `..` or through a symbolic link, is an error. When any file is outside, nothing is removed, and the command names every file that is.
+- **The configuration file.** `changelog.yml`, and the file you pass with `--config`, are never removed. If one is selected, for example because the directory holds a `changelog.yml`, the command reports an error and removes nothing.
+- **Dry run.** `--dry-run` lists the same files and reports the same errors, and removes nothing.
+
 ## Option-based examples
 
 Exactly one filter must be specified: `--all`, `--products`, `--prs`, `--issues`, `--release-version`, `--report`, or `--files`.

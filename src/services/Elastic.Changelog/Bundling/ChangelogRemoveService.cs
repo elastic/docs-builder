@@ -137,10 +137,19 @@ public class ChangelogRemoveService(
 				input = input with { Prs = prs };
 			}
 
+			var directoryDefaulted = string.IsNullOrWhiteSpace(input.Directory) && string.IsNullOrWhiteSpace(config?.Bundle?.Directory);
 			input = ApplyConfigDefaults(input, config);
 
 			if (!ValidateInput(collector, input))
 				return false;
+
+			if (input.All && directoryDefaulted)
+			{
+				collector.EmitWarning(
+					input.Directory!,
+					$"--all removes every changelog entry in {input.Directory}, the current directory, because neither --directory nor bundle.directory is set. Pass --directory to name the folder."
+				);
+			}
 
 			var prsToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			var issuesToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -171,11 +180,13 @@ public class ChangelogRemoveService(
 				issuesToMatch = result.IssuesToMatch;
 			}
 
-			var filterCriteria = BuildFilterCriteria(input, prsToMatch, issuesToMatch);
+			var filterCriteria = BuildFilterCriteria(input, prsToMatch, issuesToMatch) with { RequireEntryShape = true };
 			var entryMatcher = new ChangelogEntryMatcher(_fileSystem, ReleaseNotesSerialization.GetEntryDeserializerOptions(), _logger);
 			ChangelogMatchResult matchResult;
 			if (explicitFilePaths != null)
 			{
+				if (!CheckRemovable(collector, explicitFilePaths, input))
+					return false;
 				var filesCriteria = filterCriteria with { IncludeAll = true };
 				matchResult = await entryMatcher.MatchChangelogsAsync(collector, explicitFilePaths, filesCriteria, ctx);
 			}
@@ -192,6 +203,9 @@ public class ChangelogRemoveService(
 					collector.EmitError(input.Directory!, "No changelog YAML files found in directory");
 					return false;
 				}
+
+				if (!CheckRemovable(collector, yamlFiles, input))
+					return false;
 
 				matchResult = await entryMatcher.MatchChangelogsAsync(collector, yamlFiles, filterCriteria, ctx);
 			}
@@ -231,6 +245,18 @@ public class ChangelogRemoveService(
 			collector.EmitError(string.Empty, $"Access denied removing changelogs: {uaEx.Message}", uaEx);
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// Reports every selected file that lies outside the directory or is the configuration file. The caller deletes nothing
+	/// when this returns false, so a single bad path cannot leave a half-applied removal.
+	/// </summary>
+	private bool CheckRemovable(IDiagnosticsCollector collector, IReadOnlyList<string> files, ChangelogRemoveArguments input)
+	{
+		var violations = new ChangelogRemoveGuard(_fileSystem).Check(files, input.Directory!, [input.Config]);
+		foreach (var violation in violations)
+			collector.EmitError(violation.File, violation.Message);
+		return violations.Count == 0;
 	}
 
 	private ChangelogRemoveArguments ApplyConfigDefaults(ChangelogRemoveArguments input, ChangelogConfiguration? config)
