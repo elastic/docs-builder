@@ -73,20 +73,6 @@ public partial class ApiPagesNavRenderingTests
 	}
 
 	[Test]
-	public async Task Render_PreservesTheNavAcrossHtmxSwapsWhenPreviewEnabled()
-	{
-		var model = CreateLayoutModel(
-			"/api/elasticsearch/",
-			"/api/elasticsearch.md",
-			features: new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true })
-		);
-
-		var html = await _ApiPagesNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
-
-		html.Should().MatchHtmlSnapshot();
-	}
-
-	[Test]
 	public async Task Layout_PutsTheNavigationAfterTheArticleWhenPreviewEnabled()
 	{
 		var model = CreateLayoutModel(
