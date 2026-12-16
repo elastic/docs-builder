@@ -55,8 +55,8 @@ public abstract class ApiViewModel(ApiRenderContext context)
 		?? throw new ArgumentNullException(nameof(context), "CurrentNavigation cannot be null");
 	public IMarkdownStringRenderer MarkdownRenderer { get; } = context?.MarkdownRenderer
 		?? throw new ArgumentNullException(nameof(context), "MarkdownRenderer cannot be null");
-	public BuildContext BuildContext { get; } = context?.BuildContext
-		?? throw new ArgumentNullException(nameof(context), "BuildContext cannot be null");
+	public ISiteRenderSettings Settings { get; } = context?.Settings
+		?? throw new ArgumentNullException(nameof(context), "Settings cannot be null");
 	public OpenApiDocument Document { get; } = context?.Model
 		?? throw new ArgumentNullException(nameof(context), "OpenApiDocument cannot be null");
 
@@ -110,8 +110,8 @@ public abstract class ApiViewModel(ApiRenderContext context)
 
 	private string? GetGitHubDocsUrl()
 	{
-		var repo = BuildContext.Git.RepositoryName;
-		var branch = BuildContext.Git.Branch;
+		var repo = Settings.Git.RepositoryName;
+		var branch = Settings.Git.Branch;
 		if (string.IsNullOrEmpty(repo) || repo == "unavailable" || string.IsNullOrEmpty(branch) || branch == "unavailable")
 			return null;
 		return $"https://github.com/elastic/{repo}/tree/{branch}/docs";
@@ -120,11 +120,11 @@ public abstract class ApiViewModel(ApiRenderContext context)
 	public ApiLayoutViewModel CreateGlobalLayoutModel()
 	{
 		var docTitle = Document.Info?.Title ?? "API Documentation";
-		var catalogUrl = ApiUrlBuilder.ApiRoot(BuildContext.UrlPathPrefix);
+		var catalogUrl = ApiUrlBuilder.ApiRoot(Settings.UrlPathPrefix);
 
 		var specRootUrl = CurrentNavigationItem.NavigationRoot.Url;
 		var onCatalog = SameUrl(specRootUrl, catalogUrl) || SameUrl(CurrentNavigationItem.Url, catalogUrl);
-		var docsUrl = string.IsNullOrEmpty(BuildContext.UrlPathPrefix) ? "/" : BuildContext.UrlPathPrefix;
+		var docsUrl = string.IsNullOrEmpty(Settings.UrlPathPrefix) ? "/" : Settings.UrlPathPrefix;
 		var specCrumbName = SpecCrumbName(docTitle);
 		var breadcrumbs = ApiBreadcrumbs.Build(CurrentNavigationItem, docsUrl, catalogUrl, specCrumbName, onCatalog: onCatalog);
 		var apiContext = onCatalog ? null : BuildApiContext(docTitle, catalogUrl, specRootUrl);
@@ -140,28 +140,28 @@ public abstract class ApiViewModel(ApiRenderContext context)
 			Next = null,
 			NavigationHtml = NavigationHtml,
 			NavigationActiveUrl = CurrentNavigationItem.Url,
-			UrlPathPrefix = BuildContext.UrlPathPrefix,
-			AllowIndexing = BuildContext.AllowIndexing,
-			Robots = ApiPageTypes.Robots(RenderContext.PageType, BuildContext.AllowIndexing, CurrentNavigationItem.ExcludeFromIndexing),
-			CanonicalBaseUrl = BuildContext.CanonicalBaseUrl,
+			UrlPathPrefix = Settings.UrlPathPrefix,
+			AllowIndexing = Settings.AllowIndexing,
+			Robots = ApiPageTypes.Robots(RenderContext.PageType, Settings.AllowIndexing, CurrentNavigationItem.ExcludeFromIndexing),
+			CanonicalBaseUrl = Settings.CanonicalBaseUrl,
 			CanonicalUrl = CanonicalUrlOverride(),
-			GoogleTagManager = BuildContext.GoogleTagManager,
-			Optimizely = BuildContext.Optimizely,
-			Features = BuildContext.Configuration.Features,
+			GoogleTagManager = Settings.GoogleTagManager,
+			Optimizely = Settings.Optimizely,
+			Features = Settings.Features,
 			StaticFileContentHashProvider = StaticFileContentHashProvider,
-			BuildType = BuildContext.BuildType,
-			EnvironmentName = BuildContext.EnvironmentName,
-			PublicBaseUrl = BuildContext.PublicBaseUrl,
+			BuildType = Settings.BuildType,
+			EnvironmentName = Settings.EnvironmentName,
+			PublicBaseUrl = Settings.PublicBaseUrl,
 			PageFeedbackSurface = "api",
 			TocItems = TocItems,
 			Breadcrumbs = breadcrumbs,
 			StructuredBreadcrumbsJson = BreadcrumbJson.Serialize(
 				breadcrumbs,
 				BreadcrumbCurrentTitle ?? ApiBreadcrumbs.CurrentPageName(CurrentNavigationItem, specCrumbName),
-				BuildContext.CanonicalBaseUrl
+				Settings.CanonicalBaseUrl
 			),
 			ProductName = RenderContext.Product?.DisplayName,
-			BetaBanner = ApiBetaBanner.For(BuildContext.CanonicalBaseUrl, CurrentNavigationItem.Url),
+			BetaBanner = ApiBetaBanner.For(Settings.CanonicalBaseUrl, CurrentNavigationItem.Url),
 			SiteTopNav = RenderContext.SiteTopNav,
 			ApiCatalogUrl = catalogUrl,
 			ShowSecondaryNav = false,
@@ -172,17 +172,17 @@ public abstract class ApiViewModel(ApiRenderContext context)
 			// Header properties for isolated mode
 			HeaderTitle = docTitle,
 			HeaderVersion = Document.Info?.Version ?? "1.0",
-			GitBranch = BuildContext.Git.Branch != "unavailable" ? BuildContext.Git.Branch : null,
-			GitCommitShort = BuildContext.Git.Ref is { Length: >= 7 } r && r != "unavailable" ? r[..7] : null,
-			GitRepository = BuildContext.Git.RepositoryName != "unavailable" ? BuildContext.Git.RepositoryName : null,
+			GitBranch = Settings.Git.Branch != "unavailable" ? Settings.Git.Branch : null,
+			GitCommitShort = Settings.Git.Ref is { Length: >= 7 } r && r != "unavailable" ? r[..7] : null,
+			GitRepository = Settings.Git.RepositoryName != "unavailable" ? Settings.Git.RepositoryName : null,
 			GitHubDocsUrl = GetGitHubDocsUrl(),
-			GitHubRef = BuildContext.Git.GitHubRef
+			GitHubRef = Settings.Git.GitHubRef
 		};
 	}
 
 	/// <summary>Set only for a page that names another page as canonical; every other page keeps the layout's default.</summary>
 	private string? CanonicalUrlOverride() =>
-		RenderContext.PageType == ApiPageType.NewestMajorCopy && BuildContext.CanonicalBaseUrl is not null
+		RenderContext.PageType == ApiPageType.NewestMajorCopy && Settings.CanonicalBaseUrl is not null
 			? RenderContext.CanonicalUrl(CurrentNavigationItem.Url)
 			: null;
 
@@ -195,7 +195,7 @@ public abstract class ApiViewModel(ApiRenderContext context)
 
 	private PageActionsModel BuildDesignSystemPageActions(string markdownUrl, ApiSpecDownload? spec)
 	{
-		var downloads = spec is not null && BuildContext.BuildType != BuildType.Assembler
+		var downloads = spec is not null && Settings.BuildType != BuildType.Assembler
 			? new PageActionDownload[]
 			{
 				new("Download OpenAPI spec (JSON)", spec.JsonUrl),

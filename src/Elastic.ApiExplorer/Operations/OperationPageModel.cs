@@ -122,8 +122,8 @@ public partial record OperationPageModel
 		{
 			RenderMarkdown = markdown => ApiMarkdown.Render(context, markdown),
 			ApiRootUrl = context.CurrentNavigation.NavigationRoot.Url,
-			VersionsConfiguration = context.BuildContext.Catalog.VersioningSystems,
-			DesignSystem = context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
+			VersionsConfiguration = context.Settings.VersioningSystems,
+			DesignSystem = context.Settings.Features.NavigationPreviewEnabled,
 			SchemaResolveCache = context.SchemaResolveCache
 		};
 		var builder = new ApiPropertyTreeBuilder(document, options);
@@ -191,8 +191,8 @@ public partial record OperationPageModel
 		{
 			Availability = AvailabilityBadge.FromOperation(
 				operation,
-				context.BuildContext.Catalog.VersioningSystems,
-				designSystem: context.BuildContext.Configuration.Features.NavigationPreviewEnabled
+				context.Settings.VersioningSystems,
+				designSystem: context.Settings.Features.NavigationPreviewEnabled
 			),
 			ExternalDocs = externalDocs,
 			Servers = servers,

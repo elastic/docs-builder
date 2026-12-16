@@ -216,8 +216,8 @@ public static partial class ApiMarkdown
 		if (string.IsNullOrEmpty(relativePath))
 			relativePath = "api";
 
-		var fullPath = Path.Join(context.BuildContext.OutputDirectory.FullName, relativePath, "description.md");
-		return context.BuildContext.WriteFileSystem.FileInfo.New(fullPath);
+		var fullPath = Path.Join(context.Settings.OutputDirectory.FullName, relativePath, "description.md");
+		return context.Settings.WriteFileSystem.FileInfo.New(fullPath);
 	}
 
 	// Tag tokens, with quoted attribute values skipped so a ">" inside one does not end the tag.
