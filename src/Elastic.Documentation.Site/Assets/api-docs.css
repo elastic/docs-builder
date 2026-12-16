@@ -1989,6 +1989,27 @@ a.type-linked:hover {
 	line-height: 16px;
 }
 
+/* Field metadata row sits under the field header so long entries never wrap name/type/nullable apart. */
+.property-list .property-metadata {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	row-gap: 2px;
+	padding: 4px 0 0 0;
+	color: var(--color-subdued, #516381);
+	font-family:
+		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+		monospace;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 18px;
+	letter-spacing: -0.4px;
+}
+
+.property-metadata-entry {
+	overflow-wrap: anywhere;
+}
+
 /* Type badge — Figma APIs 10079:2957 (boolean / string / read). Not markdown code. */
 .property-list .api-type-badge {
 	display: inline-flex;
