@@ -12,8 +12,21 @@ namespace Elastic.Markdown.Tests;
 
 public partial class StyleGuidePreviewClassTests
 {
-	// Classes that are contracts with other tools rather than styling, as in the component example tests.
-	private static readonly HashSet<string> MarkerClasses = ["notranslate", "hljs"];
+	// Classes that are contracts with other tools rather than styling, as in the component example tests. The API ones are hooks the
+	// page scripts select by (api-docs.ts, pages-nav.ts, the highlighter's language classes) or state the markup keeps for them.
+	private static readonly HashSet<string> MarkerClasses =
+	[
+		"notranslate",
+		"hljs",
+		"api-examples",
+		"api-rail-request",
+		"content-container",
+		"has-children",
+		"highlight-console",
+		"highlight-curl",
+		"highlight-json",
+		"toggle-label"
+	];
 
 	// The body of every flag-on page still carries Tailwind utilities and the build-type markers from the legacy layout. They are
 	// allowed on any page, and have to go when the layout stops writing them.
@@ -45,67 +58,6 @@ public partial class StyleGuidePreviewClassTests
 			"mt-0.5",
 			"sm:grid-cols-2"
 		],
-		["api-operation"] =
-		[
-			"api-code-carousel-card-note",
-			"api-examples",
-			"api-rail-request",
-			"content-container",
-			"example-media-body",
-			"example-response-panel",
-			"has-children",
-			"highlight-console",
-			"highlight-curl",
-			"highlight-json",
-			"responses-block",
-			"schema-type-group",
-			"toggle-label"
-		],
-		["api-operation-next"] =
-		[
-			"api-code-carousel-card-note",
-			"api-examples",
-			"api-rail-request",
-			"content-container",
-			"example-media-body",
-			"example-response-panel",
-			"has-children",
-			"highlight-console",
-			"highlight-curl",
-			"highlight-json",
-			"responses-block",
-			"schema-type-group",
-			"toggle-label"
-		],
-		["api-operation-older-major"] =
-		[
-			"api-code-carousel-card-note",
-			"api-examples",
-			"api-rail-request",
-			"content-container",
-			"example-media-body",
-			"example-response-panel",
-			"has-children",
-			"highlight-console",
-			"highlight-curl",
-			"highlight-json",
-			"responses-block",
-			"schema-type-group",
-			"toggle-label"
-		],
-		["api-operation-plain"] =
-		[
-			"api-code-carousel-card-note",
-			"api-examples",
-			"api-rail-request",
-			"content-container",
-			"example-media-body",
-			"example-response-panel",
-			"highlight-console",
-			"highlight-curl",
-			"highlight-json",
-			"responses-block"
-		],
 		["api-product"] =
 		[
 			"absolute",
@@ -113,7 +65,6 @@ public partial class StyleGuidePreviewClassTests
 			"block",
 			"border-l-1",
 			"border-l-grey-20",
-			"content-container",
 			"duration-200",
 			"ease-out",
 			"font-body",
