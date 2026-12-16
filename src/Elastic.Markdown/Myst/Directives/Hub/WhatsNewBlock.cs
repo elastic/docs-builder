@@ -35,7 +35,16 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 
 	private static readonly ConcurrentDictionary<string, CentralConfigEntry> CentralConfigCache = new();
 
-	private sealed record CentralConfigEntry(string Yaml, WhatsNewConfig? Config, IReadOnlyList<Diagnostic> Diagnostics);
+	private sealed record CentralConfigEntry(
+		string Yaml,
+		WhatsNewConfig? Config,
+		IReadOnlyList<Diagnostic> Diagnostics,
+		bool ParseFailed = false
+	);
+
+	private sealed record NoProducts;
+
+	private readonly union CentralLookup(Loaded<WhatsNewData>, Missing, Unreadable<WhatsNewData>, NoProducts);
 
 	public override string Directive => "whats-new";
 
@@ -52,15 +61,21 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 				case Loaded<WhatsNewData> resolved:
 					Data = ResolveLinks(resolved.Value, context);
 					return;
-				// An unreadable file is reported as "not found" too, after its parse error (if it had one).
 				case Missing:
-				case Unreadable<WhatsNewData>:
 					this.EmitError(
 						$"{{whats-new}} :product: '{product}' was not found in {WhatsNewFileName} at the root of this documentation set."
 					);
 					return;
+				// The parse error is already in the collector, so a second "not found" would only mislead.
+				case Unreadable<WhatsNewData>:
+					return;
+				case NoProducts:
+					this.EmitError(
+						$"{{whats-new}} :product: '{product}' cannot be resolved: {WhatsNewFileName} at the root of this documentation set defines no `products`."
+					);
+					return;
 				default:
-					throw new InvalidOperationException("ReadResult has no value");
+					throw new InvalidOperationException("CentralLookup has no value");
 			}
 		}
 
@@ -130,9 +145,10 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 	/// </summary>
 	/// <remarks>
 	/// <see cref="Missing"/> when the file does not exist or has no entry for <paramref name="productKey"/>. <see cref="Unreadable{T}"/> when the file
-	/// could not be parsed into products: its findings are the parse diagnostics, which are already written to the collector.
+	/// could not be parsed: its findings are the parse diagnostics, which are already written to the collector. <see cref="NoProducts"/> when the file
+	/// parsed but is empty or has a null <c>products</c> key.
 	/// </remarks>
-	private ReadResult<WhatsNewData> LoadFromCentralConfig(string productKey)
+	private CentralLookup LoadFromCentralConfig(string productKey)
 	{
 		var path = Path.Combine(Build.DocumentationSourceDirectory.FullName, WhatsNewFileName);
 		if (!Build.ReadFileSystem.File.Exists(path))
@@ -152,10 +168,11 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 		foreach (var diagnostic in entry.Diagnostics)
 			Build.Collector.Write(diagnostic);
 
-		var config = entry.Config;
-		if (config?.Products is null)
+		if (entry.ParseFailed)
 			return new Unreadable<WhatsNewData>(entry.Diagnostics);
-		return config.Products.TryGetValue(productKey, out var data) && data is not null
+		if (entry.Config?.Products is null)
+			return new NoProducts();
+		return entry.Config.Products.TryGetValue(productKey, out var data) && data is not null
 			? new Loaded<WhatsNewData>(data, entry.Diagnostics)
 			: new Missing();
 	}
@@ -177,7 +194,7 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 			var message = $"Unable to parse {WhatsNewFileName}: {e.Message}{Environment.NewLine}{e}"
 				+ (e.InnerException != null ? Environment.NewLine + e.InnerException : string.Empty);
 			diagnostics.Add(new Diagnostic { Severity = Severity.Error, File = path, Message = message });
-			return new CentralConfigEntry(yaml, null, diagnostics);
+			return new CentralConfigEntry(yaml, null, diagnostics, ParseFailed: true);
 		}
 	}
 

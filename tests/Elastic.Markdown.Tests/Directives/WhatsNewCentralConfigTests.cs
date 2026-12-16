@@ -85,18 +85,36 @@ public class WhatsNewCentralConfigUnreadableTests() : DirectiveTest<WhatsNewBloc
 	protected override void AddToFileSystem(MockFileSystem fileSystem) =>
 		fileSystem.AddFile("docs/hub-whats-new.yml", "products: [unclosed");
 
-	// The parse error is followed by the "not found" error: an unreadable file reads as a missing product for the caller.
 	[Test]
-	public void EmitsTheParseErrorThenNotFound() =>
+	public void EmitsOnlyTheParseError() =>
 		Collector
 			.Diagnostics
 			.ToSnapshotText(firstLineOnly: true)
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			error {repo}/docs/hub-whats-new.yml Unable to parse hub-whats-new.yml: {repo}/docs/hub-whats-new.yml: (Lin: 0, Col: 10, Chr: 10) - (Lin: 0, Col: 11, Chr: 11): Expected a StartMapping token but found 'StartSequence'.
-			error {repo}/docs/hub-whats-new.yml Unable to parse hub-whats-new.yml: {repo}/docs/hub-whats-new.yml: (Lin: 0, Col: 10, Chr: 10) - (Lin: 0, Col: 11, Chr: 11): Expected a StartMapping token but found 'StartSequence'.
-			error {repo}/docs/index.md:3 {whats-new} :product: 'kibana' was not found in hub-whats-new.yml at the root of this documentation set.
-			"""
+		error {repo}/docs/hub-whats-new.yml Unable to parse hub-whats-new.yml: {repo}/docs/hub-whats-new.yml: (Lin: 0, Col: 10, Chr: 10) - (Lin: 0, Col: 11, Chr: 11): Expected a StartMapping token but found 'StartSequence'.
+		error {repo}/docs/hub-whats-new.yml Unable to parse hub-whats-new.yml: {repo}/docs/hub-whats-new.yml: (Lin: 0, Col: 10, Chr: 10) - (Lin: 0, Col: 11, Chr: 11): Expected a StartMapping token but found 'StartSequence'.
+		"""
+			);
+}
+
+[InheritsTests]
+public class WhatsNewCentralConfigNullProductsTests() : DirectiveTest<WhatsNewBlock>("""
+:::{whats-new}
+:product: kibana
+:::
+""")
+{
+	protected override void AddToFileSystem(MockFileSystem fileSystem) => fileSystem.AddFile("docs/hub-whats-new.yml", "products:\n");
+
+	[Test]
+	public void ExplainsThatTheFileDefinesNoProducts() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"error {repo}/docs/index.md:3 {whats-new} :product: 'kibana' cannot be resolved: hub-whats-new.yml at the root of this documentation set defines no `products`."
 			);
 }
