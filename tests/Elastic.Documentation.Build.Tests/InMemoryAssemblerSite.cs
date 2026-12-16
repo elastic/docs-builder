@@ -74,7 +74,7 @@ public static class InMemoryAssemblerSite
 {
 	public const string Environment = "prod";
 
-	private static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
+	internal static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
 	{
 		foreach (var (name, yaml) in content.ConfigFiles)
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, name), new MockFileData(yaml));

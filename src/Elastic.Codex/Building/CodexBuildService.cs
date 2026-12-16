@@ -35,9 +35,14 @@ using Nullean.ScopedFileSystem;
 namespace Elastic.Codex.Building;
 
 /// <summary>
-/// Service for building all documentation sets in a codex.
+/// Service for building all documentation sets in a codex. The link index is read from a clone of the codex link index
+/// repository unless a reader is supplied, as tests do to build a codex without a clone or the network.
 /// </summary>
-public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext configurationContext) : IService
+public class CodexBuildService(
+	ILoggerFactory logFactory,
+	IConfigurationContext configurationContext,
+	ILinkIndexReader? linkIndexReader = null
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
 
@@ -72,7 +77,10 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 		var buildContexts = new List<CodexDocumentationSetBuildContext>();
 
 		var environment = context.Configuration.Environment ?? "internal";
-		using var codexLinkIndexReader = new GitLinkIndexReader(environment, new ApplicationDataFileSystem(), skipFetch: true);
+		using var clonedLinkIndexReader = linkIndexReader is null
+			? new GitLinkIndexReader(environment, new ApplicationDataFileSystem(), skipFetch: true)
+			: null;
+		var codexLinkIndexReader = linkIndexReader ?? clonedLinkIndexReader!;
 
 		// Phase 1: Load and parse all documentation sets
 		foreach (var checkout in cloneResult.Checkouts)
@@ -205,7 +213,13 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 			// one from the repository root and always landing on `docs/`.
 			var docFs = DocumentationFileSystem.Resolve(
 				checkout.RepositoryDirectory,
-				new DocumentationScopeOptions { Output = outputPath, Git = git, ConfigurationFile = checkout.DocsetFile.FullName, }
+				new DocumentationScopeOptions
+				{
+					Output = outputPath,
+					Git = git,
+					ConfigurationFile = checkout.DocsetFile.FullName,
+					Inner = context.ReadFileSystem.InnerFileSystem
+				}
 			);
 			var buildContext = new BuildContext(context.Collector, docFs, configurationContext)
 			{
