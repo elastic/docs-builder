@@ -8,7 +8,7 @@ using Elastic.ApiExplorer.Infrastructure;
 namespace Elastic.ApiExplorer.Components.PropertyTree;
 
 /// <summary>Serializes a property tree to readable CommonMark.</summary>
-internal static class ApiPropertyMarkdown
+public static class ApiPropertyMarkdown
 {
 	public static void WriteList(StringBuilder markdown, ApiPropertyList? properties, string apiBaseUrl, int depth = 0)
 	{
@@ -59,11 +59,13 @@ internal static class ApiPropertyMarkdown
 	private static void WriteProperty(StringBuilder markdown, ApiProperty property, string apiBaseUrl, int depth)
 	{
 		_ = markdown.Append(Indent(depth));
-		_ = markdown.Append($"- {ApiCommonMark.CodeSpan(property.Name)}");
+		// Empty backticks are not a code span, so an empty name (Arrow allows one) reads as an empty string.
+		_ = markdown.Append($"- {(property.Name.Length == 0 ? "`\"\"`" : ApiCommonMark.CodeSpan(property.Name))}");
 		if (!string.IsNullOrEmpty(property.Type.Text))
 		{
 			_ = markdown.Append(" (");
-			_ = markdown.Append(property.Type.Text.Trim());
+			// A backtick in a type (an unfamiliar Arrow type keeps its parameters) would open a code span that swallows the lines after it.
+			_ = markdown.Append(property.Type.Text.Trim().Replace("`", "\\`", StringComparison.Ordinal));
 			_ = markdown.Append(')');
 		}
 

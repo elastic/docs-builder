@@ -202,11 +202,17 @@ internal sealed class ChangelogAddCommands(
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
 		// Precedence: CLI option > bundle section in changelog.yml > built-in default.
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			options.Config?.FullName,
 			ctx
 		);
+		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+		var bundleConfig = bundleLoad switch
+		{
+			Loaded<ChangelogConfiguration> loaded => loaded.Value,
+			Unreadable<ChangelogConfiguration> => null
+		};
 #pragma warning disable CS0618
 		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, options.Config?.FullName, bundleConfig?.Bundle?.Repo);
 		var resolvedRepo = !string.IsNullOrWhiteSpace(options.Repo) ? options.Repo : bundleConfig?.Bundle?.Repo;

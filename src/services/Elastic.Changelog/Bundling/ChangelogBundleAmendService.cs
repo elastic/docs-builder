@@ -120,9 +120,9 @@ public class ChangelogBundleAmendService(
 			ChangelogConfiguration? changelogConfig = null;
 			if (_configLoader != null)
 			{
-				changelogConfig = await _configLoader.LoadChangelogConfiguration(collector, null, ctx);
-				if (changelogConfig is null)
+				if (await _configLoader.LoadChangelogConfiguration(collector, null, ctx) is not Loaded<ChangelogConfiguration> loadedConfig)
 					return false;
+				changelogConfig = loadedConfig.Value;
 			}
 
 			var writeDirectory = ResolveWriteDirectory(parent, input, changelogConfig, collector, out var requestedAmendFileName);

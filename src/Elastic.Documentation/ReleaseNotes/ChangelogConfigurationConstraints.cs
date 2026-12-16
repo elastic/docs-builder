@@ -170,6 +170,93 @@ public static partial class ChangelogConfigurationConstraints
 			$"filename: '{strategy.ToStringFast(true)}' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 	).Describe("Changelog entries are keyed by pull request.");
 
+	public static readonly Constraint<ChangelogConfigurationInCatalog> PivotLabelUnique = Constraints<ChangelogConfigurationInCatalog>
+		.Consistent(
+			LabelMappings,
+			x => (x.Section, x.Label),
+			x => x.Owner,
+			new SectionLabelComparer(),
+			StringComparer.Ordinal,
+			describe: (key, owners) =>
+				$"Label '{key.Label}' is mapped in {key.Section} to {string.Join(", ", owners.Select(o => $"'{o}'"))}; only the last one wins."
+		)
+		.WithSeverity(Severity.Warning)
+		.Describe(
+			"R13: A label is mapped to one pivot type, one pivot product and one pivot feature; mapped twice, the last wins (areas allow many)."
+		);
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> OutputDirectoryNotFile = Constraints<ChangelogConfigurationInCatalog>.Each(
+		OutputDirectories,
+		d => IsYamlFilePath(d.Directory)
+			? d.Profile is null
+				? $"bundle.output_directory '{d.Directory}' must be a directory, not a file path. The bundle file name is derived by convention."
+				: $"Profile '{d.Profile}': 'output_directory' must be a directory, not a file path. The bundle file name is derived by convention as '{{repo}}-{{product}}-{{version}}.yaml'. " +
+					"To choose a folder, set output_directory the same way option-mode --output does when it is a directory."
+			: null
+	).Describe("R26: A bundle output_directory is a directory, not a .yml or .yaml file path.");
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> ProfilePrimaryProductUnique = Constraints<ChangelogConfigurationInCatalog>.Unique(
+		m => Profiles(m).Select(kv => (Name: kv.Key, Product: PrimaryProduct(kv.Value))).Where(p => !string.IsNullOrWhiteSpace(p.Product)),
+		p => p.Product!,
+		StringComparer.OrdinalIgnoreCase,
+		describeGroup: (
+			product,
+			profiles
+		) => $"Profiles '{string.Join("', '", profiles.Select(p => p.Name).Order(StringComparer.Ordinal))}' all resolve to the same '{{repo}}-{product}-{{version}}.yaml' bundle target for any given version. " +
+			"Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product."
+	).Describe("R29: No two bundle profiles share a primary product, since the bundle file name is derived from it.");
+
+#pragma warning disable CS0618 // the rules read the obsolete profile fields
+	private static IEnumerable<(string? Profile, string? Directory)> OutputDirectories(ChangelogConfigurationInCatalog m)
+	{
+		yield return (null, m.Configuration.Bundle?.OutputDirectory);
+		foreach (var (name, profile) in Profiles(m))
+			yield return (name, profile.OutputDirectory);
+	}
+
+	private static bool IsYamlFilePath(string? path) =>
+		!string.IsNullOrWhiteSpace(path)
+			&& (path.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".yml", StringComparison.OrdinalIgnoreCase));
+
+	// The primary product is `product`, else the first product id of the (deprecated) output_products or the products pattern.
+	private static string? PrimaryProduct(BundleProfile profile)
+	{
+		if (!string.IsNullOrWhiteSpace(profile.Product))
+			return profile.Product;
+		var pattern = profile.OutputProducts ?? profile.Products;
+		if (string.IsNullOrWhiteSpace(pattern))
+			return null;
+		var group = pattern.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+		var id = group?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+		return !string.IsNullOrWhiteSpace(id) && id != "*" ? id : null;
+	}
+#pragma warning restore CS0618
+
+	private static string[] SplitLabels(string? labels) =>
+		labels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
+	private static IEnumerable<(string Section, string Owner, string Label)> LabelMappings(ChangelogConfigurationInCatalog m) =>
+		m.Configuration.Pivot is not { } pivot
+			? []
+			: Mappings("pivot.types", (pivot.Types ?? []).Select(kv => (Owner: kv.Key, kv.Value?.Labels)))
+				.Concat(Mappings("pivot.products", (pivot.Products ?? []).Select(kv => (Owner: kv.Key, Labels: kv.Value))))
+				.Concat(Mappings("pivot.features", (pivot.Features ?? []).Select(kv => (Owner: kv.Key, Labels: kv.Value))));
+
+	private static IEnumerable<(string Section, string Owner, string Label)> Mappings(
+		string section,
+		IEnumerable<(string Owner, string? Labels)> items
+	) => items.SelectMany(i => SplitLabels(i.Labels).Select(label => (section, i.Owner, label)));
+
+	// A label is the same label whatever its case, within one section.
+	private sealed class SectionLabelComparer : IEqualityComparer<(string Section, string Label)>
+	{
+		public bool Equals((string Section, string Label) x, (string Section, string Label) y) =>
+			x.Section == y.Section && string.Equals(x.Label, y.Label, StringComparison.OrdinalIgnoreCase);
+
+		public int GetHashCode((string Section, string Label) key) =>
+			HashCode.Combine(key.Section, StringComparer.OrdinalIgnoreCase.GetHashCode(key.Label));
+	}
+
 	private static IReadOnlyDictionary<string, TypeEntry?> PivotTypes(ChangelogConfigurationInCatalog m) =>
 		m.Configuration.Pivot?.Types ?? [];
 

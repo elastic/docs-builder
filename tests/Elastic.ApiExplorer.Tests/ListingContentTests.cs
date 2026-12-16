@@ -45,7 +45,6 @@ public class ListingContentTests
 
 	private static readonly Dictionary<string, string> Unhashed = new()
 	{
-		["Schema"] = "the raw schema; what a row shows of it is hashed through Type, the constraints and the children",
 		["AnchorId"] = "where the row sits, so identical listings under different rows still match",
 		["JsonPath"] = "where the row sits",
 		["Depth"] = "where the row sits",

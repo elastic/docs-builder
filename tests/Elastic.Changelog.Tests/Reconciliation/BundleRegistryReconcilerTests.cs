@@ -212,6 +212,47 @@ public class BundleRegistryReconcilerTests
 	}
 
 	[Test]
+	public async Task ReconcileGroup_UnreadableBundle_RecordsNullTargetAndStillWritesTheRegistry()
+	{
+		// Behaviour kept, candidate bug: a bundle that cannot be parsed is recorded exactly like one that is absent.
+		var scope = BundleScope();
+		_ = SeedBundle(scope, "es-9.1.0.yaml", "9.1.0");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.2.0.yaml", "products: [unclosed\nentries: {");
+
+		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		outcome.Should().Be(GroupReconcileOutcome.Written);
+		var bundles = WrittenManifest().Bundles;
+		bundles.Single(b => b.File == "es-9.1.0.yaml").Target.Should().Be("9.1.0");
+		bundles.Single(b => b.File == "es-9.2.0.yaml").Target.Should().BeNull();
+	}
+
+	[Test]
+	public async Task ReconcileGroup_AmendWithUnreadableParent_RecordsNullTarget()
+	{
+		var scope = BundleScope();
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.yaml", "products: [unclosed\nentries: {");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.amend-1.yaml", AmendYaml);
+
+		var outcome = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		outcome.Should().Be(GroupReconcileOutcome.Written);
+		WrittenManifest().Bundles.Single(b => b.File == "es-9.3.0.amend-1.yaml").Target.Should().BeNull();
+	}
+
+	[Test]
+	public async Task ReconcileGroup_AmendWithReadableParent_InheritsItsTarget()
+	{
+		var scope = BundleScope();
+		_ = SeedBundle(scope, "es-9.3.0.yaml", "9.3.0");
+		_ = _s3.Seed(PublicBucket, scope.Prefix + "es-9.3.0.amend-1.yaml", AmendYaml);
+
+		_ = await _reconciler.ReconcileGroupAsync(scope, Ctx);
+
+		WrittenManifest().Bundles.Single(b => b.File == "es-9.3.0.amend-1.yaml").Target.Should().Be("9.3.0");
+	}
+
+	[Test]
 	public async Task ReconcileGroup_MultiProductBundle_MatchesTheGroupProduct()
 	{
 		// language=yaml

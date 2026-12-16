@@ -71,6 +71,53 @@ public class NotesIndexReconcilerTests
 	private static IEnumerable<string> Paths(NotesIndex index) => index.Notes.Select(e => e.Path);
 
 	[Test]
+	public async Task ReadIndexPaths_ExistingIndex_ListsItsNotePaths()
+	{
+		var key = IndexKey;
+		_ = _s3.Seed(
+			PublicBucket,
+			key,
+			JsonSerializer.Serialize(
+				new NotesIndex { Notes = [new NoteIndexEntry { Path = "main/a.yml" }, new NoteIndexEntry { Path = "main/b.yml" }] },
+				NotesIndexJsonContext.Default.NotesIndex
+			)
+		);
+
+		var result = await _reconciler.ReadIndexPathsAsync(key, Ctx);
+
+		result.Value.Should().BeOfType<IndexedNotePaths>().Which.Paths.Should().BeEquivalentTo(["main/a.yml", "main/b.yml"]);
+	}
+
+	[Test]
+	public async Task ReadIndexPaths_NoIndex_IsNoNotesIndex() =>
+		(await _reconciler.ReadIndexPathsAsync(IndexKey, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
+
+	[Test]
+	public async Task ReadIndexPaths_IndexHoldingJsonNull_IsNoNotesIndex()
+	{
+		// Behaviour kept, candidate bug: an index object that holds the JSON literal null reads as "no index", so no filtering happens.
+		var key = IndexKey;
+		_ = _s3.Seed(PublicBucket, key, "null");
+
+		(await _reconciler.ReadIndexPathsAsync(key, Ctx)).Value.Should().BeOfType<NoNotesIndex>();
+	}
+
+	[Test]
+	public async Task ReadIndexPaths_UnparsableIndex_Throws()
+	{
+		var key = IndexKey;
+		_ = _s3.Seed(PublicBucket, key, "{ not json");
+
+		var act = () => _reconciler.ReadIndexPathsAsync(key, Ctx);
+
+		_ = await act.Should().ThrowAsync<JsonException>();
+	}
+
+	private static string IndexKey => ChangelogKeys.NotesIndexKey("elastic", "elasticsearch", "elasticsearch", "9.0.0");
+
+	private static Cancel Ctx => TestContext.Current!.Execution.CancellationToken;
+
+	[Test]
 	public void DirectYamlParse_NoteYaml_HasVersions()
 	{
 		var dto =
