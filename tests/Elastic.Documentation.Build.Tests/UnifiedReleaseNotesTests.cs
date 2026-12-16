@@ -673,11 +673,11 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 			# Release notes diagnostics
 
-			This page lists the pull requests whose release notes end up in the wrong place because a label is missing.
+			This page lists the pull requests whose release notes need a label, or whose breaking change or deprecation is missing Impact or Action.
 			A pull request without a product label may show under the wrong product. One without an area label has no area.
-			One without a type label shows under Other changes. Add the label to the pull request, and the next hourly rebuild of this site picks it up.
+			One without a type label shows under Other changes. A breaking change or deprecation without Impact or Action will ship without telling readers who is affected or what to do. Add the label or the fields, and the next hourly rebuild of this site picks it up.
 
-			3 pull requests lack a label. They are listed below, by product and release.
+			3 pull requests have a problem. They are listed below, by product and release.
 
 			:::{note}
 			A pull request of a private repository is named by repository and number, without a link or a title.
@@ -762,13 +762,15 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 		files["diagnostics.md"]
 			.Should()
-			.Contain("This page lists the pull requests whose release notes end up in the wrong place because a label is missing.")
+			.Contain(
+				"This page lists the pull requests whose release notes need a label, or whose breaking change or deprecation is missing Impact or Action."
+			)
 			.And
-			.Contain("**No pull request lacks a label right now.** There is nothing to fix.")
+			.Contain("**No pull request has a problem right now.** There is nothing to fix.")
 			.And
 			.NotContain("## Kibana");
 		files["docset.yml"].Should().Contain("  - file: diagnostics.md");
-		files["index.md"].Should().Contain("## Diagnostics").And.Contain("No pull request lacks a label right now.");
+		files["index.md"].Should().Contain("## Diagnostics").And.Contain("No pull request has a problem right now.");
 	}
 
 	[Test]
@@ -835,7 +837,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 			);
 		files["diagnostics.md"]
 			.Should()
-			.Contain("**No pull request lacks a label right now.** There is nothing to fix.")
+			.Contain("**No pull request has a problem right now.** There is nothing to fix.")
 			.And
 			.Contain("## Kibana")
 			.And
@@ -887,6 +889,59 @@ public class UnifiedReleaseNotesTests : IDisposable
 	}
 
 	[Test]
+	public void Generate_WithMissingImpactAction_OpensBreakingDropdownAndClosesDeprecation()
+	{
+		PreviewProblem[] problems =
+		[
+			new()
+			{
+				Product = "kibana",
+				Release = "9.5.0",
+				Kind = PreviewProblemKind.MissingBreakingImpactAction,
+				Owner = "elastic",
+				Repo = "kibana",
+				Number = 8,
+				Url = "https://github.com/elastic/kibana/pull/8",
+				Title = "Remove the legacy API"
+			},
+			new()
+			{
+				Product = "kibana",
+				Release = "9.5.0",
+				Kind = PreviewProblemKind.MissingDeprecationImpactAction,
+				Owner = "elastic",
+				Repo = "kibana",
+				Number = 9,
+				Url = "https://github.com/elastic/kibana/pull/9",
+				Title = "Deprecate the old setting"
+			}
+		];
+		var files = UnifiedReleaseNotesDocset.Generate([new ProductVersions(Products[0], ["9.5.0"])], problems);
+		var page = files["diagnostics.md"].ReplaceLineEndings("\n");
+
+		page.Should().Contain(
+			"""
+			:::{dropdown} No Impact or Action on a breaking change (1)
+			:open:
+
+			The release note will ship without telling readers who is affected or what to do.
+
+			- [elastic/kibana\#8](https://github.com/elastic/kibana/pull/8) Remove the legacy API
+			"""
+		);
+		page.Should().Contain(
+			"""
+			:::{dropdown} No Impact or Action on a deprecation (1)
+
+			The release note will ship without telling readers who is affected or what to do.
+
+			- [elastic/kibana\#9](https://github.com/elastic/kibana/pull/9) Deprecate the old setting
+			"""
+		);
+		page.Should().NotContain("Add one of these labels");
+	}
+
+	[Test]
 	public void Generate_WithNoBreakingChanges_DoesNotMentionThem()
 	{
 		var files = UnifiedReleaseNotesDocset.Generate([new ProductVersions(Products[0], ["9.5.0"])], [], breakingChanges: []);
@@ -914,9 +969,9 @@ public class UnifiedReleaseNotesTests : IDisposable
 			.File
 			.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "diagnostics", "index.html"))
 			.Should()
-			.Contain("No pull request lacks a label right now.")
+			.Contain("No pull request has a problem right now.")
 			.And
-			.Contain("end up in the wrong place")
+			.Contain("missing Impact or Action")
 			.And
 			.NotContain("not in the last shipped release");
 	}

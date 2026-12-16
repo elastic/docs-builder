@@ -19,7 +19,13 @@ public enum PreviewProblemKind
 	MissingAreaLabel,
 
 	/// <summary>No label names the type, so the note shows under Other changes.</summary>
-	MissingTypeLabel
+	MissingTypeLabel,
+
+	/// <summary>A breaking change is missing Impact or Action, so the note will not tell readers who is affected or what to do.</summary>
+	MissingBreakingImpactAction,
+
+	/// <summary>A deprecation is missing Impact or Action, so the note will not tell readers who is affected or what to do.</summary>
+	MissingDeprecationImpactAction
 }
 
 /// <summary>
