@@ -124,6 +124,17 @@ public sealed class ScrubberProcessor(
 			{
 				_ = await reconciler.ReconcileGroupAsync(work.Scope, ctx);
 			}
+			catch (ReconcileIncompleteException e)
+			{
+				// Everything readable is already written; the message is redelivered so an unreadable object is retried (and reaches the DLQ).
+				_logger.LogError(
+					e,
+					"Group reconcile for {Scope} left unreadable objects untouched; failing its {Count} contributing message(s)",
+					work.Scope,
+					work.MessageIds.Count
+				);
+				failedIds.UnionWith(work.MessageIds);
+			}
 			catch (Exception e) when (e is not OperationCanceledException)
 			{
 				_logger.LogError(
@@ -145,7 +156,7 @@ public sealed class ScrubberProcessor(
 				var changedProducts = await noteAmendReconciler.ReconcileAsync(work.Scope, notesByVersion, ctx);
 				await ReconcileChangedRegistriesAsync(changedProducts, ctx);
 			}
-			catch (AmendReconcileAbortedException e)
+			catch (ReconcileIncompleteException e)
 			{
 				await RefreshThenFailAsync(e, work, failedIds, ctx);
 			}
@@ -184,25 +195,26 @@ public sealed class ScrubberProcessor(
 		return [.. failedIds];
 	}
 
-	// Sidecars written before the abort raise no event, so their registries are rebuilt now; the message still fails and is redelivered.
-	private async Task RefreshThenFailAsync(AmendReconcileAbortedException aborted, GroupWork work, HashSet<string> failedIds, Cancel ctx)
+	// Sidecars changed before the notes reconcile reported unreadable objects raise no event, so their registries are rebuilt now;
+	// the message still fails and is redelivered.
+	private async Task RefreshThenFailAsync(ReconcileIncompleteException incomplete, GroupWork work, HashSet<string> failedIds, Cancel ctx)
 	{
 		_logger.LogError(
-			aborted.InnerException,
-			"Notes reconcile for {Scope} stopped on an unreadable object; failing its {Count} contributing message(s)",
+			incomplete,
+			"Notes reconcile for {Scope} left unreadable objects untouched; failing its {Count} contributing message(s)",
 			work.Scope,
 			work.MessageIds.Count
 		);
 		failedIds.UnionWith(work.MessageIds);
 		try
 		{
-			await ReconcileChangedRegistriesAsync(aborted.ChangedProducts, ctx);
+			await ReconcileChangedRegistriesAsync(incomplete.ChangedProducts, ctx);
 		}
 		catch (Exception e) when (e is not OperationCanceledException)
 		{
 			_logger.LogError(
 				e,
-				"Refreshing the registries of the products changed before the abort failed; the redelivery repeats the notes reconcile"
+				"Refreshing the registries of the products whose sidecar changed failed; the redelivery repeats the notes reconcile"
 			);
 		}
 	}
@@ -212,16 +224,29 @@ public sealed class ScrubberProcessor(
 	private async Task ReconcileChangedRegistriesAsync(IReadOnlyCollection<string> products, Cancel ctx)
 	{
 		var scopes = new List<ChangelogScope>(products.Count);
+		var incomplete = new List<ReconcileIncompleteException>();
 		foreach (var product in products)
 		{
 			if (!ChangelogScope.TryCreateBundle(product, out var scope))
 				continue;
-			_ = await reconciler.ReconcileGroupAsync(scope, ctx);
+			try
+			{
+				_ = await reconciler.ReconcileGroupAsync(scope, ctx);
+			}
+			catch (ReconcileIncompleteException e)
+			{
+				// The manifest was written around the unreadable objects; the shallow map must still follow it.
+				_logger.LogError(e, "Registry rebuild for {Scope} left unreadable objects untouched", scope);
+				incomplete.Add(e);
+			}
 			scopes.Add(scope);
 		}
 
 		if (scopes.Count > 0)
 			await shallowReconciler.ReconcileAsync(ChangelogScopeKind.Bundle, scopes, ctx);
+
+		if (incomplete.Count > 0)
+			throw new ReconcileIncompleteException("the changed amend-notes registries", [.. incomplete.SelectMany(e => e.Unreadable)]);
 	}
 
 	private void Classify(

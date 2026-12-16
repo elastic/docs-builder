@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using Amazon.S3;
@@ -34,13 +35,16 @@ public enum GroupReconcileOutcome
 	RefusedNewerSchema
 }
 
-/// <summary>The target read for a listed bundle: computed (possibly null), or the object is gone.</summary>
+/// <summary>The target read for a listed bundle: computed (possibly null), gone, or isolated because something it needs is unreadable.</summary>
 internal sealed record TargetComputed(string? Target);
 
 /// <summary>A listed bundle that no longer exists when it is read.</summary>
 internal sealed record BundleVanished;
 
-internal readonly union TargetOutcome(TargetComputed, BundleVanished);
+/// <summary>A bundle (or the parent an amend inherits its target from) that cannot be read: no target is computed for it.</summary>
+internal sealed record BundleIsolated(UnreadableObject Problem);
+
+internal readonly union TargetOutcome(TargetComputed, BundleVanished, BundleIsolated);
 
 /// <summary>A conditional registry write kept losing races after every retry; the SQS message should be redelivered.</summary>
 public sealed class ReconcileConflictException(string message) : Exception(message);
@@ -143,13 +147,23 @@ public sealed class BundleRegistryReconciler(
 				&& string.Equals(existing.Manifest.Producer, Producer, StringComparison.Ordinal)
 				&& string.Equals(existing.Manifest.Product, scope.Group, StringComparison.Ordinal);
 
-			var (entries, reused) = await BuildEntries(scope, listing, trusted ? existing.Manifest!.Bundles : [], ctx);
+			var (entries, reused, unreadable) = await BuildEntries(
+				scope,
+				listing,
+				new HeldEntries(trusted ? existing.Manifest!.Bundles : [], existing.Manifest?.Bundles ?? []),
+				ctx
+			);
+
+			// Everything listed is isolated and the registry holds nothing for it: an empty manifest would be a placeholder, and it would
+			// turn "unpublished" (404) into "published, empty".
+			if (entries.Count == 0 && unreadable.Count > 0)
+				return Finish(scope, unreadable, GroupReconcileOutcome.NoOp);
 
 			if (trusted && BundlesEqual(existing.Manifest!.Bundles, entries))
 			{
 				_metrics.IncrementRegistryUnchanged();
 				_logger.LogDebug("Public manifest {Key} already matches the listing; skipping write", scope.RegistryKey);
-				return GroupReconcileOutcome.Unchanged;
+				return Finish(scope, unreadable, GroupReconcileOutcome.Unchanged);
 			}
 
 			var manifest = new Registry { Product = scope.Group, Producer = Producer, GeneratedAt = _time.GetUtcNow(), Bundles = entries };
@@ -165,7 +179,7 @@ public sealed class BundleRegistryReconciler(
 					reused,
 					entries.Count - reused
 				);
-				return GroupReconcileOutcome.Written;
+				return Finish(scope, unreadable, GroupReconcileOutcome.Written);
 			}
 			await BackOff(attempt, ctx);
 		}
@@ -174,6 +188,13 @@ public sealed class BundleRegistryReconciler(
 			$"Public manifest {scope.RegistryKey} kept changing concurrently after {MaxWriteAttempts} attempts; failing the message for redelivery."
 		);
 	}
+
+	// The manifest (if any) is already written: report what stayed untouched so the message is redelivered.
+	private static GroupReconcileOutcome Finish(
+		ChangelogScope scope,
+		IReadOnlyList<UnreadableObject> unreadable,
+		GroupReconcileOutcome outcome
+	) => unreadable.Count == 0 ? outcome : throw new ReconcileIncompleteException(scope.RegistryKey, unreadable);
 
 	/// <summary>
 	/// The group's immediate <c>.yaml</c>/<c>.yml</c> children in the public bucket. The
@@ -237,15 +258,23 @@ public sealed class BundleRegistryReconciler(
 		}
 	}
 
-	private async Task<(List<RegistryBundle> Entries, int Reused)> BuildEntries(
+	/// <summary>The registry's current entries: <see cref="Reusable"/> when the manifest is trusted, <see cref="Held"/> always (what an isolated bundle keeps).</summary>
+	private sealed record HeldEntries(IReadOnlyList<RegistryBundle> Reusable, IReadOnlyList<RegistryBundle> Held);
+
+	private async Task<(List<RegistryBundle> Entries, int Reused, IReadOnlyList<UnreadableObject> Unreadable)> BuildEntries(
 		ChangelogScope scope,
 		IReadOnlyList<S3Object> listing,
-		IReadOnlyList<RegistryBundle> reusable,
+		HeldEntries current,
 		Cancel ctx
 	)
 	{
-		var byFile = reusable.ToDictionary(b => b.File, b => b, StringComparer.Ordinal);
+		var byFile = current.Reusable.ToDictionary(b => b.File, b => b, StringComparer.Ordinal);
+		var heldByFile = current
+			.Held
+			.GroupBy(b => b.File, StringComparer.Ordinal)
+			.ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 		var built = new RegistryBundle?[listing.Count];
+		var unreadable = new ConcurrentDictionary<string, UnreadableObject>(StringComparer.Ordinal);
 		var reused = 0;
 
 		await Parallel.ForEachAsync(Enumerable.Range(0, listing.Count), new ParallelOptions
@@ -279,64 +308,67 @@ public sealed class BundleRegistryReconciler(
 			built[i] = computed switch
 			{
 				TargetComputed c => new RegistryBundle { File = file, Target = c.Target, ETag = etag },
-				BundleVanished => null
+				BundleVanished => null,
+				// Isolated: no target or placeholder is recorded. Whatever the registry already holds for the file stays.
+				BundleIsolated isolated => Isolate(unreadable, isolated.Problem, heldByFile.GetValueOrDefault(file))
 			};
 		});
 
-		// A null slot means the object vanished between the listing and the read; the delete's own
-		// event (or the next reconcile) covers it.
-		return (Sort(built.Where(b => b is not null)!), reused);
+		// A null slot means the object vanished between the listing and the read, or is isolated with nothing held;
+		// the delete's own event (or the next reconcile) covers it.
+		return (Sort(built.Where(b => b is not null)!), reused, [.. unreadable.Values.OrderBy(u => u.Key, StringComparer.Ordinal)]);
+	}
+
+	private RegistryBundle? Isolate(
+		ConcurrentDictionary<string, UnreadableObject> unreadable,
+		UnreadableObject problem,
+		RegistryBundle? held
+	)
+	{
+		if (unreadable.TryAdd(problem.Key, problem))
+			_logger.LogError("Could not read {Object}; it is left out of this reconcile and its registry entry stays as it was", problem);
+		return held;
 	}
 
 	/// <summary>
 	/// Reads the scrubbed public YAML and extracts the target for the group's product — matching
 	/// the product id, never blindly the first product. Amends without products inherit the parent
 	/// bundle's target; an absent parent yields a null target and a warning, self-correcting once
-	/// the parent lands (never a permanent error, which would block the whole group). A bundle that
-	/// exists but cannot be read throws <see cref="UnreadableObjectException"/>: nothing is recorded for it,
-	/// and the group's manifest is not written, so a retry starts from the same state.
+	/// the parent lands (never a permanent error, which would block the whole group). A bundle that exists but cannot be read
+	/// (or whose parent cannot, for an amend) is <see cref="BundleIsolated"/>: no target is recorded for it and the rest of the group
+	/// is reconciled.
 	/// </summary>
 	private async Task<TargetOutcome> ComputeTarget(ChangelogScope scope, string file, Cancel ctx)
 	{
 		var read = await TryReadBundle(scope, file, ctx);
 		return read switch
 		{
-			Loaded<Bundle> loaded => new TargetComputed(await TargetOfBundle(scope, file, loaded.Value, ctx)),
+			Loaded<Bundle> loaded => await TargetOfBundle(scope, file, loaded.Value, ctx),
 			// Listed a moment ago and gone now: the delete's own event covers it, so no entry is recorded.
 			Missing => new BundleVanished(),
 			Unreadable<Bundle> unreadable =>
-				throw UnreadableObjectException.For(
-					publicBucketName,
-					scope.Prefix + file,
-					unreadable.Findings,
-					$"The registry {scope.RegistryKey} was not written; the reconcile is retried when the message is redelivered."
-				)
+				new BundleIsolated(UnreadableObject.From(publicBucketName, scope.Prefix + file, unreadable.Findings))
 		};
 	}
 
-	private async Task<string?> TargetOfBundle(ChangelogScope scope, string file, Bundle bundle, Cancel ctx)
+	private async Task<TargetOutcome> TargetOfBundle(ChangelogScope scope, string file, Bundle bundle, Cancel ctx)
 	{
 		if (bundle.Products.Count > 0)
-			return TargetForProduct(bundle, scope.Group);
+			return new TargetComputed(TargetForProduct(bundle, scope.Group));
 
 		var parentFile = BundleAmendMerger.GetParentBundlePath(file);
 		if (parentFile is null)
-			return null;
+			return new TargetComputed(null);
 
 		var parent = await TryReadBundle(scope, parentFile, ctx);
 		return parent switch
 		{
-			Loaded<Bundle> { Value.Products.Count: > 0 } loaded => TargetForProduct(loaded.Value, scope.Group),
-			Loaded<Bundle> => NoParentTarget(scope, file, parentFile),
-			Missing => NoParentTarget(scope, file, parentFile),
-			// The amend's target is the parent's, so an unreadable parent must not be recorded as a null target.
+			Loaded<Bundle> { Value.Products.Count: > 0 } loaded => new TargetComputed(TargetForProduct(loaded.Value, scope.Group)),
+			Loaded<Bundle> => new TargetComputed(NoParentTarget(scope, file, parentFile)),
+			Missing => new TargetComputed(NoParentTarget(scope, file, parentFile)),
+			// The amend's target is the parent's, so only this amend is isolated; its siblings are not.
 			Unreadable<Bundle> unreadable =>
-				throw UnreadableObjectException.For(
-					publicBucketName,
-					scope.Prefix + parentFile,
-					unreadable.Findings,
-					$"The registry {scope.RegistryKey} was not written; the reconcile is retried when the message is redelivered."
-				)
+				new BundleIsolated(UnreadableObject.From(publicBucketName, scope.Prefix + parentFile, unreadable.Findings))
 		};
 	}
 

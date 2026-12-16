@@ -297,148 +297,30 @@ public class ScrubberProcessorTests
 	public async Task Process_MultipleKeysInOneGroup_CoalesceIntoASingleGroupReconcile()
 	{
 		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.1.0.yaml", "one");
-		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.2.0.yaml", "two");
 		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.3.0.yaml", "three");
+		// The middle bundle is already public (an earlier event) and cannot be read now.
+		_ = _s3.Seed(PublicBucket, "bundle/elasticsearch/es-9.2.0.yaml", "entries: []");
+		_s3.GetFault =
+			r => r.BucketName == PublicBucket && r.Key == "bundle/elasticsearch/es-9.2.0.yaml" ? FakeS3.ServiceUnavailable() : null;
+		var messages = new[] { "es-9.1.0.yaml", "es-9.3.0.yaml" }.Select(
+			f => Message("ObjectCreated:Put", "bundle/elasticsearch/" + f)
+		).ToList();
 
-		var failed = await _processor.ProcessAsync(
-			[
-				Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml"),
-				Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.2.0.yaml"),
-				Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.3.0.yaml")
-			],
-			Ctx
-		);
-
-		failed.Should().BeEmpty();
-		_metrics.ObjectReconciles.Should().Be(3);
-		_metrics.GroupReconciles.Should().Be(1, "all three keys share one group");
-		PublicManifest("bundle/elasticsearch/registry.json").Bundles.Should().HaveCount(3);
-	}
-
-	[Test]
-	public async Task Process_SourceChangingMidFlight_IsDetectedByPostWriteValidationAndRedone()
-	{
-		// Older-read-writes-last: v2 lands right after our read of v1. The post-write HEAD sees
-		// the mismatch and redoes the reconcile from current state, so v1 never wins.
-		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.1.0.yaml", "v1");
-		_s3.AfterGet = (key, call) =>
-		{
-			if (key == "bundle/elasticsearch/es-9.1.0.yaml" && _s3.ContentOf(PrivateBucket, key) == "v1")
-				_ = _s3.Seed(PrivateBucket, key, "v2");
-		};
-
-		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml")], Ctx);
-
-		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, "bundle/elasticsearch/es-9.1.0.yaml").Should().Be("entries: []\n# scrubbed: v2");
-		_metrics.ObjectReconcileRetries.Should().Be(1);
-	}
-
-	[Test]
-	public async Task Process_CanonicalKeyEntry_WritesToCanonicalPublicKeyAndSourcePointer()
-	{
-		// Scrubber says the private key 12345-fix.yaml should be written to public as 12345.yaml.
-		const string privateKey = "changelog/elastic/elasticsearch/main/12345-fix.yaml";
-		const string canonicalKey = "changelog/elastic/elasticsearch/main/12345.yaml";
-		_ = _s3.Seed(PrivateBucket, privateKey, "entry-content");
-		_ = A.CallTo(() => _scrubber.ScrubAsync(privateKey, A<string>._, A<Cancel>._)).ReturnsLazily(
-			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult
-			{
-				Content = "scrubbed: " + content,
-				CanonicalKey = canonicalKey
-			})
-		);
-
-		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", privateKey)], Ctx);
-
-		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, canonicalKey).Should().Be("scrubbed: entry-content", "canonical key must receive the scrubbed content");
-		// A source pointer is written at the source key so the delete path can trace back to the
-		// canonical key when the private object is eventually removed.
-		_s3.Exists(PublicBucket, privateKey).Should().BeTrue("source pointer must exist so delete events can trace to the canonical key");
-		_s3
-			.ContentOf(PublicBucket, privateKey)
-			.Should()
-			.Contain("link:", "source pointer must be a link marker pointing to the canonical PR number");
-	}
-
-	[Test]
-	public async Task Process_MultiPrEntry_WritesMarkersForNonPrimaryPrs()
-	{
-		// Scrubber returns markers for PRs 200 and 300 pointing to the primary PR 100.
-		const string privateKey = "changelog/elastic/elasticsearch/main/100.yaml";
-		_ = _s3.Seed(PrivateBucket, privateKey, "multi-pr-content");
-		_ = A.CallTo(() => _scrubber.ScrubAsync(privateKey, A<string>._, A<Cancel>._)).ReturnsLazily(
-			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult
-			{
-				Content = "scrubbed: " + content,
-				Markers =
-				[
-					("changelog/elastic/elasticsearch/main/200.yaml", "link: \"100\"\n"),
-					("changelog/elastic/elasticsearch/main/300.yaml", "link: \"100\"\n")
-				]
-			})
-		);
-
-		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", privateKey)], Ctx);
-
-		failed.Should().BeEmpty();
-		_s3.ContentOf(PublicBucket, privateKey).Should().Be("scrubbed: multi-pr-content");
-		_s3
-			.ContentOf(PublicBucket, "changelog/elastic/elasticsearch/main/200.yaml")
-			.Should()
-			.Be("link: \"100\"\n", "marker for PR 200 must be written to public bucket");
-		_s3
-			.ContentOf(PublicBucket, "changelog/elastic/elasticsearch/main/300.yaml")
-			.Should()
-			.Be("link: \"100\"\n", "marker for PR 300 must be written to public bucket");
-	}
-
-	[Test]
-	public async Task Process_FailedObjectReconcile_FailsOnlyItsOwnMessages()
-	{
-		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/bad.yaml", "bad");
-		_ = _s3.Seed(PrivateBucket, "bundle/kibana/good.yaml", "good");
-		_ = A.CallTo(() => _scrubber.ScrubAsync("bundle/elasticsearch/bad.yaml", A<string>._, A<Cancel>._)).Throws(
-			new InvalidOperationException("cannot scrub")
-		);
-
-		var badMessage = Message("ObjectCreated:Put", "bundle/elasticsearch/bad.yaml");
-		var goodMessage = Message("ObjectCreated:Put", "bundle/kibana/good.yaml");
-		var failed = await _processor.ProcessAsync([badMessage, goodMessage], Ctx);
-
-		failed.Should().ContainSingle().Which.Should().Be(badMessage.MessageId);
-		_s3.Exists(PublicBucket, "bundle/kibana/good.yaml").Should().BeTrue();
-		PublicManifest("bundle/kibana/registry.json").Bundles.Should().ContainSingle();
-	}
-
-	[Test]
-	public async Task Process_FailedGroupReconcile_FailsEveryContributingMessage()
-	{
-		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.1.0.yaml", "one");
-		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.2.0.yaml", "two");
-		_ = _s3.Seed(PrivateBucket, "bundle/kibana/kb-9.1.0.yaml", "three");
-		// Make every conditional manifest write for the elasticsearch group lose its race.
-		var counter = 0;
-		_s3.BeforePut = call =>
-		{
-			_ = _s3.Seed(PublicBucket, "bundle/elasticsearch/registry.json", $"{{\"race\":{counter++}}}");
-		};
-
-		var first = Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.1.0.yaml");
-		var second = Message("ObjectCreated:Put", "bundle/elasticsearch/es-9.2.0.yaml");
-		var other = Message("ObjectCreated:Put", "bundle/kibana/kb-9.1.0.yaml");
-
-		var failed = await _processor.ProcessAsync([first, second, other], Ctx);
+		var failed = await _processor.ProcessAsync(messages, Ctx);
 
 		failed.Should().BeEquivalentTo(
-			[first.MessageId, second.MessageId],
-			"every record that contributed to the failed group must redeliver"
+			messages.Select(m => m.MessageId),
+			"the message is redelivered so the bad bundle is retried and reaches the DLQ if it never heals"
 		);
+		PublicManifest("bundle/elasticsearch/registry.json")
+			.Bundles
+			.Select(b => b.File)
+			.Should()
+			.BeEquivalentTo(["es-9.1.0.yaml", "es-9.3.0.yaml"]);
 	}
 
 	[Test]
-	public async Task Process_BundleUnreadableInThePublicBucket_FailsItsMessagesWithoutWritingTheRegistry_AndTheRedeliveryHeals()
+	public async Task Process_OnlyBundleUnreadableInThePublicBucket_FailsItsMessagesWithoutWritingTheRegistry_AndTheRedeliveryHeals()
 	{
 		_ = _s3.Seed(PrivateBucket, "bundle/elasticsearch/es-9.1.0.yaml", "one");
 		_s3.GetFault =

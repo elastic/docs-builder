@@ -10,8 +10,17 @@ public sealed record IndexedNotePaths(HashSet<string> Paths);
 /// <summary>There is no index at the key: a legacy repo that only has the version-union index.</summary>
 public sealed record NoNotesIndex;
 
-/// <summary>
-/// What reading a notes index for its note paths found. Only a missing index is a case of its own: an index that exists but cannot be
-/// read throws, so the event is redelivered.
-/// </summary>
-public readonly union NotesIndexPaths(IndexedNotePaths, NoNotesIndex);
+/// <summary>The index exists but holds no usable body (it is unparsable, or the JSON literal <c>null</c>). It is not "no index".</summary>
+public sealed record UnreadableNotesIndex(UnreadableObject Problem);
+
+/// <summary>What reading a notes index for its note paths found. An unreadable index is a case of its own, never a legacy repo.</summary>
+public readonly union NotesIndexPaths(IndexedNotePaths, NoNotesIndex, UnreadableNotesIndex);
+
+/// <summary>The index was stamped (or needed no change, or does not exist yet).</summary>
+public sealed record StampDone;
+
+/// <summary>The index exists but could not be read, so nothing was written to it.</summary>
+public sealed record StampSkipped(UnreadableObject Problem);
+
+/// <summary>The outcome of stamping <c>bundle_seq</c> onto an index.</summary>
+public readonly union StampOutcome(StampDone, StampSkipped);
