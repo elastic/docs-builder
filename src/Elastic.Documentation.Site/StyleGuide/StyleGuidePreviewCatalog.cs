@@ -86,6 +86,8 @@ public static class StyleGuidePreviewCatalog
 			"An operation page with request and response examples next to the description."
 		),
 		new("api-operation-plain", "Operation without examples", "API", "An operation page with no request body and no examples."),
+		new("api-operation-deprecated", "Deprecated operation", "API", "An operation page marked deprecated, with its badge."),
+		new("api-operation-union", "Operation with a union body", "API", "An operation page whose request body is one of several shapes."),
 		new(
 			"api-operation-older-major",
 			"Operation in an older major",

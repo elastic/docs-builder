@@ -33,6 +33,8 @@ public static class ApiStyleGuidePreviews
 		"api-group",
 		"api-operation",
 		"api-operation-plain",
+		"api-operation-deprecated",
+		"api-operation-union",
 		"api-operation-older-major",
 		"api-operation-next"
 	];
@@ -149,6 +151,8 @@ public static class ApiStyleGuidePreviews
 			"api-group" => Tags(navigation).FirstOrDefault(),
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
+			"api-operation-deprecated" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "mapping"),
+			"api-operation-union" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "bulk"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
 		};
 		if (current is null)
