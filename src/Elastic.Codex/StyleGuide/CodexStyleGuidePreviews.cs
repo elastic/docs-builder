@@ -71,17 +71,19 @@ public static class CodexStyleGuidePreviews
 	/// <summary>Renders a preview as a complete HTML document, or <c>null</c> when the id is unknown.</summary>
 	/// <param name="template">The context of the running site, lending its configuration to the sample documentation sets.</param>
 	public static async Task<string?> RenderAsync(
-		string id,
+		PreviewRequest request,
 		BuildContext template,
 		EmbeddedOrPhysicalFileProvider staticFiles,
 		Cancel ctx = default
 	)
 	{
+		var id = request.Id;
 		if (!Ids.Contains(id))
 			return null;
 
+		var designSystem = request.NavigationPreview;
 		if (id is "codex-docs-group" or "codex-docs-ungrouped")
-			return await RenderDocsPageAsync(template, inGroup: id == "codex-docs-group", ctx);
+			return await RenderDocsPageAsync(template, new DocsPage(InGroup: id == "codex-docs-group", designSystem), ctx);
 
 		var docsets = new List<PreviewDocset>();
 		try
@@ -94,6 +96,7 @@ public static class CodexStyleGuidePreviews
 						new PreviewDocsetOptions
 						{
 							BuildType = BuildType.Codex,
+							NavigationPreview = designSystem,
 							RepositoryName = set.Name,
 							Title = set.Title,
 							Description = Lorem
@@ -127,7 +130,9 @@ public static class CodexStyleGuidePreviews
 				{
 					IndexPage = (CodexIndexPage)navigation.Index.Model
 				};
-				return await DesignSystemLandingView.Create(viewModel).RenderAsync(cancellationToken: ctx);
+				return await (designSystem ? DesignSystemLandingView.Create(viewModel) : LandingView.Create(viewModel)).RenderAsync(
+					cancellationToken: ctx
+				);
 			}
 
 			var group = navigation.GroupNavigations.First(g => g.GroupSlug == "search");
@@ -136,7 +141,9 @@ public static class CodexStyleGuidePreviews
 			{
 				Group = group
 			};
-			return await DesignSystemGroupLandingView.Create(groupModel).RenderAsync(cancellationToken: ctx);
+			return await (designSystem ? DesignSystemGroupLandingView.Create(groupModel) : GroupLandingView.Create(groupModel)).RenderAsync(
+				cancellationToken: ctx
+			);
 		}
 		finally
 		{
@@ -155,16 +162,23 @@ public static class CodexStyleGuidePreviews
 
 	// A set of a Codex site is built by the real generator with the Codex page view. A set in a group has the group in its
 	// trail and beside its sibling set in the tree.
-	private static async Task<string> RenderDocsPageAsync(BuildContext template, bool inGroup, Cancel ctx)
+	private sealed record DocsPage(bool InGroup, bool DesignSystem);
+
+	private static async Task<string> RenderDocsPageAsync(BuildContext template, DocsPage page, Cancel ctx)
 	{
+		var inGroup = page.InGroup;
 		var trail = inGroup
 			? new[] { new CodexBreadcrumb("Home", "/"), new CodexBreadcrumb("Search", "#"), new CodexBreadcrumb("Lorem Ipsum", "#") }
 			: [new CodexBreadcrumb("Home", "/"), new CodexBreadcrumb("Lorem Ipsum", "#")];
 		var options = new PreviewDocsetOptions
 		{
 			BuildType = BuildType.Codex,
+			NavigationPreview = page.DesignSystem,
 			PageViewFactory = new CodexPageViewFactory("Lorem Ipsum Docs", trail),
-			NavigationHtml = inGroup ? await StyleGuidePreviews.NavHtmlAsync(PreviewNavigation.CodexDocs(true), ctx) : null
+			// The grouped tree is drawn by the sidebar component, so it only exists with the design on.
+			NavigationHtml = inGroup && page.DesignSystem
+				? await StyleGuidePreviews.NavHtmlAsync(PreviewNavigation.CodexDocs(true), ctx)
+				: null
 		};
 		await using var docset = await PreviewDocset.CreateAsync(template, options, ctx);
 		return await docset.RenderPageAsync("index.md", ctx);

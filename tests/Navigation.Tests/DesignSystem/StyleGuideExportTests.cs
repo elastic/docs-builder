@@ -53,10 +53,12 @@ public class StyleGuideExportTests
 
 		names.Should().Contain("index.html").And.Contain("decisions.html").And.Contain("_static/ds.css");
 		names.Should().NotContain(n => n.Contains("styles.1234", StringComparison.Ordinal));
+		// Every page and the index that redirects to the first. The states page links to dev-server routes, so it is not exported.
 		names
 			.Where(n => n.EndsWith(".html", StringComparison.Ordinal) && !n.Contains('/', StringComparison.Ordinal))
 			.Should()
-			.HaveCount(StyleGuideCatalog.Pages.Count + 1);
+			.HaveCount(StyleGuideCatalog.Pages.Count(p => p.Slug != UiStateCatalog.StatesPage) + 1);
+		names.Should().NotContain($"{UiStateCatalog.StatesPage}.html");
 	}
 
 	[Test]

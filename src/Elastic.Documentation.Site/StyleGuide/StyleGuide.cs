@@ -163,6 +163,12 @@ public static class StyleGuideCatalog
 			"Page previews",
 			"Previews",
 			"Whole pages of the isolated, assembler and Codex builds, rendered with placeholder content."
+		),
+		new(
+			UiStateCatalog.StatesPage,
+			"All states",
+			"Previews",
+			"Every page, component example, layout and preview the UI exposes, each with its own address, with the design system on and off."
 		)
 	];
 
@@ -271,7 +277,9 @@ public static class StyleGuideCatalog
 		if (page is null)
 			return null;
 
-		var model = new StyleGuideViewModel { Page = page, Pages = Pages, Static = staticUrl, Offline = offline };
+		// The states page links to routes only the dev server has, so an exported copy leaves it out.
+		var pages = offline ? Pages.Where(p => p.Slug != UiStateCatalog.StatesPage).ToList() : Pages;
+		var model = new StyleGuideViewModel { Page = page, Pages = pages, Static = staticUrl, Offline = offline };
 		using var writer = new StringWriter();
 		if (ComponentPages.TryGetValue(page.Slug, out var sections))
 		{
@@ -313,6 +321,9 @@ public static class StyleGuideCatalog
 				break;
 			case "previews":
 				await Previews.Create(model).RenderAsync(writer, cancellationToken: ctx);
+				break;
+			case UiStateCatalog.StatesPage:
+				await States.Create(model).RenderAsync(writer, cancellationToken: ctx);
 				break;
 			case "decisions":
 				await Decisions.Create(model).RenderAsync(writer, cancellationToken: ctx);

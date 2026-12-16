@@ -96,7 +96,7 @@ public static partial class StyleGuideExport
 
 		string Emitted(string path) => entries.GetValueOrDefault(path, path);
 
-		foreach (var page in StyleGuideCatalog.Pages)
+		foreach (var page in StyleGuideCatalog.Pages.Where(p => p.Slug != UiStateCatalog.StatesPage))
 		{
 			var html = await StyleGuideCatalog.RenderPageAsync(page.Slug, path => $"{StaticFolder}/{Emitted(path)}", offline: true, ctx);
 			if (html is null)

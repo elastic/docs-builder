@@ -25,6 +25,10 @@ namespace Elastic.Markdown.StyleGuide;
 public sealed record PreviewDocsetOptions
 {
 	public bool Branded { get; init; }
+
+	/// <summary>Whether the pages are written with the new design on. Off, they are what a build without the flag writes.</summary>
+	public bool NavigationPreview { get; init; } = true;
+
 	public BuildType BuildType { get; init; } = BuildType.Isolated;
 	public IPageViewFactory? PageViewFactory { get; init; }
 	public string? NavigationHtml { get; init; }
@@ -37,8 +41,8 @@ public sealed record PreviewDocsetOptions
 }
 
 /// <summary>
-/// A small documentation set written to a temporary folder and built by the real pipeline, with the new design on,
-/// so the style guide's previews are pages the renderer wrote, not look-alikes.
+/// A small documentation set written to a temporary folder and built by the real pipeline, with the new design on
+/// unless asked otherwise, so the style guide's previews are pages the renderer wrote, not look-alikes.
 /// </summary>
 public sealed partial class PreviewDocset : IAsyncDisposable
 {
@@ -99,7 +103,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 			}
 		);
 		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration) { BuildType = options.BuildType };
-		context.OverrideFeatures(f => f.With("navigation-preview", true));
+		context.OverrideFeatures(f => f.With("navigation-preview", options.NavigationPreview));
 
 		var set = new DocumentationSet(context, NullLoggerFactory.Instance, NoopCrossLinkResolver.Instance);
 		if (options.BuildType == BuildType.Assembler && options.NavigationHtml is null)
