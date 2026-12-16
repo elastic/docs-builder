@@ -78,6 +78,7 @@ public static class StyleGuidePreviewCatalog
 		new("assembler-not-found", "Page not found", "Assembler", "The 404 page."),
 		new("api-catalog", "API catalog", "API", "The page that lists every API, one card each."),
 		new("api-product", "API landing page", "API", "One API's landing page: its overview and the groups of operations."),
+		new("api-group", "API group page", "API", "The page of one group of operations: its description and the operations it holds."),
 		new(
 			"api-operation",
 			"Operation with examples",
@@ -85,6 +86,18 @@ public static class StyleGuidePreviewCatalog
 			"An operation page with request and response examples next to the description."
 		),
 		new("api-operation-plain", "Operation without examples", "API", "An operation page with no request body and no examples."),
+		new("api-operation-deprecated", "Deprecated operation", "API", "An operation page marked deprecated, with its badge."),
+		new("api-operation-union", "Operation with a union body", "API", "An operation page whose request body is one of several shapes."),
+		new(
+			"api-operation-auth",
+			"Operation with its own authentication",
+			"API",
+			"An operation page that sets its own security: the Authentication section with a tab per scheme."
+		),
+		new("api-schema", "Type page", "API", "The page of one type: its properties, as a schema page writes them."),
+		new("api-markdown", "Markdown page", "API", "An introduction page written in Markdown and listed under the API."),
+		new("api-structural-auth", "Authentication page", "API", "The page that lists how to authenticate to the API."),
+		new("api-structural-servers", "Servers page", "API", "The page that lists the API's servers."),
 		new(
 			"api-operation-older-major",
 			"Operation in an older major",

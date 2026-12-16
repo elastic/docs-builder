@@ -18,6 +18,7 @@ public partial class StyleGuidePreviewClassTests
 	[
 		"notranslate",
 		"hljs",
+		"api-catalog-shell",
 		"api-examples",
 		"api-rail-request",
 		"content-container",
@@ -25,7 +26,12 @@ public partial class StyleGuidePreviewClassTests
 		"highlight-console",
 		"highlight-curl",
 		"highlight-json",
-		"toggle-label"
+		"toggle-label",
+		"response-panel--static",
+		"api-example-menu-item-title",
+		"union-variants-label",
+		"highlight-http",
+		"api-server-list"
 	];
 
 	// The body of every flag-on page still carries Tailwind utilities and the build-type markers from the legacy layout. They are
@@ -48,40 +54,6 @@ public partial class StyleGuidePreviewClassTests
 	// a class that gets a rule is removed from it (the test says so), and a new undefined class fails the test.
 	private static readonly Dictionary<string, string[]> KnownGaps = new(StringComparer.Ordinal)
 	{
-		["api-catalog"] =
-		[
-			"api-catalog-featured",
-			"api-catalog-finder",
-			"api-catalog-shell",
-			"mb-4",
-			"min-[1024px]:grid-cols-3",
-			"mt-0.5",
-			"sm:grid-cols-2"
-		],
-		["api-product"] =
-		[
-			"absolute",
-			"bg-blue-elastic",
-			"block",
-			"border-l-1",
-			"border-l-grey-20",
-			"duration-200",
-			"ease-out",
-			"font-body",
-			"h-0",
-			"has-[.toc-current]:border-l-blue-elastic!",
-			"has-[:hover]:border-l-grey-80",
-			"inline-block",
-			"items-center",
-			"my-1.5",
-			"page-toc",
-			"relative",
-			"toc-progress-container",
-			"toc-progress-indicator",
-			"top-0",
-			"transition-[transform,height]",
-			"w-[1px]"
-		],
 		["assembler-archive"] = ["archive__inner"],
 		["assembler-landing"] = ["landing__art--calendar", "landing__grid", "landing__promos"],
 		["assembler-not-found"] = ["page-message__art"],

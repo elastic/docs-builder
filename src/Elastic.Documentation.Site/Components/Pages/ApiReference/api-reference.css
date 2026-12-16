@@ -3442,6 +3442,64 @@ button.example-response-tab:focus-visible {
 	line-clamp: 1;
 }
 
+/* The catalog grids step from one to two to three columns at the same widths, so cards of different groups stay the same size.
+   Two featured cards fill a row of two, so the pairs modifier keeps every grid on the page at two columns. */
+.api-catalog-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.api-catalog-item {
+	margin: 0;
+	list-style: none;
+}
+
+.api-catalog-featured {
+	margin-bottom: var(--space-4);
+}
+
+@media (min-width: 761px) {
+	.api-catalog-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1101px) {
+	.api-catalog-grid:not(.api-catalog-grid--pairs) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.api-catalog .api-catalog-card-attached .api-catalog-desc {
+	margin-top: 0.125rem;
+}
+
+/* The finder under the catalog lede: the box is narrower than the hero so its results open below it at the same width, and 640px
+   is the width the sidebar's results get, which a route line needs to read in full. */
+.api-catalog-finder {
+	max-width: 640px;
+	margin: 14px auto 0;
+	text-align: left;
+}
+
+.api-catalog-finder navigation-search {
+	width: 100%;
+}
+
+/* EUI caps an input popover at 400px unless it is told to be full width. The cap left the box at the left edge of the finder instead of filling it. */
+.api-catalog-finder .euiInputPopover {
+	max-width: none;
+}
+
+/* The hero is left-aligned, so the finder lines up with its title and lede. */
+.landing__hero-text .api-catalog-finder {
+	margin-inline: 0;
+}
+
 .api-catalog .api-catalog-card-parent {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
@@ -4321,48 +4379,6 @@ body[data-api-column-dragging] {
 	}
 }
 
-/* The docs list's Tailwind classes, which the design system bundle does not build: no bullets, a rule down the left that
-   marks the current heading, and level 3 headings set in. */
-.api-rail-toc ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.api-rail-toc li {
-	padding: 0 1rem;
-	border-left: 1px solid var(--color-border);
-}
-
-/* The scroll spy (Assets/ds/toc.ts) marks the heading in view with aria-current, as the docs outline does. */
-.api-rail-toc li:has([aria-current='location']) {
-	border-left-color: var(--color-accent);
-}
-
-.api-rail-toc .sidebar-link[aria-current='location'] {
-	color: var(--color-accent);
-	font-weight: var(--weight-semibold);
-}
-
-.api-rail-toc .sidebar-link.ml-4 {
-	margin-left: 1rem;
-}
-
-/* The API rail is not inside the docs .sidebar, so its On this page links take the docs sidebar link size here. */
-.api-rail-toc .sidebar-link {
-	display: inline-block;
-	margin: 0.375rem 0;
-	color: var(--color-text-muted);
-	font-size: 0.875rem;
-	line-height: 1.2em;
-	text-wrap: pretty;
-	word-break: break-word;
-}
-
-.api-rail-toc .sidebar-link:hover {
-	color: var(--color-heading);
-}
-
 /* A sample docs-builder built says so at the end of its own code block, so the note is about this sample and no other.
    It is part of the scrolling code area (so the strip height measured from it counts the note) but not of the code:
    selection and the copy button leave it out, like the line numbers. */
@@ -4426,4 +4442,81 @@ body[data-api-column-dragging] {
 	display: inline-flex;
 	min-width: 0;
 	max-width: 100%;
+}
+
+/* Two or more variants: the examples rail's chips pick the one shown. */
+.union-chips-row {
+	margin: var(--space-1) 0;
+}
+
+/* A long list's search box is one more chip at the end of the row: same height, border and type, fitted with the chips. */
+.union-variant-search {
+	appearance: none;
+	box-sizing: border-box;
+	width: 180px;
+	max-width: 100%;
+	height: var(--api-chip-height);
+	margin: 0;
+	padding: var(--space-1) var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	line-height: 1.125rem;
+}
+
+.union-variant-search:hover {
+	border-color: var(--color-border-control);
+}
+
+.union-variant-search:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: -2px;
+}
+
+/* hidden="until-found" keeps a box in the layout: without its padding, a hidden variant takes no room, so the picked
+   one sits right under the chips whichever it is. */
+.union-variant-chips > .union-variants > .union-variant-item[hidden] {
+	padding: 0;
+}
+
+/* Authentication section: the credential schemes are tabs, kept compact since most readers already have auth set up. */
+.api-authentication-tabs {
+	margin-top: var(--space-2);
+
+	.tabs-label {
+		padding: var(--space-2) var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	.tabs-content {
+		padding: var(--space-3) var(--space-4);
+	}
+}
+
+.api-authorization-panel > * + * {
+	margin-top: var(--space-2);
+}
+
+/* A Markdown page listed under the API keeps its H1 in its own Markdown, so its first heading takes the page-title style, and its
+   section headings step down from it. */
+.api-markdown-page > .heading-wrapper:first-child h1 {
+	margin: 0;
+	padding-top: 0;
+	color: var(--color-heading);
+	font-family: var(--font-body);
+	font-size: var(--text-3xl);
+	font-weight: var(--weight-semibold);
+	line-height: 1.2;
+	letter-spacing: 0;
+}
+
+.api-markdown-page h2 {
+	margin-top: var(--space-6);
+	font-size: var(--text-2xl);
+}
+
+.api-markdown-page h3 {
+	font-size: var(--text-xl);
 }

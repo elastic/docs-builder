@@ -13,7 +13,7 @@
 		{
 			@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.LearnMore(ed)))
 		}
-		@await RenderPartialAsync(_ApiToc.Create(Model.TocItems))
+		@await RenderPartialAsync(_ApiToc.Create(new ApiTocModel(Model.TocItems, Model.BuildContext.Configuration.Features.NavigationPreviewEnabled)))
 	}
 }
 <section id="elastic-api-v3" class="api-group">

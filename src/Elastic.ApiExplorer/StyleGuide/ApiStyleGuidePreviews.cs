@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
@@ -11,6 +12,7 @@ using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Navigation;
@@ -29,8 +31,16 @@ public static class ApiStyleGuidePreviews
 	[
 		"api-catalog",
 		"api-product",
+		"api-group",
 		"api-operation",
 		"api-operation-plain",
+		"api-operation-deprecated",
+		"api-operation-union",
+		"api-operation-auth",
+		"api-schema",
+		"api-markdown",
+		"api-structural-auth",
+		"api-structural-servers",
 		"api-operation-older-major",
 		"api-operation-next"
 	];
@@ -78,8 +88,34 @@ public static class ApiStyleGuidePreviews
 			Endpoints = template.Endpoints,
 			SearchTuning = template.SearchTuning
 		};
+		// The sample pages live in memory: the Markdown page of an API is read through the build context.
+		var fileSystem = new MockFileSystem();
+		var root = fileSystem.Path.Combine(fileSystem.Path.GetPathRoot(Environment.CurrentDirectory)!, "style-guide-api");
+		_ = fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(root, ".git"));
+		var docs = fileSystem.Path.Combine(root, "docs");
+		_ = fileSystem.Directory.CreateDirectory(docs);
+		fileSystem.File.WriteAllText(fileSystem.Path.Combine(docs, "docset.yml"), "project: lorem\ntoc:\n  - file: introduction.md\n");
+		fileSystem.File.WriteAllText(
+			fileSystem.Path.Combine(docs, "introduction.md"),
+			"# Introduction\n\nLorem ipsum dolor sit amet, **consectetur** adipiscing elit.\n\n## Getting started\n\nSed do eiusmod tempor incididunt ut labore.\n"
+		);
+		var docFs = DocumentationFileSystem.Resolve(
+			fileSystem.DirectoryInfo.New(docs),
+			new DocumentationScopeOptions
+			{
+				Inner = fileSystem,
+				Git = new GitCheckoutInformation
+				{
+					Branch = "main",
+					Remote = "https://github.com/acme/lorem-ipsum.git",
+					Ref = "45954b6e0b1d4b0d8f5c6c0c3f1b4a5d9a7c2e11",
+					RepositoryName = "lorem-ipsum",
+					GitHubRef = "refs/pull/42/merge"
+				}
+			}
+		);
 		// The API reference is part of the assembled site, so its pages are written with the assembler chrome.
-		var context = new BuildContext(template.Collector, template.FileSystem, configuration) { BuildType = BuildType.Assembler };
+		var context = new BuildContext(template.Collector, docFs, configuration) { BuildType = BuildType.Assembler };
 		context.OverrideFeatures(f => f.With("navigation-preview", navigationPreview));
 		return context;
 	}
@@ -143,9 +179,13 @@ public static class ApiStyleGuidePreviews
 		var id = request.Id;
 		INavigationItem? current = id switch
 		{
-			"api-product" => navigation,
+			"api-product" or "api-schema" or "api-markdown" or "api-structural-auth" or "api-structural-servers" => navigation,
+			"api-group" => Tags(navigation).FirstOrDefault(),
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
+			"api-operation-deprecated" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "mapping"),
+			"api-operation-auth" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "health"),
+			"api-operation-union" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "bulk"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
 		};
 		if (current is null)
@@ -187,13 +227,42 @@ public static class ApiStyleGuidePreviews
 			CurrentApiKey = "lorem"
 		};
 
-		IApiModel model = current switch
-		{
-			OperationNavigationItem operation => operation.Model,
-			_ => navigation.Index.Model
-		};
+		IApiModel model = id == "api-markdown"
+			? MarkdownPage(context, navigation)
+			: id == "api-schema" && document.Components?.Schemas is { } schemas && schemas.TryGetValue("SearchRequest", out var schema)
+				? new Elastic.ApiExplorer.Types.ApiSchema("SearchRequest", "SearchRequest", "Types", schema)
+				: id == "api-structural-auth"
+					? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Authentication)
+					: id == "api-structural-servers"
+						? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Servers)
+						: current switch
+						{
+							OperationNavigationItem operation => operation.Model,
+							TagNavigationItem tag => tag.Index.Model,
+							_ => navigation.Index.Model
+						};
 		var pageModel = model.CreatePageModel(renderContext);
 		return await WriteAsync(stream => model.RenderAsync(stream, renderContext, pageModel, ctx));
+	}
+
+	// An introduction page of an API is a Markdown file listed under `api:`, read through the build context's file system.
+	private static SimpleMarkdownNavigationItem MarkdownPage(BuildContext context, LandingNavigationItem navigation) =>
+		new("/api/lorem/introduction", "Introduction", context.ReadFileSystem.FileInfo.New(IntroductionPath(context)), navigation);
+
+	private static string IntroductionPath(BuildContext context) =>
+		Path.Join(context.DocumentationSourceDirectory.FullName, "introduction.md");
+
+	private static IEnumerable<TagNavigationItem> Tags(INavigationItem item)
+	{
+		if (item is TagNavigationItem tag)
+			yield return tag;
+		if (item is not INodeNavigationItem<INavigationModel, INavigationItem> node)
+			yield break;
+		foreach (var child in node.NavigationItems)
+		{
+			foreach (var found in Tags(child))
+				yield return found;
+		}
 	}
 
 	private static IEnumerable<OperationNavigationItem> Operations(INavigationItem item)
@@ -209,20 +278,15 @@ public static class ApiStyleGuidePreviews
 		}
 	}
 
-	// The views write to a file stream, so a page is rendered to a temporary file and read back.
+	// The views write to a file stream, so a page is rendered to a file of an in-memory file system and read back.
 	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
 	{
-		var fileSystem = new FileSystem();
-		var path = fileSystem.Path.Combine(fileSystem.Path.GetTempPath(), $"style-guide-api-{Guid.NewGuid():N}.html");
-		try
-		{
-			await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
-				await render(stream);
-			return await fileSystem.File.ReadAllTextAsync(path);
-		}
-		finally
-		{
-			fileSystem.File.Delete(path);
-		}
+		var fileSystem = new MockFileSystem();
+		var directory = fileSystem.Directory.GetCurrentDirectory();
+		_ = fileSystem.Directory.CreateDirectory(directory);
+		var path = fileSystem.Path.Combine(directory, "style-guide-api.html");
+		await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
+			await render(stream);
+		return await fileSystem.File.ReadAllTextAsync(path);
 	}
 }

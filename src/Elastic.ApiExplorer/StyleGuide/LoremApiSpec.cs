@@ -89,10 +89,60 @@ internal static class LoremApiSpec
 		          }
 		        }
 		      }
+		    },
+		    "/{index}/_mapping": {
+		      "put": {
+		        "tags": [ "document" ],
+		        "summary": "Update a mapping",
+		        "operationId": "mapping",
+		        "deprecated": true,
+		        "description": "Updates the mapping of an index. Sunt in culpa qui officia deserunt mollit anim.",
+		        "parameters": [
+		          { "name": "index", "in": "path", "required": true, "description": "The index to update.", "schema": { "type": "string" } }
+		        ],
+		        "responses": { "200": { "description": "The mapping was updated." } }
+		      }
+		    },
+		    "/_cluster/health": {
+		      "get": {
+		        "tags": [ "search" ],
+		        "summary": "Get cluster health",
+		        "operationId": "health",
+		        "description": "Returns the health of the cluster. Neque porro quisquam est qui dolorem ipsum.",
+		        "security": [ { "apiKey": [] }, { "bearerAuth": [] } ],
+		        "responses": { "200": { "description": "The cluster health." } }
+		      }
+		    },
+		    "/{index}/_bulk": {
+		      "post": {
+		        "tags": [ "document" ],
+		        "summary": "Run bulk actions",
+		        "operationId": "bulk",
+		        "description": "Runs several actions in one request. Nemo enim ipsam voluptatem quia voluptas sit.",
+		        "parameters": [
+		          { "name": "index", "in": "path", "required": true, "description": "The index to write to.", "schema": { "type": "string" } }
+		        ],
+		        "requestBody": {
+		          "content": {
+		            "application/json": {
+		              "schema": { "oneOf": [ { "$ref": "#/components/schemas/IndexAction" }, { "$ref": "#/components/schemas/DeleteAction" } ] }
+		            }
+		          }
+		        },
+		        "responses": { "200": { "description": "The result of each action." } }
+		      }
 		    }
 		  },
 		  "components": {
 		    "schemas": {
+		      "IndexAction": {
+		        "type": "object",
+		        "properties": { "index": { "type": "string", "description": "The document to index." } }
+		      },
+		      "DeleteAction": {
+		        "type": "object",
+		        "properties": { "delete": { "type": "string", "description": "The identifier to delete." } }
+		      },
 		      "SearchRequest": {
 		        "type": "object",
 		        "properties": {
@@ -116,7 +166,7 @@ internal static class LoremApiSpec
 		        }
 		      }
 		    },
-		    "securitySchemes": { "apiKey": { "type": "apiKey", "in": "header", "name": "Authorization" } }
+		    "securitySchemes": { "apiKey": { "type": "apiKey", "in": "header", "name": "Authorization" }, "bearerAuth": { "type": "http", "scheme": "bearer" } }
 		  },
 		  "security": [ { "apiKey": [] } ]
 		}

@@ -50,7 +50,7 @@
 @{
 	// Every grid steps from one to two to three columns at the same widths, so cards of different groups stay the same size.
 	// Two featured cards fill a row of two, so every grid on the page stays at two columns then.
-	var columns = Model.Groups.Any(g => g.Featured.Count == 2) ? "sm:grid-cols-2" : "sm:grid-cols-2 min-[1024px]:grid-cols-3";
+	var columns = Model.Groups.Any(g => g.Featured.Count == 2) ? "api-catalog-grid api-catalog-grid--pairs" : "api-catalog-grid";
 	// Card titles sit under the group headings. A page without any (a lone group) puts them directly under the h1.
 	var cardHeadingLevel = Model.Groups.Any(g => g.Title is not null) ? 3 : 2;
 	var catalogClass = Model.Settings.Features.NavigationPreviewEnabled ? "api-catalog band band--soft band--wash-b" : "api-catalog";
@@ -70,11 +70,11 @@
 			{
 				@* A tag-on shares the cell of its parent, so it stays attached under it however many columns the grid has. A cell with a
 				   tag-on spans two rows, so the featured cards of a row line up and the tag-ons sit in the row below them. *@
-				<ul class="api-catalog-featured m-0 mb-4 grid list-none grid-cols-1 gap-4 p-0 @columns">
+				<ul class="api-catalog-featured @columns">
 					@foreach (var item in group.Featured)
 					{
 						var hasVariant = group.TryGetVariant(item, out var variant);
-						<li class="api-catalog-cell m-0 list-none@(hasVariant ? " api-catalog-cell-tagged" : "")">
+						<li class="api-catalog-cell api-catalog-item@(hasVariant ? " api-catalog-cell-tagged" : "")">
 							@(await RenderPartialAsync<_ApiCatalogCard, ApiCatalogCard>(new ApiCatalogCard(item, ApiCatalogCardKind.Featured, HasVariant: hasVariant, HeadingLevel: cardHeadingLevel)))
 							@if (hasVariant)
 							{
@@ -86,10 +86,10 @@
 			}
 			@if (unattached.Count > 0)
 			{
-				<ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 @columns">
+				<ul class="@columns">
 					@foreach (var item in unattached)
 					{
-						<li class="m-0 list-none">
+						<li class="api-catalog-item">
 							@(await RenderPartialAsync<_ApiCatalogCard, ApiCatalogCard>(new ApiCatalogCard(item, ApiCatalogCardKind.Standard, HeadingLevel: cardHeadingLevel)))
 						</li>
 					}

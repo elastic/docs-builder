@@ -192,7 +192,7 @@ public class DocumentationWebHost
 
 		_ = _webApplication.UseRouting();
 
-		MapStyleGuide();
+		_webApplication.MapStyleGuide(Context);
 
 		_ = _webApplication.MapGet(
 			"/",
@@ -470,69 +470,9 @@ public class DocumentationWebHost
 		}
 	}
 
-	// The living design-system guide. It renders the same Razor components as the site, so it is a dev-server route regardless of feature flags.
-	private void MapStyleGuide()
-	{
-		MarkdownComponentSections.Register();
-		var hashes = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(Context));
-
-		string StaticUrl(string path) => hashes.GetUrl(path, string.Empty);
-
-		async Task<IResult> Serve(string? page, Cancel ctx)
-		{
-			var html = await StyleGuideCatalog.RenderAsync(page, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		}
-
-		// The previews of the isolated and assembler builds, then Codex, then the API, ask in turn which of them has the id.
-		async Task<string?> RenderPreviewAsync(PreviewRequest request, Cancel ctx)
-		{
-			var provider = new EmbeddedOrPhysicalFileProvider(Context);
-			return await StyleGuidePreviews.RenderAsync(request, Context, ctx)
-				?? await CodexStyleGuidePreviews.RenderAsync(request, Context, provider, ctx)
-				?? await ApiStyleGuidePreviews.RenderAsync(request, Context, provider, ctx);
-		}
-
-		_ = _webApplication.MapGet($"{LayoutSamples.Route}/{{name}}", async (string name, Cancel ctx) =>
-		{
-			var html = await LayoutSamples.RenderAsync(name, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		});
-
-		_ = _webApplication.MapGet($"{StyleGuideCatalog.Route}/download.zip", async (Cancel ctx) =>
-		{
-			var provider = new EmbeddedOrPhysicalFileProvider(Context);
-			var zip = await StyleGuideExport.BuildZipAsync(provider, async id => await RenderPreviewAsync(id, ctx), ctx);
-			return Results.File(zip, "application/zip", "style-guide.zip");
-		});
-		_ = _webApplication.MapGet($"{StyleGuidePreviewCatalog.Route}/{{id}}", async (string id, string? flags, Cancel ctx) =>
-		{
-			var html = await RenderPreviewAsync(new PreviewRequest(id, UiStateCatalog.NavigationPreviewOn(flags)), ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		});
-		// Every state has an address here, with the design system on, or off with ?flags=off.
-		_ = _webApplication.MapGet($"{UiStateCatalog.Route}/{{**id}}", async (string id, string? flags, Cancel ctx) =>
-		{
-			var navigationPreview = UiStateCatalog.NavigationPreviewOn(flags);
-			if (UiStateCatalog.Find(id) is not { } state || !state.SupportsFlag(navigationPreview))
-				return Results.NotFound();
-
-			var html = state.Kind switch
-			{
-				UiStateKind.Page => await StyleGuideCatalog.RenderAsync(state.Id["page/".Length..], StaticUrl, ctx),
-				UiStateKind.Layout => await LayoutSamples.RenderAsync(state.Id["layout/".Length..], StaticUrl, ctx),
-				UiStateKind.Preview => await RenderPreviewAsync(new PreviewRequest(state.Id["preview/".Length..], navigationPreview), ctx),
-				_ => await UiStateFrame.RenderComponentAsync(state.Id, navigationPreview, StaticUrl, ctx)
-			};
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		});
-		_ = _webApplication.MapGet(StyleGuideCatalog.Route, (Cancel ctx) => Serve(null, ctx));
-		_ = _webApplication.MapGet($"{StyleGuideCatalog.Route}/{{**page}}", (string? page, Cancel ctx) => Serve(page, ctx));
-	}
-
 	internal static IResult LiveReloadHtml(string content, Encoding? encoding = null, int? statusCode = null)
 	{
-		if (LiveReloadConfiguration.Current.LiveReloadEnabled)
+		if (LiveReloadConfiguration.Current is { LiveReloadEnabled: true })
 		{
 			var scriptUrl = LiveReloadConfiguration.Current.LiveReloadScriptUrl;
 			content +=

@@ -158,4 +158,22 @@ public class PrCheckContextResolverTests
 
 		context.Title.Should().Be("From the option");
 	}
+
+	[Test]
+	public async Task ResolveAsync_UnusableEventFile_FallsBackToTheApi()
+	{
+		// Behaviour kept, candidate bug: an event file that exists but cannot be used is dropped without a warning.
+		var (resolver, api) = Create("not json");
+
+		var context = await resolver.ResolveAsync(
+			7,
+			"elastic",
+			"docs",
+			new PrCheckOverrides(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		context.Title.Should().Be("From the API");
+		A.CallTo(() => api.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+	}
 }
