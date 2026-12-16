@@ -35,6 +35,8 @@ The classes that are still undefined are pinned in `StyleGuidePreviewClassTests`
 The routes are mapped by `StyleGuideEndpoints.MapStyleGuide`, which `docs-builder serve` calls and a test can call on its own.
 `StyleGuideSweepTests` in `Documentation.Builder.Tests` starts a Kestrel in the test process on a free port, with no `docs` checkout and no child process, and requests every state with the flag on and off.
 It fails on any status other than `200`, on a flag-on page that loads `styles.css`, and on a flag-off page that loads `ds.css`.
+`StyleGuideStatesTests` in the journeys project opens every preview and layout from the states page in Chrome, with the flag on and off, at 375px and 1280px, and pins the states whose page is wider than the window.
+That list is a set of known defects: fix the page and take its line out; a new line is a regression.
 The exported zip leaves the states page out, because it links to routes only the dev server has.
 
 The **Download** button in the guide header downloads a zip with every guide page and preview as static HTML, next to the design-system assets in `_static`.

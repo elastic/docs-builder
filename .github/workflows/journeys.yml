@@ -35,7 +35,7 @@ jobs:
       - name: Check every test class is in a shard
         working-directory: tests/Elastic.Documentation.Journeys.Tests
         run: |
-          declared=$(grep -rhE '^public class [A-Za-z0-9]+' --include='*.cs' Areas ./*.cs | sed -E 's/^public class ([A-Za-z0-9]+).*/\1/' | sort)
+          declared=$(grep -rhE '^public (partial )?class [A-Za-z0-9]+' --include='*.cs' Areas ./*.cs | sed -E 's/^public (partial )?class ([A-Za-z0-9]+).*/\2/' | sort)
           listed=$(jq -r '.shards[].classes[]' shards.json | sort)
           if [ "${declared}" != "${listed}" ]; then
             echo "::error::The test classes and the shards.json classes differ. Classes: ${declared//$'\n'/ } Listed: ${listed//$'\n'/ }"
