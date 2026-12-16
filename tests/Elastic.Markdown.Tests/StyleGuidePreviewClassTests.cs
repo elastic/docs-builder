@@ -18,6 +18,7 @@ public partial class StyleGuidePreviewClassTests
 	[
 		"notranslate",
 		"hljs",
+		"api-catalog-shell",
 		"api-examples",
 		"api-rail-request",
 		"content-container",
@@ -48,16 +49,6 @@ public partial class StyleGuidePreviewClassTests
 	// a class that gets a rule is removed from it (the test says so), and a new undefined class fails the test.
 	private static readonly Dictionary<string, string[]> KnownGaps = new(StringComparer.Ordinal)
 	{
-		["api-catalog"] =
-		[
-			"api-catalog-featured",
-			"api-catalog-finder",
-			"api-catalog-shell",
-			"mb-4",
-			"min-[1024px]:grid-cols-3",
-			"mt-0.5",
-			"sm:grid-cols-2"
-		],
 		["api-product"] =
 		[
 			"absolute",
