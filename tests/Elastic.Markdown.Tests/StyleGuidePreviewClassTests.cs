@@ -30,7 +30,8 @@ public partial class StyleGuidePreviewClassTests
 		"response-panel--static",
 		"api-example-menu-item-title",
 		"union-variants-label",
-		"highlight-http"
+		"highlight-http",
+		"api-server-list"
 	];
 
 	// The body of every flag-on page still carries Tailwind utilities and the build-type markers from the legacy layout. They are

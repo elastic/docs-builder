@@ -37,6 +37,8 @@ public static class ApiStyleGuidePreviews
 		"api-operation-union",
 		"api-operation-auth",
 		"api-schema",
+		"api-structural-auth",
+		"api-structural-servers",
 		"api-operation-older-major",
 		"api-operation-next"
 	];
@@ -149,7 +151,7 @@ public static class ApiStyleGuidePreviews
 		var id = request.Id;
 		INavigationItem? current = id switch
 		{
-			"api-product" or "api-schema" => navigation,
+			"api-product" or "api-schema" or "api-structural-auth" or "api-structural-servers" => navigation,
 			"api-group" => Tags(navigation).FirstOrDefault(),
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
@@ -201,12 +203,16 @@ public static class ApiStyleGuidePreviews
 			&& document.Components?.Schemas is { } schemas
 			&& schemas.TryGetValue("SearchRequest", out var schema)
 			? new Elastic.ApiExplorer.Types.ApiSchema("SearchRequest", "SearchRequest", "Types", schema)
-			: current switch
-			{
-				OperationNavigationItem operation => operation.Model,
-				TagNavigationItem tag => tag.Index.Model,
-				_ => navigation.Index.Model
-			};
+			: id == "api-structural-auth"
+				? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Authentication)
+				: id == "api-structural-servers"
+					? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Servers)
+					: current switch
+					{
+						OperationNavigationItem operation => operation.Model,
+						TagNavigationItem tag => tag.Index.Model,
+						_ => navigation.Index.Model
+					};
 		var pageModel = model.CreatePageModel(renderContext);
 		return await WriteAsync(stream => model.RenderAsync(stream, renderContext, pageModel, ctx));
 	}
