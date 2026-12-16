@@ -27,7 +27,7 @@ public class ReaderTests
 	[Test]
 	public async Task Reads()
 	{
-		var x = await OpenApiReader.Instance.ReadAsync(LocalSpecFile());
+		var x = await OpenApiReader.Instance.ReadAsync(LocalSpecFile()).DocumentOrNullAsync();
 
 		x.Should().NotBeNull();
 		x.BaseUri.Should().NotBeNull();
@@ -42,7 +42,7 @@ public class ReaderTests
 	{
 		var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(specification));
 
-		var document = await OpenApiReader.Instance.ReadAsync(stream, $"openapi.{extension}");
+		var document = await OpenApiReader.Instance.ReadAsync(stream, $"openapi.{extension}").DocumentOrNullAsync();
 
 		document.Should().NotBeNull();
 		document.Info.Title.Should().Be("Test");
@@ -55,7 +55,7 @@ public class ReaderTests
 		var fileSystem = new FileSystem();
 		var fileInfo = fileSystem.FileInfo.New(path);
 
-		var document = await OpenApiReader.Instance.ReadAsync(fileInfo);
+		var document = await OpenApiReader.Instance.ReadAsync(fileInfo).DocumentOrNullAsync();
 
 		document.Should().NotBeNull();
 		document.Info.Title.Should().Be("Sample API");
@@ -78,7 +78,7 @@ public class ReaderTests
 		var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(spec));
 		var collector = new DiagnosticsCollector([]);
 
-		var document = await OpenApiReader.Instance.ReadAsync(stream, "spec.json", collector);
+		var document = await OpenApiReader.Instance.ReadAsync(stream, "spec.json", collector).DocumentOrNullAsync();
 
 		document.Should().NotBeNull();
 		collector.Errors.Should().BeGreaterThan(0, "a non-placeholder invalid host must remain a hard error");
@@ -94,7 +94,7 @@ public class ReaderTests
 		const string yaml = "swagger: \"2.0\"\ninfo:\n  title: QuotedVersion\n  version: \"1\"\nhost: h\nbasePath: /\npaths: {}";
 		var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(yaml));
 
-		var doc = await OpenApiReader.Instance.ReadAsync(stream, "spec.yaml");
+		var doc = await OpenApiReader.Instance.ReadAsync(stream, "spec.yaml").DocumentOrNullAsync();
 
 		doc.Should().NotBeNull("a quoted '2.0' YAML scalar must not be coerced to the JSON number 2");
 		doc.Info.Title.Should().Be("QuotedVersion");
@@ -111,7 +111,7 @@ public class ReaderTests
 		var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(content));
 		var collector = new DiagnosticsCollector([]);
 
-		var doc = await OpenApiReader.Instance.ReadAsync(stream, fileName, collector);
+		var doc = await OpenApiReader.Instance.ReadAsync(stream, fileName, collector).DocumentOrNullAsync();
 
 		doc.Should().NotBeNull();
 		collector.Errors.Should().Be(0);
@@ -128,7 +128,7 @@ public class ReaderTests
 		var stream = new ReadOnlyMemoryStream(Encoding.UTF8.GetBytes(yaml));
 		var collector = new DiagnosticsCollector([]);
 
-		var document = await OpenApiReader.Instance.ReadAsync(stream, "spec.yaml", collector);
+		var document = await OpenApiReader.Instance.ReadAsync(stream, "spec.yaml", collector).DocumentOrNullAsync();
 
 		document.Should().NotBeNull();
 		document.Paths.Should().ContainKey("/items/{item_id}");
@@ -149,7 +149,7 @@ public class ReaderTests
 		var fileInfo = fileSystem.FileInfo.New(path);
 		var collector = new DiagnosticsCollector([]);
 
-		var document = await OpenApiReader.Instance.ReadAsync(fileInfo, collector);
+		var document = await OpenApiReader.Instance.ReadAsync(fileInfo, collector).DocumentOrNullAsync();
 
 		document.Should().NotBeNull();
 		document.Info.Title.Should().Be("Elastic Cloud Enterprise API");
@@ -165,7 +165,7 @@ public class ReaderTests
 		var context = TestHelpers.CreateBuildContext(collector);
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, NoopMarkdownStringRenderer.Instance);
 
-		var openApiDocument = await OpenApiReader.Instance.ReadAsync(LocalSpecFile());
+		var openApiDocument = await OpenApiReader.Instance.ReadAsync(LocalSpecFile()).DocumentOrNullAsync();
 		openApiDocument.Should().NotBeNull();
 		var navigation = generator.CreateNavigation("elasticsearch", openApiDocument);
 

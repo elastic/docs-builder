@@ -146,7 +146,10 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var fixturePath = Path.Combine(AppContext.BaseDirectory, "TestData", "api-explorer-fixture.json");
-		var document = await OpenApiReader.Instance.ReadAsync(new System.IO.Abstractions.FileSystem().FileInfo.New(fixturePath))
+		var document = await OpenApiReader
+			.Instance
+			.ReadAsync(new System.IO.Abstractions.FileSystem().FileInfo.New(fixturePath))
+			.DocumentOrNullAsync()
 			?? throw new InvalidOperationException($"Could not read fixture spec at {fixturePath}");
 		document.Info.License = new OpenApiLicense { Name = "Apache 2.0" };
 		var outputRoot = Path.Join(Paths.WorkingDirectoryRoot.FullName, $"api-landing-license-{Guid.NewGuid():N}");
@@ -213,7 +216,7 @@ public class OpenApiGeneratorSpecDownloadTests(ApiExplorerFixture fixture)
 		var queue = new ConcurrentQueue<OpenApiDocument>(documents);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, A<string>._, A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			_ => Task.FromResult<OpenApiDocument?>(queue.TryDequeue(out var next) ? next : null)
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(queue.TryDequeue(out var next) ? next : null))
 		);
 		return reader;
 	}

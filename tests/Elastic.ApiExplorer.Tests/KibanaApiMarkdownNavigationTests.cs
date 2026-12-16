@@ -69,7 +69,7 @@ public class KibanaApiMarkdownNavigationTests
 		};
 
 		var context = TestHelpers.CreateBuildContext();
-		var doc = OpenApiReader.Instance.ReadAsync(specFile).GetAwaiter().GetResult();
+		var doc = OpenApiReader.Instance.ReadAsync(specFile).DocumentOrNullAsync().GetAwaiter().GetResult();
 		doc.Should().NotBeNull("OpenAPI document should load successfully");
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, NoopMarkdownStringRenderer.Instance);
 		var navigation = generator.CreateNavigation("kibana", doc, apiConfig);

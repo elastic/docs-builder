@@ -165,7 +165,7 @@ public class AuthSchemeTests
 		var specPath = Path.Join(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json");
 		File.Exists(specPath).Should().BeTrue($"Fixture missing: {specPath}");
 
-		var doc = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath));
+		var doc = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(specPath)).DocumentOrNullAsync();
 		doc.Should().NotBeNull();
 		var search = doc!.Paths!["/{index}/_search"].Operations![HttpMethod.Post]!;
 

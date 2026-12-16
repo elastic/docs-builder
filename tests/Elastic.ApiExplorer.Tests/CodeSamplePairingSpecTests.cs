@@ -60,7 +60,8 @@ public class CodeSamplePairingSpecTests
 	private static async Task<OpenApiDocument> LoadElasticsearchSpec()
 	{
 		var file = new FileSystem().FileInfo.New(Path.Combine(AppContext.BaseDirectory, "TestData", "elasticsearch-openapi.json"));
-		return await OpenApiReader.Instance.ReadAsync(file) ?? throw new InvalidOperationException($"Could not read {file.FullName}");
+		return await OpenApiReader.Instance.ReadAsync(file).DocumentOrNullAsync()
+			?? throw new InvalidOperationException($"Could not read {file.FullName}");
 	}
 
 	private static IEnumerable<(string Route, string Method, OpenApiOperation Operation)> Operations(OpenApiDocument document)

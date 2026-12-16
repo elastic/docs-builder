@@ -442,9 +442,9 @@ public partial class OpenApiGeneratorMultiVersionTests
 		var localDocument = SpecDocument("Elasticsearch local main");
 		using var versionIndexClient = new VersionIndexClient(BaseUri, MultiVersionHandler(), sleep: (_, _) => Task.CompletedTask);
 		var reader = A.Fake<IOpenApiSpecificationReader>();
-		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).Returns(localDocument);
+		A.CallTo(() => reader.ReadAsync(localFile, A<IDiagnosticsCollector?>._)).Returns(OpenApiReadTestExtensions.ReadSpec(localDocument));
 		A.CallTo(() => reader.ReadAsync(A<Stream>._, "elasticsearch-openapi.json", A<IDiagnosticsCollector?>._)).ReturnsLazily(
-			(Stream _, string _, IDiagnosticsCollector? _) => SpecDocument("Elasticsearch remote")
+			_ => Task.FromResult(OpenApiReadTestExtensions.ParsedSpec(SpecDocument("Elasticsearch remote")))
 		);
 		var generator = CreateGenerator(context, versionIndexClient, reader);
 
@@ -1458,7 +1458,9 @@ public partial class OpenApiGeneratorMultiVersionTests
 			using var body = new StreamReader(call.GetArgument<Stream>(0)!);
 			var path = body.ReadToEnd();
 			var matches = documents.Where(d => path.Contains($"/{d.Version}/", StringComparison.Ordinal)).ToArray();
-			return Task.FromResult(missingVersionsAreUnreadable && matches.Length == 0 ? null : matches.Single().Document);
+			return Task.FromResult(
+				OpenApiReadTestExtensions.ParsedSpec(missingVersionsAreUnreadable && matches.Length == 0 ? null : matches.Single().Document)
+			);
 		});
 		return reader;
 	}

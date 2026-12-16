@@ -24,12 +24,7 @@ public class LoaderReturnConventionTests
 	];
 
 	// Declaring type and method of every loader that still returns a nullable payload; converting one means deleting its entry.
-	private static readonly HashSet<string> Debt = new(StringComparer.Ordinal)
-	{
-		"RedirectFile.ReadLinkRedirect",
-		"RedirectFile.ReadManyRedirects",
-		"RedirectFile.ReadRedirects"
-	};
+	private static readonly HashSet<string> Debt = new(StringComparer.Ordinal);
 
 	// A bool plus an out value is a loader only when false hides why. These answer one question about a key (is there an origin url in this
 	// checkout, is there a problems file in this folder), "no" is all there is to say, and the out value is never meaningful on false.

@@ -47,16 +47,21 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 
 		if (!string.IsNullOrWhiteSpace(product))
 		{
-			var resolved = LoadFromCentralConfig(product);
-			if (resolved is null)
+			switch (LoadFromCentralConfig(product))
 			{
-				this.EmitError(
-					$"{{whats-new}} :product: '{product}' was not found in {WhatsNewFileName} at the root of this documentation set."
-				);
-				return;
+				case Loaded<WhatsNewData> resolved:
+					Data = ResolveLinks(resolved.Value, context);
+					return;
+				// An unreadable file is reported as "not found" too, after its parse error (if it had one).
+				case Missing:
+				case Unreadable<WhatsNewData>:
+					this.EmitError(
+						$"{{whats-new}} :product: '{product}' was not found in {WhatsNewFileName} at the root of this documentation set."
+					);
+					return;
+				default:
+					throw new InvalidOperationException("ReadResult has no value");
 			}
-			Data = ResolveLinks(resolved, context);
-			return;
 		}
 
 		var yaml = HubYamlBody.Extract(this, new BuildContextFileReader(Build.ReadFileSystem));
@@ -123,11 +128,15 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 	/// set, which means the directive cannot render another repository's panel. In an isolated
 	/// build the other repository is not checked out at all, so there would be no file to read.
 	/// </summary>
-	private WhatsNewData? LoadFromCentralConfig(string productKey)
+	/// <remarks>
+	/// <see cref="Missing"/> when the file does not exist or has no entry for <paramref name="productKey"/>. <see cref="Unreadable{T}"/> when the file
+	/// could not be parsed into products: its findings are the parse diagnostics, which are already written to the collector.
+	/// </remarks>
+	private ReadResult<WhatsNewData> LoadFromCentralConfig(string productKey)
 	{
 		var path = Path.Combine(Build.DocumentationSourceDirectory.FullName, WhatsNewFileName);
 		if (!Build.ReadFileSystem.File.Exists(path))
-			return null;
+			return new Missing();
 
 		// The parse is cached per path across builds (e.g. --watch) and keyed by the file's content, so
 		// an edit to the file, such as fixing a typo, is parsed again instead of replaying the old result.
@@ -145,8 +154,10 @@ public class WhatsNewBlock(DirectiveBlockParser parser, ParserContext context) :
 
 		var config = entry.Config;
 		if (config?.Products is null)
-			return null;
-		return config.Products.TryGetValue(productKey, out var data) ? data : null;
+			return new Unreadable<WhatsNewData>(entry.Diagnostics);
+		return config.Products.TryGetValue(productKey, out var data) && data is not null
+			? new Loaded<WhatsNewData>(data, entry.Diagnostics)
+			: new Missing();
 	}
 
 	private CentralConfigEntry ParseCentralConfig(string path, string yaml)

@@ -975,7 +975,7 @@ public class ExampleScenarioTests
 		try
 		{
 			await File.WriteAllTextAsync(path, spec, TestContext.Current!.Execution.CancellationToken);
-			var document = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(path));
+			var document = await OpenApiReader.Instance.ReadAsync(new FileSystem().FileInfo.New(path)).DocumentOrNullAsync();
 			document.Should().NotBeNull();
 			var pathItem = document!.Paths!["/api/v1/billing/organization/{organization_id}/budget"];
 			var operation = pathItem.Operations![HttpMethod.Post];
