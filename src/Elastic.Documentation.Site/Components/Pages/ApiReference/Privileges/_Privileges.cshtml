@@ -1,0 +1,27 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Pages.ApiReference.Privileges.PrivilegesModel>
+<div class="api-privileges">
+	@foreach (var group in Model.Groups)
+	{
+		if (group.Note is not null)
+		{
+			<div class="api-privileges-note">@group.Note</div>
+			continue;
+		}
+		<div class="api-privileges-row">
+			@if (group.Label.Length > 0)
+			{
+				<span class="api-privileges-label">@group.Label</span>
+			}
+			<div class="api-privileges-values">
+				@for (var i = 0; i < group.Names.Count; i++)
+				{
+					if (i > 0 && group.Join is not null)
+					{
+						<span class="privilege-join">@group.Join</span>
+					}
+					<code class="api-privilege">@group.Names[i]</code>
+				}
+			</div>
+		</div>
+	}
+</div>
