@@ -597,6 +597,41 @@ public class ScrubberProcessorTests
 	}
 
 	[Test]
+	[Arguments("type: enhancement\ntitle: Canonical\n", "type: enhancement\ntitle: Canonical\n")]
+	[Arguments("link: \"7\"\n", "link: \"10\"\n")]
+	[Arguments("scrubbed: [unclosed {", "scrubbed: [unclosed {")]
+	public async Task Process_PassThroughMarker_OnlyAMarkerAtTheKeyIsOverwritten(string existingPublic, string expectedPublic)
+	{
+		// Parseable canonical content and unparseable content are both kept; an existing marker is replaced by the new one.
+		const string markerKey = "changelog/elastic/elasticsearch/main/20.yaml";
+		_ = _s3.Seed(PrivateBucket, markerKey, "link: \"10\"\n");
+		_ = _s3.Seed(PublicBucket, markerKey, existingPublic);
+		_ = A.CallTo(() => _scrubber.ScrubAsync(markerKey, A<string>._, A<Cancel>._)).ReturnsLazily(
+			(string _, string content, Cancel _) => Task.FromResult(new ScrubResult { Content = content, IsMarker = true })
+		);
+
+		var failed = await _processor.ProcessAsync([Message("ObjectCreated:Put", markerKey)], Ctx);
+
+		failed.Should().BeEmpty();
+		_s3.ContentOf(PublicBucket, markerKey).Should().Be(expectedPublic);
+	}
+
+	[Test]
+	public async Task Process_DeleteOfSourceKeyWhoseCopyIsUnparseable_RemovesOnlyThatKey()
+	{
+		const string privateKey = "changelog/elastic/elasticsearch/main/12345-fix.yaml";
+		const string canonicalKey = "changelog/elastic/elasticsearch/main/12345.yaml";
+		_ = _s3.Seed(PublicBucket, privateKey, "source-redirect: [unclosed {");
+		_ = _s3.Seed(PublicBucket, canonicalKey, "type: enhancement\ntitle: \"Example\"\n");
+
+		var failed = await _processor.ProcessAsync([Message("ObjectRemoved:Delete", privateKey)], Ctx);
+
+		failed.Should().BeEmpty();
+		_s3.Exists(PublicBucket, privateKey).Should().BeFalse();
+		_s3.Exists(PublicBucket, canonicalKey).Should().BeTrue("an unparseable copy cannot be a source pointer, so nothing is traced");
+	}
+
+	[Test]
 	public async Task Process_DeleteOfNonCanonicalSource_DeletesCanonicalAndMarkersThroughSourcePointer()
 	{
 		// Issue 2: when the private source key is non-canonical (e.g. 12345-fix.yaml), the

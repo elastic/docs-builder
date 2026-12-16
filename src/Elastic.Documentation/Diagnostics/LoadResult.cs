@@ -29,12 +29,9 @@ public static class LoadResultExtensions
 
 	public static bool HasErrors<T>(this LoadResult<T> result) where T : class => result.Findings().Any(d => d.Severity == Severity.Error);
 
-	/// <summary>The loaded record, null when the load is <see cref="Unreadable{T}"/>.</summary>
-	public static T? ValueOrNull<T>(this LoadResult<T> result) where T : class => result is Loaded<T> loaded ? loaded.Value : null;
-
 	/// <summary>
 	/// Writes every finding to <paramref name="collector"/>, in order, and returns this result, so the caller chooses what to do with it:
-	/// <c>.OrThrow()</c>, <c>.ValueOrNull()</c>, or a match on the case.
+	/// <c>.OrThrow()</c> or an exhaustive match on the case.
 	/// </summary>
 	public static LoadResult<T> Report<T>(this LoadResult<T> result, IDiagnosticsCollector collector) where T : class
 	{
@@ -43,34 +40,14 @@ public static class LoadResultExtensions
 		return result;
 	}
 
-	/// <summary>Shorthand for <c>Report(collector).ValueOrNull()</c>: writes every finding and returns the record, if there is one.</summary>
-	public static T? EmitTo<T>(this LoadResult<T> result, IDiagnosticsCollector collector) where T : class =>
-		result.Report(collector).ValueOrNull();
-
-	/// <summary>
-	/// Writes only the error findings to <paramref name="collector"/> and returns the record when there are none (null otherwise). For a caller that
-	/// derived a record from one the loader already checked: the warnings it carried were reported when it was read, so only what the derivation
-	/// itself broke is news. Warnings and hints that a result carries of its own are not written here: they are in <see cref="Findings{T}"/> and are
-	/// written by <see cref="EmitTo{T}"/>.
-	/// </summary>
-	public static T? EmitErrorsTo<T>(this LoadResult<T> result, IDiagnosticsCollector collector) where T : class
-	{
-		var failed = false;
-		foreach (var diagnostic in result.Findings().Where(d => d.Severity == Severity.Error))
-		{
-			collector.Write(diagnostic);
-			failed = true;
-		}
-		return failed ? null : result.ValueOrNull();
-	}
-
 	/// <summary>
 	/// For inputs whose errors are reported but do not stop the command (a docset): returns the record even when there
 	/// are errors, and throws only when none could be produced, with the last error's message.
 	/// </summary>
 	public static T OrThrowIfMissing<T>(this LoadResult<T> result) where T : class =>
-		result.ValueOrNull()
-			?? throw new InvalidOperationException(
+		result is Loaded<T> loaded
+			? loaded.Value
+			: throw new InvalidOperationException(
 				result.Findings().Where(d => d.Severity == Severity.Error).Select(d => d.Message).LastOrDefault() ??
 					$"Could not load {typeof(T).Name}"
 			);

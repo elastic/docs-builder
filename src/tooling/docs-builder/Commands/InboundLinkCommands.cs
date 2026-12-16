@@ -12,6 +12,7 @@ using Elastic.Documentation.Links.InboundLinks;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 using Nullean.Argh;
+using Nullean.Argh.Documentation;
 
 namespace Documentation.Builder.Commands;
 
@@ -57,11 +58,12 @@ internal sealed class InboundLinkCommands(ILoggerFactory logFactory, IDiagnostic
 	/// all currently published registries to ensure every outbound cross-link resolves.
 	/// </remarks>
 	/// <param name="file">Path to <c>links.json</c>. Defaults to <c>.artifacts/docs/html/links.json</c>.</param>
-	/// <param name="path">-p, Root of the documentation source. Defaults to <c>cwd</c>.</param>
+	/// <param name="path">-p, Folder that <c>--file</c> is resolved against. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.</param>
 	[NoOptionsInjection]
 	public async Task<int> ValidateLinkReference(
-		[Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "json")] FileInfo? file = null,
-		string? path = null,
+		[Hidden(Schema = true)][Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "json")] FileInfo? file =
+			null,
+		[Hidden(Schema = true)] string? path = null,
 		CancellationToken ct = default
 	)
 	{

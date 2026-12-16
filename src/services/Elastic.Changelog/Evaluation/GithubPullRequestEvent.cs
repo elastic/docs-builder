@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions;
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
 
 namespace Elastic.Changelog.Evaluation;
 
@@ -35,26 +36,34 @@ public sealed record GithubPullRequestEvent
 			&& !string.IsNullOrEmpty(BaseRepo)
 			&& !string.Equals(HeadRepo, BaseRepo, StringComparison.OrdinalIgnoreCase);
 
-	/// <summary>Reads the payload at <paramref name="path"/>. Returns null when the file is missing, is not JSON, or holds no pull request.</summary>
-	public static GithubPullRequestEvent? TryRead(IFileSystem fileSystem, string? path)
+	/// <summary>
+	/// Reads the payload at <paramref name="path"/>: <see cref="Missing"/> when there is no path or no file, <see cref="Unreadable{T}"/> when the file
+	/// is not JSON, cannot be read or holds no pull request.
+	/// </summary>
+	public static ReadResult<GithubPullRequestEvent> TryRead(IFileSystem fileSystem, string? path)
 	{
 		if (string.IsNullOrWhiteSpace(path) || !fileSystem.File.Exists(path))
-			return null;
+			return new Missing();
 
 		try
 		{
 			using var document = JsonDocument.Parse(fileSystem.File.ReadAllText(path));
-			return Parse(document.RootElement);
+			return Parse(document.RootElement) is { } payload
+				? new Loaded<GithubPullRequestEvent>(payload, [])
+				: Invalid(path, "The file holds no pull request.");
 		}
-		catch (JsonException)
+		catch (JsonException ex)
 		{
-			return null;
+			return Invalid(path, ex.Message);
 		}
-		catch (IOException)
+		catch (IOException ex)
 		{
-			return null;
+			return Invalid(path, ex.Message);
 		}
 	}
+
+	private static Unreadable<GithubPullRequestEvent> Invalid(string path, string message) =>
+		new([new Diagnostic { Severity = Severity.Warning, File = path, Message = message }]);
 
 	private static GithubPullRequestEvent? Parse(JsonElement root)
 	{

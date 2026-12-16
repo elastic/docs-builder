@@ -87,14 +87,26 @@ public class ChangelogRemoveService(
 				}
 				// When an explicit config path is provided, load it (required, no fallback).
 				// Otherwise, discover from CWD: ./changelog.yml then ./docs/changelog.yml.
-				config = string.IsNullOrWhiteSpace(input.Config)
+				var profileLoad = string.IsNullOrWhiteSpace(input.Config)
 					? await _configLoader.LoadChangelogConfigurationForProfileMode(collector, ctx)
 					: await _configLoader.LoadChangelogConfigurationRequired(collector, input.Config, ctx);
-				if (config == null)
+				if (profileLoad is not Loaded<ChangelogConfiguration> profileConfig)
 					return false;
+				config = profileConfig.Value;
 			}
 			else if (_configLoader != null)
-				config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+			{
+				// Unreadable means the configuration is invalid and its errors are already reported
+				if (
+					await _configLoader.LoadChangelogConfiguration(
+						collector,
+						input.Config,
+						ctx
+					) is not Loaded<ChangelogConfiguration> loadedConfig
+				)
+					return false;
+				config = loadedConfig.Value;
+			}
 
 			// Handle profile-based removal (same ordering as ChangelogBundlingService)
 			if (!string.IsNullOrWhiteSpace(input.Profile))
@@ -132,10 +144,22 @@ public class ChangelogRemoveService(
 				input = input with { Prs = prs };
 			}
 
+			var directoryDefaulted = string.IsNullOrWhiteSpace(input.Directory) && string.IsNullOrWhiteSpace(config?.Bundle?.Directory);
 			input = ApplyConfigDefaults(input, config);
 
 			if (!ValidateInput(collector, input))
 				return false;
+
+			// --all deletes everything in the directory, so it never guesses one. This runs before any file is listed and
+			// also under --dry-run, which must not hide the misconfiguration.
+			if (input.All && directoryDefaulted)
+			{
+				collector.EmitError(
+					input.Directory!,
+					$"--all needs the directory to empty. Pass --directory <path>, or set bundle.directory in changelog.yml. It would have used the current directory, {input.Directory}. Nothing was removed."
+				);
+				return false;
+			}
 
 			var prsToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			var issuesToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -166,11 +190,13 @@ public class ChangelogRemoveService(
 				issuesToMatch = result.IssuesToMatch;
 			}
 
-			var filterCriteria = BuildFilterCriteria(input, prsToMatch, issuesToMatch);
+			var filterCriteria = BuildFilterCriteria(input, prsToMatch, issuesToMatch) with { RequireEntryShape = true };
 			var entryMatcher = new ChangelogEntryMatcher(_fileSystem, ReleaseNotesSerialization.GetEntryDeserializerOptions(), _logger);
 			ChangelogMatchResult matchResult;
 			if (explicitFilePaths != null)
 			{
+				if (!CheckRemovable(collector, explicitFilePaths, input))
+					return false;
 				var filesCriteria = filterCriteria with { IncludeAll = true };
 				matchResult = await entryMatcher.MatchChangelogsAsync(collector, explicitFilePaths, filesCriteria, ctx);
 			}
@@ -187,6 +213,9 @@ public class ChangelogRemoveService(
 					collector.EmitError(input.Directory!, "No changelog YAML files found in directory");
 					return false;
 				}
+
+				if (!CheckRemovable(collector, yamlFiles, input))
+					return false;
 
 				matchResult = await entryMatcher.MatchChangelogsAsync(collector, yamlFiles, filterCriteria, ctx);
 			}
@@ -226,6 +255,18 @@ public class ChangelogRemoveService(
 			collector.EmitError(string.Empty, $"Access denied removing changelogs: {uaEx.Message}", uaEx);
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// Reports every selected file that lies outside the directory or is the configuration file. The caller deletes nothing
+	/// when this returns false, so a single bad path cannot leave a half-applied removal.
+	/// </summary>
+	private bool CheckRemovable(IDiagnosticsCollector collector, IReadOnlyList<string> files, ChangelogRemoveArguments input)
+	{
+		var violations = new ChangelogRemoveGuard(_fileSystem).Check(files, input.Directory!, [input.Config]);
+		foreach (var violation in violations)
+			collector.EmitError(violation.File, violation.Message);
+		return violations.Count == 0;
 	}
 
 	private ChangelogRemoveArguments ApplyConfigDefaults(ChangelogRemoveArguments input, ChangelogConfiguration? config)

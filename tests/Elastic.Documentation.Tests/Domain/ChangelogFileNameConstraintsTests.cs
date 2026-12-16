@@ -45,30 +45,37 @@ public class ChangelogFileNameConstraintsTests
 
 	public static IEnumerable<Func<AxisCase>> ChangelogAxes() =>
 		AutoTest
-			.For(ChangelogFileNameConstraints.Instance, ChangelogNames)
+			.For(ChangelogFileName.Constraints, ChangelogNames)
 			.Seed(RunSeed.Value)
 			.Options(o => o.Use(ChangelogNames))
-			.CounterExample(ChangelogFileNameConstraints.EntryNameStartsWithItsNumber, _ => new EntryFile("fix.yaml", 5))
-			.CounterExample(ChangelogFileNameConstraints.NoteNameIsNotAnEntry, _ => new NoteFile("12-x.yaml"))
+			.CounterExamples(new Dictionary<string, Func<ChangelogFileName, ChangelogFileName>>
+			{
+				[ChangelogFileName.Ids.EntryNameStartsWithItsNumber] = _ => new EntryFile("fix.yaml", 5),
+				[ChangelogFileName.Ids.NoteNameIsNotAnEntry] = _ => new NoteFile("12-x.yaml")
+			})
 			.AsDataSource();
 
 	public static IEnumerable<Func<AxisCase>> BundleAxes() =>
 		AutoTest
-			.For(BundleFileNameConstraints.Instance, BundleNames)
+			.For(BundleFileName.Constraints, BundleNames)
 			.Seed(RunSeed.Value)
 			.Options(o => o.Use(BundleNames))
-			.CounterExample(BundleFileNameConstraints.AmendHasAParentBundle, _ => new NumberedAmendFile(".amend-1.yaml", 0, ".yaml", 1))
+			.CounterExamples(new Dictionary<string, Func<BundleFileName, BundleFileName>>
+			{
+				[BundleFileName.Ids.AmendHasAParentBundle] = _ => new NumberedAmendFile(".amend-1.yaml", 0, ".yaml", 1)
+			})
 			.AsDataSource();
 
 	public static IEnumerable<Func<AxisCase>> FileSetAxes() =>
 		AutoTest
-			.For(ChangelogFileSetConstraints.Instance, FileSets)
+			.For(ChangelogFileSet.Constraints, FileSets)
 			.Seed(RunSeed.Value)
 			.Options(o => o.Use(FileSets))
-			.CounterExample(
-				ChangelogFileSetConstraints.OneEntryFilePerPullRequest,
-				_ => new ChangelogFileSet(["docs/changelog/7-a.yaml", "docs/changelog/7-b.yml"])
-			)
+			.CounterExamples(new Dictionary<string, Func<ChangelogFileSet, ChangelogFileSet>>
+			{
+				[ChangelogFileSet.Ids.OneEntryFilePerPullRequest] =
+					_ => new ChangelogFileSet(["docs/changelog/7-a.yaml", "docs/changelog/7-b.yml"])
+			})
 			.AsDataSource();
 
 	/// <summary>
