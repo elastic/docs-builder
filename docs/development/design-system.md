@@ -32,6 +32,9 @@ The ids come from `UiStateCatalog`, which is also the list the tests walk, so a 
 
 Tests render each preview with the flag on and off, and a guard test fails when a flag-on preview uses a class that no design-system stylesheet defines.
 The classes that are still undefined are pinned in `StyleGuidePreviewClassTests`; the test fails when a class gets a rule and is still listed, so the list only shrinks.
+The routes are mapped by `StyleGuideEndpoints.MapStyleGuide`, which `docs-builder serve` calls and a test can call on its own.
+`StyleGuideSweepTests` in `Documentation.Builder.Tests` starts a Kestrel in the test process on a free port, with no `docs` checkout and no child process, and requests every state with the flag on and off.
+It fails on any status other than `200`, on a flag-on page that loads `styles.css`, and on a flag-off page that loads `ds.css`.
 The exported zip leaves the states page out, because it links to routes only the dev server has.
 
 The **Download** button in the guide header downloads a zip with every guide page and preview as static HTML, next to the design-system assets in `_static`.
