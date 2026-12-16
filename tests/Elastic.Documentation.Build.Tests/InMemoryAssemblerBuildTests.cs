@@ -75,6 +75,23 @@ public partial class InMemoryAssemblerBuildTests
 	}
 
 	[Test]
+	public async Task Site_ClonedThroughTheLinkIndexAndAFakeGit_IsTheSiteOfTheCheckoutsItWrote()
+	{
+		var cloned = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, cloneWithFakeGit: true);
+		var written = await Built;
+
+		cloned.Files.Should().Equal(written.Files);
+		cloned.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+		foreach (var page in written.Files.Where(
+			f => f.StartsWith("docs/", StringComparison.Ordinal) && f.EndsWith(".md", StringComparison.Ordinal)
+		))
+		{
+			var relative = page["docs/".Length..];
+			cloned.Read(relative).Should().Be(written.Read(relative), relative);
+		}
+	}
+
+	[Test]
 	public async Task Diagnostics_OfAGoodBuild_AreEmpty() => (await Built).Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 
 	[Test]

@@ -27,5 +27,8 @@ public sealed record AssemblerExternalSources
 	/// <summary>Reads the OpenAPI version index. Null is the public index.</summary>
 	public Elastic.ApiExplorer.Model.VersionIndexClient? VersionIndex { get; init; }
 
+	/// <summary>Reads and clones the repositories. Null runs the git command line.</summary>
+	public Sourcing.IGitRepositoryFactory? Git { get; init; }
+
 	public static AssemblerExternalSources Production() => new() { LinkIndex = Aws3LinkIndexReader.CreateAnonymous() };
 }

@@ -18,14 +18,22 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Sourcing;
 
-public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleContext context)
+public class AssemblerRepositorySourcer(
+	ILoggerFactory logFactory,
+	AssembleContext context,
+	AssemblerExternalSources? externalSources = null
+)
 {
+	private readonly AssemblerExternalSources _externalSources = externalSources ?? AssemblerExternalSources.Production();
 	private readonly ILogger<AssemblerRepositorySourcer> _logger = logFactory.CreateLogger<AssemblerRepositorySourcer>();
 
 	private AssemblyConfiguration Configuration => context.Configuration;
 	private PublishEnvironment PublishEnvironment => context.Environment;
 
-	private RepositorySourcer RepositorySourcer => new(logFactory, context.CheckoutDirectory, context.ReadFileSystem, context.Collector);
+	private IGitRepositoryFactory GitFactory => _externalSources.Git ?? new GitCommandLineRepositoryFactory(logFactory);
+
+	private RepositorySourcer RepositorySourcer =>
+		new(logFactory, context.CheckoutDirectory, context.ReadFileSystem, context.Collector, GitFactory);
 
 	public CheckoutResult GetAll()
 	{
@@ -35,7 +43,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 		var linkRegistrySnapshotPath = Path.Join(context.CheckoutDirectory.FullName, CheckoutResult.LinkRegistrySnapshotFileName);
 		if (!fs.File.Exists(linkRegistrySnapshotPath))
 			throw new FileNotFoundException("Link-index snapshot not found. Run the clone-all command first.", linkRegistrySnapshotPath);
-		var linkRegistrySnapshotStr = File.ReadAllText(linkRegistrySnapshotPath);
+		var linkRegistrySnapshotStr = fs.File.ReadAllText(linkRegistrySnapshotPath);
 		var linkRegistry = LinkLoader.ReadRegistry(linkRegistrySnapshotStr, linkRegistrySnapshotPath);
 		foreach (var repo in repositories.Values)
 		{
@@ -44,7 +52,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 			// if we are running locally, always allow repository path overrides. Otherwise, only for docs-builder.
 			if (
 				!string.IsNullOrWhiteSpace(repo.Path)
-				&& (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")) || repo.Name == "docs-builder")
+				&& (string.IsNullOrWhiteSpace(context.EnvironmentVariables.GetEnvironmentVariable("CI")) || repo.Name == "docs-builder")
 			)
 			{
 				_logger.LogInformation(
@@ -55,12 +63,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 				);
 				checkoutFolder = fs.DirectoryInfo.New(repo.Path);
 			}
-			IGitRepository gitFacade = new SingleCommitOptimizedGitRepository(
-				logFactory,
-				context.Collector,
-				checkoutFolder,
-				repo.CloneTimeout
-			);
+			var gitFacade = GitFactory.Create(context.Collector, checkoutFolder, repo.CloneTimeout);
 			if (!checkoutFolder.Exists)
 			{
 				context.Collector.EmitError(checkoutFolder.FullName, $"'{repo.Name}' does not exist in link index checkout directory");
@@ -82,8 +85,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 		);
 		var checkouts = new ConcurrentBag<Checkout>();
 
-		ILinkIndexReader linkIndexReader = Aws3LinkIndexReader.CreateAnonymous();
-		var linkRegistry = await linkIndexReader.GetRegistry(ctx);
+		var linkRegistry = await _externalSources.LinkIndex.GetRegistry(ctx);
 
 		await Parallel.ForEachAsync(Configuration.AvailableRepositories, new ParallelOptions
 		{
@@ -146,9 +148,11 @@ public class RepositorySourcer(
 	ILoggerFactory logFactory,
 	IDirectoryInfo checkoutDirectory,
 	IFileSystem readFileSystem,
-	IDiagnosticsCollector collector
+	IDiagnosticsCollector collector,
+	IGitRepositoryFactory? gitFactory = null
 )
 {
+	private readonly IGitRepositoryFactory _gitFactory = gitFactory ?? new GitCommandLineRepositoryFactory(logFactory);
 	private readonly ILogger<RepositorySourcer> _logger = logFactory.CreateLogger<RepositorySourcer>();
 
 	// <summary>
@@ -198,7 +202,7 @@ public class RepositorySourcer(
 			);
 		}
 
-		IGitRepository git = new SingleCommitOptimizedGitRepository(logFactory, collector, checkoutFolder, repository.CloneTimeout);
+		var git = _gitFactory.Create(collector, checkoutFolder, repository.CloneTimeout);
 
 		if (assumeCloned && checkoutFolder.Exists)
 		{

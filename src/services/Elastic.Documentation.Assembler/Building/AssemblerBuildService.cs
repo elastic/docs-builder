@@ -91,7 +91,7 @@ public class AssemblerBuildService(
 		// Read checkout SHAs up front — needed both for the stamp and for the build proper.
 		// This is a cheap, network-free operation (one git rev-parse per repo).
 		_logger.LogInformation("Get all clone directory information");
-		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext);
+		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext, _externalSources);
 		var checkoutResult = cloner.GetAll();
 		var checkouts = checkoutResult.Checkouts.ToArray();
 
