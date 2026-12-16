@@ -170,6 +170,63 @@ public static partial class ChangelogConfigurationConstraints
 			$"filename: '{strategy.ToStringFast(true)}' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 	).Describe("Changelog entries are keyed by pull request.");
 
+	public static readonly Constraint<ChangelogConfigurationInCatalog> LabelsMappedOnce = Constraints<ChangelogConfigurationInCatalog>.Check(
+		LabelsMappedTwice
+	).Describe("R13: A label maps to one type, one product and one feature; the loader keeps the last mapping and drops the others.");
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> ProfilesBundleDistinctProducts = Constraints<ChangelogConfigurationInCatalog>.Check(
+		ProfilesSharingProduct
+	).Describe("R29: No two bundle profiles name the same product.");
+
+	// Labels are compared as the loader builds its label maps: split on commas, trimmed, ignoring case. Areas may share a label on purpose, so they are not checked.
+	private static IEnumerable<Violation> LabelsMappedTwice(ChangelogConfigurationInCatalog m)
+	{
+		if (m.Configuration.Pivot is not { } pivot)
+			yield break;
+		var types = (pivot.Types ?? []).Select(kv => (kv.Key, kv.Value?.Labels));
+		foreach (var v in DuplicateLabels("pivot.types", types))
+			yield return v;
+		foreach (var v in DuplicateLabels("pivot.products", (pivot.Products ?? []).Select(kv => (kv.Key, kv.Value))))
+			yield return v;
+		foreach (var v in DuplicateLabels("pivot.features", (pivot.Features ?? []).Select(kv => (kv.Key, kv.Value))))
+			yield return v;
+	}
+
+	private static IEnumerable<Violation> DuplicateLabels(string section, IEnumerable<(string Key, string? Labels)> entries)
+	{
+		var firstKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		var reported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var (key, labels) in entries)
+		{
+			foreach (var label in (labels ?? string.Empty).Split(
+				',',
+				StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+			))
+			{
+				if (!firstKey.TryAdd(label, key) && !firstKey[label].Equals(key, StringComparison.Ordinal) && reported.Add(label))
+				{
+					yield return Violation.Warning(
+						$"{section}: label '{label}' is mapped to both '{firstKey[label]}' and '{key}'. Only the last mapping is used; remove the label from the one it does not belong to."
+					);
+				}
+			}
+		}
+	}
+
+	private static IEnumerable<Violation> ProfilesSharingProduct(ChangelogConfigurationInCatalog m)
+	{
+		foreach (var group in Profiles(m)
+			.Where(kv => !string.IsNullOrWhiteSpace(kv.Value.Product))
+			.GroupBy(kv => kv.Value.Product, StringComparer.OrdinalIgnoreCase))
+		{
+			var names = group.Select(kv => kv.Key).ToList();
+			if (names.Count > 1)
+				yield return Violation.Hint(
+					$"bundle.profiles {string.Join(", ", names)} all bundle product '{group.Key}'. Check that each one is meant to produce its own bundle."
+				);
+		}
+	}
+
 	private static IReadOnlyDictionary<string, TypeEntry?> PivotTypes(ChangelogConfigurationInCatalog m) =>
 		m.Configuration.Pivot?.Types ?? [];
 

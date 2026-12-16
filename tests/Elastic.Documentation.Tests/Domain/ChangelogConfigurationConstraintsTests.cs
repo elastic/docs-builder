@@ -100,6 +100,20 @@ public class ChangelogConfigurationConstraintsTests
 	private static ChangelogConfiguration WithProfile(ChangelogConfiguration c, BundleProfile profile) =>
 		WithBundle(c, b => b with { Profiles = new Dictionary<string, BundleProfile> { ["release"] = profile } });
 
+	private static ChangelogConfiguration WithTwoProfilesOfOneProduct(ChangelogConfiguration c) =>
+		WithBundle(
+			c,
+			b =>
+				b with
+				{
+					Profiles = new Dictionary<string, BundleProfile>
+					{
+						["release"] = new() { Product = "elasticsearch" },
+						["patch"] = new() { Product = "elasticsearch" }
+					}
+				}
+		);
+
 	private static Dictionary<string, Func<ChangelogConfiguration, ChangelogConfiguration>> ConfigurationCounterExamples =>
 		new()
 		{
@@ -136,6 +150,9 @@ public class ChangelogConfigurationConstraintsTests
 					c,
 					BundleRules(PerProductRule with { ExcludeProducts = ["kibana"] }, includeProducts: ["elasticsearch"])
 				),
+			["labels-mapped-once"] =
+				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
+			["profiles-bundle-distinct-products"] = c => WithTwoProfilesOfOneProduct(c),
 		};
 
 	// Stays hand-written: the rules are referential across Pivot, Bundle, Rules and ProductsConfiguration (a profile names a product of the
@@ -300,6 +317,16 @@ public class ChangelogConfigurationConstraintsTests
 				"filename-keyed-by-pr",
 				c => c with { Filename = FilenameStrategy.Timestamp },
 				"filename: 'timestamp' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
+			),
+			new MessageCase(
+				"labels-mapped-once",
+				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
+				"pivot.products: label 'label' is mapped to both 'elasticsearch 9.0' and 'kibana'. Only the last mapping is used; remove the label from the one it does not belong to."
+			),
+			new MessageCase(
+				"profiles-bundle-distinct-products",
+				WithTwoProfilesOfOneProduct,
+				"bundle.profiles release, patch all bundle product 'elasticsearch'. Check that each one is meant to produce its own bundle."
 			)
 		}.Select(m => (Func<MessageCase>)(() => m));
 

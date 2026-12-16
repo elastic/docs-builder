@@ -193,6 +193,8 @@ docs-builder changelog bundle elasticsearch-release 9.2.0
 docs-builder changelog remove elasticsearch-release 9.2.0
 ```
 
+Each profile produces its own bundle. When two profiles name the same `product`, the configuration check reports a hint that lists them, so an accidental copy of a profile does not go unnoticed. It does not fail the command. Profiles that bundle the same product on purpose, for example one per release branch, can ignore it.
+
 ## Extract [extract]
 
 Controls how the `changelog add` command extracts information from PR descriptions and titles.
@@ -311,6 +313,8 @@ pivot:
       - "feature-flag:new-search-api"
       - ":Feature/NewSearchApi"
 ```
+
+A label maps to one type, one product and one feature. When the same label is listed under two keys of `pivot.types`, `pivot.products` or `pivot.features`, the loader uses the last mapping, and the configuration check warns about the label and the two keys it is listed under. To map one label to several areas, list it under each area in `pivot.areas`; that is not reported.
 
 ## Products [products]
 
