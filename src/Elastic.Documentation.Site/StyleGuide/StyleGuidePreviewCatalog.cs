@@ -89,6 +89,12 @@ public static class StyleGuidePreviewCatalog
 		new("api-operation-deprecated", "Deprecated operation", "API", "An operation page marked deprecated, with its badge."),
 		new("api-operation-union", "Operation with a union body", "API", "An operation page whose request body is one of several shapes."),
 		new(
+			"api-operation-auth",
+			"Operation with its own authentication",
+			"API",
+			"An operation page that sets its own security: the Authentication section with a tab per scheme."
+		),
+		new(
 			"api-operation-older-major",
 			"Operation in an older major",
 			"API",

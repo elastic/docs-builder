@@ -103,6 +103,16 @@ internal static class LoremApiSpec
 		        "responses": { "200": { "description": "The mapping was updated." } }
 		      }
 		    },
+		    "/_cluster/health": {
+		      "get": {
+		        "tags": [ "search" ],
+		        "summary": "Get cluster health",
+		        "operationId": "health",
+		        "description": "Returns the health of the cluster. Neque porro quisquam est qui dolorem ipsum.",
+		        "security": [ { "apiKey": [] }, { "bearerAuth": [] } ],
+		        "responses": { "200": { "description": "The cluster health." } }
+		      }
+		    },
 		    "/{index}/_bulk": {
 		      "post": {
 		        "tags": [ "document" ],
@@ -156,7 +166,7 @@ internal static class LoremApiSpec
 		        }
 		      }
 		    },
-		    "securitySchemes": { "apiKey": { "type": "apiKey", "in": "header", "name": "Authorization" } }
+		    "securitySchemes": { "apiKey": { "type": "apiKey", "in": "header", "name": "Authorization" }, "bearerAuth": { "type": "http", "scheme": "bearer" } }
 		  },
 		  "security": [ { "apiKey": [] } ]
 		}

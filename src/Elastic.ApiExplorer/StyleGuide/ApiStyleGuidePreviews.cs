@@ -35,6 +35,7 @@ public static class ApiStyleGuidePreviews
 		"api-operation-plain",
 		"api-operation-deprecated",
 		"api-operation-union",
+		"api-operation-auth",
 		"api-operation-older-major",
 		"api-operation-next"
 	];
@@ -152,6 +153,7 @@ public static class ApiStyleGuidePreviews
 			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
 			"api-operation-deprecated" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "mapping"),
+			"api-operation-auth" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "health"),
 			"api-operation-union" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "bulk"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
 		};

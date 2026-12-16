@@ -4469,3 +4469,21 @@ body[data-api-column-dragging] {
 .union-variant-chips > .union-variants > .union-variant-item[hidden] {
 	padding: 0;
 }
+
+/* Authentication section: the credential schemes are tabs, kept compact since most readers already have auth set up. */
+.api-authentication-tabs {
+	margin-top: var(--space-2);
+
+	.tabs-label {
+		padding: var(--space-2) var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	.tabs-content {
+		padding: var(--space-3) var(--space-4);
+	}
+}
+
+.api-authorization-panel > * + * {
+	margin-top: var(--space-2);
+}
