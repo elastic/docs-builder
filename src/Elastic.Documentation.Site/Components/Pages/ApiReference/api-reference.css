@@ -4487,3 +4487,25 @@ body[data-api-column-dragging] {
 .api-authorization-panel > * + * {
 	margin-top: var(--space-2);
 }
+
+/* A Markdown page listed under the API keeps its H1 in its own Markdown, so its first heading takes the page-title style, and its
+   section headings step down from it. */
+.api-markdown-page > .heading-wrapper:first-child h1 {
+	margin: 0;
+	padding-top: 0;
+	color: var(--color-heading);
+	font-family: var(--font-body);
+	font-size: var(--text-3xl);
+	font-weight: var(--weight-semibold);
+	line-height: 1.2;
+	letter-spacing: 0;
+}
+
+.api-markdown-page h2 {
+	margin-top: var(--space-6);
+	font-size: var(--text-2xl);
+}
+
+.api-markdown-page h3 {
+	font-size: var(--text-xl);
+}
