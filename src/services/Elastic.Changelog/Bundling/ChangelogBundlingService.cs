@@ -288,7 +288,12 @@ public partial class ChangelogBundlingService(
 					return false;
 			}
 			else if (_configLoader != null)
+			{
 				config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+				// null means the configuration is invalid and its errors are already reported
+				if (config == null)
+					return false;
+			}
 
 			// Handle profile-based bundling
 			if (!string.IsNullOrWhiteSpace(input.Profile))

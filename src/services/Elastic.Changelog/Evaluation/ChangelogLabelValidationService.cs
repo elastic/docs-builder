@@ -41,7 +41,11 @@ public class ChangelogLabelValidationService(
 	/// </summary>
 	public async Task<bool> ValidateLabels(IDiagnosticsCollector collector, ValidateLabelsArguments input, Cancel ctx)
 	{
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) ?? ChangelogConfiguration.Default;
+		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+		// A missing file loads the defaults; null means the configuration is invalid and its errors are already reported.
+		if (config == null)
+			return false;
+
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 
 		// Label-based skip check: all products blocked → skipped

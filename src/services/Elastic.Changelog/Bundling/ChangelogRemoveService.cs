@@ -94,7 +94,12 @@ public class ChangelogRemoveService(
 					return false;
 			}
 			else if (_configLoader != null)
+			{
 				config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+				// null means the configuration is invalid and its errors are already reported
+				if (config == null)
+					return false;
+			}
 
 			// Handle profile-based removal (same ordering as ChangelogBundlingService)
 			if (!string.IsNullOrWhiteSpace(input.Profile))
