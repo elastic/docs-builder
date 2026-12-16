@@ -150,9 +150,12 @@ public class ChangelogConfigurationConstraintsTests
 					c,
 					BundleRules(PerProductRule with { ExcludeProducts = ["kibana"] }, includeProducts: ["elasticsearch"])
 				),
-			["labels-mapped-once"] =
+			["pivot-label-unique"] =
 				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
-			["profiles-bundle-distinct-products"] = c => WithTwoProfilesOfOneProduct(c),
+#pragma warning disable CS0618 // the rules check the obsolete fields
+			["output-directory-not-file"] = c => WithBundle(c, b => b with { OutputDirectory = "docs/releases/bundle.yaml" }),
+#pragma warning restore CS0618
+			["profile-primary-product-unique"] = c => WithTwoProfilesOfOneProduct(c),
 		};
 
 	// Stays hand-written: the rules are referential across Pivot, Bundle, Rules and ProductsConfiguration (a profile names a product of the
@@ -319,14 +322,19 @@ public class ChangelogConfigurationConstraintsTests
 				"filename: 'timestamp' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 			),
 			new MessageCase(
-				"labels-mapped-once",
+				"pivot-label-unique",
 				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
-				"pivot.products: label 'label' is mapped to both 'elasticsearch 9.0' and 'kibana'. Only the last mapping is used; remove the label from the one it does not belong to."
+				"Label 'label' is mapped in pivot.products to 'elasticsearch 9.0', 'kibana'; only the last one wins."
 			),
 			new MessageCase(
-				"profiles-bundle-distinct-products",
+				"output-directory-not-file",
+				c => WithBundle(c, b => b with { OutputDirectory = "docs/releases/bundle.yaml" }),
+				"bundle.output_directory 'docs/releases/bundle.yaml' must be a directory, not a file path. The bundle file name is derived by convention."
+			),
+			new MessageCase(
+				"profile-primary-product-unique",
 				WithTwoProfilesOfOneProduct,
-				"bundle.profiles release, patch all bundle product 'elasticsearch'. Check that each one is meant to produce its own bundle."
+				"Profiles 'patch', 'release' all resolve to the same '{repo}-elasticsearch-{version}.yaml' bundle target for any given version. Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product."
 			)
 		}.Select(m => (Func<MessageCase>)(() => m));
 

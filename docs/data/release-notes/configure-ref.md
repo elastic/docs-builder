@@ -193,7 +193,7 @@ docs-builder changelog bundle elasticsearch-release 9.2.0
 docs-builder changelog remove elasticsearch-release 9.2.0
 ```
 
-Each profile produces its own bundle. When two profiles name the same `product`, the configuration check reports a hint that lists them, so an accidental copy of a profile does not go unnoticed. It does not fail the command. Profiles that bundle the same product on purpose, for example one per release branch, can ignore it.
+Each profile produces its own bundle, named `{repo}-{product}-{version}.yaml` from the profile's primary product: `product`, or the first product of the deprecated `output_products` or `products` pattern. Two profiles with the same primary product would write the same file and overwrite each other, so the configuration is invalid and every command that reads it fails with an error that names the profiles. A profile's `output_directory`, and `bundle.output_directory`, that ends in `.yml` or `.yaml` is also an error: it must be a folder, because the file name comes from the convention.
 
 ## Extract [extract]
 
@@ -314,7 +314,7 @@ pivot:
       - ":Feature/NewSearchApi"
 ```
 
-A label maps to one type, one product and one feature. When the same label is listed under two keys of `pivot.types`, `pivot.products` or `pivot.features`, the loader uses the last mapping, and the configuration check warns about the label and the two keys it is listed under. To map one label to several areas, list it under each area in `pivot.areas`; that is not reported.
+A label maps to one type, one product and one feature. When the same label is listed under two keys of `pivot.types`, `pivot.products` or `pivot.features`, the loader uses the last mapping, and the configuration check warns and names the label, the section and the keys. To map one label to several areas, list it under each area in `pivot.areas`; that is not reported.
 
 ## Products [products]
 

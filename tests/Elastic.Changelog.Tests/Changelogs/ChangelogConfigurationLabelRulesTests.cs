@@ -10,10 +10,10 @@ using Nullean.Snapshots;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
-/// <summary>R13 (a label mapped twice) and R29 (two profiles bundling one product): findings of the configuration check, reported after the loader's own.</summary>
+/// <summary>R13 (a label mapped twice, a warning), R26 (an output_directory that is a file) and R29 (two profiles with one primary product), both errors: findings of the configuration check, reported after the loader's own.</summary>
 public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 {
-	private async Task<string> DiagnosticsOfAsync(string yaml)
+	private async Task<string> DiagnosticsOfAsync(string yaml, bool loads = true)
 	{
 		var docsDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs");
 		FileSystem.Directory.CreateDirectory(docsDir);
@@ -26,7 +26,13 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 
 		var loader = new ChangelogConfigurationLoader(LoggerFactory, ConfigurationContext, FileSystem);
 		var config = await loader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
-		config.Should().NotBeNull("a warning or a hint never stops the load");
+		if (loads)
+			config.Should().NotBeNull("a warning never stops the load");
+		else
+		{
+			config.Should().BeNull("an error stops the load, so every command that reads the configuration fails");
+			Collector.Errors.Should().BeGreaterThan(0);
+		}
 		// Messages only: the file path differs per platform and the snapshot writer masks it in platform-specific ways.
 		return string.Join(
 			"\n",
@@ -45,7 +51,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			    breaking-change: ">breaking, >New"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning pivot.types: label '>New' is mapped to both 'feature' and 'breaking-change'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning Label '>new' is mapped in pivot.types to 'feature', 'breaking-change'; only the last one wins."
 		);
 
 	[Test]
@@ -60,7 +66,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			      - ":product/search"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning pivot.products: label ':product/search' is mapped to both 'elasticsearch' and 'kibana'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning Label ':product/search' is mapped in pivot.products to 'elasticsearch', 'kibana'; only the last one wins."
 		);
 
 	[Test]
@@ -75,7 +81,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			      - "flag"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning pivot.features: label 'flag' is mapped to both 'feature:one' and 'feature:two'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning Label 'flag' is mapped in pivot.features to 'feature:one', 'feature:two'; only the last one wins."
 		);
 
 	[Test]
@@ -102,7 +108,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 		)).Should().MatchInlineSnapshot("");
 
 	[Test]
-	public async Task TwoProfilesWithOneProduct_HintsAfterTheDeprecationWarning() =>
+	public async Task TwoProfilesWithOneProduct_FailTheLoadAfterTheDeprecationWarning() =>
 		(await DiagnosticsOfAsync(
 			"""
 			bundle:
@@ -111,14 +117,61 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			      product: elasticsearch
 			      output: "es-{version}.yaml"
 			    es-patch:
-			      product: elasticsearch
+			      product: Elasticsearch
 			    kibana-release:
 			      product: kibana
-			"""
+			""",
+			loads: false
 		)).Should().MatchInlineSnapshot(
 			"""
 			warning bundle.profiles.es-release.output is deprecated. Bundle output names are derived by convention as {repo}-{product}-{version}.yaml. Remove this field.
-			hint bundle.profiles es-release, es-patch all bundle product 'elasticsearch'. Check that each one is meant to produce its own bundle.
+			error Profiles 'es-patch', 'es-release' all resolve to the same '{repo}-elasticsearch-{version}.yaml' bundle target for any given version. Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product.
+			"""
+		);
+
+	[Test]
+	public async Task TwoProfilesWithOnePrimaryProductFromOutputProducts_FailTheLoad() =>
+		(await DiagnosticsOfAsync(
+			"""
+			bundle:
+			  profiles:
+			    one:
+			      product: kibana
+			    two:
+			      output_products: "kibana 9.0, elasticsearch"
+			""",
+			loads: false
+		)).Should().MatchInlineSnapshot(
+			"error Profiles 'one', 'two' all resolve to the same '{repo}-kibana-{version}.yaml' bundle target for any given version. Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product."
+		);
+
+	[Test]
+	public async Task BundleOutputDirectoryThatIsAFile_FailsTheLoad() =>
+		(await DiagnosticsOfAsync(
+			"""
+			bundle:
+			  output_directory: docs/releases/bundle.yaml
+			""",
+			loads: false
+		)).Should().MatchInlineSnapshot(
+			"error bundle.output_directory 'docs/releases/bundle.yaml' must be a directory, not a file path. The bundle file name is derived by convention."
+		);
+
+	[Test]
+	public async Task ProfileOutputDirectoryThatIsAFile_FailsTheLoadAfterTheDeprecationWarning() =>
+		(await DiagnosticsOfAsync(
+			"""
+			bundle:
+			  profiles:
+			    es-release:
+			      product: elasticsearch
+			      output_directory: docs/releases/es.YML
+			""",
+			loads: false
+		)).Should().MatchInlineSnapshot(
+			"""
+			warning bundle.profiles.es-release.output_directory is deprecated. The output directory is derived automatically as bundle.output_directory/{product}.
+			error Profile 'es-release': 'output_directory' must be a directory, not a file path. The bundle file name is derived by convention as '{repo}-{product}-{version}.yaml'. To choose a folder, set output_directory the same way option-mode --output does when it is a directory.
 			"""
 		);
 
