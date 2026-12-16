@@ -69,7 +69,7 @@ public sealed partial class FakeSiteContent
 				$$"""
 				{
 				  "content_source": "current",
-				  "origin": { "branch": "main", "remote": "https://github.com/elastic/{{repository}}", "ref": "0000000000000000000000000000000000000000" },
+				  "origin": { "branch": "main", "remote": "https://github.com/elastic/{{repository}}", "ref": "0000000000000000000000000000000000000000", "name": "{{repository}}" },
 				  "url_path_prefix": "/elastic/{{repository}}/tree/main",
 				  "cross_links": [],
 				  "links": { {{links}} }
@@ -90,7 +90,8 @@ public sealed partial class FakeSiteContent
 					Path = $"elastic/{r.Key}/main/links.json",
 					Branch = "main",
 					ETag = "etag",
-					GitReference = "0000000000000000000000000000000000000000"
+					GitReference = "0000000000000000000000000000000000000000",
+					UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
 				}
 			)
 		};

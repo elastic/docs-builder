@@ -30,11 +30,13 @@ public class AssemblerBuildService(
 	AssemblyConfiguration assemblyConfiguration,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	AssemblerExternalSources? externalSources = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<AssemblerBuildService>();
 	private readonly IEnvironmentVariables _env = environmentVariables;
+	private readonly AssemblerExternalSources _externalSources = externalSources ?? AssemblerExternalSources.Production();
 
 	public async Task<bool> BuildAll(
 		IDiagnosticsCollector collector,
@@ -66,7 +68,14 @@ public class AssemblerBuildService(
 
 		_logger.LogInformation("Creating assemble context");
 
-		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
+		var assembleContext = new AssembleContext(
+			assemblyConfiguration,
+			configurationContext,
+			environment,
+			collector,
+			fileSystem,
+			environmentVariables: _env
+		);
 		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
 		CatalogLoader.ReportFindings(configurationContext.Catalog, configurationContext.ConfigurationFileProvider, collector);
 
@@ -90,7 +99,7 @@ public class AssemblerBuildService(
 		if (effectiveAssumeBuild && !elasticsearchExportOnly)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
+			var existingStamp = await AssemblerBuildStampService.ReadAsync(assembleContext.WriteFileSystem, stampPath, ctx);
 			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
@@ -125,6 +134,7 @@ public class AssemblerBuildService(
 			checkouts,
 			configurationContext,
 			exporters,
+			_externalSources,
 			ctx
 		);
 
@@ -159,7 +169,7 @@ public class AssemblerBuildService(
 
 		// AssembleAsync has already resolved the docsets' trees, before any generator existed, so their API sections
 		// stayed empty. Attach the generators, then resolve the floating sections again.
-		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav);
+		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav, _externalSources.VersionIndex);
 		await Task.WhenAll(
 			documentationSets.Select(n => n.FloatingSections.Select(section => section.ResolveAsync(ctx))).SelectMany(t => t)
 		);
@@ -187,7 +197,14 @@ public class AssemblerBuildService(
 		if (exporters.Contains(Exporter.Html))
 		{
 			var openApiStopwatch = Stopwatch.StartNew();
-			_ = await AssemblerOpenApiBuildStep.BuildAsync(logFactory, assembleContext, apiSections, navigation.TopNav, ctx);
+			_ = await AssemblerOpenApiBuildStep.BuildAsync(
+				logFactory,
+				assembleContext,
+				apiSections,
+				navigation.TopNav,
+				ctx,
+				_externalSources.VersionIndex
+			);
 			openApiStopwatch.Stop();
 			_logger.LogInformation("OpenAPI build step completed in {DurationMs} ms", openApiStopwatch.ElapsedMilliseconds);
 
@@ -221,7 +238,7 @@ public class AssemblerBuildService(
 			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
-				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
+				await AssemblerBuildStampService.WriteAsync(assembleContext.WriteFileSystem, stampPath, stamp, ctx);
 				_logger.LogInformation("Wrote build stamp to {StampPath}", stampPath);
 			}
 		}

@@ -284,8 +284,8 @@ public class AssemblerBuildStampTests
 		var path = System.IO.Path.Join(dir.FullName, AssemblerBuildStampService.StampFileName);
 
 		var ct = TestContext.Current!.Execution.CancellationToken;
-		await AssemblerBuildStampService.WriteAsync(path, stamp, ct);
-		var read = await AssemblerBuildStampService.ReadAsync(path, ct);
+		await AssemblerBuildStampService.WriteAsync(new System.IO.Abstractions.FileSystem(), path, stamp, ct);
+		var read = await AssemblerBuildStampService.ReadAsync(new System.IO.Abstractions.FileSystem(), path, ct);
 
 		read.Should().NotBeNull();
 		read.Environment.Should().Be("staging");
@@ -297,6 +297,7 @@ public class AssemblerBuildStampTests
 	public async Task Read_MissingFile_ReturnsNull()
 	{
 		var result = await AssemblerBuildStampService.ReadAsync(
+			new System.IO.Abstractions.FileSystem(),
 			"/nonexistent/path/.stamp.json",
 			TestContext.Current!.Execution.CancellationToken
 		);
@@ -311,7 +312,7 @@ public class AssemblerBuildStampTests
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		await System.IO.File.WriteAllTextAsync(path, "not valid json", ct);
 
-		var result = await AssemblerBuildStampService.ReadAsync(path, ct);
+		var result = await AssemblerBuildStampService.ReadAsync(new System.IO.Abstractions.FileSystem(), path, ct);
 		result.Should().BeNull();
 	}
 }

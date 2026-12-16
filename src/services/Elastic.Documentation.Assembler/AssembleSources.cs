@@ -40,17 +40,23 @@ public class AssembleSources
 		Checkout[] checkouts,
 		IConfigurationContext configurationContext,
 		IReadOnlySet<Exporter> availableExporters,
+		AssemblerExternalSources externalSources,
 		Cancel ctx
 	)
 	{
 		var logger = logFactory.CreateLogger<AssembleSources>();
 
-		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
 		var navigationTocMappings = GetTocMappings(context);
 		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
 
 		var sw = System.Diagnostics.Stopwatch.StartNew();
-		var crossLinkFetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexProvider);
+		var crossLinkFetcher = new AssemblerCrossLinkFetcher(
+			logFactory,
+			context.Configuration,
+			context.Environment,
+			externalSources.LinkIndex,
+			externalSources.LinkCache
+		);
 		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
 		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
 		var crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
@@ -99,7 +105,12 @@ public class AssembleSources
 
 		if (declaredProducts.Length > 0 || inferredProducts.Length > 0)
 		{
-			var releaseNotesFetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem, context.EnvironmentVariables);
+			var releaseNotesFetcher = new ReleaseNotesFetcher(
+				logFactory,
+				context.ReadFileSystem,
+				context.EnvironmentVariables,
+				externalSources.ChangelogHandler
+			);
 			var fetched = await releaseNotesFetcher.FetchAsync(
 				context.Collector,
 				declaredProducts,
@@ -120,39 +131,6 @@ public class AssembleSources
 			await set.DocumentationSet.ResolveDirectoryTree(ctx);
 		}
 
-		return sources;
-	}
-
-	/// <summary>
-	/// The sources of an assembled build from cross links the caller already has: no link index and no release notes are
-	/// fetched. A seam for tests that assemble a site offline; <see cref="AssembleAsync"/> remains the build's entry point.
-	/// </summary>
-	internal static async Task<AssembleSources> AssembleOfflineAsync(
-		ILoggerFactory logFactory,
-		AssembleContext context,
-		Checkout[] checkouts,
-		IConfigurationContext configurationContext,
-		IReadOnlySet<Exporter> availableExporters,
-		FetchedCrossLinks crossLinks,
-		Cancel ctx
-	)
-	{
-		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
-		var sources = new AssembleSources(
-			logFactory,
-			context,
-			checkouts,
-			configurationContext,
-			navigationTocMappings,
-			configurationContext.Catalog.LegacyUrlMappings,
-			uriResolver,
-			new CrossLinkResolver(crossLinks, uriResolver),
-			new ReleaseNotesResolver(),
-			availableExporters
-		);
-		foreach (var (_, set) in sources.AssembleSets)
-			await set.DocumentationSet.ResolveDirectoryTree(ctx);
 		return sources;
 	}
 

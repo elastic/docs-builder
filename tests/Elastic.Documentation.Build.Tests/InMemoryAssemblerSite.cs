@@ -29,6 +29,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Build.Tests;
 
+/// <summary>The changelog CDN of an in-memory build: nothing is published, and every request is recorded.</summary>
+public sealed class NothingPublishedHandler : HttpMessageHandler
+{
+	private readonly List<Uri> _requests = [];
+
+	public IReadOnlyList<Uri> Requests
+	{
+		get
+		{
+			lock (_requests)
+				return [.. _requests];
+		}
+	}
+
+	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+	{
+		lock (_requests)
+			_requests.Add(request.RequestUri!);
+		return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+	}
+}
+
 /// <summary>Collects what the build reports, so a test can snapshot it.</summary>
 public sealed class CapturingDiagnosticsOutput : IDiagnosticsOutput
 {
@@ -178,13 +200,18 @@ public static class InMemoryAssemblerSite
 			Exporter.Redirects
 		};
 
-		var sources = await AssembleSources.AssembleOfflineAsync(
+		var sources = await AssembleSources.AssembleAsync(
 			NullLoggerFactory.Instance,
 			context,
 			checkouts,
 			configurationContext,
 			exporters,
-			content.CrossLinks(),
+			new AssemblerExternalSources
+			{
+				LinkIndex = new InMemoryLinkIndexReader(content.CrossLinks()),
+				LinkCache = new ApplicationDataFileSystem(fileSystem),
+				ChangelogHandler = new NothingPublishedHandler()
+			},
 			ctx
 		);
 

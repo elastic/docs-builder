@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -156,13 +157,13 @@ internal static class AssemblerBuildStampService
 		return (true, "stamp matches");
 	}
 
-	internal static async Task<AssemblerBuildStampRecord?> ReadAsync(string stampPath, CancellationToken ct)
+	internal static async Task<AssemblerBuildStampRecord?> ReadAsync(IFileSystem fileSystem, string stampPath, CancellationToken ct)
 	{
-		if (!File.Exists(stampPath))
+		if (!fileSystem.File.Exists(stampPath))
 			return null;
 		try
 		{
-			await using var stream = File.OpenRead(stampPath);
+			await using var stream = fileSystem.File.OpenRead(stampPath);
 			return await JsonSerializer.DeserializeAsync(stream, AssemblerBuildStampJsonContext.Default.AssemblerBuildStampRecord, ct);
 		}
 		catch
@@ -171,11 +172,11 @@ internal static class AssemblerBuildStampService
 		}
 	}
 
-	internal static async Task WriteAsync(string stampPath, AssemblerBuildStamp stamp, CancellationToken ct)
+	internal static async Task WriteAsync(IFileSystem fileSystem, string stampPath, AssemblerBuildStamp stamp, CancellationToken ct)
 	{
 		var record = stamp.ToRecord();
 		var json = JsonSerializer.Serialize(record, AssemblerBuildStampJsonContext.Default.AssemblerBuildStampRecord);
-		await File.WriteAllTextAsync(stampPath, json, ct);
+		await fileSystem.File.WriteAllTextAsync(stampPath, json, ct);
 	}
 
 	// ── private helpers ───────────────────────────────────────────────────────
