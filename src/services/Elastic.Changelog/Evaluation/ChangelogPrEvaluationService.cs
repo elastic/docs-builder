@@ -45,7 +45,11 @@ public class ChangelogPrEvaluationService(
 			return await SetOutputs(PrEvaluationResult.Skipped);
 		}
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) ?? ChangelogConfiguration.Default;
+		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
+		// A missing file loads the defaults; null means the configuration is invalid and its errors are already reported.
+		if (config == null)
+			return false;
+
 		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 
