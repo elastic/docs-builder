@@ -27,15 +27,11 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 		var loader = new ChangelogConfigurationLoader(LoggerFactory, ConfigurationContext, FileSystem);
 		var config = await loader.LoadChangelogConfiguration(Collector, configPath, TestContext.Current!.Execution.CancellationToken);
 		config.Should().NotBeNull("a warning or a hint never stops the load");
-		// Windows renders the root with backslashes, which the slash-normalised needle never matches
-		return Collector
-			.Diagnostics
-			.WithoutAmbient()
-			.ToSnapshotText()
-			.Replace('\\', '/')
-			.Replace(Paths.WorkingDirectoryRoot.FullName.Replace('\\', '/'), "{root}", StringComparison.Ordinal)
-			// the snapshot writer already masks a root it recognizes (Windows) as {repo}
-			.Replace("{repo}/docs/", "{root}/docs/", StringComparison.Ordinal);
+		// Messages only: the file path differs per platform and the snapshot writer masks it in platform-specific ways.
+		return string.Join(
+			"\n",
+			Collector.Diagnostics.WithoutAmbient().Select(d => $"{d.Severity.ToString().ToLowerInvariant()} {d.Message}")
+		);
 	}
 
 	[Test]
@@ -49,7 +45,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			    breaking-change: ">breaking, >New"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning {root}/docs/changelog.yml pivot.types: label '>New' is mapped to both 'feature' and 'breaking-change'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning pivot.types: label '>New' is mapped to both 'feature' and 'breaking-change'. Only the last mapping is used; remove the label from the one it does not belong to."
 		);
 
 	[Test]
@@ -64,7 +60,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			      - ":product/search"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning {root}/docs/changelog.yml pivot.products: label ':product/search' is mapped to both 'elasticsearch' and 'kibana'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning pivot.products: label ':product/search' is mapped to both 'elasticsearch' and 'kibana'. Only the last mapping is used; remove the label from the one it does not belong to."
 		);
 
 	[Test]
@@ -79,7 +75,7 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			      - "flag"
 			"""
 		)).Should().MatchInlineSnapshot(
-			"warning {root}/docs/changelog.yml pivot.features: label 'flag' is mapped to both 'feature:one' and 'feature:two'. Only the last mapping is used; remove the label from the one it does not belong to."
+			"warning pivot.features: label 'flag' is mapped to both 'feature:one' and 'feature:two'. Only the last mapping is used; remove the label from the one it does not belong to."
 		);
 
 	[Test]
@@ -121,8 +117,8 @@ public class ChangelogConfigurationLabelRulesTests : ChangelogTestBase
 			"""
 		)).Should().MatchInlineSnapshot(
 			"""
-			warning {root}/docs/changelog.yml bundle.profiles.es-release.output is deprecated. Bundle output names are derived by convention as {repo}-{product}-{version}.yaml. Remove this field.
-			hint {root}/docs/changelog.yml bundle.profiles es-release, es-patch all bundle product 'elasticsearch'. Check that each one is meant to produce its own bundle.
+			warning bundle.profiles.es-release.output is deprecated. Bundle output names are derived by convention as {repo}-{product}-{version}.yaml. Remove this field.
+			hint bundle.profiles es-release, es-patch all bundle product 'elasticsearch'. Check that each one is meant to produce its own bundle.
 			"""
 		);
 
