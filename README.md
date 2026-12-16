@@ -70,7 +70,7 @@ The essential commands are:
 * Running `docs-builder` from the root of any checkout with a `docs` folder will build the documentation.
   * Running `docs-builder` consecutively will only rebuild the documentation that has changed.
   * Running `docs-builder` with the `--force` flag will force a full rebuild of the documentation.
-  * You can target different folders by passing a path to `docs-builder --path <path>`
+  * To build another checkout, run `docs-builder` from that checkout's folder.
 * Running `docs-builder serve` will provide a local server with live reloading.
   * You can leave this command running while you add/remove/rename files in your `docs` folder.
 
