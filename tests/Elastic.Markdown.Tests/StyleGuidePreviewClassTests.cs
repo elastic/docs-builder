@@ -26,7 +26,10 @@ public partial class StyleGuidePreviewClassTests
 		"highlight-console",
 		"highlight-curl",
 		"highlight-json",
-		"toggle-label"
+		"toggle-label",
+		"response-panel--static",
+		"api-example-menu-item-title",
+		"union-variants-label"
 	];
 
 	// The body of every flag-on page still carries Tailwind utilities and the build-type markers from the legacy layout. They are

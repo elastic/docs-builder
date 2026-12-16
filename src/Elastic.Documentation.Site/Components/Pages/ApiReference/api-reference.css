@@ -4443,3 +4443,40 @@ body[data-api-column-dragging] {
 	min-width: 0;
 	max-width: 100%;
 }
+
+/* Two or more variants: the examples rail's chips pick the one shown. */
+.union-chips-row {
+	margin: var(--space-1) 0;
+}
+
+/* A long list's search box is one more chip at the end of the row: same height, border and type, fitted with the chips. */
+.union-variant-search {
+	appearance: none;
+	box-sizing: border-box;
+	width: 180px;
+	max-width: 100%;
+	height: var(--api-chip-height);
+	margin: 0;
+	padding: var(--space-1) var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: 999px;
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	line-height: 1.125rem;
+}
+
+.union-variant-search:hover {
+	border-color: var(--color-border-control);
+}
+
+.union-variant-search:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: -2px;
+}
+
+/* hidden="until-found" keeps a box in the layout: without its padding, a hidden variant takes no room, so the picked
+   one sits right under the chips whichever it is. */
+.union-variant-chips > .union-variants > .union-variant-item[hidden] {
+	padding: 0;
+}
