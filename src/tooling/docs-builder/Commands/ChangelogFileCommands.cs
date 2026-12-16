@@ -95,6 +95,7 @@ internal sealed class ChangelogFileCommands(
 		var (resolvedOwner, resolvedRepo, repoRoot) = ResolveOwnerRepo(owner, repo, environmentVariables);
 		var configPath = config?.FullName ?? FileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
 		var pr = await new PrCheckContextResolver(new GitHubPrService(logFactory), environmentVariables, new FileSystem()).ResolveAsync(
+			collector,
 			prNumber,
 			resolvedOwner,
 			resolvedRepo,
@@ -302,7 +303,7 @@ internal sealed class ChangelogFileCommands(
 
 		var args = new GithubDecisionArguments { MetadataPath = metadata, CommitOutcome = commitOutcome, CommittedFile = committedFile };
 
-		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.RecordDecision(state, ctx));
+		serviceInvoker.AddCommand(service, args, static async (s, collector, state, ctx) => await s.RecordDecision(collector, state, ctx));
 
 		return await serviceInvoker.InvokeAsync(ctx);
 	}

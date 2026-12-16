@@ -6,13 +6,17 @@ using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.GitHub;
+using Elastic.Changelog.Tests;
 using Elastic.Documentation;
+using Elastic.Documentation.Diagnostics;
 using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
 public class PrCheckContextResolverTests
 {
+	private readonly TestDiagnosticsCollector Collector = new();
+
 	private const string EventPath = "/github/event.json";
 
 	private static string Payload(int number, string headRepo, bool maintainerCanModify) =>
@@ -60,6 +64,7 @@ public class PrCheckContextResolverTests
 		var (resolver, api) = Create(Payload(7, "elastic/docs", maintainerCanModify: false));
 
 		var pr = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -79,7 +84,7 @@ public class PrCheckContextResolverTests
 		var (resolver, _) = Create(Payload(7, "elastic/docs", maintainerCanModify: false));
 		var overrides = new PrCheckOverrides { Labels = ["breaking-change"], HeadSha = "cli-sha", CanCommit = false };
 
-		var pr = await resolver.ResolveAsync(7, "elastic", "docs", overrides, TestContext.Current!.Execution.CancellationToken);
+		var pr = await resolver.ResolveAsync(Collector, 7, "elastic", "docs", overrides, TestContext.Current!.Execution.CancellationToken);
 
 		pr.Labels.Should().Equal("breaking-change");
 		pr.HeadSha.Should().Be("cli-sha");
@@ -92,6 +97,7 @@ public class PrCheckContextResolverTests
 		var (resolver, api) = Create(Payload(8, "elastic/docs", maintainerCanModify: false));
 
 		var pr = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -112,6 +118,7 @@ public class PrCheckContextResolverTests
 		var (resolver, _) = Create(Payload(7, "someone/docs", maintainerCanModify));
 
 		var pr = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -133,6 +140,7 @@ public class PrCheckContextResolverTests
 		var resolver = new PrCheckContextResolver(api, new Env(null), new MockFileSystem());
 
 		var pr = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -149,6 +157,7 @@ public class PrCheckContextResolverTests
 		var (resolver, _) = Create(Payload(7, "elastic/docs", maintainerCanModify: false));
 
 		var context = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -160,12 +169,14 @@ public class PrCheckContextResolverTests
 	}
 
 	[Test]
-	public async Task ResolveAsync_UnusableEventFile_FallsBackToTheApi()
+	[Arguments("not json")]
+	[Arguments("""{ "action": "workflow_dispatch" }""")]
+	public async Task ResolveAsync_UnusableEventFile_FallsBackToTheApiAndWarnsAboutTheFile(string content)
 	{
-		// Behaviour kept, candidate bug: an event file that exists but cannot be used is dropped without a warning.
-		var (resolver, api) = Create("not json");
+		var (resolver, api) = Create(content);
 
 		var context = await resolver.ResolveAsync(
+			Collector,
 			7,
 			"elastic",
 			"docs",
@@ -175,5 +186,31 @@ public class PrCheckContextResolverTests
 
 		context.Title.Should().Be("From the API");
 		A.CallTo(() => api.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
+		var warning = Collector.Diagnostics.Should().ContainSingle().Which;
+		warning.Severity.Should().Be(Severity.Warning);
+		warning.File.Should().Be(EventPath);
+		warning
+			.Message
+			.Should()
+			.StartWith("The GitHub event file cannot be used: ")
+			.And
+			.EndWith("Reading the pull request from the GitHub API instead.");
+	}
+
+	[Test]
+	public async Task ResolveAsync_NoEventFile_FallsBackToTheApiWithoutWarning()
+	{
+		var (resolver, _) = Create(null);
+
+		_ = await resolver.ResolveAsync(
+			Collector,
+			7,
+			"elastic",
+			"docs",
+			new PrCheckOverrides(),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		Collector.Diagnostics.Should().BeEmpty();
 	}
 }

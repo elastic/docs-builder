@@ -578,6 +578,7 @@ internal sealed partial class ChangelogCommands(
 			MaintainerCanModify = maintainerCanModify
 		};
 		var pr = await new PrCheckContextResolver(prService, environmentVariables, new FileSystem()).ResolveAsync(
+			collector,
 			prNumber,
 			resolvedOwner,
 			resolvedRepo,

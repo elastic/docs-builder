@@ -195,7 +195,7 @@ public class ChangelogLabelValidationService(
 					CommentOnSuccess = input.CommentOnSuccess,
 					Outcome = input.CommentOnSuccess ? outcome : null
 				};
-				await _metadataWriter.WriteAsync(metadata, ctx);
+				await _metadataWriter.WriteAsync(collector, metadata, ctx);
 			}
 		}
 	}

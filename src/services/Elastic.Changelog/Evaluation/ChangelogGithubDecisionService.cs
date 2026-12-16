@@ -24,25 +24,42 @@ public class ChangelogGithubDecisionService(ILoggerFactory logFactory, IRunnerTe
 	/// sets <see cref="GithubDecisionMetadata.CommitOutcome"/> and
 	/// <see cref="GithubDecisionMetadata.CommittedFile"/>, then writes it back.
 	/// </summary>
-	public async Task<bool> RecordDecision(GithubDecisionArguments input, Cancel ctx)
+	public async Task<bool> RecordDecision(
+		IDiagnosticsCollector collector,
+		GithubDecisionArguments input,
+		Cancel ctx
+	) => await _writer.ReadAsync(input.MetadataPath, ctx) switch
 	{
-		var read = await _writer.ReadAsync(input.MetadataPath, ctx);
-		var existing = read switch
-		{
-			Loaded<GithubDecisionMetadata> loaded => loaded.Value,
-			Missing => null,
-			// The read logged why. Behaviour kept, candidate bug: an unreadable file is reported below as "not found".
-			Unreadable<GithubDecisionMetadata> => null
-		};
-		if (existing is null)
-		{
-			_logger.LogWarning("Decision metadata not found at {Path} — nothing to amend", input.MetadataPath);
-			return true;
-		}
+		Loaded<GithubDecisionMetadata> loaded => await Record(collector, loaded.Value, input, ctx),
+		Unreadable<GithubDecisionMetadata> unreadable => ReportUnreadable(collector, input.MetadataPath, unreadable),
+		Missing => SkipMissing(input.MetadataPath)
+	};
 
+	private bool ReportUnreadable(IDiagnosticsCollector collector, string path, Unreadable<GithubDecisionMetadata> unreadable)
+	{
+		collector.EmitError(
+			path,
+			$"The decision metadata could not be read ({string.Join(" ", unreadable.Findings.Select(f => f.Message))}), so the commit outcome was not recorded. Re-run the checks from the start."
+		);
+		return false;
+	}
+
+	private bool SkipMissing(string path)
+	{
+		_logger.LogWarning("Decision metadata not found at {Path} — nothing to amend", path);
+		return true;
+	}
+
+	private async Task<bool> Record(
+		IDiagnosticsCollector collector,
+		GithubDecisionMetadata existing,
+		GithubDecisionArguments input,
+		Cancel ctx
+	)
+	{
 		var updated = existing with { CommitOutcome = input.CommitOutcome, CommittedFile = input.CommittedFile };
 
-		await _writer.WriteAsync(updated, ctx);
+		await _writer.WriteAsync(collector, updated, ctx);
 		_logger.LogInformation("Recorded commit outcome {Outcome} for PR #{PrNumber}", input.CommitOutcome, updated.PrNumber);
 		return true;
 	}

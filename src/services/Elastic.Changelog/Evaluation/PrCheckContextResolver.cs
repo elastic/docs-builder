@@ -49,7 +49,14 @@ public sealed record PrCheckContext
 /// </summary>
 public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVariables environmentVariables, IFileSystem fileSystem)
 {
-	public async Task<PrCheckContext> ResolveAsync(int prNumber, string owner, string repo, PrCheckOverrides overrides, Cancel ctx)
+	public async Task<PrCheckContext> ResolveAsync(
+		IDiagnosticsCollector collector,
+		int prNumber,
+		string owner,
+		string repo,
+		PrCheckOverrides overrides,
+		Cancel ctx
+	)
 	{
 		var read = GithubPullRequestEvent.TryRead(fileSystem, environmentVariables.GetEnvironmentVariable("GITHUB_EVENT_PATH"));
 		var payload = read switch
@@ -57,8 +64,8 @@ public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVari
 			// An event for another pull request is not this one's payload.
 			Loaded<GithubPullRequestEvent> loaded => loaded.Value.Number == prNumber ? loaded.Value : null,
 			Missing => null,
-			// Behaviour kept, candidate bug: an event file that exists but cannot be used is dropped silently, so the API stands in without a warning.
-			Unreadable<GithubPullRequestEvent> => null
+			// The API stands in, because an event of another kind (workflow_dispatch, workflow_run) is valid and holds no pull request. The warning says so.
+			Unreadable<GithubPullRequestEvent> unreadable => WarnAndFallBack(collector, unreadable)
 		};
 
 		var api = payload is null && NeedsApi(overrides)
@@ -86,6 +93,16 @@ public class PrCheckContextResolver(IGitHubPrService prService, IEnvironmentVari
 			TitleChanged = payload?.TitleChanged ?? false,
 			BodyChanged = payload?.BodyChanged ?? false
 		};
+	}
+
+	private static GithubPullRequestEvent? WarnAndFallBack(IDiagnosticsCollector collector, Unreadable<GithubPullRequestEvent> unreadable)
+	{
+		foreach (var finding in unreadable.Findings)
+			collector.EmitWarning(
+				finding.File,
+				$"The GitHub event file cannot be used: {finding.Message} Reading the pull request from the GitHub API instead."
+			);
+		return null;
 	}
 
 	private static bool NeedsApi(PrCheckOverrides overrides) =>

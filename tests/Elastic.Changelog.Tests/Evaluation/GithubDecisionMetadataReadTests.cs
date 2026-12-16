@@ -41,7 +41,7 @@ public class GithubDecisionMetadataReadTests() : ChangelogTestBase()
 	[Test]
 	public async Task ReadAsync_WrittenFile_IsLoaded()
 	{
-		await Writer.WriteAsync(Metadata(), CancellationToken.None);
+		await Writer.WriteAsync(Collector, Metadata(), CancellationToken.None);
 
 		var read = await Writer.ReadAsync(MetadataPath, CancellationToken.None);
 
@@ -76,15 +76,24 @@ public class GithubDecisionMetadataReadTests() : ChangelogTestBase()
 	}
 
 	[Test]
-	public async Task WriteAsync_UnreadableExistingFile_IsOverwrittenWithoutCarryForward()
+	public async Task WriteAsync_UnreadableExistingFile_IsLeftAloneAndReportedAsAnError()
 	{
-		// Behaviour kept, candidate bug: the carry-forward treats an unreadable file like an absent one, so the new write stands alone.
 		WriteRaw("{ not json");
 
-		await Writer.WriteAsync(Metadata(commentOnSuccess: false), CancellationToken.None);
+		await Writer.WriteAsync(Collector, Metadata(commentOnSuccess: false), CancellationToken.None);
 
-		var stored = (await Writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
-		stored.Should().NotBeNull();
-		stored.PrNumber.Should().Be(42);
+		RunnerTempFileSystem.File.ReadAllText(MetadataPath).Should().Be("{ not json");
+		var error = Collector.Diagnostics.Should().ContainSingle().Which;
+		error.Severity.Should().Be(Severity.Error);
+		error.File.Should().Be(MetadataPath);
+	}
+
+	[Test]
+	public async Task WriteAsync_NoExistingFile_Writes()
+	{
+		await Writer.WriteAsync(Collector, Metadata(commentOnSuccess: false), CancellationToken.None);
+
+		Collector.Diagnostics.Should().BeEmpty();
+		(await Writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull()!.PrNumber.Should().Be(42);
 	}
 }

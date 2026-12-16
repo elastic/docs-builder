@@ -43,22 +43,34 @@ public class ChangelogGithubCommentService(
 	/// A comment failure logs a warning but returns <c>true</c> so the exit code reflects the
 	/// verdict, not a transient API error.
 	/// </summary>
-	public async Task<bool> PostComment(GithubCommentArguments input, Cancel ctx)
+	public async Task<bool> PostComment(
+		IDiagnosticsCollector collector,
+		GithubCommentArguments input,
+		Cancel ctx
+	) => await _reader.ReadAsync(input.MetadataPath, ctx) switch
 	{
-		var read = await _reader.ReadAsync(input.MetadataPath, ctx);
-		var metadata = read switch
-		{
-			Loaded<GithubDecisionMetadata> loaded => loaded.Value,
-			Missing => null,
-			// The read logged why. Behaviour kept, candidate bug: an unreadable file is reported below as "not found".
-			Unreadable<GithubDecisionMetadata> => null
-		};
-		if (metadata is null)
-		{
-			_logger.LogWarning("Decision metadata not found at {Path} — skipping comment", input.MetadataPath);
-			return true;
-		}
+		Loaded<GithubDecisionMetadata> loaded => await PostComment(loaded.Value, input, ctx),
+		Unreadable<GithubDecisionMetadata> unreadable => ReportUnreadable(collector, input.MetadataPath, unreadable),
+		Missing => SkipMissing(input.MetadataPath)
+	};
 
+	private bool ReportUnreadable(IDiagnosticsCollector collector, string path, Unreadable<GithubDecisionMetadata> unreadable)
+	{
+		collector.EmitError(
+			path,
+			$"The decision metadata could not be read ({string.Join(" ", unreadable.Findings.Select(f => f.Message))}), so no comment was posted or cleared. Re-run the checks from the start."
+		);
+		return false;
+	}
+
+	private bool SkipMissing(string path)
+	{
+		_logger.LogWarning("Decision metadata not found at {Path} — skipping comment", path);
+		return true;
+	}
+
+	private async Task<bool> PostComment(GithubDecisionMetadata metadata, GithubCommentArguments input, Cancel ctx)
+	{
 		// Resolve owner/repo from the GITHUB_REPOSITORY env var injected by the command layer.
 		var owner = input.Owner;
 		var repo = input.Repo;
@@ -247,6 +259,17 @@ public class ChangelogGithubCommentService(
 				metadata.ConflictingSections,
 				metadata.PrNumber
 			);
+		}
+
+		// Gate failure: the entry file for the PR cannot be read. The findings name the file and how to fix it.
+		if (
+			metadata.Gate == ValidationGate.File
+			&& string.Equals(metadata.Status, "unreadable-entry", StringComparison.OrdinalIgnoreCase)
+			&& metadata.EntryFindings is { Count: > 0 }
+		)
+		{
+			_logger.LogInformation("Rendering entries-invalid body for the unreadable entry file of PR #{PrNumber}", metadata.PrNumber);
+			return ChangelogCommentRenderer.RenderEntriesInvalid(metadata.EntryFindings, LinkBase(metadata, owner, repo));
 		}
 
 		// Committed: entry-committed body with blob + edit links.
