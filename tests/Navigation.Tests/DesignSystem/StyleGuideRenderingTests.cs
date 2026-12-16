@@ -23,6 +23,8 @@ public class StyleGuideRenderingTests
 		html.Should().Contain("/_static/ds.css").And.Contain("/_static/ds-guide.css").And.Contain("/_static/ds.js");
 		html.Should().NotContain("styles.css", "the style guide is built on the design system alone, with no legacy bundle");
 		html.Should().Contain("theme-switch").And.Contain("data-pref=\"theme\"");
+		foreach (var family in StyleGuideLook.Families)
+			html.Should().Contain($"id=\"guide-theme-family-{family}\"", $"the theme menu offers the {family} family");
 		html.Should().Contain($"<h1>{StyleGuideCatalog.Find(slug)!.Title}</h1>");
 		foreach (var page in StyleGuideCatalog.Pages)
 			html.Should().Contain($"href=\"/style-guide/{page.Slug}\"");

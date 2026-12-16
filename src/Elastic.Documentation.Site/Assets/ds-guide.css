@@ -822,6 +822,18 @@
 		font-weight: var(--weight-semibold);
 	}
 
+	.sg-states tbody tr:hover {
+		background: var(--color-surface-sunken);
+	}
+
+	.sg-states__open {
+		font-weight: var(--weight-semibold);
+	}
+
+	.sg-states__id {
+		text-decoration: none;
+	}
+
 	.sg-states__filter {
 		min-width: 18rem;
 		margin-left: var(--space-2);

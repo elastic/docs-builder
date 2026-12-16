@@ -28,7 +28,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	{
 		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), buildType);
 
-		html.Should().NotContain("ds.css").And.NotContain("docs-theme").And.NotContain("docs-motion");
+		html.Should().NotContain("ds.css").And.NotContain("docs-theme").And.NotContain("docs-family").And.NotContain("docs-motion");
 		EntryIndex(html, "ds").Should().Be(-1);
 		html.Should().Contain("styles.css");
 		EntryIndex(html, "main").Should().BeGreaterThanOrEqualTo(0);
@@ -43,7 +43,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 			buildType
 		);
 
-		html.Should().Contain("ds.css").And.Contain("docs-theme");
+		html.Should().Contain("ds.css").And.Contain("docs-theme").And.Contain("docs-family");
 		EntryIndex(html, "ds").Should().BeGreaterThanOrEqualTo(0);
 		html.Should().Contain("docs-motion", "the head sets data-motion before first paint");
 		html.Should().NotContain("styles.css");

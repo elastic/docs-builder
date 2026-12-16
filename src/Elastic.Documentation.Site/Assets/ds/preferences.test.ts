@@ -43,6 +43,24 @@ describe('preferences', () => {
         expect(localStorage.getItem('docs-theme')).toBeNull()
     })
 
+    it('stores a pinned family and forgets the default one', () => {
+        applyPref('family', 'calm')
+
+        expect(document.documentElement.dataset.family).toBe('calm')
+        expect(localStorage.getItem('docs-family')).toBe('calm')
+
+        applyPref('family', 'labs')
+
+        expect(document.documentElement.dataset.family).toBe('labs')
+        expect(localStorage.getItem('docs-family')).toBeNull()
+    })
+
+    it('falls back to the default family for a stored value that is not one', () => {
+        localStorage.setItem('docs-family', 'neon')
+
+        expect(readPref('family')).toBe('labs')
+    })
+
     it('resolves contrast and motion from the device for system', () => {
         system(true, true)
 

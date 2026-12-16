@@ -189,6 +189,25 @@
 	--swatch-light: #fff;
 	--swatch-dark: #101c3f;
 	--swatch-black: #000;
+	/* The three tones the theme switch shows for each family, whatever family the page is in. */
+	--swatch-labs: linear-gradient(
+		135deg,
+		#1c1e23 40%,
+		#0b64dd 40% 70%,
+		#48efcf 70%
+	);
+	--swatch-bold: linear-gradient(
+		135deg,
+		#101c3f 40%,
+		#0b64dd 40% 70%,
+		#bc1e70 70%
+	);
+	--swatch-calm: linear-gradient(
+		135deg,
+		#f6f4f1 40%,
+		#4f46e5 40% 70%,
+		#a5b4fc 70%
+	);
 }
 
 /*

@@ -148,6 +148,8 @@ public abstract class ApiViewModel(ApiRenderContext context)
 			GoogleTagManager = Settings.GoogleTagManager,
 			Optimizely = Settings.Optimizely,
 			Features = Settings.Features,
+			// With the new design an API page is wide, header included; the catalog is a single column and keeps its width.
+			FullWidth = Settings.Features.NavigationPreviewEnabled && !onCatalog,
 			StaticFileContentHashProvider = StaticFileContentHashProvider,
 			BuildType = Settings.BuildType,
 			EnvironmentName = Settings.EnvironmentName,

@@ -9,6 +9,10 @@
 }
 <section class="sg-section">
 	<p>Every page and state the UI exposes, @states.Count in all. Each one has its own address under <code>@UiStateCatalog.Route</code>; add <code>?flags=off</code> to see it without the design system. The tests walk this same list.</p>
+	<p>
+		<label>Style <select id="sg-states-family"><option value="">Default</option>@foreach (var f in StyleGuideLook.Families) {<option value="@f">@f</option>}</select></label>
+		<label>Mode <select id="sg-states-theme"><option value="">Default</option>@foreach (var t in StyleGuideLook.Themes) {<option value="@t">@t</option>}</select></label>
+	</p>
 	<p><label>Filter <input type="search" class="sg-states__filter" id="sg-states-filter" placeholder="Title, id or group" autocomplete="off"></label></p>
 </section>
 @foreach (var kind in states.GroupBy(s => s.Kind))
@@ -21,8 +25,8 @@
 			@foreach (var state in kind)
 			{
 				<tr data-state="@($"{state.Title} {state.Id} {state.Group}".ToLowerInvariant())">
-					<th scope="row">@state.Title</th>
-					<td><code>@state.Id</code></td>
+					<th scope="row"><a class="sg-states__open" href="@state.Url()">@state.Title</a></th>
+					<td><a class="sg-states__id" href="@state.Url()"><code>@state.Id</code></a></td>
 					<td>@state.Group</td>
 					<td><a href="@state.Url()" target="_blank" rel="noopener">On<span class="sr-only">: @state.Title</span></a></td>
 					<td>
@@ -38,6 +42,22 @@
 	</section>
 }
 <script>
+	(function () {
+		var family = document.getElementById('sg-states-family');
+		var theme = document.getElementById('sg-states-theme');
+		function relink() {
+			document.querySelectorAll('a[href^="@UiStateCatalog.Route/"]').forEach(function (a) {
+				var url = new URL(a.getAttribute('href'), location.origin);
+				url.searchParams.delete('family');
+				url.searchParams.delete('theme');
+				if (family.value) url.searchParams.set('family', family.value);
+				if (theme.value) url.searchParams.set('theme', theme.value);
+				a.setAttribute('href', url.pathname + url.search);
+			});
+		}
+		family.addEventListener('change', relink);
+		theme.addEventListener('change', relink);
+	})();
 	(function () {
 		var input = document.getElementById('sg-states-filter');
 		if (!input) return;

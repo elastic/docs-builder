@@ -2,15 +2,17 @@
 // The head script has already applied the saved choices before first paint; this module is the control that changes them.
 // The control is plain radios (data-pref names the preference, value the choice) inside .theme-switch, so it does nothing without script.
 // The menu that holds them is a popover: the browser opens and closes it.
-export type Pref = 'theme' | 'contrast' | 'motion'
+export type Pref = 'family' | 'theme' | 'contrast' | 'motion'
 
 const storageKeys: Record<Pref, string> = {
+    family: 'docs-family',
     theme: 'docs-theme',
     contrast: 'docs-contrast',
     motion: 'docs-motion',
 }
 
 const choices: Record<Pref, readonly string[]> = {
+    family: ['labs', 'bold', 'calm'],
     theme: ['light', 'dark', 'black'],
     contrast: ['normal', 'more'],
     motion: ['full', 'reduce'],
@@ -20,18 +22,24 @@ function matches(query: string): boolean {
     return window.matchMedia?.(query).matches ?? false
 }
 
+// The look has no "system": it is a choice of design, so it falls back to the default family.
+const defaultChoice = (pref: Pref) => (pref === 'family' ? 'labs' : 'system')
+
 export function readPref(pref: Pref): string {
     try {
         const stored = localStorage.getItem(storageKeys[pref])
-        return stored && choices[pref].includes(stored) ? stored : 'system'
+        return stored && choices[pref].includes(stored)
+            ? stored
+            : defaultChoice(pref)
     } catch {
-        return 'system'
+        return defaultChoice(pref)
     }
 }
 
 // "System" is resolved from the device here, as the head script does, because the surface art keys off the resolved value.
 function resolve(pref: Pref, choice: string): string {
     if (choice !== 'system') return choice
+    if (pref === 'family') return 'labs'
     if (pref === 'theme')
         return matches('(prefers-color-scheme: dark)') ? 'dark' : 'light'
     if (pref === 'contrast')
@@ -46,7 +54,8 @@ export function applyPref(
 ) {
     root.dataset[pref] = resolve(pref, choice)
     try {
-        if (choice === 'system') localStorage.removeItem(storageKeys[pref])
+        if (choice === defaultChoice(pref))
+            localStorage.removeItem(storageKeys[pref])
         else localStorage.setItem(storageKeys[pref], choice)
     } catch {
         // storage unavailable: the choice still applies for this page view
@@ -66,6 +75,11 @@ function followSystem() {
     follow('theme', '(prefers-color-scheme: dark)')
     follow('contrast', '(prefers-contrast: more)')
     follow('motion', '(prefers-reduced-motion: reduce)')
+    // Another tab, or the style guide page that frames this one, changed a choice: follow it.
+    window.addEventListener('storage', () => {
+        for (const pref of Object.keys(storageKeys) as Pref[])
+            applyPref(pref, readPref(pref))
+    })
 }
 
 export function initPreferences(scope: ParentNode = document) {

@@ -10,6 +10,7 @@ import { initCarousels } from './ds/carousel'
 import { initCopyButtons, initCopyText } from './ds/copy'
 import { initDiagnostics } from './ds/diagnostics'
 import { initDocsBarSync } from './ds/docs-bar'
+import { initElasticNavTheme } from './ds/elastic-nav'
 import { initFeedback } from './ds/feedback'
 import { initLightboxes } from './ds/lightbox'
 import { initListings } from './ds/listing'
@@ -41,6 +42,7 @@ async function loadStorybookStories(scope: ParentNode) {
 
 function init(scope: ParentNode = document) {
     initPreferences(scope)
+    initElasticNavTheme()
     initTabSync(scope)
     initCopyButtons(scope)
     initCopyText(scope)

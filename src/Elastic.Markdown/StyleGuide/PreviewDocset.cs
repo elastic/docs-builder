@@ -75,6 +75,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		Write(fileSystem, docs, "landing.md", PreviewSamples.Landing);
 		Write(fileSystem, docs, "archive.md", PreviewSamples.Archive);
 		Write(fileSystem, docs, "not-found.md", PreviewSamples.NotFound);
+		Write(fileSystem, docs, "search.md", PreviewSamples.Search);
 		Write(fileSystem, docs, "guides/index.md", PreviewSamples.GuideIndex);
 		Write(fileSystem, docs, "guides/install.md", PreviewSamples.GuideInstall);
 		Write(fileSystem, docs, "guides/configure.md", PreviewSamples.GuideConfigure);

@@ -16,8 +16,9 @@ public static class PreferencesScript
 	public static HtmlString Inline { get; } = new(
 		"<script>try{var d=document.documentElement,s=localStorage,t=s.getItem(\"docs-theme\");" +
 			"d.dataset.theme=t===\"light\"||t===\"dark\"||t===\"black\"?t:(matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\");" +
+			"var f=s.getItem(\"docs-family\");d.dataset.family=f===\"bold\"||f===\"calm\"||f===\"labs\"?f:\"labs\";" +
 			"var c=s.getItem(\"docs-contrast\");d.dataset.contrast=c===\"more\"||c===\"normal\"?c:(matchMedia(\"(prefers-contrast: more)\").matches?\"more\":\"normal\");" +
 			"var m=s.getItem(\"docs-motion\");d.dataset.motion=m===\"full\"||m===\"reduce\"?m:(matchMedia(\"(prefers-reduced-motion: reduce)\").matches?\"reduce\":\"full\")" +
-			"}catch(e){document.documentElement.dataset.motion=\"reduce\"}</script>"
+			"}catch(e){document.documentElement.dataset.motion=\"reduce\";document.documentElement.dataset.family=\"labs\"}</script>"
 	);
 }

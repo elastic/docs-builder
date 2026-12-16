@@ -58,6 +58,18 @@
 	display: block;
 }
 
+/* A folder eases open instead of snapping, for readers who have not asked for reduced motion. */
+:root[data-motion='full'] .nav-tree__toggle:checked ~ .nav-tree__children {
+	animation: nav-tree-open var(--duration-base) var(--ease-standard);
+}
+
+@keyframes nav-tree-open {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
 /* A heading with no toggle is a label for what follows, so its pages are always shown. */
 .nav-tree__row--heading:not(label) + .nav-tree__children {
 	display: block;

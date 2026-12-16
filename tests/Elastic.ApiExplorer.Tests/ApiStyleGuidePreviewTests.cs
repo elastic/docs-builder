@@ -34,12 +34,28 @@ public class ApiStyleGuidePreviewTests(ApiExplorerFixture fixture)
 	[Arguments("api-structural-servers", "https://lorem.example.com")]
 	[Arguments("api-operation-older-major", "Version 8")]
 	[Arguments("api-operation-next", "api-version-notice--unreleased")]
+	[Arguments("api-operation-newest-major-copy", "Run a search")]
 	public async Task Preview_RendersTheRealPageWithTheNewDesign(string id, string expected)
 	{
 		var html = await RenderAsync(id);
 
 		html.Should().Contain("<!DOCTYPE html>").And.Contain(expected);
 		html.Should().Contain("ds.css").And.NotContain("styles.css");
+	}
+
+	[Test]
+	[Arguments("api-product", true)]
+	[Arguments("api-operation", true)]
+	[Arguments("api-operation-older-major", true)]
+	[Arguments("api-catalog", false)]
+	public async Task Preview_IsFullWidthWithTheNewDesignExceptTheCatalog(string id, bool expected)
+	{
+		var html = await RenderAsync(id);
+
+		if (expected)
+			html.Should().Contain(" layout-full");
+		else
+			html.Should().NotContain(" layout-full");
 	}
 
 	[Test]

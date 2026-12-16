@@ -9,6 +9,7 @@
 	var id = Model.Id;
 	(string Pref, string Label, (string Value, string Label, string? Hint, bool Swatch, bool Checked)[] Options)[] groups =
 	[
+		("family", "Style", [("labs", "Labs", null, true, true), ("bold", "Bold", null, true, false), ("calm", "Calm", null, true, false)]),
 		("theme", "Theme", [("light", "Light", null, true, false), ("dark", "Dark", null, true, false), ("black", "True black", "OLED", true, false), ("system", "Match system", null, true, true)]),
 		("contrast", "Contrast", [("normal", "Standard", null, false, false), ("more", "More", null, false, false), ("system", "Match system", null, false, true)]),
 		("motion", "Motion", [("full", "Full", null, false, false), ("reduce", "Reduced", null, false, false), ("system", "Match system", null, false, true)])
