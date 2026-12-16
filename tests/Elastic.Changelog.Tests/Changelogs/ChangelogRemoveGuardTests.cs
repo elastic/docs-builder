@@ -335,27 +335,89 @@ public class ChangelogRemoveGuardTests : ChangelogTestBase
 	// ─── defaulted directory ────────────────────────────────────────────────────────
 
 	[Test]
-	public async Task All_WithoutDirectoryOrConfig_WarnsThatItUsesTheCurrentDirectory()
+	[Arguments(false)]
+	[Arguments(true)]
+	public async Task All_WithoutDirectoryOrConfig_IsAnErrorAndDeletesNothing(bool dryRun)
 	{
 		var cwd = FileSystem.Directory.GetCurrentDirectory();
 		var path = Write(cwd, "1001-feature.yaml", ValidEntry);
 
-		var result = await Run(new ChangelogRemoveArguments { All = true });
+		var result = await Run(new ChangelogRemoveArguments { All = true, DryRun = dryRun });
 
-		result.Should().BeTrue(Diagnostics());
-		FileSystem.File.Exists(path).Should().BeFalse();
-		Collector.Errors.Should().Be(0);
-		Collector.Diagnostics.Should().ContainSingle(d => d.Severity == Severity.Warning && d.Message!.Contains(cwd));
+		result.Should().BeFalse();
+		FileSystem.File.Exists(path).Should().BeTrue();
+		Collector
+			.Diagnostics
+			.Should()
+			.ContainSingle(
+				d => d.Severity == Severity.Error && d.Message!.Contains("--directory") && d.Message.Contains(
+					"bundle.directory"
+				) && d.Message.Contains(cwd)
+			);
 	}
 
 	[Test]
-	public async Task All_WithDirectory_DoesNotWarn()
+	public async Task All_WithDirectory_Works()
 	{
-		_ = Write(_dir, "1001-feature.yaml", ValidEntry);
+		var path = Write(_dir, "1001-feature.yaml", ValidEntry);
 
 		var result = await Run(new ChangelogRemoveArguments { Directory = _dir, All = true });
 
 		result.Should().BeTrue(Diagnostics());
-		Collector.Warnings.Should().Be(0);
+		FileSystem.File.Exists(path).Should().BeFalse();
+		Collector.Diagnostics.WithoutAmbient().Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task All_WithBundleDirectoryInTheConfig_Works()
+	{
+		var path = Write(_dir, "1001-feature.yaml", ValidEntry);
+		var config = Write(_otherDir, "changelog.yml", $"bundle:\n  directory: {_dir}\n");
+		var service = new ChangelogRemoveService(LoggerFactory, FileSystem, ConfigurationContext);
+
+		var result = await service.RemoveChangelogs(
+			Collector,
+			new ChangelogRemoveArguments { Config = config, All = true },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue(Diagnostics());
+		FileSystem.File.Exists(path).Should().BeFalse();
+	}
+
+	[Test]
+	public async Task All_WithAConfigWithoutBundleDirectory_IsAnErrorAndDeletesNothing()
+	{
+		var cwd = FileSystem.Directory.GetCurrentDirectory();
+		var path = Write(cwd, "1001-feature.yaml", ValidEntry);
+		var config = Write(_otherDir, "changelog.yml", "bundle:\n  repo: elasticsearch\n");
+		var service = new ChangelogRemoveService(LoggerFactory, FileSystem, ConfigurationContext);
+
+		var result = await service.RemoveChangelogs(
+			Collector,
+			new ChangelogRemoveArguments { Config = config, All = true },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		FileSystem.File.Exists(path).Should().BeTrue();
+		Collector.Diagnostics.Should().ContainSingle(d => d.Severity == Severity.Error && d.Message!.Contains("bundle.directory"));
+	}
+
+	[Test]
+	public async Task Products_WithoutDirectory_StillUsesTheCurrentDirectory()
+	{
+		var cwd = FileSystem.Directory.GetCurrentDirectory();
+		var path = Write(cwd, "1001-feature.yaml", ValidEntry);
+		var other = Write(cwd, "notes.yaml", "title: not an entry\n");
+
+		var result = await Run(new ChangelogRemoveArguments
+		{
+			Products = [new ProductArgument { Product = "elasticsearch", Target = "*", Lifecycle = "*" }]
+		});
+
+		result.Should().BeTrue(Diagnostics());
+		FileSystem.File.Exists(path).Should().BeFalse();
+		FileSystem.File.Exists(other).Should().BeTrue();
 	}
 }

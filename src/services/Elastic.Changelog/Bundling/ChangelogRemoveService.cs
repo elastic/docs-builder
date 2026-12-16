@@ -150,12 +150,15 @@ public class ChangelogRemoveService(
 			if (!ValidateInput(collector, input))
 				return false;
 
+			// --all deletes everything in the directory, so it never guesses one. This runs before any file is listed and
+			// also under --dry-run, which must not hide the misconfiguration.
 			if (input.All && directoryDefaulted)
 			{
-				collector.EmitWarning(
+				collector.EmitError(
 					input.Directory!,
-					$"--all removes every changelog entry in {input.Directory}, the current directory, because neither --directory nor bundle.directory is set. Pass --directory to name the folder."
+					$"--all needs the directory to empty. Pass --directory <path>, or set bundle.directory in changelog.yml. It would have used the current directory, {input.Directory}. Nothing was removed."
 				);
+				return false;
 			}
 
 			var prsToMatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
