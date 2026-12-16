@@ -14,8 +14,6 @@ using Microsoft.OpenApi;
 namespace Elastic.ApiExplorer.Landing;
 
 /// <summary>The landing facts render twice: in the right rail on wide screens, under the intro on narrow ones.</summary>
-public sealed record LandingFactsModel(LandingViewModel Page, string Placement);
-
 public class LandingViewModel(ApiRenderContext context) : ApiViewModel(context)
 {
 	public required ApiLanding Landing { get; init; }

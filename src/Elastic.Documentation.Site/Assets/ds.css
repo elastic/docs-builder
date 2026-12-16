@@ -102,6 +102,8 @@
 @import '../Components/Pages/ApiReference/api-reference.css'
 	layer(ds.components);
 @import '../Components/Pages/ApiReference/api-code.css' layer(ds.components);
+@import '../Components/Pages/ApiReference/RailFacts/rail-facts.css'
+	layer(ds.components);
 @import './ds/utilities.css' layer(ds.utilities);
 @import './ds/a11y.css' layer(ds.utilities);
 @import '../Components/Pages/Storybook/storybook.css' layer(ds.components);
