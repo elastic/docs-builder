@@ -15,6 +15,7 @@ public record RemoveGuardViolation(string File, string Message);
 /// </summary>
 public class ChangelogRemoveGuard(IFileSystem fileSystem)
 {
+	private const int MaxLinkDepth = 16;
 	private static readonly string[] ConfigFileNames = ["changelog.yml", "changelog.yaml"];
 
 	/// <summary>Returns one violation per offending file; an empty list means every file may be deleted.</summary>
@@ -48,19 +49,38 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 			|| configs.Any(c => PathComparer.Equals(c, fullPath));
 	}
 
-	/// <summary>True when the file, or a folder between it and the directory, is a link that leads out of the directory.</summary>
-	private bool EscapesThroughLink(string root, string fullPath)
+	/// <summary>True when the file, once every link on its path is followed, lies outside the directory.</summary>
+	private bool EscapesThroughLink(string root, string fullPath) =>
+		Canonical(fullPath) is not { } real || !IsUnder(Canonical(root) ?? root, real);
+
+	/// <summary>
+	/// The path with every link on it resolved, folder by folder, so a link whose target passes through another link is followed too.
+	/// Returns null when a link cannot be followed or the chain is too long, which callers treat as outside.
+	/// </summary>
+	private string? Canonical(string fullPath, int depth = 0)
 	{
-		for (var current = fullPath; current != null && !PathComparer.Equals(current, root); current = fileSystem.Path.GetDirectoryName(
-			current
+		if (depth > MaxLinkDepth)
+			return null;
+
+		var current = fileSystem.Path.GetPathRoot(fullPath) ?? string.Empty;
+		var rest = fullPath[current.Length..];
+		foreach (var part in rest.Split(
+			[fileSystem.Path.DirectorySeparatorChar, fileSystem.Path.AltDirectorySeparatorChar],
+			StringSplitOptions.RemoveEmptyEntries
 		))
 		{
+			current = fileSystem.Path.Join(current, part);
 			var target = TryResolveLink(current);
-			if (target != null && !IsUnder(root, target))
-				return true;
+			if (target == null)
+				continue;
+			if (target.Length == 0)
+				return null;
+			current = Canonical(target, depth + 1);
+			if (current == null)
+				return null;
 		}
 
-		return false;
+		return current;
 	}
 
 	private string? TryResolveLink(string path)
@@ -68,10 +88,12 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 		try
 		{
 			IFileSystemInfo info = fileSystem.Directory.Exists(path) ? fileSystem.DirectoryInfo.New(path) : fileSystem.FileInfo.New(path);
-			if (info.LinkTarget == null)
+			// The stored target, relative to the folder holding the link when it is not absolute. Following it one step at a time
+			// lets Canonical check every folder on the way, which a single final-target lookup would skip.
+			if (info.LinkTarget is not { Length: > 0 } stored)
 				return null;
-			var target = info.ResolveLinkTarget(returnFinalTarget: true);
-			return target == null ? null : fileSystem.Path.GetFullPath(target.FullName);
+			var parent = fileSystem.Path.GetDirectoryName(path) ?? string.Empty;
+			return fileSystem.Path.GetFullPath(fileSystem.Path.IsPathRooted(stored) ? stored : fileSystem.Path.Join(parent, stored));
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or NotImplementedException)
 		{
@@ -87,10 +109,10 @@ public class ChangelogRemoveGuard(IFileSystem fileSystem)
 		return fullPath.StartsWith(prefix, PathComparison);
 	}
 
-	// macOS and Windows file systems are case-insensitive by default.
-	private static StringComparison PathComparison =>
-		OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+	// Containment compares case-sensitively on every platform. A case-insensitive match would let a sibling folder that differs only by
+	// case pass on a case-sensitive volume, so a path typed in another case is refused rather than guessed at.
+	private static StringComparison PathComparison => StringComparison.Ordinal;
 
-	private static StringComparer PathComparer =>
-		OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+	// A configuration file is refused on a case-insensitive match as well: refusing too much is safe here.
+	private static StringComparer PathComparer => StringComparer.OrdinalIgnoreCase;
 }

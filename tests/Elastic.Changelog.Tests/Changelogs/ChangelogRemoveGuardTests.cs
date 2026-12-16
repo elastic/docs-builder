@@ -201,6 +201,40 @@ public class ChangelogRemoveGuardTests : ChangelogTestBase
 		violations.Should().ContainSingle().Which.Message.Should().Contain("is outside the directory");
 	}
 
+	[Test]
+	public void Guard_LinkInsideTheDirectoryWhoseTargetPassesThroughAnotherLink_IsOutside()
+	{
+		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+		var top = Paths.WorkingDirectoryRoot.FullName;
+		var root = fs.Path.Join(top, "entries");
+		var elsewhere = fs.Path.Join(top, "elsewhere");
+		var detour = fs.Path.Join(root, "detour");
+		fs.Directory.CreateDirectory(root);
+		fs.Directory.CreateDirectory(elsewhere);
+		fs.Directory.CreateDirectory(fs.Path.Join(elsewhere, "sub"));
+		fs.File.WriteAllText(fs.Path.Join(elsewhere, "sub", "1.yaml"), ValidEntry);
+		fs.Directory.CreateSymbolicLink(detour, elsewhere);
+		// "second" targets a path inside the directory by name, but that path runs through "detour".
+		fs.Directory.CreateSymbolicLink(fs.Path.Join(root, "second"), fs.Path.Join(detour, "sub"));
+
+		var violations = new ChangelogRemoveGuard(fs).Check([fs.Path.Join(root, "second", "1.yaml")], root, []);
+
+		violations.Should().ContainSingle().Which.Message.Should().Contain("is outside the directory");
+	}
+
+	[Test]
+	public void Guard_PathInAnotherCase_IsRefusedRatherThanGuessed()
+	{
+		var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+		var root = fs.Path.Join(Paths.WorkingDirectoryRoot.FullName, "entries");
+		fs.Directory.CreateDirectory(root);
+		fs.File.WriteAllText(fs.Path.Join(root, "1.yaml"), ValidEntry);
+		var upper = fs.Path.Join(Paths.WorkingDirectoryRoot.FullName, "ENTRIES", "1.yaml");
+
+		new ChangelogRemoveGuard(fs).Check([upper], root, []).Should().ContainSingle();
+		new ChangelogRemoveGuard(fs).Check([fs.Path.Join(root, "1.yaml")], root, []).Should().BeEmpty();
+	}
+
 	// ─── configuration file ─────────────────────────────────────────────────────────
 
 	[Test]
