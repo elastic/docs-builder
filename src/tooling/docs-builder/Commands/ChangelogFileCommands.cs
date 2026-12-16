@@ -126,11 +126,17 @@ internal sealed class ChangelogFileCommands(
 			? await ChangelogPrBodyReader.ReadAsync(prBodyFile, collector, evaluateFs, ctx)
 			: environmentVariables.GetEnvironmentVariable("PR_BODY") ?? pr.Body;
 
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			configPath,
 			ctx
 		);
+		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+		var bundleConfig = bundleLoad switch
+		{
+			Loaded<ChangelogConfiguration> loaded => loaded.Value,
+			Unreadable<ChangelogConfiguration> => null
+		};
 #pragma warning disable CS0618
 		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig?.Bundle?.Repo);
 		var entryRepo = bundleConfig?.Bundle?.Repo;

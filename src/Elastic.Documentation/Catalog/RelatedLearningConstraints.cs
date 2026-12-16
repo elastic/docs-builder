@@ -11,23 +11,32 @@ namespace Elastic.Documentation.Catalog;
 [Constraints<RelatedLearningCatalog>]
 public static partial class RelatedLearningConstraints
 {
-	public static readonly Constraint<RelatedLearningCatalog> LinkHasTitle = Constraints<RelatedLearningCatalog>.Each(
-		LinksOf,
-		l => !string.IsNullOrWhiteSpace(l.Title),
-		l => $"related-learning.yml link '{l.Id}' is missing required 'title'."
-	).Describe("Every related-learning link has a title.");
-
-	public static readonly Constraint<RelatedLearningCatalog> LinkHasUrl = Constraints<RelatedLearningCatalog>.Each(
-		LinksOf,
-		l => string.IsNullOrWhiteSpace(l.Title) || !string.IsNullOrWhiteSpace(l.Url),
-		l => $"related-learning.yml link '{l.Id}' is missing required 'url'."
-	).Describe("Every related-learning link has a url.");
-
-	public static readonly Constraint<RelatedLearningCatalog> LinkUrlAbsoluteHttp = Constraints<RelatedLearningCatalog>.Each(
-		LinksOf,
-		l => string.IsNullOrWhiteSpace(l.Title) || string.IsNullOrWhiteSpace(l.Url) || IsAbsoluteHttpUrl(l.Url),
-		l => $"related-learning.yml link '{l.Id}' has invalid url '{l.Url}'. Every url must be an absolute http or https URL."
-	).Describe("Every related-learning url is an absolute http or https URL.");
+	public static readonly ConstraintSet<RelatedLearningCatalog> Rules = Constraints<RelatedLearningCatalog>
+		.Define
+		.Add(
+			Constraints<RelatedLearningCatalog>.Each(
+				LinksOf,
+				l => !string.IsNullOrWhiteSpace(l.Title),
+				l => $"related-learning.yml link '{l.Id}' is missing required 'title'."
+			).Describe("Every related-learning link has a title."),
+			"link-has-title"
+		)
+		.Add(
+			Constraints<RelatedLearningCatalog>.Each(
+				LinksOf,
+				l => string.IsNullOrWhiteSpace(l.Title) || !string.IsNullOrWhiteSpace(l.Url),
+				l => $"related-learning.yml link '{l.Id}' is missing required 'url'."
+			).Describe("Every related-learning link has a url."),
+			"link-has-url"
+		)
+		.Add(
+			Constraints<RelatedLearningCatalog>.Each(
+				LinksOf,
+				l => string.IsNullOrWhiteSpace(l.Title) || string.IsNullOrWhiteSpace(l.Url) || IsAbsoluteHttpUrl(l.Url),
+				l => $"related-learning.yml link '{l.Id}' has invalid url '{l.Url}'. Every url must be an absolute http or https URL."
+			).Describe("Every related-learning url is an absolute http or https URL."),
+			"link-url-absolute-http"
+		);
 
 	// A catalog built by hand may hold a null where the types forbid one; a loaded catalog never does, so this changes no finding.
 	private static IEnumerable<RelatedLearningLink> LinksOf(RelatedLearningCatalog catalog) =>

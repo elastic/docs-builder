@@ -250,11 +250,17 @@ internal sealed class ChangelogCiCommands(
 		CancellationToken ctx
 	)
 	{
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			configPath,
 			ctx
 		);
+		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+		var bundleConfig = bundleLoad switch
+		{
+			Loaded<ChangelogConfiguration> loaded => loaded.Value,
+			Unreadable<ChangelogConfiguration> => null
+		};
 
 		// Anchor the git fallbacks to the upload source (config file or changelog directory), not the
 		// process cwd, so an out-of-tree --config/--directory resolves the right origin and branch. Both
