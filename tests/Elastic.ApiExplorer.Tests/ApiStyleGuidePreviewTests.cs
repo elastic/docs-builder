@@ -29,6 +29,7 @@ public class ApiStyleGuidePreviewTests(ApiExplorerFixture fixture)
 	[Arguments("api-operation-union", "Run bulk actions")]
 	[Arguments("api-operation-auth", "api-authentication")]
 	[Arguments("api-schema", "The query to run.")]
+	[Arguments("api-markdown", "Getting started")]
 	[Arguments("api-structural-auth", "Authentication")]
 	[Arguments("api-structural-servers", "https://lorem.example.com")]
 	[Arguments("api-operation-older-major", "Version 8")]
