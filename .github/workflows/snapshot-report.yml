@@ -57,7 +57,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Publish it on the pull request
-        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # v0.28.0
+        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # 0.28.0
         with:
           mode: publish-data
           root: report

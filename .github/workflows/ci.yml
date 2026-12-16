@@ -282,7 +282,7 @@ jobs:
       - name: Build the snapshot report
         id: snap-report
         if: ${{ failure() && needs.changes.outputs.code == 'true' && matrix.os == 'ubuntu-latest' }}
-        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # v0.28.0
+        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # 0.28.0
         with:
           data: snap-report.json
           publish: false
