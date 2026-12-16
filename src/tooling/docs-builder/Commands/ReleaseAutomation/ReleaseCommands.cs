@@ -72,11 +72,17 @@ internal sealed class ReleaseCommands(
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
 		// --output CLI > bundle.output_directory > bundle.directory > ./changelogs (service default)
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			config?.FullName,
 			ctx
 		);
+		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+		var bundleConfig = bundleLoad switch
+		{
+			Loaded<ChangelogConfiguration> loaded => loaded.Value,
+			Unreadable<ChangelogConfiguration> => null
+		};
 		var resolvedOutput = !string.IsNullOrWhiteSpace(output)
 			? output
 			: (bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory);
@@ -199,11 +205,17 @@ internal sealed class ReleaseCommands(
 		var ctx = ct;
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			config?.FullName,
 			ctx
 		);
+		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+		var bundleConfig = bundleLoad switch
+		{
+			Loaded<ChangelogConfiguration> loaded => loaded.Value,
+			Unreadable<ChangelogConfiguration> => null
+		};
 #pragma warning disable CS0618
 		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
 		var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;

@@ -11,14 +11,33 @@ namespace Elastic.Documentation.ReleaseNotes;
 /// The name of a file in a changelog directory: an entry (<c>{pr}.yaml</c>, <c>{pr}-{slug}.yml</c>), a note (<c>note-{slug}.yml</c>)
 /// or something else. A name says which kind it is, so no caller checks a prefix or a leading digit itself.
 /// </summary>
-public closed record ChangelogFileName(string Name) : IHaveConstraints<ChangelogFileName>
+[Constraints]
+public closed partial record ChangelogFileName(string Name)
 {
 	public const string NotePrefix = "note-";
 
 	/// <summary>The extension an entry the tool writes carries.</summary>
 	public const string CanonicalExtension = ".yaml";
 
-	public static ConstraintSet<ChangelogFileName> Constraints => ChangelogFileNameConstraints.All;
+	/// <summary>Every rule a <see cref="ChangelogFileName"/> satisfies, in the order they are reported.</summary>
+	private static readonly ConstraintSet<ChangelogFileName> Rules = Constraints<ChangelogFileName>
+		.Define
+		.Add(
+			Constraints<ChangelogFileName>.Check(
+				f => f is EntryFile e && !(TryReadPrNumber(e.Name, out var number) && number == e.PrNumber)
+					? [Violation.Error($"'{f.Name}' is an entry file but does not start with pull request number {e.PrNumber}.")]
+					: []
+			).Describe("An entry file name starts with its positive pull request number, followed by the end of the name or a dash."),
+			"entry-name-starts-with-its-number"
+		)
+		.Add(
+			Constraints<ChangelogFileName>.Check(
+				f => f is NoteFile && TryReadPrNumber(f.Name, out _)
+					? [Violation.Error($"'{f.Name}' is a note file but reads as an entry.")]
+					: []
+			).Describe("A note file name starts with 'note-', never with a pull request number."),
+			"note-name-is-not-an-entry"
+		);
 
 	/// <summary>
 	/// Every dash-separated numeric segment at the start of the name, before the extension (<c>14-15-x.yaml</c> is 14 and 15).
@@ -96,20 +115,3 @@ public sealed record NoteFile(string Name) : ChangelogFileName(Name);
 
 /// <summary>A file in a changelog directory that is neither an entry nor a note.</summary>
 public sealed record OtherFile(string Name) : ChangelogFileName(Name);
-
-/// <summary>Every rule a <see cref="ChangelogFileName"/> satisfies, in the order they are reported.</summary>
-[Constraints<ChangelogFileName>]
-public static partial class ChangelogFileNameConstraints
-{
-	public static readonly Constraint<ChangelogFileName> EntryNameStartsWithItsNumber = Constraints<ChangelogFileName>.Check(
-		f => f is EntryFile e && !(ChangelogFileName.TryReadPrNumber(e.Name, out var number) && number == e.PrNumber)
-			? [Violation.Error($"'{f.Name}' is an entry file but does not start with pull request number {e.PrNumber}.")]
-			: []
-	).Describe("An entry file name starts with its positive pull request number, followed by the end of the name or a dash.");
-
-	public static readonly Constraint<ChangelogFileName> NoteNameIsNotAnEntry = Constraints<ChangelogFileName>.Check(
-		f => f is NoteFile && ChangelogFileName.TryReadPrNumber(f.Name, out _)
-			? [Violation.Error($"'{f.Name}' is a note file but reads as an entry.")]
-			: []
-	).Describe("A note file name starts with 'note-', never with a pull request number.");
-}

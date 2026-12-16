@@ -161,8 +161,12 @@ public class GitHubReleaseChangelogService(
 			);
 
 			// 3. Load changelog configuration
-			var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-			if (config == null)
+			if (
+				await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+				{
+					Value: var config
+				}
+			)
 			{
 				collector.EmitError(string.Empty, "Failed to load changelog configuration");
 				return GitHubReleaseResult.Failed;
