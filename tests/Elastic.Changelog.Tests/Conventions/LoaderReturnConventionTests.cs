@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Reflection;
 using AwesomeAssertions;
 using Elastic.Changelog.Uploading;
@@ -23,20 +24,13 @@ public class LoaderReturnConventionTests
 	];
 
 	// Declaring type and method of every loader that still returns a nullable payload; converting one means deleting its entry.
-	private static readonly HashSet<string> Debt = new(StringComparer.Ordinal)
-	{
-		"BundleLoader.LoadBundle",
-		"ChangelogBundleAmendService.LoadChangelogContent",
-		"ChangelogBundlingService.ReadLocalEntriesAsync",
-		"ChangelogConfigurationLoader.LoadPublishBlocker",
-		"FileFilterLoader.ReadListLinesAsync",
-		"GraphQlPullRequestSummaryProvider.ReadAsync"
-	};
+	private static readonly HashSet<string> Debt = new(StringComparer.Ordinal);
 
-	// Loaders that still report through a bool and an out parameter; converting one means deleting its entry.
-	private static readonly HashSet<string> OutDebt = new(StringComparer.Ordinal)
+	// A bool plus an out value is a loader only when false hides why. These answer one question about a key (is there an origin url in this
+	// checkout, is there a problems file in this folder), "no" is all there is to say, and the out value is never meaningful on false.
+	// A new entry needs the same argument; anything that reports an error or an exception through false is a LoadResult or a union instead.
+	private static readonly HashSet<string> AcceptedKeyedLookups = new(StringComparer.Ordinal)
 	{
-		"ChangelogBundleAmendService.TryDeserializeAmend",
 		"GitRemoteConfigurationReader.TryReadOriginUrl",
 		"GitRemoteConfigurationReader.TryReadOriginUrlFromConfigPath",
 		"PreviewProblemsFile.TryRead"
@@ -45,7 +39,9 @@ public class LoaderReturnConventionTests
 	[Test]
 	public void Loaders_DoNotReportThroughBoolAndOut_BeyondTheKnownDebt()
 	{
-		var offenders = AllLoaderMethods()
+		// Loader-shaped: named like a loader, or a Try method that touches a file system or a stream, whatever it is called.
+		var offenders = AllMethods()
+			.Where(m => IsLoaderName(m.Name) || TouchesFiles(m))
 			.Where(
 				m => m.Name.StartsWith("Try", StringComparison.Ordinal) && m.ReturnType == typeof(bool) && m.GetParameters().Any(
 					p => p.IsOut && !p.ParameterType.GetElementType()!.IsValueType
@@ -57,11 +53,16 @@ public class LoaderReturnConventionTests
 			.ToList();
 
 		offenders
-			.Except(OutDebt)
+			.Except(AcceptedKeyedLookups)
 			.ToList()
 			.Should()
-			.BeEmpty("a loader returns LoadResult<T> or another explicit union, never bool plus an out record");
-		OutDebt.Except(offenders).Should().BeEmpty("these loaders no longer use bool and out: remove them from the debt list");
+			.BeEmpty(
+				"a loader returns LoadResult<T> or another explicit union, never bool plus an out record; a genuine keyed lookup is listed in AcceptedKeyedLookups"
+			);
+		AcceptedKeyedLookups
+			.Except(offenders)
+			.Should()
+			.BeEmpty("these are no longer bool-and-out methods: remove them from the accepted keyed lookups");
 	}
 
 	[Test]
@@ -83,7 +84,9 @@ public class LoaderReturnConventionTests
 			.Order(StringComparer.Ordinal);
 	}
 
-	private static IEnumerable<MethodInfo> AllLoaderMethods() =>
+	private static IEnumerable<MethodInfo> AllLoaderMethods() => AllMethods().Where(m => IsLoaderName(m.Name));
+
+	private static IEnumerable<MethodInfo> AllMethods() =>
 		LoaderAssemblies
 			.SelectMany(a => a.GetTypes())
 			.SelectMany(
@@ -91,11 +94,18 @@ public class LoaderReturnConventionTests
 					BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly
 				)
 			)
-			.Where(m => IsLoaderName(m.Name) && !m.IsSpecialName && !IsSerializationMachinery(m.DeclaringType!));
+			.Where(m => !m.IsSpecialName && !IsSerializationMachinery(m.DeclaringType!));
 
-	// YAML converters must return null for a null node, and the generated YamlStaticContext reads: neither is a loader.
+	// YAML converters must return null for a null node, and the generated YamlStaticContext and JsonSerializerContext types read and look up converters: none is a loader.
 	private static bool IsSerializationMachinery(Type type) =>
-		type.Name.EndsWith("Converter", StringComparison.Ordinal) || type.Name == "YamlStaticContext" || type.Name.StartsWith('<');
+		type.Name.EndsWith("Converter", StringComparison.Ordinal)
+			|| type.Name.EndsWith("JsonContext", StringComparison.Ordinal)
+			|| type.Name == "YamlStaticContext"
+			|| type.Name.StartsWith('<');
+
+	private static bool TouchesFiles(MethodInfo method) => method.GetParameters().Any(p => FileTypes.Contains(p.ParameterType));
+
+	private static readonly Type[] FileTypes = [typeof(IFileSystem), typeof(IFileInfo), typeof(IDirectoryInfo), typeof(Stream)];
 
 	private static bool IsLoaderName(string name) => LoaderPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
 

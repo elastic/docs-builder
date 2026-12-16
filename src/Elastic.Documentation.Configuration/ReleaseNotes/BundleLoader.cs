@@ -43,8 +43,13 @@ public class BundleLoader(IFileSystem fileSystem)
 
 		foreach (var bundleFile in yamlFiles)
 		{
-			var bundleData = LoadBundle(bundleFile, emitWarning);
-			if (bundleData == null)
+			var bundleData = LoadBundle(bundleFile) switch
+			{
+				Loaded<Bundle> loaded => loaded.Value,
+				// The file is skipped after its parse failure is warned about.
+				Unreadable<Bundle> unreadable => WarnAndSkip(unreadable, emitWarning)
+			};
+			if (bundleData is null)
 				continue;
 
 			var version = GetVersionFromBundle(bundleData) ?? fileSystem.Path.GetFileNameWithoutExtension(bundleFile);
@@ -159,21 +164,34 @@ public class BundleLoader(IFileSystem fileSystem)
 	}
 
 	/// <summary>
-	/// Loads a single bundle from a file.
+	/// Loads a single bundle from a file. A file that does not parse is <see cref="Unreadable{T}"/>, with a warning that says why.
 	/// </summary>
-	private Bundle? LoadBundle(string filePath, Action<string> emitWarning)
+	private LoadResult<Bundle> LoadBundle(string filePath)
 	{
 		try
 		{
 			var bundleContent = fileSystem.File.ReadAllText(filePath);
-			return ReleaseNotesSerialization.DeserializeBundle(bundleContent);
+			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(bundleContent), []);
 		}
 		catch (YamlException e)
 		{
 			var fileName = fileSystem.Path.GetFileName(filePath);
-			emitWarning($"Failed to parse changelog bundle '{fileName}': {e.Message}");
-			return null;
+			return new Unreadable<Bundle>([
+				new Diagnostic
+				{
+					Severity = Severity.Warning,
+					File = filePath,
+					Message = $"Failed to parse changelog bundle '{fileName}': {e.Message}"
+				}
+			]);
 		}
+	}
+
+	private static Bundle? WarnAndSkip(Unreadable<Bundle> unreadable, Action<string> emitWarning)
+	{
+		foreach (var finding in unreadable.Findings)
+			emitWarning(finding.Message);
+		return null;
 	}
 
 	/// <summary>

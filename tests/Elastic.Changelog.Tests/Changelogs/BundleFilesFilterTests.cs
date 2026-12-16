@@ -149,6 +149,23 @@ public class BundleFilesFilterTests : ChangelogTestBase
 	}
 
 	[Test]
+	public async Task Bundle_WithEmptyPathListFile_FailsWithTheEmptyFileError()
+	{
+		var listFile = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "files.txt");
+		FileSystem.Directory.CreateDirectory(FileSystem.Path.GetDirectoryName(listFile)!);
+		await FileSystem.File.WriteAllTextAsync(listFile, "\n  \n", TestContext.Current!.Execution.CancellationToken);
+
+		var output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "bundle.yaml");
+		var input = new BundleChangelogsArguments { Directory = _changelogDir, Files = [listFile], Output = output };
+
+		var result = await ServiceWithConfig.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeFalse();
+		Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("error {repo}/Guid_1/files.txt Path list file is empty");
+		FileSystem.File.Exists(output).Should().BeFalse();
+	}
+
+	[Test]
 	public async Task Bundle_WithPathListFile_IncludesListedEntries()
 	{
 		var keep = FileSystem.Path.Join(_changelogDir, "keep.yaml");
