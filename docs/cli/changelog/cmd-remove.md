@@ -23,7 +23,7 @@ Both modes use the same ordered fallback to locate changelog YAML files.
 
 Setting `bundle.directory` in `changelog.yml` is recommended so you don't need to rely on running the command from a specific directory.
 
-With `--all`, when neither `--directory` nor `bundle.directory` names a folder, the command uses the current directory and warns about it, naming the folder. Pass `--directory` to make that explicit.
+`--all` requires an explicit directory: pass `--directory`, or set `bundle.directory` in `changelog.yml`. When neither is set, the command reports an error that names the current directory it would have used, and removes nothing. The error also applies with `--dry-run`, so a preview never hides the missing directory. The other filters (`--products`, `--prs`, `--issues`, `--release-version`, `--files`) still use the current directory when none is set, and only entry files in it can match.
 
 ## What is deleted, and what is protected
 
