@@ -9,7 +9,7 @@
 	var box = attached ? "gap-3 px-4 py-3" : "";
 	var icon = attached ? "size-5" : "";
 	var title = attached ? "text-sm" : "";
-	var desc = attached ? "mt-0.5 text-xs" : "";
+	var desc = attached ? "text-xs" : "";
 	// A standard card fills its list item. Featured and attached cards sit in a grid cell that sizes them.
 	var height = Model.Kind == ApiCatalogCardKind.Standard ? "h-full" : "";
 	var kind = attached ? "api-catalog-card-attached" : Model.HasVariant ? "api-catalog-card-parent" : "";
