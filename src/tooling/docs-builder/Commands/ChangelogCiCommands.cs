@@ -78,7 +78,7 @@ internal sealed class ChangelogCiCommands(
 			Repo = repo
 		};
 
-		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.PostComment(state, ctx));
+		serviceInvoker.AddCommand(service, args, static async (s, collector, state, ctx) => await s.PostComment(collector, state, ctx));
 
 		return await serviceInvoker.InvokeAsync(ctx);
 	}

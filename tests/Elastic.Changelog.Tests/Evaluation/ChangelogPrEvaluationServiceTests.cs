@@ -7,10 +7,12 @@ using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.GitHub;
 using Elastic.Changelog.Tests.Changelogs;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Changelog;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
+using Elastic.Documentation.Testing;
 using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Evaluation;
@@ -1183,9 +1185,8 @@ public class ChangelogPrEvaluationServiceTests : ChangelogTestBase
 	}
 
 	[Test]
-	public async Task EvaluatePr_UnreadableEntryFile_IsNotABreakingEntry_AndTheBodyDecides()
+	public async Task EvaluatePr_UnreadableEntryFile_FailsNamingTheFileAndTheReason()
 	{
-		// Behaviour kept, candidate bug: an entry file that cannot be parsed is treated as no breaking entry.
 		await WriteMinimalConfig();
 		FileSystem.Directory.CreateDirectory(Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog"));
 		await FileSystem.File.WriteAllTextAsync(
@@ -1197,9 +1198,52 @@ public class ChangelogPrEvaluationServiceTests : ChangelogTestBase
 
 		var result = await CreateService().EvaluatePr(Collector, args, CancellationToken.None);
 
-		result.Should().BeTrue();
-		Collector.Errors.Should().Be(0);
-		VerifyOutputSet("status", "proceed");
+		result.Should().BeFalse();
+		var error = Collector.Diagnostics.Should().ContainSingle().Which;
+		error.Severity.Should().Be(Severity.Error);
+		error.File.Should().Be("docs/changelog/42.yaml");
+		error.Message.Should().Contain("could not be read").And.Contain("Fix the file so it is valid YAML");
+		VerifyOutputSet("status", "unreadable-entry");
+		VerifyOutputSet("should-generate", "false");
+	}
+
+	[Test]
+	public async Task EvaluatePr_UnreadableEntryFile_OnCi_RecordsTheFindingForTheComment()
+	{
+		await WriteMinimalConfig();
+		FileSystem.Directory.CreateDirectory(Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog"));
+		await FileSystem.File.WriteAllTextAsync(
+			Path.Join(Paths.WorkingDirectoryRoot.FullName, "docs/changelog/42.yaml"),
+			"type: [unclosed\ntitle: {",
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var env = A.Fake<IEnvironmentVariables>();
+		A.CallTo(() => env.IsRunningOnCI).Returns(true);
+		var service = new ChangelogPrEvaluationService(
+			LoggerFactory,
+			ConfigurationContext,
+			_mockGitHub,
+			_mockCore,
+			RunnerTempFileSystem,
+			env
+		);
+
+		var result = await service.EvaluatePr(Collector, DefaultArgs(prLabels: ["type:breaking"]), CancellationToken.None);
+
+		result.Should().BeFalse();
+		var path = Path.Join(
+			Paths.WorkingDirectoryRoot.FullName,
+			GithubDecisionMetadataWriter.ArtifactDir,
+			GithubDecisionMetadataWriter.MetadataFilename
+		);
+		var stored = (await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
+			path,
+			CancellationToken.None
+		)).ValueOrNull();
+		stored.Should().NotBeNull();
+		stored.Status.Should().Be("unreadable-entry");
+		stored.ChangelogFilename.Should().Be("42.yaml");
+		stored.EntryFindings.Should().ContainSingle().Which.File.Should().Be("docs/changelog/42.yaml");
 	}
 
 	[Test]

@@ -73,15 +73,22 @@ public class ChangelogPrEvaluationService(
 		var changelogFilePath = existingFilename != null ? $"{changelogDir}/{existingFilename}" : null;
 
 		// An entry file on the PR outranks the description for Impact and Action. Any author's file is checked the same way.
-		var breakingEntry = changelogFilePath is null
-			? null
-			: TryReadEntry(changelogFilePath) switch
+		ChangelogEntry? breakingEntry = null;
+		if (changelogFilePath is not null)
+		{
+			switch (TryReadEntry(changelogFilePath))
 			{
-				Loaded<ChangelogEntry> { Value.Type: ChangelogEntryType.BreakingChange } loaded => loaded.Value,
-				Loaded<ChangelogEntry> => null,
-				// The read logged why. Behaviour kept, candidate bug: an unreadable entry file is treated as no breaking entry, so the description decides.
-				Unreadable<ChangelogEntry> => null
-			};
+				case Loaded<ChangelogEntry> { Value.Type: ChangelogEntryType.BreakingChange } loaded:
+					breakingEntry = loaded.Value;
+					break;
+				case Loaded<ChangelogEntry>:
+					break;
+				// Whether the file is a breaking change is unknown, so the Impact and Action rules cannot be applied. The gate fails instead of passing on the description.
+				case Unreadable<ChangelogEntry> unreadable:
+					return await FailUnreadableEntry(collector, input, unreadable, changelogFilePath, defaultBranch, ctx);
+			}
+		}
+
 		if (
 			breakingEntry != null
 			&& await EvaluateEntryImpactAction(
@@ -113,6 +120,7 @@ public class ChangelogPrEvaluationService(
 				// The Impact/Action rules passed above. Record a terminal decision so the comment step clears any earlier failure comment.
 				if (breakingEntry != null)
 					await WriteDecisionMetadataAsync(
+						collector,
 						input,
 						PrEvaluationResult.ManuallyEdited.ToStringFast(true),
 						changelogDir: changelogDir,
@@ -132,6 +140,7 @@ public class ChangelogPrEvaluationService(
 			// Without the opt-in no metadata is written for a skip, exactly as before.
 			if (input.CommentOnSuccess)
 				await WriteDecisionMetadataAsync(
+					collector,
 					input,
 					PrEvaluationResult.Skipped.ToStringFast(true),
 					skipLabels: skipLabels,
@@ -194,6 +203,7 @@ public class ChangelogPrEvaluationService(
 			collector.EmitError(string.Empty, $"Multiple type labels found: {ambiguousTypeLabels}. Remove all but one.");
 			_ = await SetOutputs(PrEvaluationResult.NoLabel, skipLabels: skipLabels);
 			await WriteDecisionMetadataAsync(
+				collector,
 				input,
 				"no-label",
 				ambiguousTypeLabels: ambiguousTypeLabels,
@@ -229,6 +239,7 @@ public class ChangelogPrEvaluationService(
 				areaLabelTable: areaLabelTable
 			);
 			await WriteDecisionMetadataAsync(
+				collector,
 				input,
 				"no-label",
 				labelTable: BuildLabelKeys(config.LabelToType),
@@ -274,6 +285,7 @@ public class ChangelogPrEvaluationService(
 				areaLabelTable: areaLabelTable
 			);
 			await WriteDecisionMetadataAsync(
+				collector,
 				input,
 				"no-label",
 				productLabelTable: missingProductTable,
@@ -315,6 +327,7 @@ public class ChangelogPrEvaluationService(
 					resolvedAction: action
 				);
 				await WriteDecisionMetadataAsync(
+					collector,
 					input,
 					"missing-impact-action",
 					missingSections: missingSections,
@@ -340,6 +353,7 @@ public class ChangelogPrEvaluationService(
 			var missingEntryProducts = resolvedProducts ?? ResolveProductsFromRepo(input.Repo);
 			// Write metadata so the comment step can render a missing-entry body.
 			await WriteDecisionMetadataAsync(
+				collector,
 				input,
 				"missing-entry",
 				changelogDir: changelogDir,
@@ -358,6 +372,7 @@ public class ChangelogPrEvaluationService(
 			existingFilename
 		);
 		await WriteDecisionMetadataAsync(
+			collector,
 			input,
 			ProceedStatus,
 			changelogDir: changelogDir,
@@ -444,6 +459,7 @@ public class ChangelogPrEvaluationService(
 				existingFilename: entryFilename
 			);
 			await WriteDecisionMetadataAsync(
+				collector,
 				input,
 				"conflicting-impact-action",
 				changelogDir: changelogDir,
@@ -478,6 +494,7 @@ public class ChangelogPrEvaluationService(
 			existingFilename: entryFilename
 		);
 		await WriteDecisionMetadataAsync(
+			collector,
 			input,
 			"missing-impact-action",
 			changelogDir: changelogDir,
@@ -487,6 +504,36 @@ public class ChangelogPrEvaluationService(
 			ctx: ctx
 		);
 		return true;
+	}
+
+	private async Task<bool> FailUnreadableEntry(
+		IDiagnosticsCollector collector,
+		EvaluatePrArguments input,
+		Unreadable<ChangelogEntry> unreadable,
+		string entryPath,
+		string defaultBranch,
+		Cancel ctx
+	)
+	{
+		var reason = string.Join(" ", unreadable.Findings.Select(f => f.Message.Split('\n')[0].Trim()));
+		var message = $"The changelog entry file {entryPath} could not be read: {reason} "
+			+ "Fix the file so it is valid YAML with the entry fields, then push again. Until it can be read, the check cannot tell whether this PR is a breaking change.";
+		collector.EmitError(entryPath, message);
+
+		var filename = _fileSystem.Path.GetFileName(entryPath);
+		var changelogDir = _fileSystem.Path.GetDirectoryName(entryPath)?.Replace('\\', '/') ?? string.Empty;
+		_ = await SetOutputs(PrEvaluationResult.UnreadableEntry, changelogDir: changelogDir, existingFilename: filename);
+		await WriteDecisionMetadataAsync(
+			collector,
+			input,
+			PrEvaluationResult.UnreadableEntry.ToStringFast(true),
+			changelogDir: changelogDir,
+			changelogFilename: filename,
+			defaultBranch: defaultBranch,
+			entryFindings: [new EntryFinding { File = entryPath, Severity = "Error", Message = message }],
+			ctx: ctx
+		);
+		return false;
 	}
 
 	private static bool SameText(string? a, string? b) => string.Equals(Normalize(a), Normalize(b), StringComparison.Ordinal);
@@ -523,6 +570,7 @@ public class ChangelogPrEvaluationService(
 	}
 
 	private async Task WriteDecisionMetadataAsync(
+		IDiagnosticsCollector collector,
 		EvaluatePrArguments input,
 		string status,
 		Cancel ctx,
@@ -540,7 +588,8 @@ public class ChangelogPrEvaluationService(
 		string? resolvedType = null,
 		string? impact = null,
 		string? action = null,
-		ReleaseNoteOutcome? outcome = null
+		ReleaseNoteOutcome? outcome = null,
+		List<EntryFinding>? entryFindings = null
 	)
 	{
 		if (env?.IsRunningOnCI != true || input.PrNumber <= 0)
@@ -572,9 +621,10 @@ public class ChangelogPrEvaluationService(
 			Impact = impact,
 			Action = action,
 			CommentOnSuccess = input.CommentOnSuccess,
-			Outcome = input.CommentOnSuccess ? outcome : null
+			Outcome = input.CommentOnSuccess ? outcome : null,
+			EntryFindings = entryFindings
 		};
-		await _metadataWriter.WriteAsync(metadata, ctx);
+		await _metadataWriter.WriteAsync(collector, metadata, ctx);
 	}
 
 	private string? ResolveProductsFromRepo(string repo)
