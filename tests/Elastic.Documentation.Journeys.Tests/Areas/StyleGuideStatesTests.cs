@@ -76,6 +76,7 @@ public partial class StyleGuideStatesTests(JourneyTarget target)
 				/style-guide/state/preview/api-operation-plain at 375px
 				/style-guide/state/preview/api-operation-union at 375px
 				/style-guide/state/preview/api-product at 375px
+				/style-guide/state/preview/api-schema at 375px
 				/style-guide/state/preview/isolated-article?flags=off at 375px
 				/style-guide/state/preview/isolated-branded?flags=off at 375px
 				/style-guide/state/preview/isolated-directives?flags=off at 375px

@@ -94,6 +94,7 @@ public static class StyleGuidePreviewCatalog
 			"API",
 			"An operation page that sets its own security: the Authentication section with a tab per scheme."
 		),
+		new("api-schema", "Type page", "API", "The page of one type: its properties, as a schema page writes them."),
 		new(
 			"api-operation-older-major",
 			"Operation in an older major",
