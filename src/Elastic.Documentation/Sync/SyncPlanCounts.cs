@@ -58,28 +58,32 @@ public sealed record SyncPlanCounts(
 [Constraints<SyncPlanCounts>]
 public static partial class SyncPlanCountsConstraints
 {
-	public static readonly Constraint<SyncPlanCounts> RemoteListingComplete = Constraints<SyncPlanCounts>.Always(
-		p => p.RemoteListingCompleted,
-		"Remote files were not read to completion, cannot validate deployment plan"
-	).Describe(
-		"The remote listing was read to completion; a partial listing would plan deletions or uploads against a bucket it has not seen."
-	);
-
-	public static readonly Constraint<SyncPlanCounts> SourceFilesPresent = Constraints<SyncPlanCounts>.Always(
-		p => p.TotalSourceFiles != 0,
-		"No files to sync"
-	).Describe("The build output has files to sync; an empty output would delete everything.");
-
-	public static readonly Constraint<SyncPlanCounts> SourceFileCountNotNegative = Constraints<SyncPlanCounts>.Always(
-		p => p.TotalSourceFiles >= 0,
-		"Total source files is negative, the plan file is corrupt or was edited by hand"
-	).Describe(
-		"The number of build output files is never negative; the planner counts a list, so only a corrupt or hand-edited plan file has a negative count."
-	);
-
-	public static readonly Constraint<SyncPlanCounts> DeleteRatioWithinThreshold = Constraints<SyncPlanCounts>.Check(
-		p => p.DeleteRatio > p.DeleteThreshold
-			? [Violation.Error($"Delete ratio is {p.DeleteRatio} which is greater than the threshold of {p.DeleteThreshold}")]
-			: []
-	).Describe("The share of remote files the plan deletes does not exceed the delete threshold.");
+	public static readonly ConstraintSet<SyncPlanCounts> Rules = Constraints<SyncPlanCounts>
+		.Define
+		.Must(p => p.RemoteListingCompleted, "Remote files were not read to completion, cannot validate deployment plan")
+		.Configure(
+			rule => rule.Named("remote-listing-complete").Describe(
+				"The remote listing was read to completion; a partial listing would plan deletions or uploads against a bucket it has not seen."
+			)
+		)
+		.Must(p => p.TotalSourceFiles != 0, "No files to sync")
+		.Configure(
+			rule => rule.Named("source-files-present").Describe(
+				"The build output has files to sync; an empty output would delete everything."
+			)
+		)
+		.Must(p => p.TotalSourceFiles >= 0, "Total source files is negative, the plan file is corrupt or was edited by hand")
+		.Configure(
+			rule => rule.Named("source-file-count-not-negative").Describe(
+				"The number of build output files is never negative; the planner counts a list, so only a corrupt or hand-edited plan file has a negative count."
+			)
+		)
+		.Add(
+			Constraints<SyncPlanCounts>.Check(
+				p => p.DeleteRatio > p.DeleteThreshold
+					? [Violation.Error($"Delete ratio is {p.DeleteRatio} which is greater than the threshold of {p.DeleteThreshold}")]
+					: []
+			).Describe("The share of remote files the plan deletes does not exceed the delete threshold."),
+			"delete-ratio-within-threshold"
+		);
 }

@@ -80,9 +80,17 @@ public class ChangelogPrepareArtifactService(
 			}
 		}
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-		var createRules = config?.Rules?.Create;
-		var changelogDir = config?.Bundle?.Directory ?? "docs/changelog";
+		// Unreadable means the configuration is invalid and its errors are already reported: no metadata from default rules.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
+		var createRules = config.Rules?.Create;
+		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 
 		var statusString = status.ToStringFast(true);
 		// Null-coalesce the nullable bool inputs into the metadata's concrete

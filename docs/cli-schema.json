@@ -174,7 +174,7 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Root directory of the documentation source. Defaults to cwd/docs.",
+          "summary": "Folder to search for docset.yml or _docset.yml: the folder itself, then its docs subfolder, then any subfolder. Defaults to the current folder.",
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -190,7 +190,7 @@
           "shortName": "o",
           "type": "string",
           "required": false,
-          "summary": "Destination for generated HTML. Defaults to .artifacts/html.",
+          "summary": "Destination for generated HTML. Defaults to .artifacts/docs/html in the git checkout of the documentation set.",
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -333,7 +333,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Root of the documentation source. Defaults to cwd/docs."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -388,7 +389,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation root. Defaults to cwd."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -698,8 +700,11 @@
         {
           "role": "flag",
           "name": "path",
+          "shortName": "p",
           "type": "string",
-          "required": false
+          "required": false,
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -778,7 +783,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation root. Defaults to cwd."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -837,7 +843,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation source directory. Defaults to the cwd/docs folder.",
+          "summary": "Documentation source directory. Folder to search for docset.yml or _docset.yml: the folder itself, then its docs subfolder, then any subfolder. Defaults to the current folder.",
+          "hidden": true,
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -1714,6 +1721,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to the built site. Defaults to .artifacts/docs/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -4988,7 +4996,8 @@
                       "type": "string",
                       "required": false,
                       "summary": "Directory that receives the generated entry before it is packaged",
-                      "defaultValue": ".artifacts/changelog-staging"
+                      "defaultValue": ".artifacts/changelog-staging",
+                      "hidden": true
                     },
                     {
                       "role": "flag",
@@ -4996,7 +5005,8 @@
                       "type": "string",
                       "required": false,
                       "summary": "Directory that receives the packaged entry and metadata.json",
-                      "defaultValue": ".artifacts/changelog-artifact"
+                      "defaultValue": ".artifacts/changelog-artifact",
+                      "hidden": true
                     },
                     {
                       "role": "flag",
@@ -5294,6 +5304,7 @@
             "type": "string",
             "required": false,
             "summary": "Output directory for the built portal. Defaults to .artifacts/codex/.",
+            "hidden": true,
             "validations": [
               {
                 "kind": "rejectSymbolicLinks"
@@ -5394,6 +5405,7 @@
               "type": "string",
               "required": false,
               "summary": "Output directory. Defaults to .artifacts/codex/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -5875,6 +5887,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to the portal output. Defaults to .artifacts/codex/docs/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -6392,6 +6405,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to links.json. Defaults to .artifacts/docs/html/links.json.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -6413,7 +6427,8 @@
               "shortName": "p",
               "type": "string",
               "required": false,
-              "summary": "Root of the documentation source. Defaults to cwd."
+              "summary": "Folder that --file is resolved against. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+              "hidden": true
             },
             {
               "role": "flag",
@@ -6960,7 +6975,8 @@
               "name": "output-dir",
               "type": "string",
               "required": false,
-              "summary": "Directory for the bundle file. Defaults to ./bundles."
+              "summary": "Directory for the bundle file. Defaults to ./bundles.",
+              "hidden": true
             },
             {
               "role": "flag",

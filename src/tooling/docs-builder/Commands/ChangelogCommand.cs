@@ -282,11 +282,17 @@ internal sealed partial class ChangelogCommands(
 			}
 
 			// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-			var bundleConfig = await new ChangelogConfigurationLoader(
+			var bundleLoad = await new ChangelogConfigurationLoader(
 				logFactory,
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+			// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+			var bundleConfig = bundleLoad switch
+			{
+				Loaded<ChangelogConfiguration> loaded => loaded.Value,
+				Unreadable<ChangelogConfiguration> => null
+			};
 #pragma warning disable CS0618
 			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
 			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
@@ -852,11 +858,17 @@ internal sealed partial class ChangelogCommands(
 			}
 
 			// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-			var bundleConfig = await new ChangelogConfigurationLoader(
+			var bundleLoad = await new ChangelogConfigurationLoader(
 				logFactory,
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+			// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
+			var bundleConfig = bundleLoad switch
+			{
+				Loaded<ChangelogConfiguration> loaded => loaded.Value,
+				Unreadable<ChangelogConfiguration> => null
+			};
 #pragma warning disable CS0618
 			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
 			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;

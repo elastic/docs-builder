@@ -7,6 +7,7 @@ using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.GitHub;
 using Elastic.Changelog.Tests.Changelogs;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Testing;
 using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Evaluation;
@@ -427,6 +428,48 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 	}
 
 	[Test]
+	public async Task PostComment_UnparsableStagedEntry_FallsBackToTheScrapedSections()
+	{
+		await WriteMetadata(BaseMetadata(status: "proceed", canCommit: false) with
+		{
+			Gate = ValidationGate.File,
+			ResolvedType = "breaking-change",
+			Impact = "Scraped impact.",
+			Action = "Scraped action."
+		});
+		WriteYaml("42.yaml", "type: [unclosed\ntitle: {");
+		var commentSvc = CreateCommentFake();
+
+		await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		A.CallTo(
+			() => commentSvc.UpsertStickyCommentAsync(
+				"elastic",
+				"test-repo",
+				42,
+				A<string>.That.Matches(b => b.Contains("Scraped impact.") && b.Contains("Scraped action.")),
+				A<CancellationToken>._
+			)
+		).MustHaveHappenedOnceExactly();
+	}
+
+	[Test]
+	public async Task PostComment_MetadataUnreadable_SkipsTheCommentLikeAMissingFile()
+	{
+		// Behaviour kept, candidate bug: an unreadable file is reported as "not found".
+		RunnerTempFileSystem.Directory.CreateDirectory(MetadataDir);
+		RunnerTempFileSystem.File.WriteAllText(MetadataPath, "{ not json");
+		var commentSvc = CreateCommentFake();
+
+		var result = await CreateService(commentSvc).PostComment(DefaultArgs(), CancellationToken.None);
+
+		result.Should().BeTrue();
+		A.CallTo(
+			() => commentSvc.UpsertStickyCommentAsync(A<string>._, A<string>._, A<int>._, A<string>._, A<CancellationToken>._)
+		).MustNotHaveHappened();
+	}
+
+	[Test]
 	public async Task PostComment_ConflictingImpactAction_RendersConflictBody()
 	{
 		await WriteMetadata(BaseMetadata(status: "conflicting-impact-action") with
@@ -566,10 +609,10 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 	{
 		await WriteMetadata(BaseMetadata() with { ConfigFile = Path.Join(Root, "docs", "changelog.yml") });
 
-		var written = await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
+		var written = (await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
 			MetadataPath,
 			CancellationToken.None
-		);
+		)).ValueOrNull();
 
 		written!.ConfigFile.Should().Be("docs/changelog.yml");
 	}
@@ -834,7 +877,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 
 		await WriteMetadata(BaseMetadata(status: "ok") with { Gate = ValidationGate.Entries });
 
-		var stored = await writer.ReadAsync(MetadataPath, CancellationToken.None);
+		var stored = (await writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
 		stored!.Gate.Should().Be(ValidationGate.Entries);
 		stored.CommentOnSuccess.Should().BeTrue();
 		stored.Outcome.Should().BeEquivalentTo(IncludedOutcome());
@@ -848,7 +891,7 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 
 		await WriteMetadata(BaseMetadata(status: "ok") with { PrNumber = 43 });
 
-		var stored = await writer.ReadAsync(MetadataPath, CancellationToken.None);
+		var stored = (await writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
 		stored!.Outcome.Should().BeNull();
 		stored.CommentOnSuccess.Should().BeFalse();
 	}
@@ -937,10 +980,10 @@ public class ChangelogGithubCommentServiceTests() : ChangelogTestBase()
 
 		await WriteMetadata(BaseMetadata(status: "ok") with { Gate = ValidationGate.File });
 
-		var metadata = await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
+		var metadata = (await new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem).ReadAsync(
 			MetadataPath,
 			CancellationToken.None
-		);
+		)).ValueOrNull();
 		metadata!.Gate.Should().Be(ValidationGate.File);
 		metadata.Notes.Should().ContainSingle();
 		metadata.Amends.Should().ContainSingle();

@@ -45,7 +45,15 @@ public class ChangelogPrEvaluationService(
 			return await SetOutputs(PrEvaluationResult.Skipped);
 		}
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) ?? ChangelogConfiguration.Default;
+		// A missing file loads the defaults; Unreadable means the configuration is invalid and its errors are already reported.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
 		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 
@@ -65,9 +73,15 @@ public class ChangelogPrEvaluationService(
 		var changelogFilePath = existingFilename != null ? $"{changelogDir}/{existingFilename}" : null;
 
 		// An entry file on the PR outranks the description for Impact and Action. Any author's file is checked the same way.
-		var breakingEntry = changelogFilePath != null && TryReadEntry(changelogFilePath) is { Type: ChangelogEntryType.BreakingChange } e
-			? e
-			: null;
+		var breakingEntry = changelogFilePath is null
+			? null
+			: TryReadEntry(changelogFilePath) switch
+			{
+				Loaded<ChangelogEntry> { Value.Type: ChangelogEntryType.BreakingChange } loaded => loaded.Value,
+				Loaded<ChangelogEntry> => null,
+				// The read logged why. Behaviour kept, candidate bug: an unreadable entry file is treated as no breaking entry, so the description decides.
+				Unreadable<ChangelogEntry> => null
+			};
 		if (
 			breakingEntry != null
 			&& await EvaluateEntryImpactAction(
@@ -479,16 +493,16 @@ public class ChangelogPrEvaluationService(
 
 	private static string Normalize(string? value) => (value ?? string.Empty).Replace("\r\n", "\n").Trim();
 
-	private ChangelogEntry? TryReadEntry(string entryPath)
+	private LoadResult<ChangelogEntry> TryReadEntry(string entryPath)
 	{
 		try
 		{
-			return ReleaseNotesSerialization.DeserializeEntry(_fileSystem.File.ReadAllText(entryPath));
+			return new Loaded<ChangelogEntry>(ReleaseNotesSerialization.DeserializeEntry(_fileSystem.File.ReadAllText(entryPath)), []);
 		}
 		catch (Exception ex) when (ex is YamlException or IOException or UnauthorizedAccessException)
 		{
 			_logger.LogWarning(ex, "Could not read changelog entry file {File}", entryPath);
-			return null;
+			return new Unreadable<ChangelogEntry>([new Diagnostic { Severity = Severity.Warning, File = entryPath, Message = ex.Message }]);
 		}
 	}
 
