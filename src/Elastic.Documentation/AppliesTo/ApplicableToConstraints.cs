@@ -17,21 +17,28 @@ namespace Elastic.Documentation.AppliesTo;
 [Constraints<ApplicableTo>]
 public static partial class ApplicableToConstraints
 {
-	public static readonly Constraint<ApplicableTo> VersionlessKeysHaveNoVersion = Constraints<ApplicableTo>.Each(
-		Collections,
-		c => !c.Versionless || !c.Items.Any(IsVersioned),
-		c =>
-			$"Can't specify a version for '{c.Key}' because this product is not versioned. Remove the version, or use 'stack:' for version-specific requirements."
-	).Describe(
-		"M94: ess, ech and serverless (and its projects) take no version; a version there is rejected by the YAML reader but not by the model."
-	);
-
-	public static readonly Constraint<ApplicableTo> ApplicabilityVersionsConsistent = Constraints<ApplicableTo>.EachCheck(
-		a => Collections(a).Where(c => !c.Versionless),
-		(_, c) => InconsistentVersions(c.Key, c.Items)
-	).Describe(
-		"M96: Per key, one version per lifecycle, at most one '+' (greater-than-or-equal), range min <= max, and no overlapping ranges."
-	);
+	public static readonly ConstraintSet<ApplicableTo> Rules = Constraints<ApplicableTo>
+		.Define
+		.Add(
+			Constraints<ApplicableTo>.Each(
+				Collections,
+				c => !c.Versionless || !c.Items.Any(IsVersioned),
+				c =>
+					$"Can't specify a version for '{c.Key}' because this product is not versioned. Remove the version, or use 'stack:' for version-specific requirements."
+			).Describe(
+				"M94: ess, ech and serverless (and its projects) take no version; a version there is rejected by the YAML reader but not by the model."
+			),
+			"versionless-keys-have-no-version"
+		)
+		.Add(
+			Constraints<ApplicableTo>.EachCheck(
+				a => Collections(a).Where(c => !c.Versionless),
+				(_, c) => InconsistentVersions(c.Key, c.Items)
+			).Describe(
+				"M96: Per key, one version per lifecycle, at most one '+' (greater-than-or-equal), range min <= max, and no overlapping ranges."
+			),
+			"applicability-versions-consistent"
+		);
 
 	/// <summary>Every key of the block that is set, with its collection; keys are named as the YAML reader names them in its findings (the underscore form of the product keys, e.g. <c>apm_agent_java</c>, not the hyphenated JSON name).</summary>
 	public static IEnumerable<(string Key, AppliesCollection Items, bool Versionless)> Collections(ApplicableTo a)

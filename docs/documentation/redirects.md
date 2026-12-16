@@ -39,6 +39,12 @@ If you get validation errors about the redirect, double check that your changes 
 
 Running `docs-builder diff validate` will give you feedback on whether all necessary redirect rules are in place after your changes. It will also run on pull requests.
 
+Redirects are optional for a repository that is not published through the assembled documentation site, and the validation passes when there is no `redirects.yml`.
+
+Redirects are required for every repository that is listed in [`config/assembler.yml`](https://github.com/elastic/docs-builder/blob/main/config/assembler.yml) and publishes docs (that is, not marked `skip: true`), private repositories included. For these repositories `diff validate` treats a missing `redirects.yml` as an empty one: deleting or renaming a Markdown page (outside `_snippets` and the excluded paths) fails the check until you create `redirects.yml` next to `docset.yml` and add the redirect. The repository is identified by the name of the git remote, or by `GITHUB_REPOSITORY` when the checkout has no remote.
+
+The docset can sit anywhere in the repository, for example in `generated/docs`; changed files are resolved relative to the repository root.
+
 ## File location
 
 Redirects are configured at the content set-level.

@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
@@ -25,7 +26,14 @@ public class ChangelogGithubDecisionService(ILoggerFactory logFactory, IRunnerTe
 	/// </summary>
 	public async Task<bool> RecordDecision(GithubDecisionArguments input, Cancel ctx)
 	{
-		var existing = await _writer.ReadAsync(input.MetadataPath, ctx);
+		var read = await _writer.ReadAsync(input.MetadataPath, ctx);
+		var existing = read switch
+		{
+			Loaded<GithubDecisionMetadata> loaded => loaded.Value,
+			Missing => null,
+			// The read logged why. Behaviour kept, candidate bug: an unreadable file is reported below as "not found".
+			Unreadable<GithubDecisionMetadata> => null
+		};
 		if (existing is null)
 		{
 			_logger.LogWarning("Decision metadata not found at {Path} — nothing to amend", input.MetadataPath);

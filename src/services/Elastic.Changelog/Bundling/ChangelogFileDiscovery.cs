@@ -4,6 +4,8 @@
 
 using System.IO.Abstractions;
 using Microsoft.Extensions.Logging;
+using SharpYaml;
+using SharpYaml.Model;
 
 namespace Elastic.Changelog.Bundling;
 
@@ -35,7 +37,7 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 			if (fileName.Equals(outputFileName, StringComparison.OrdinalIgnoreCase))
 				continue;
 
-			// Check if file is a bundle file by looking for "entries:" key (unique to bundle files)
+			// A bundle has a top-level "entries" key; an entry's text can mention the word without being one
 			if (await IsBundleFileAsync(filePath, fileName, ctx))
 				continue;
 
@@ -50,11 +52,16 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 		try
 		{
 			var fileContent = await fileSystem.File.ReadAllTextAsync(filePath, ctx);
-			// Bundle files have "entries:" at root level, changelog files don't
+			// Cheap pre-check: a bundle's text always contains both words, so most entries never reach the YAML parse.
 			if (fileContent.Contains("entries:", StringComparison.Ordinal) && fileContent.Contains("products:", StringComparison.Ordinal))
 			{
-				logger.LogDebug("Skipping bundle file: {FileName}", fileName);
-				return true;
+				var isBundle = HasTopLevelEntries(fileContent);
+				// A file that is not valid YAML keeps being skipped, as it was before the structural check
+				if (isBundle ?? true)
+				{
+					logger.LogDebug("Skipping bundle file: {FileName}", fileName);
+					return true;
+				}
 			}
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
@@ -65,5 +72,21 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 		}
 
 		return false;
+	}
+
+	/// <summary>Whether the YAML document has a top-level <c>entries</c> key (the bundle shape), or <c>null</c> when it cannot be parsed.</summary>
+	private static bool? HasTopLevelEntries(string content)
+	{
+		try
+		{
+			var documents = YamlStream.Load(new StringReader(content));
+			if (documents.Count == 0 || documents[0].Contents is not YamlMapping mapping)
+				return false;
+			return mapping.Any(pair => pair.Key is YamlValue { Value: "entries" });
+		}
+		catch (Exception ex) when (ex is YamlException or InvalidOperationException or ArgumentException)
+		{
+			return null;
+		}
 	}
 }

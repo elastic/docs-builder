@@ -38,7 +38,12 @@ public class InboundLinkCheckSnapshotTests
 		}
 	}
 
-	private static LinkManifest Repository(string name, string[] crossLinks, string pages) =>
+	private static LinkManifest Repository(
+		string name,
+		string[] crossLinks,
+		string pages,
+		string redirects = """{ "moved.md": { "to": "page.md" } }"""
+	) =>
 		LinkManifestJson.Read(
 			$$"""
 			{
@@ -46,7 +51,7 @@ public class InboundLinkCheckSnapshotTests
 			  "url_path_prefix": "/elastic/{{name}}/tree/main",
 			  "cross_links": [{{string.Join(", ", crossLinks.Select(l => $"\"{l}\""))}}],
 			  "links": {{pages}},
-			  "redirects": { "moved.md": { "to": "page.md" } }
+			  "redirects": {{redirects}}
 			}
 			"""
 		);
@@ -88,14 +93,15 @@ public class InboundLinkCheckSnapshotTests
 	private static LinkRegistryEntry Entry(string name) =>
 		new() { Repository = name, Branch = "main", ETag = "etag", Path = $"elastic/{name}/main/links.json" };
 
-	private static string Validate(string? linksTo, string? linksFrom)
+	private static string Validate(string? linksTo, string? linksFrom) => Validate(Index(), linksTo, linksFrom);
+
+	private static string Validate(FetchedCrossLinks index, string? linksTo, string? linksFrom)
 	{
 		var service = new LinkIndexService(NullLoggerFactory.Instance, new MockFileSystem());
 		var filterType = typeof(LinkIndexService).GetNestedType("RepositoryFilter", BindingFlags.NonPublic)!;
 		var filter = Activator.CreateInstance(filterType, nonPublic: true)!;
 		filterType.GetProperty("LinksTo")!.SetValue(filter, linksTo);
 		filterType.GetProperty("LinksFrom")!.SetValue(filter, linksFrom);
-		var index = Index();
 		var method = typeof(LinkIndexService).GetMethod("ValidateCrossLinks", BindingFlags.NonPublic | BindingFlags.Instance)!;
 		var collector = new CapturingCollector();
 
@@ -105,6 +111,80 @@ public class InboundLinkCheckSnapshotTests
 		_ = sb.Append("passed: ").AppendLine(result ? "true" : "false");
 		_ = sb.Append(collector.Diagnostics.ToSnapshotText());
 		return sb.ToString();
+	}
+
+	private static FetchedCrossLinks IndexWithRedirects() =>
+		new()
+		{
+			DeclaredRepositories = ["alpha", "beta", "gamma"],
+			LinkReferences = new Dictionary<string, LinkManifest>
+			{
+				["alpha"] = Repository(
+					"alpha",
+					["beta://missing-listed.md"],
+					"""{ "index.md": {} }""",
+					"""
+					{
+					  "valid.md": { "to": "beta://page.md" },
+					  "missing.md": { "to": "beta://missing.md" },
+					  "listed.md": { "to": "beta://missing-listed.md" },
+					  "local.md": { "to": "not-there.md" },
+					  "external.md": { "to": "https://example.org/gone" },
+					  "gamma.md": { "to": "gamma://gone.md" },
+					  "many.md": { "many": [ { "to": "beta://many-missing.md" }, { "to": "gamma://page.md" }, { "to": "local-rule.md" } ] }
+					}
+					"""
+				),
+				["beta"] = Repository("beta", [], """{ "page.md": {} }"""),
+				["gamma"] = Repository("gamma", [], """{ "page.md": {} }""")
+			}.ToFrozenDictionary(),
+			LinkIndexEntries = new Dictionary<string, LinkRegistryEntry>
+			{
+				["alpha"] = Entry("alpha"),
+				["beta"] = Entry("beta"),
+				["gamma"] = Entry("gamma")
+			}.ToFrozenDictionary()
+		};
+
+	[Test]
+	public void Validate_RedirectsIntoOtherRepositories_ReportsTheDanglingTargets() =>
+		Validate(IndexWithRedirects(), null, null).Should().MatchSnapshot();
+
+	[Test]
+	public void Validate_RedirectsLinksToOneRepository_OnlyChecksRedirectsIntoIt() =>
+		Validate(IndexWithRedirects(), "gamma", null).Should().MatchSnapshot();
+
+	[Test]
+	public void Validate_RedirectsLinksFromARepositoryWithoutRedirects_Passes() =>
+		Validate(IndexWithRedirects(), null, "beta").Should().MatchInlineSnapshot("""
+			passed: true
+
+			""");
+
+	[Test]
+	public void Validate_RedirectsWithValidLocalAndExternalTargetsOnly_Passes()
+	{
+		var index = IndexWithRedirects();
+		var references = new Dictionary<string, LinkManifest>(index.LinkReferences)
+		{
+			["alpha"] = Repository(
+				"alpha",
+				[],
+				"""{ "index.md": {} }""",
+				"""{ "valid.md": { "to": "beta://page.md" }, "local.md": { "to": "not-there.md" }, "external.md": { "to": "https://example.org/gone" } }"""
+			)
+		};
+		var valid = new FetchedCrossLinks
+		{
+			DeclaredRepositories = index.DeclaredRepositories,
+			LinkReferences = references.ToFrozenDictionary(),
+			LinkIndexEntries = index.LinkIndexEntries
+		};
+
+		Validate(valid, null, null).Should().MatchInlineSnapshot("""
+			passed: true
+
+			""");
 	}
 
 	[Test]
