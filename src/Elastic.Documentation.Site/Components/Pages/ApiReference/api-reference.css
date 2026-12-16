@@ -4351,3 +4351,68 @@ body[data-api-column-dragging] {
 .api-rail-toc .sidebar-link:hover {
 	color: var(--color-heading);
 }
+
+/* A sample docs-builder built says so at the end of its own code block, so the note is about this sample and no other.
+   It is part of the scrolling code area (so the strip height measured from it counts the note) but not of the code:
+   selection and the copy button leave it out, like the line numbers. */
+#api-examples-panel .api-code-carousel-card-note {
+	/* Pinned to the bottom-right of the visible code, not to the code: it neither rides along a wide line's horizontal
+	   scroll nor disappears below a long body. Sticky keeps it in flow, so the strip height still counts it. */
+	position: sticky;
+	bottom: 0;
+	left: 0;
+	margin: 0;
+	padding: 2px 14px 10px;
+	background: var(--api-code-bg);
+	color: var(--api-code-muted);
+	font-size: var(--text-xs);
+	line-height: 1.45;
+	/* Right-aligned, it reads as an attribution under the code rather than as one more line of it. */
+	text-align: right;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* In a response the note sits in .example-media-body, and a sticky box cannot leave its parent: the media body
+   spans the full code width so the note can stay put, and everything in it that is not code keeps to the visible
+   width and to the left. The panel is the container because, as a block inside the scroll body, it is exactly the
+   visible width; 100cqi of the scroll body itself would include its vertical scrollbar. */
+#api-examples-panel .example-response-panel {
+	container-type: inline-size;
+}
+
+#api-examples-panel .example-media-body {
+	width: max-content;
+	min-width: 100%;
+
+	> :not(.notranslate) {
+		position: sticky;
+		left: 0;
+		box-sizing: border-box;
+		width: 100cqi;
+	}
+}
+
+/* The short line carries the full explanation in a tooltip; the dotted underline says there is one. */
+.api-code-carousel-card-note > span {
+	cursor: help;
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+}
+
+.api-code-carousel-card-note > span:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+.responses-block {
+	margin-top: var(--space-6);
+}
+
+/* A constraint and the separator before it wrap as one, so no line starts with a lone separator. */
+.schema-type-group {
+	display: inline-flex;
+	min-width: 0;
+	max-width: 100%;
+}
