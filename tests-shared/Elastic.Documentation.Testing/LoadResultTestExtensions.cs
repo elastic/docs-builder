@@ -10,4 +10,7 @@ public static class LoadResultTestExtensions
 {
 	/// <summary>The loaded record, null when the load is <see cref="Unreadable{T}"/>. For assertions only: product code matches on the case.</summary>
 	public static T? ValueOrNull<T>(this LoadResult<T> result) where T : class => result is Loaded<T> loaded ? loaded.Value : null;
+
+	/// <summary>The loaded record, null when the source is <see cref="Missing"/> or <see cref="Unreadable{T}"/>. For assertions only: product code matches on the case.</summary>
+	public static T? ValueOrNull<T>(this ReadResult<T> result) where T : class => result is Loaded<T> loaded ? loaded.Value : null;
 }

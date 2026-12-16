@@ -30,13 +30,42 @@ public class LoaderReturnConventionTests
 		"ChangelogBundlingService.ReadLocalEntriesAsync",
 		"ChangelogConfigurationLoader.LoadPublishBlocker",
 		"FileFilterLoader.ReadListLinesAsync",
-		"GithubDecisionMetadataWriter.ReadAsync",
 		"GraphQlPullRequestSummaryProvider.ReadAsync",
-		"NotesIndexReconciler.ReadIndexPathsAsync",
 		"RedirectFile.ReadLinkRedirect",
 		"RedirectFile.ReadManyRedirects",
 		"RedirectFile.ReadRedirects"
 	};
+
+	// Loaders that still report through a bool and an out parameter; converting one means deleting its entry.
+	private static readonly HashSet<string> OutDebt = new(StringComparer.Ordinal)
+	{
+		"ChangelogBundleAmendService.TryDeserializeAmend",
+		"GitRemoteConfigurationReader.TryReadOriginUrl",
+		"GitRemoteConfigurationReader.TryReadOriginUrlFromConfigPath",
+		"PreviewProblemsFile.TryRead"
+	};
+
+	[Test]
+	public void Loaders_DoNotReportThroughBoolAndOut_BeyondTheKnownDebt()
+	{
+		var offenders = AllLoaderMethods()
+			.Where(
+				m => m.Name.StartsWith("Try", StringComparison.Ordinal) && m.ReturnType == typeof(bool) && m.GetParameters().Any(
+					p => p.IsOut && !p.ParameterType.GetElementType()!.IsValueType
+				)
+			)
+			.Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
+			.Distinct(StringComparer.Ordinal)
+			.Order(StringComparer.Ordinal)
+			.ToList();
+
+		offenders
+			.Except(OutDebt)
+			.ToList()
+			.Should()
+			.BeEmpty("a loader returns LoadResult<T> or another explicit union, never bool plus an out record");
+		OutDebt.Except(offenders).Should().BeEmpty("these loaders no longer use bool and out: remove them from the debt list");
+	}
 
 	[Test]
 	public void Loaders_DoNotReturnANullablePayload_BeyondTheKnownDebt()
@@ -50,26 +79,30 @@ public class LoaderReturnConventionTests
 	private static IEnumerable<string> Offenders()
 	{
 		var nullability = new NullabilityInfoContext();
-		return LoaderAssemblies
-			.SelectMany(a => a.GetTypes())
-			.SelectMany(
-				t => t.GetMethods(
-					BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly
-				)
-			)
-			.Where(m => IsLoaderName(m.Name) && !m.IsSpecialName && !IsSerializationMachinery(m.DeclaringType!))
+		return AllLoaderMethods()
 			.Where(m => ReturnsNullablePayload(m, nullability))
 			.Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
 			.Distinct(StringComparer.Ordinal)
 			.Order(StringComparer.Ordinal);
 	}
 
+	private static IEnumerable<MethodInfo> AllLoaderMethods() =>
+		LoaderAssemblies
+			.SelectMany(a => a.GetTypes())
+			.SelectMany(
+				t => t.GetMethods(
+					BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly
+				)
+			)
+			.Where(m => IsLoaderName(m.Name) && !m.IsSpecialName && !IsSerializationMachinery(m.DeclaringType!));
+
 	// YAML converters must return null for a null node, and the generated YamlStaticContext reads: neither is a loader.
 	private static bool IsSerializationMachinery(Type type) =>
 		type.Name.EndsWith("Converter", StringComparison.Ordinal) || type.Name == "YamlStaticContext" || type.Name.StartsWith('<');
 
-	private static bool IsLoaderName(string name) =>
-		name.StartsWith("Load", StringComparison.Ordinal) || name.StartsWith("Read", StringComparison.Ordinal);
+	private static bool IsLoaderName(string name) => LoaderPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+
+	private static readonly string[] LoaderPrefixes = ["Load", "Read", "TryLoad", "TryRead", "TryDeserialize"];
 
 	private static bool ReturnsNullablePayload(MethodInfo method, NullabilityInfoContext nullability)
 	{

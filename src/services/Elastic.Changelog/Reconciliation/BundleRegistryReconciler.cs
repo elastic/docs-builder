@@ -8,6 +8,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Elastic.Changelog.Uploading;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Versions;
 using Microsoft.Extensions.Logging;
@@ -280,10 +281,20 @@ public sealed class BundleRegistryReconciler(
 	/// </summary>
 	private async Task<string?> ComputeTarget(ChangelogScope scope, string file, Cancel ctx)
 	{
-		var bundle = await TryReadBundle(scope, file, ctx);
-		if (bundle is null)
-			return null;
+		var read = await TryReadBundle(scope, file, ctx);
+		return read switch
+		{
+			Loaded<Bundle> loaded => await TargetOfBundle(scope, file, loaded.Value, ctx),
+			Missing => null,
+			// The read already logged why. The null target is written to the registry, and an unchanged ETag reuses it later,
+			// so unlike a missing bundle this never self-corrects.
+			// Behaviour kept, candidate bug: a transient read failure is recorded like an absent object.
+			Unreadable<Bundle> => null
+		};
+	}
 
+	private async Task<string?> TargetOfBundle(ChangelogScope scope, string file, Bundle bundle, Cancel ctx)
+	{
 		if (bundle.Products.Count > 0)
 			return TargetForProduct(bundle, scope.Group);
 
@@ -292,21 +303,27 @@ public sealed class BundleRegistryReconciler(
 			return null;
 
 		var parent = await TryReadBundle(scope, parentFile, ctx);
-		if (parent is null || parent.Products.Count == 0)
+		return parent switch
 		{
-			_logger.LogWarning(
-				"Amend {Prefix}{File} has no parent bundle {Parent} in the public bucket yet; recording a null target",
-				scope.Prefix,
-				file,
-				parentFile
-			);
-			return null;
-		}
-
-		return TargetForProduct(parent, scope.Group);
+			Loaded<Bundle> { Value.Products.Count: > 0 } loaded => TargetForProduct(loaded.Value, scope.Group),
+			Loaded<Bundle> => NoParentTarget(scope, file, parentFile),
+			Missing => NoParentTarget(scope, file, parentFile),
+			Unreadable<Bundle> => NoParentTarget(scope, file, parentFile)
+		};
 	}
 
-	private async Task<Bundle?> TryReadBundle(ChangelogScope scope, string file, Cancel ctx)
+	private string? NoParentTarget(ChangelogScope scope, string file, string parentFile)
+	{
+		_logger.LogWarning(
+			"Amend {Prefix}{File} has no parent bundle {Parent} in the public bucket yet; recording a null target",
+			scope.Prefix,
+			file,
+			parentFile
+		);
+		return null;
+	}
+
+	private async Task<ReadResult<Bundle>> TryReadBundle(ChangelogScope scope, string file, Cancel ctx)
 	{
 		try
 		{
@@ -318,16 +335,18 @@ public sealed class BundleRegistryReconciler(
 			await using var stream = response.ResponseStream;
 			using var reader = new StreamReader(stream);
 			var content = await reader.ReadToEndAsync(ctx);
-			return ReleaseNotesSerialization.DeserializeBundle(content);
+			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(content), []);
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
-			return null;
+			return new Missing();
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			_logger.LogWarning(ex, "Could not read bundle target from {Prefix}{File}; recording a null target", scope.Prefix, file);
-			return null;
+			return new Unreadable<Bundle>([
+				new Diagnostic { Severity = Severity.Warning, File = scope.Prefix + file, Message = ex.Message }
+			]);
 		}
 	}
 

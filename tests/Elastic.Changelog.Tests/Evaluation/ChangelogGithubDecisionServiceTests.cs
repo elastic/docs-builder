@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Tests.Changelogs;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
@@ -27,7 +28,7 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 	private async Task<GithubDecisionMetadata?> ReadMetadata()
 	{
 		var writer = new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem);
-		return await writer.ReadAsync(MetadataPath, CancellationToken.None);
+		return (await writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
 	}
 
 	private static GithubDecisionMetadata BaseMetadata(int prNumber = 42) =>
@@ -61,6 +62,20 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 		updated.Should().NotBeNull();
 		updated.CommitOutcome.Should().Be(CommitOutcome.Committed);
 		updated.CommittedFile.Should().Be("docs/changelog/42.yaml");
+	}
+
+	[Test]
+	public async Task RecordDecision_MetadataUnreadable_ReturnsTrueAndLeavesTheFileAlone()
+	{
+		// Behaviour kept, candidate bug: an unreadable file gets the "not found" treatment.
+		RunnerTempFileSystem.Directory.CreateDirectory(RunnerTempFileSystem.Path.GetDirectoryName(MetadataPath)!);
+		RunnerTempFileSystem.File.WriteAllText(MetadataPath, "{ not json");
+		var args = new GithubDecisionArguments { MetadataPath = MetadataPath, CommitOutcome = CommitOutcome.Failed };
+
+		var result = await CreateService().RecordDecision(args, CancellationToken.None);
+
+		result.Should().BeTrue();
+		RunnerTempFileSystem.File.ReadAllText(MetadataPath).Should().Be("{ not json");
 	}
 
 	[Test]
