@@ -69,16 +69,19 @@ public record UnifiedReleaseNotesBuildOptions
 
 /// <summary>
 /// Builds the unified release notes site. The docset is synthesized in an in-memory file system from
-/// <c>products.yml</c>, the bundles are copied into it, and the result is written to a real output folder.
+/// <c>products.yml</c>, the bundles are copied into it, and the result is written to the output folder of the file system the
+/// service is given: the real one by default, an in-memory one in tests.
 /// </summary>
 public class UnifiedReleaseNotesBuildService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	IFileSystem? fileSystem = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<UnifiedReleaseNotesBuildService>();
+	private readonly IFileSystem _fileSystem = fileSystem ?? new FileSystem();
 
 	private sealed record ProductBundles(
 		ProductVersions Versions,
@@ -101,7 +104,7 @@ public class UnifiedReleaseNotesBuildService(
 			return false;
 		}
 
-		var realFs = new FileSystem();
+		var realFs = _fileSystem;
 		var bundles = await LoadBundlesAsync(collector, realFs, products, options, ctx);
 		if (bundles.Count == 0)
 		{
