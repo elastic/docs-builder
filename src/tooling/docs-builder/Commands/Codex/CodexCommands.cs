@@ -46,7 +46,7 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 		bool strict = false,
 		bool fetchLatest = false,
 		bool assumeCloned = false,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		bool serve = false,
 		CancellationToken ct = default
 	)
@@ -132,7 +132,7 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	public async Task<int> Build(
 		[Argument, Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo config,
 		bool strict = false,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		CancellationToken ct = default
 	)
 	{
@@ -168,7 +168,7 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	[NoOptionsInjection]
 	public async Task Serve(
 		int port = 4000,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
+		[Hidden(Schema = true)][Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
 		bool watch = false,
 		CancellationToken ct = default
 	)
