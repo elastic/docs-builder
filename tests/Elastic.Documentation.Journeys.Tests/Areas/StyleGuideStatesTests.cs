@@ -69,6 +69,7 @@ public partial class StyleGuideStatesTests(JourneyTarget target)
 				"""
 				/style-guide/state/preview/api-group at 375px
 				/style-guide/state/preview/api-operation at 375px
+				/style-guide/state/preview/api-operation-auth at 375px
 				/style-guide/state/preview/api-operation-deprecated at 375px
 				/style-guide/state/preview/api-operation-next at 375px
 				/style-guide/state/preview/api-operation-older-major at 375px
