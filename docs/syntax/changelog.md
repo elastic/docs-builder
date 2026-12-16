@@ -473,6 +473,8 @@ This prevents silent data loss where changelog entries would be quietly omitted 
 
 To fix this, re-create the bundle so every entry is embedded. Refer to [](/data/release-notes/local-bundles.md).
 
+A bundle file that cannot be read (a permission or disk error) or parsed is skipped with a warning that names the file. The other bundles of the folder still render.
+
 `release amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
 
 ## Example

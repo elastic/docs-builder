@@ -10,6 +10,7 @@ using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
+using FakeItEasy;
 
 namespace Elastic.Documentation.Navigation.Tests.Codex;
 
@@ -52,6 +53,53 @@ public class CodexConfigurationLoaderTests()
 			return false;
 		config = loaded.Value;
 		return true;
+	}
+
+	private sealed class DisposalTrackingStream(byte[] content) : MemoryStream(content)
+	{
+		public bool Disposed { get; private set; }
+
+		protected override void Dispose(bool disposing)
+		{
+			Disposed = true;
+			base.Dispose(disposing);
+		}
+	}
+
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public void Load_ClosesTheFileItOpened(bool readSucceeds)
+	{
+		var stream = new DisposalTrackingStream(System.Text.Encoding.UTF8.GetBytes(ValidConfig));
+		var configFile = A.Fake<IFileInfo>();
+		_ = A.CallTo(() => configFile.Exists).Returns(true);
+		_ = A.CallTo(() => configFile.OpenText()).ReturnsLazily(() => new StreamReader(readSucceeds ? stream : new ThrowingStream(stream)));
+
+		_ = CodexConfigurationLoader.Load(configFile, ConfigPath);
+
+		stream.Disposed.Should().BeTrue();
+	}
+
+	private sealed class ThrowingStream(Stream inner) : Stream
+	{
+		public override bool CanRead => true;
+		public override bool CanSeek => false;
+		public override bool CanWrite => false;
+		public override long Length => inner.Length;
+		public override long Position { get => inner.Position; set => throw new NotSupportedException(); }
+		public override void Flush() { }
+		public override int Read(byte[] buffer, int offset, int count) => throw new IOException("disk");
+		public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+		public override void SetLength(long value) => throw new NotSupportedException();
+		public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing)
+				inner.Dispose();
+			base.Dispose(disposing);
+		}
 	}
 
 	[Test]

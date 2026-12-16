@@ -486,8 +486,14 @@ public partial class ChangelogBundlingService(
 			{
 				// Discover changelog files
 				var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
-				var yamlFiles = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
+				if (
+					(await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx)).Report(
+						collector
+					) is not Loaded<IReadOnlyList<string>> discovered
+				)
+					return false;
 
+				var yamlFiles = discovered.Value;
 				if (yamlFiles.Count == 0)
 				{
 					collector.EmitError(directory, "No YAML files found in directory");
@@ -1276,13 +1282,33 @@ public partial class ChangelogBundlingService(
 		}
 
 		var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
-		var yamlFiles = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
-		var entries = new List<(string FileName, string Content)>(yamlFiles.Count);
-		foreach (var filePath in yamlFiles)
+		var discovery = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
+		if (discovery is not Loaded<IReadOnlyList<string>> discovered)
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>(discovery.Findings());
+
+		var entries = new List<(string FileName, string Content)>(discovered.Value.Count);
+		var unreadable = new List<Diagnostic>();
+		foreach (var filePath in discovered.Value)
 		{
-			var content = await _fileSystem.File.ReadAllTextAsync(filePath, ctx);
-			entries.Add((_fileSystem.Path.GetFileName(filePath), content));
+			var fileName = _fileSystem.Path.GetFileName(filePath);
+			try
+			{
+				entries.Add((fileName, await _fileSystem.File.ReadAllTextAsync(filePath, ctx)));
+			}
+			catch (Exception ex) when (ReadFailure.Matches(ex))
+			{
+				_logger.LogDebug(ex, "Could not read {Path}", filePath);
+				unreadable.Add(new Diagnostic
+				{
+					Severity = Severity.Error,
+					File = filePath,
+					Message = $"Couldn't read '{fileName}' ({ex.Message}). Check that you can open the file, then run the command again."
+				});
+			}
 		}
+
+		if (unreadable.Count > 0)
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>(unreadable);
 
 		return new Loaded<IReadOnlyList<(string FileName, string Content)>>(entries, []);
 	}

@@ -2,9 +2,13 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
+using FakeItEasy;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Changelog.Tests.Changelogs;
@@ -80,7 +84,7 @@ public class ChangelogFileDiscoveryTests : ChangelogTestBase
 			FileSystem.Path.Join(_dir, output),
 			TestContext.Current!.Execution.CancellationToken
 		);
-		return [.. files.Select(FileSystem.Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal)!];
+		return [.. files.OrThrow().Select(FileSystem.Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal)!];
 	}
 
 	[Test]
@@ -155,5 +159,41 @@ public class ChangelogFileDiscoveryTests : ChangelogTestBase
 		result.Should().BeTrue();
 		FileSystem.File.Exists(FileSystem.Path.Join(_dir, "1001.yaml")).Should().BeFalse();
 		FileSystem.File.Exists(FileSystem.Path.Join(_dir, "9.3.0.yaml")).Should().BeTrue();
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public async Task Discover_FileThatCannotBeRead_IsUnreadableNamingEveryUnreadableFile(Type failure)
+	{
+		Write("1001.yaml", EntryMentioningBundleKeys);
+		Write("1002.yaml", EntryMentioningBundleKeys);
+		Write("1003.yaml", EntryMentioningBundleKeys);
+		var unreadable = FileSystem.Path.Join(_dir, "1002.yaml");
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+
+		var result = await new ChangelogFileDiscovery(fileSystem, NullLogger.Instance).DiscoverChangelogFilesAsync(
+			_dir,
+			FileSystem.Path.Join(_dir, "out.yaml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		(result is Unreadable<IReadOnlyList<string>>).Should().BeTrue();
+		result
+			.Findings()
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(
+				d => d.Severity == Severity.Error && d.File == unreadable && d.Message.Contains("'1002.yaml'") && d.Message.Contains(
+					"denied"
+				)
+			);
 	}
 }

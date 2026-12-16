@@ -164,7 +164,8 @@ public class BundleLoader(IFileSystem fileSystem)
 	}
 
 	/// <summary>
-	/// Loads a single bundle from a file. A file that does not parse is <see cref="Unreadable{T}"/>, with a warning that says why.
+	/// Loads a single bundle from a file. A file that cannot be read or does not parse is <see cref="Unreadable{T}"/>, with a warning that names it and says why,
+	/// so the other bundles of the folder still load.
 	/// </summary>
 	private LoadResult<Bundle> LoadBundle(string filePath)
 	{
@@ -173,15 +174,16 @@ public class BundleLoader(IFileSystem fileSystem)
 			var bundleContent = fileSystem.File.ReadAllText(filePath);
 			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(bundleContent), []);
 		}
-		catch (YamlException e)
+		catch (Exception e) when (ReadFailure.Matches(e))
 		{
 			var fileName = fileSystem.Path.GetFileName(filePath);
+			var what = e is YamlException ? "parse" : "read";
 			return new Unreadable<Bundle>([
 				new Diagnostic
 				{
 					Severity = Severity.Warning,
 					File = filePath,
-					Message = $"Failed to parse changelog bundle '{fileName}': {e.Message}"
+					Message = $"Failed to {what} changelog bundle '{fileName}': {e.Message}"
 				}
 			]);
 		}

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.Documentation.Diagnostics;
 using Microsoft.Extensions.Logging;
 using SharpYaml;
 using SharpYaml.Model;
@@ -16,8 +17,10 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 {
 	/// <summary>
 	/// Discovers changelog YAML files in the specified directory, excluding bundle files and the output file.
+	/// A file that cannot be read makes the result <see cref="Unreadable{T}"/>, with an error for every such file: a bundle or a removal
+	/// built from the rest would silently leave it out.
 	/// </summary>
-	public async Task<IReadOnlyList<string>> DiscoverChangelogFilesAsync(string directory, string outputPath, Cancel ctx)
+	public async Task<LoadResult<IReadOnlyList<string>>> DiscoverChangelogFilesAsync(string directory, string outputPath, Cancel ctx)
 	{
 		var outputFileName = fileSystem.Path.GetFileName(outputPath);
 
@@ -29,6 +32,7 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 			.ToList();
 
 		var yamlFiles = new List<string>();
+		var unreadable = new List<Diagnostic>();
 		foreach (var filePath in allYamlFiles)
 		{
 			var fileName = fileSystem.Path.GetFileName(filePath);
@@ -37,41 +41,55 @@ public class ChangelogFileDiscovery(IFileSystem fileSystem, ILogger logger)
 			if (fileName.Equals(outputFileName, StringComparison.OrdinalIgnoreCase))
 				continue;
 
-			// A bundle has a top-level "entries" key; an entry's text can mention the word without being one
-			if (await IsBundleFileAsync(filePath, fileName, ctx))
-				continue;
-
-			yamlFiles.Add(filePath);
+			switch (await ReadAsync(filePath, fileName, ctx))
+			{
+				case Loaded<string> loaded when IsBundleFile(loaded.Value, fileName):
+					continue;
+				case Loaded<string>:
+					yamlFiles.Add(filePath);
+					break;
+				case Unreadable<string> failed:
+					unreadable.AddRange(failed.Findings);
+					break;
+			}
 		}
 
-		return yamlFiles;
+		return unreadable.Count > 0 ? new Unreadable<IReadOnlyList<string>>(unreadable) : new Loaded<IReadOnlyList<string>>(yamlFiles, []);
 	}
 
-	private async Task<bool> IsBundleFileAsync(string filePath, string fileName, Cancel ctx)
+	private async Task<LoadResult<string>> ReadAsync(string filePath, string fileName, Cancel ctx)
 	{
 		try
 		{
-			var fileContent = await fileSystem.File.ReadAllTextAsync(filePath, ctx);
-			// Cheap pre-check: a bundle's text always contains both words, so most entries never reach the YAML parse.
-			if (fileContent.Contains("entries:", StringComparison.Ordinal) && fileContent.Contains("products:", StringComparison.Ordinal))
-			{
-				var isBundle = HasTopLevelEntries(fileContent);
-				// A file that is not valid YAML keeps being skipped, as it was before the structural check
-				if (isBundle ?? true)
-				{
-					logger.LogDebug("Skipping bundle file: {FileName}", fileName);
-					return true;
-				}
-			}
+			return new Loaded<string>(await fileSystem.File.ReadAllTextAsync(filePath, ctx), []);
 		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
+		catch (Exception ex) when (ReadFailure.Matches(ex))
 		{
-			// If we can't read the file, skip it
-			logger.LogWarning(ex, "Failed to read file {FileName} for bundle detection", fileName);
-			return true; // Skip files we can't read
+			logger.LogDebug(ex, "Failed to read file {FileName} for bundle detection", fileName);
+			return new Unreadable<string>([
+				new Diagnostic
+				{
+					Severity = Severity.Error,
+					File = filePath,
+					Message = $"Couldn't read '{fileName}' ({ex.Message}). Check that you can open the file, then run the command again."
+				}
+			]);
 		}
+	}
 
-		return false;
+	private bool IsBundleFile(string fileContent, string fileName)
+	{
+		// Cheap pre-check: a bundle's text always contains both words, so most entries never reach the YAML parse.
+		if (!fileContent.Contains("entries:", StringComparison.Ordinal) || !fileContent.Contains("products:", StringComparison.Ordinal))
+			return false;
+
+		// A bundle has a top-level "entries" key; an entry's text can mention the word without being one.
+		// A file that is not valid YAML keeps being skipped, as it was before the structural check.
+		if (!(HasTopLevelEntries(fileContent) ?? true))
+			return false;
+
+		logger.LogDebug("Skipping bundle file: {FileName}", fileName);
+		return true;
 	}
 
 	/// <summary>Whether the YAML document has a top-level <c>entries</c> key (the bundle shape), or <c>null</c> when it cannot be parsed.</summary>

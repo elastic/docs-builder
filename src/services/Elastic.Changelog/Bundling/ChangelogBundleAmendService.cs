@@ -703,7 +703,7 @@ public class ChangelogBundleAmendService(
 				PublishedAmends = [new TreeAmends(product, [.. fetched.Value.AmendSidecars.Select(a => (a.FileName, a.Content))])]
 			};
 		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+		catch (Exception ex) when (ReadFailure.Matches(ex))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
 			collector.EmitError(bundlePath, $"Couldn't read '{Path.GetFileName(bundlePath)}': it isn't valid YAML.");
@@ -877,7 +877,7 @@ public class ChangelogBundleAmendService(
 		{
 			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(content), []);
 		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
+		catch (Exception ex) when (ReadFailure.Matches(ex))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
 			return Failed<Bundle>(file, $"Couldn't read '{name}': it isn't valid YAML.");
@@ -1264,7 +1264,7 @@ public class ChangelogBundleAmendService(
 		{
 			fingerprint = AmendFingerprint.Compute(ReleaseNotesSerialization.DeserializeBundle(amend.Content));
 		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException or ThreadAbortException))
+		catch (Exception ex) when (ReadFailure.Matches(ex))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
 			collector.EmitError(bundlePath, $"Couldn't read the published amend '{amend.FileName}': it isn't valid YAML.");
@@ -1407,7 +1407,7 @@ public class ChangelogBundleAmendService(
 				[]
 			);
 		}
-		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
+		catch (Exception ex) when (ReadFailure.Matches(ex))
 		{
 			_logger.LogDebug(ex, "Could not parse a changelog bundle");
 			return Failed<BundledEntry>(source.DisplayPath, $"Couldn't read '{source.FileName}': it isn't valid YAML.");
