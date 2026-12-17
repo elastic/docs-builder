@@ -35,13 +35,13 @@ using Nullean.ScopedFileSystem;
 namespace Elastic.Codex.Building;
 
 /// <summary>
-/// Service for building all documentation sets in a codex. The link index is read from a clone of the codex link index
-/// repository unless a reader is supplied, as tests do to build a codex without a clone or the network.
+/// Service for building all documentation sets in a codex. It reaches the network, the application data folder and the
+/// clone of the codex link index only through the <see cref="CodexBuildEnvironment"/> it is given.
 /// </summary>
 public class CodexBuildService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
-	ILinkIndexReader? linkIndexReader = null
+	CodexBuildEnvironment environment
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
@@ -76,16 +76,12 @@ public class CodexBuildService(
 		var documentationSets = new Dictionary<string, IDocumentationSetNavigation>();
 		var buildContexts = new List<CodexDocumentationSetBuildContext>();
 
-		var environment = context.Configuration.Environment ?? "internal";
-		using var clonedLinkIndexReader = linkIndexReader is null
-			? new GitLinkIndexReader(environment, new ApplicationDataFileSystem(), skipFetch: true)
-			: null;
-		var codexLinkIndexReader = linkIndexReader ?? clonedLinkIndexReader!;
+		var environmentName = context.Configuration.Environment ?? "internal";
 
 		// Phase 1: Load and parse all documentation sets
 		foreach (var checkout in cloneResult.Checkouts)
 		{
-			var buildContext = await LoadDocumentationSet(context, checkout, fileSystem, codexLinkIndexReader, ctx);
+			var buildContext = await LoadDocumentationSet(context, checkout, fileSystem, ctx);
 			if (buildContext != null)
 			{
 				buildContexts.Add(buildContext);
@@ -108,7 +104,7 @@ public class CodexBuildService(
 		if (exporters is not null && buildContexts.Count > 0)
 		{
 			var firstContext = buildContexts[0].BuildContext;
-			firstContext.Endpoints.Environment = environment; // from codex.yml; ensures the correct index (e.g. internal)
+			firstContext.Endpoints.Environment = environmentName; // from codex.yml; ensures the correct index (e.g. internal)
 			sharedExporters = CreateExporters(context, firstContext, exporters);
 			var startTasks = sharedExporters.Select(async e => await e.StartAsync(ctx));
 			await Task.WhenAll(startTasks);
@@ -168,7 +164,6 @@ public class CodexBuildService(
 		CodexContext context,
 		CodexCheckout checkout,
 		ScopedFileSystem fileSystem,
-		ILinkIndexReader codexLinkIndexReader,
 		Cancel ctx
 	)
 	{
@@ -239,7 +234,9 @@ public class CodexBuildService(
 				var fetcher = new DocSetConfigurationCrossLinkFetcher(
 					logFactory,
 					buildContext.Configuration,
-					codexLinkIndexReader: buildContext.Configuration.Registry != DocSetRegistry.Public ? codexLinkIndexReader : null
+					environment.PublicLinkIndex,
+					buildContext.Configuration.Registry != DocSetRegistry.Public ? environment.CodexLinkIndex : null,
+					environment.ApplicationData
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
 				CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
@@ -255,7 +252,12 @@ public class CodexBuildService(
 			}
 
 			// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-			var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(buildContext, logFactory, ctx);
+			var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(
+				buildContext,
+				logFactory,
+				ctx,
+				environment.ReleaseNotesHandler
+			);
 
 			// Create documentation set
 			var documentationSet = new DocumentationSet(buildContext, logFactory, crossLinkResolver, releaseNotesResolver);
