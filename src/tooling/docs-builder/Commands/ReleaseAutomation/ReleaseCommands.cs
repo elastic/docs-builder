@@ -77,24 +77,21 @@ internal sealed class ReleaseCommands(
 			config?.FullName,
 			ctx
 		);
-		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-		var bundleConfig = bundleLoad switch
-		{
-			Loaded<ChangelogConfiguration> loaded => loaded.Value,
-			Unreadable<ChangelogConfiguration> => null
-		};
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
 		var resolvedOutput = !string.IsNullOrWhiteSpace(output)
 			? output
-			: (bundleConfig?.Bundle?.OutputDirectory ?? bundleConfig?.Bundle?.Directory);
+			: (bundleConfig.Bundle?.OutputDirectory ?? bundleConfig.Bundle?.Directory);
 
 		// Validate bundle.repo if set — mismatch with running repo is a hard error.
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
 #pragma warning restore CS0618
 
 		// Repo precedence: positional arg > bundle.repo > GITHUB_REPOSITORY env var > git remote origin
 #pragma warning disable CS0618
-		var resolvedRepo = BundleOutputNaming.ResolveRepo(FileSystem, config?.FullName, repo, bundleConfig?.Bundle?.Repo);
+		var resolvedRepo = BundleOutputNaming.ResolveRepo(FileSystem, config?.FullName, repo, bundleConfig.Bundle?.Repo);
 #pragma warning restore CS0618
 		if (string.IsNullOrWhiteSpace(resolvedRepo))
 		{
@@ -210,18 +207,15 @@ internal sealed class ReleaseCommands(
 			config?.FullName,
 			ctx
 		);
-		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-		var bundleConfig = bundleLoad switch
-		{
-			Loaded<ChangelogConfiguration> loaded => loaded.Value,
-			Unreadable<ChangelogConfiguration> => null
-		};
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-		var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-		var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
+		var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig.Bundle?.Repo;
+		var resolvedOwner = owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
-		var resolvedOutput = !string.IsNullOrWhiteSpace(output) ? output : bundleConfig?.Bundle?.Directory;
+		var resolvedOutput = !string.IsNullOrWhiteSpace(output) ? output : bundleConfig.Bundle?.Directory;
 		var stripTitlePrefixResolved = stripTitlePrefix ? true : (bool?)null;
 		var extractReleaseNotes = noExtractReleaseNotes ? false : (bool?)null;
 		var extractIssues = noExtractIssues ? false : (bool?)null;

@@ -287,16 +287,13 @@ internal sealed partial class ChangelogCommands(
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
-			// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-			var bundleConfig = bundleLoad switch
-			{
-				Loaded<ChangelogConfiguration> loaded => loaded.Value,
-				Unreadable<ChangelogConfiguration> => null
-			};
+			// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+			if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+				return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
+			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig.Bundle?.Repo;
+			var resolvedOwner = owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 			if (string.IsNullOrWhiteSpace(resolvedRepo))
@@ -864,16 +861,13 @@ internal sealed partial class ChangelogCommands(
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
-			// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-			var bundleConfig = bundleLoad switch
-			{
-				Loaded<ChangelogConfiguration> loaded => loaded.Value,
-				Unreadable<ChangelogConfiguration> => null
-			};
+			// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+			if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+				return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
+			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig.Bundle?.Repo;
+			var resolvedOwner = owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 			if (string.IsNullOrWhiteSpace(resolvedRepo))
