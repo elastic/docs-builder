@@ -22,6 +22,19 @@ public interface IGitRepository
 	void Checkout(string reference);
 }
 
+/// <summary>Creates the git repository of a working directory. A test supplies a factory whose repositories write fake content instead of running git.</summary>
+public interface IGitRepositoryFactory
+{
+	IGitRepository Create(IDiagnosticsCollector collector, IDirectoryInfo workingDirectory, TimeSpan? cloneTimeout = null);
+}
+
+/// <summary>The factory of <see cref="SingleCommitOptimizedGitRepository"/>, which runs the git command line.</summary>
+public sealed class GitCommandLineRepositoryFactory(ILoggerFactory logFactory) : IGitRepositoryFactory
+{
+	public IGitRepository Create(IDiagnosticsCollector collector, IDirectoryInfo workingDirectory, TimeSpan? cloneTimeout = null) =>
+		new SingleCommitOptimizedGitRepository(logFactory, collector, workingDirectory, cloneTimeout);
+}
+
 // This git repository implementation is optimized for pull and fetching single commits.
 // It uses `git pull --depth 1` and `git fetch --depth 1` to minimize the amount of data transferred.
 public class SingleCommitOptimizedGitRepository(
@@ -65,7 +78,8 @@ public class SingleCommitOptimizedGitRepository(
 	public string GetCurrentCommit() => Capture("git", "rev-parse", "HEAD");
 
 	public void Init() => ExecIn(EnvironmentVars, "git", "init");
-	public bool IsInitialized() => Directory.Exists(Path.Join(WorkingDirectory.FullName, ".git"));
+	public bool IsInitialized() =>
+		WorkingDirectory.FileSystem.Directory.Exists(WorkingDirectory.FileSystem.Path.Join(WorkingDirectory.FullName, ".git"));
 	public bool Pull(string branch) =>
 		ExecInWithRetry(
 			EnvironmentVars,

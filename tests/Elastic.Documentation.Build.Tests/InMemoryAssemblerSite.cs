@@ -152,12 +152,14 @@ public static class InMemoryAssemblerSite
 	public static async Task<InMemoryAssemblerSiteResult> BuildAsync(
 		Cancel ctx,
 		FakeSiteContent? content = null,
-		MockFileSystem? fileSystem = null
+		MockFileSystem? fileSystem = null,
+		bool cloneWithFakeGit = false
 	)
 	{
 		content ??= FakeRepositories.Default;
 		fileSystem ??= new MockFileSystem();
-		content.WriteTo(fileSystem);
+		if (!cloneWithFakeGit)
+			content.WriteTo(fileSystem);
 
 		var output = new CapturingDiagnosticsOutput();
 		var collector = new DiagnosticsCollector([output]);
@@ -178,19 +180,37 @@ public static class InMemoryAssemblerSite
 			"/output"
 		);
 
-		var checkouts = content
-			.Repositories
-			.Select(
-				r => new Checkout
-				{
-					Repository = r == NarrativeRepository.RepositoryName
-						? assemblyConfiguration.Narrative
-						: assemblyConfiguration.ReferenceRepositories[r],
-					HeadReference = "0000000000000000000000000000000000000000",
-					Directory = fileSystem.DirectoryInfo.New($"/checkouts/{r}")
-				}
-			)
-			.ToArray();
+		var externalSources = new AssemblerExternalSources
+		{
+			LinkIndex = new InMemoryLinkIndexReader(content.CrossLinks()),
+			LinkCache = new ApplicationDataFileSystem(fileSystem),
+			ChangelogHandler = new NothingPublishedHandler(),
+			Git = new FakeGitRepositoryFactory(content)
+		};
+		Checkout[] checkouts;
+		if (cloneWithFakeGit)
+		{
+			// the clone step of the build: the link index names the commits, git (faked) writes the files, then the checkouts are read back
+			var sourcer = new AssemblerRepositorySourcer(NullLoggerFactory.Instance, context, externalSources);
+			_ = await sourcer.CloneAll(fetchLatest: false, assumeCloned: false, ctx);
+			checkouts = [.. sourcer.GetAll().Checkouts.OrderBy(c => c.Repository.Name, StringComparer.Ordinal)];
+		}
+		else
+		{
+			checkouts =
+			[
+				.. content.Repositories.Select(
+					r => new Checkout
+					{
+						Repository = r == NarrativeRepository.RepositoryName
+							? assemblyConfiguration.Narrative
+							: assemblyConfiguration.ReferenceRepositories[r],
+						HeadReference = "0000000000000000000000000000000000000000",
+						Directory = fileSystem.DirectoryInfo.New($"/checkouts/{r}")
+					}
+				)
+			];
+		}
 		var exporters = new HashSet<Exporter>
 		{
 			Exporter.Html,
@@ -206,12 +226,7 @@ public static class InMemoryAssemblerSite
 			checkouts,
 			configurationContext,
 			exporters,
-			new AssemblerExternalSources
-			{
-				LinkIndex = new InMemoryLinkIndexReader(content.CrossLinks()),
-				LinkCache = new ApplicationDataFileSystem(fileSystem),
-				ChangelogHandler = new NothingPublishedHandler()
-			},
+			externalSources,
 			ctx
 		);
 
