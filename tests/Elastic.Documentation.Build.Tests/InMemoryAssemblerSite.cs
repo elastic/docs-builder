@@ -23,6 +23,7 @@ using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
 using Elastic.Documentation.Publishing;
+using Elastic.Documentation.Serialization;
 using Elastic.Documentation.Testing;
 using Elastic.Documentation.Versions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -54,11 +55,17 @@ public sealed class CapturingDiagnosticsOutput : IDiagnosticsOutput
 public sealed record InMemoryAssemblerSiteResult(
 	MockFileSystem FileSystem,
 	string OutputRoot,
-	SiteNavigation Navigation,
+	SiteNavigation? BuiltNavigation,
 	IReadOnlyCollection<Diagnostic> Diagnostics,
-	string[] Files
+	string[] Files,
+	int LinkIndexRequests,
+	int ReleaseNotesRequests
 )
 {
+	/// <summary>The site navigation. A build the stamp skipped creates none.</summary>
+	public SiteNavigation Navigation =>
+		BuiltNavigation ?? throw new InvalidOperationException("The build did not create the site navigation.");
+
 	/// <summary>The site's output folder, <c>docs/</c> below the output root as the <c>prod</c> environment's path prefix puts it.</summary>
 	public string SiteRoot => $"{OutputRoot}/docs";
 
@@ -66,13 +73,17 @@ public sealed record InMemoryAssemblerSiteResult(
 }
 
 /// <summary>
-/// Builds an assembled site of a few fake repositories in memory, through the real <see cref="AssembleSources"/>,
-/// <see cref="SiteNavigation"/>, <see cref="AssemblerBuilder"/>, sitemap and llms.txt steps of <see cref="AssemblerBuildService"/>. Only
-/// the network is replaced: the cross links the link index would serve come from <see cref="FakeRepositories"/>.
+/// Builds an assembled site of a few fake repositories in memory by calling <see cref="AssemblerBuildService.BuildAll"/>
+/// itself. What it would reach outside the file system is replaced through <see cref="AssemblerBuildSeams"/>: the link index
+/// comes from <see cref="FakeRepositories"/>, the release notes CDN answers 404 and the checkouts have a fixed commit.
 /// </summary>
 public static class InMemoryAssemblerSite
 {
 	public const string Environment = "prod";
+
+	// the mock resolves these against its own drive, like the paths FakeSiteContent writes; a real path would take the drive of the runner
+	private const string CheckoutRoot = "/checkouts";
+	private const string OutputRoot = "/output";
 
 	internal static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
 	{
@@ -99,24 +110,20 @@ public static class InMemoryAssemblerSite
 			skipPrivateRepositories: false,
 			ConfigurationSource.Remote
 		);
-		var versions = new VersioningSystemCatalog
-		{
-			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
-			{
-				[VersioningSystemId.Stack] = new()
+		// BuildAll reports the catalog's findings, so every well-known system is defined; the narrative only uses stack and serverless
+		var systems = VersioningSystemId
+			.GetWellKnown()
+			.Where(id => id != VersioningSystemId.None)
+			.ToDictionary(
+				id => id,
+				id => new VersioningSystem
 				{
-					Id = VersioningSystemId.Stack,
-					Current = new SemVersion(9, 0, 0),
-					Base = new SemVersion(9, 0, 0)
-				},
-				[VersioningSystemId.Serverless] = new()
-				{
-					Id = VersioningSystemId.Serverless,
-					Current = new SemVersion(1, 0, 0),
-					Base = new SemVersion(1, 0, 0)
+					Id = id,
+					Current = id == VersioningSystemId.Serverless ? new SemVersion(1, 0, 0) : new SemVersion(9, 0, 0),
+					Base = id == VersioningSystemId.Serverless ? new SemVersion(1, 0, 0) : new SemVersion(9, 0, 0)
 				}
-			}
-		};
+			);
+		var versions = new VersioningSystemCatalog { VersioningSystems = systems };
 		var basis = TestHelpers.CreateConfigurationContext(fileSystem, versions);
 		return new ConfigurationContext
 		{
@@ -130,12 +137,17 @@ public static class InMemoryAssemblerSite
 	public static async Task<InMemoryAssemblerSiteResult> BuildAsync(
 		Cancel ctx,
 		FakeSiteContent? content = null,
-		MockFileSystem? fileSystem = null
+		MockFileSystem? fileSystem = null,
+		bool assumeBuild = false
 	)
 	{
 		content ??= FakeRepositories.Default;
 		fileSystem ??= new MockFileSystem();
 		content.WriteTo(fileSystem);
+		fileSystem.AddFile(
+			Path.Join(CheckoutRoot, CheckoutResult.LinkRegistrySnapshotFileName),
+			new MockFileData(LinkJson.Serialize(content.LinkRegistry()))
+		);
 
 		var output = new CapturingDiagnosticsOutput();
 		var collector = new DiagnosticsCollector([output]);
@@ -143,102 +155,65 @@ public static class InMemoryAssemblerSite
 
 		var configurationContext = CreateConfigurationContext(fileSystem, content);
 		var assemblyConfiguration = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
-		var checkoutRoot = fileSystem.DirectoryInfo.New("/checkouts");
-		var outputRoot = fileSystem.DirectoryInfo.New("/output");
-		var checkoutsFileSystem = new CheckoutsFileSystem(checkoutRoot, output: outputRoot, inner: fileSystem);
-		var context = new AssembleContext(
+		var checkoutsFileSystem = new CheckoutsFileSystem(
+			fileSystem.DirectoryInfo.New(CheckoutRoot),
+			output: fileSystem.DirectoryInfo.New(OutputRoot),
+			inner: fileSystem,
+			// the CLI scopes to the working directory, which holds both folders
+			extraRoots: [OutputRoot]
+		);
+
+		SiteNavigation? navigation = null;
+		var linkIndex = new FakeLinkIndexReader(content);
+		var releaseNotes = new ReleaseNotesNotPublishedHandler();
+		var seams = new AssemblerBuildSeams
+		{
+			LinkIndexReader = linkIndex,
+			ApplicationData = new ApplicationDataFileSystem(fileSystem),
+			ReleaseNotesHandler = releaseNotes,
+			CurrentCommit = (_, _) => FakeSiteContent.CommitSha,
+			CheckoutDirectory = CheckoutRoot,
+			OutputDirectory = OutputRoot,
+			NavigationBuilt = n => navigation = n
+		};
+		var service = new AssemblerBuildService(
+			NullLoggerFactory.Instance,
 			assemblyConfiguration,
 			configurationContext,
-			Environment,
-			collector,
-			checkoutsFileSystem,
-			"/checkouts",
-			"/output"
+			new NullCoreService(),
+			new MockEnvironmentVariables(),
+			seams
 		);
-
-		var checkouts = content
-			.Repositories
-			.Select(
-				r => new Checkout
-				{
-					Repository = r == NarrativeRepository.RepositoryName
-						? assemblyConfiguration.Narrative
-						: assemblyConfiguration.ReferenceRepositories[r],
-					HeadReference = "0000000000000000000000000000000000000000",
-					Directory = fileSystem.DirectoryInfo.New($"/checkouts/{r}")
-				}
-			)
-			.ToArray();
-		var exporters = new HashSet<Exporter>
+		var options = new AssemblerBuildOptions
 		{
-			Exporter.Html,
-			Exporter.LLMText,
-			Exporter.Configuration,
-			Exporter.LinkMetadata,
-			Exporter.Redirects
+			Environment = Environment,
+			AssumeBuild = assumeBuild,
+			Exporters = new HashSet<Exporter>
+			{
+				Exporter.Html,
+				Exporter.LLMText,
+				Exporter.Configuration,
+				Exporter.LinkMetadata,
+				Exporter.Redirects
+			}
 		};
 
-		var sources = await AssembleSources.AssembleOfflineAsync(
-			NullLoggerFactory.Instance,
-			context,
-			checkouts,
-			configurationContext,
-			exporters,
-			content.CrossLinks(),
-			ctx
-		);
+		_ = await service.BuildAll(collector, options, checkoutsFileSystem, ctx);
 
-		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
-		var siteNavigationFile = SiteNavigationLoader.Deserialize(
-			await fileSystem.File.ReadAllTextAsync(navigationFileInfo.FullName, ctx),
-			collector,
-			navigationFileInfo.FullName
-		);
-		var navigation = new SiteNavigation(
-			siteNavigationFile,
-			context,
-			sources.AssembleSets.Values.Select(s => s.DocumentationSet.Navigation).ToArray(),
-			context.Environment.PathPrefix,
-			navigationPreviewEnabled: false,
-			FloatingSectionRegistry.Empty
-		);
-		_ = SiteNavigationLoader.ValidatePathPrefixes(collector, siteNavigationFile, navigationFileInfo);
-
-		var pathProvider = new GlobalNavigationPathProvider(navigation, sources, context);
-		var htmlWriter = new GlobalNavigationHtmlWriter(NullLoggerFactory.Instance, navigation, collector);
-		var builder = new AssemblerBuilder(
-			NullLoggerFactory.Instance,
-			context,
-			navigation,
-			htmlWriter,
-			pathProvider,
-			legacyUrlMapper: null
-		);
-		await builder.BuildAllAsync(sources.AssembleSets, exporters, ctx);
-
-		// the same steps as the end of AssemblerBuildService.BuildAll
-		var urls = navigation.NavigationItems.SelectMany(SitemapNavigationHelper.Flatten).Select(n => n.Url).Distinct();
-		var now = DateTimeOffset.UtcNow;
-		_ = SitemapBuilder.Generate(urls.ToDictionary(u => u, _ => now), SitemapOutput.For(context), collector);
-		var llmsPath = $"{context.OutputWithPathPrefixDirectory.FullName}/llms.txt";
-		if (fileSystem.File.Exists(llmsPath))
-		{
-			var navigationSections = new LlmsNavigationEnhancer().GenerateNavigationSections(navigation, new Uri(context.Environment.Uri));
-			await fileSystem.File.WriteAllTextAsync(
-				llmsPath,
-				fileSystem.File.ReadAllText(llmsPath) + System.Environment.NewLine + navigationSections,
-				Encoding.UTF8,
-				ctx
-			);
-		}
-
-		await collector.StopAsync(ctx);
 		var files = fileSystem
 			.Directory
-			.EnumerateFiles("/output", "*", SearchOption.AllDirectories)
-			.Select(f => fileSystem.Path.GetRelativePath("/output", f).Replace('\\', '/'))
+			.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
+			.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
 			.Order(StringComparer.Ordinal)
 			.ToArray();
-		return new InMemoryAssemblerSiteResult(fileSystem, "/output", navigation, output.Diagnostics, files);
+		return new InMemoryAssemblerSiteResult(
+			fileSystem,
+			OutputRoot,
+			navigation,
+			output.Diagnostics,
+			files,
+			linkIndex.Requests,
+			releaseNotes.Requests
+		);
 	}
 }

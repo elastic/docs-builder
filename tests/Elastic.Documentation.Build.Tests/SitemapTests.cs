@@ -234,16 +234,17 @@ public class SitemapTests
 			});
 	}
 
-	// only AssemblerBuildService decides to clean the output; `assembler sitemap` needs the API sitemap `assembler build` left there
+	// AssemblerBuildService cleans the output first, so a build lists only the sitemaps it wrote itself;
+	// `assembler sitemap`, which runs after the build, is what keeps the API sitemap the build wrote
 	[Test]
-	public async Task Build_IntoAnEarlierBuildsOutput_KeepsItsApiSitemapListedInTheIndex()
+	public async Task Build_IntoAnEarlierBuildsOutput_CleansItAndListsOnlyItsOwnSitemaps()
 	{
 		var (fileSystem, earlier) = Output();
 		_ = SitemapBuilder.Generate(Entries, earlier, new DiagnosticsCollector([]));
 
 		var site = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, fileSystem: fileSystem);
 
-		site.Read("sitemap.xml").Should().Contain("<loc>https://www.elastic.co/docs/sitemap-api.xml</loc>");
+		site.Read("sitemap.xml").Should().NotContain("sitemap-api.xml");
 	}
 
 	[Test]

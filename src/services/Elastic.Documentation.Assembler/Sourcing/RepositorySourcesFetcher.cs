@@ -18,7 +18,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Sourcing;
 
-public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleContext context)
+public class AssemblerRepositorySourcer(
+	ILoggerFactory logFactory,
+	AssembleContext context,
+	Func<Repository, IDirectoryInfo, string>? currentCommit = null
+)
 {
 	private readonly ILogger<AssemblerRepositorySourcer> _logger = logFactory.CreateLogger<AssemblerRepositorySourcer>();
 
@@ -35,7 +39,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 		var linkRegistrySnapshotPath = Path.Join(context.CheckoutDirectory.FullName, CheckoutResult.LinkRegistrySnapshotFileName);
 		if (!fs.File.Exists(linkRegistrySnapshotPath))
 			throw new FileNotFoundException("Link-index snapshot not found. Run the clone-all command first.", linkRegistrySnapshotPath);
-		var linkRegistrySnapshotStr = File.ReadAllText(linkRegistrySnapshotPath);
+		var linkRegistrySnapshotStr = fs.File.ReadAllText(linkRegistrySnapshotPath);
 		var linkRegistry = LinkLoader.ReadRegistry(linkRegistrySnapshotStr, linkRegistrySnapshotPath);
 		foreach (var repo in repositories.Values)
 		{
@@ -66,7 +70,7 @@ public class AssemblerRepositorySourcer(ILoggerFactory logFactory, AssembleConte
 				context.Collector.EmitError(checkoutFolder.FullName, $"'{repo.Name}' does not exist in link index checkout directory");
 				continue;
 			}
-			var head = gitFacade.GetCurrentCommit();
+			var head = currentCommit is null ? gitFacade.GetCurrentCommit() : currentCommit(repo, checkoutFolder);
 			var checkout = new Checkout { Repository = repo, Directory = checkoutFolder, HeadReference = head };
 			checkouts.Add(checkout);
 		}
