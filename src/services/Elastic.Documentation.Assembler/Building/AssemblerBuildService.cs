@@ -30,7 +30,8 @@ public class AssemblerBuildService(
 	AssemblyConfiguration assemblyConfiguration,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	AssemblerBuildSeams? seams = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<AssemblerBuildService>();
@@ -66,7 +67,16 @@ public class AssemblerBuildService(
 
 		_logger.LogInformation("Creating assemble context");
 
-		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
+		var assembleContext = new AssembleContext(
+			assemblyConfiguration,
+			configurationContext,
+			environment,
+			collector,
+			fileSystem,
+			seams?.CheckoutDirectory,
+			seams?.OutputDirectory,
+			_env
+		);
 		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
 		CatalogLoader.ReportFindings(configurationContext.Catalog, configurationContext.ConfigurationFileProvider, collector);
 
@@ -82,7 +92,7 @@ public class AssemblerBuildService(
 		// Read checkout SHAs up front — needed both for the stamp and for the build proper.
 		// This is a cheap, network-free operation (one git rev-parse per repo).
 		_logger.LogInformation("Get all clone directory information");
-		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext);
+		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext, seams?.CurrentCommit);
 		var checkoutResult = cloner.GetAll();
 		var checkouts = checkoutResult.Checkouts.ToArray();
 
@@ -90,7 +100,7 @@ public class AssemblerBuildService(
 		if (effectiveAssumeBuild && !elasticsearchExportOnly)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
+			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx, fileSystem.InnerFileSystem);
 			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
@@ -125,7 +135,8 @@ public class AssemblerBuildService(
 			checkouts,
 			configurationContext,
 			exporters,
-			ctx
+			ctx,
+			seams
 		);
 
 		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
@@ -148,6 +159,7 @@ public class AssemblerBuildService(
 			navigationPreviewEnabled,
 			new FloatingSectionRegistry([apiSections])
 		);
+		seams?.NavigationBuilt?.Invoke(navigation);
 
 		_logger.LogInformation("Validating navigation.yml does not contain colliding path prefixes");
 		// this validates all path prefixes are unique, early exit if duplicates are detected
@@ -221,7 +233,7 @@ public class AssemblerBuildService(
 			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
-				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
+				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx, fileSystem.InnerFileSystem);
 				_logger.LogInformation("Wrote build stamp to {StampPath}", stampPath);
 			}
 		}

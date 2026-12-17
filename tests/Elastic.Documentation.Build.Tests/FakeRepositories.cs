@@ -2,8 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Collections.Frozen;
 using System.IO.Abstractions.TestingHelpers;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Elastic.Documentation.Configuration;
@@ -19,6 +19,9 @@ namespace Elastic.Documentation.Build.Tests;
 /// <summary>The content of a few fake repositories: files by path, the assembler config and the navigation file.</summary>
 public sealed partial class FakeSiteContent
 {
+	/// <summary>The commit every fake checkout is at.</summary>
+	public const string CommitSha = "0000000000000000000000000000000000000000";
+
 	private readonly Dictionary<string, Dictionary<string, string>> _repositories = [];
 
 	public required string AssemblerYaml { get; init; }
@@ -48,13 +51,33 @@ public sealed partial class FakeSiteContent
 		}
 	}
 
+	/// <summary>The link index registry a previous build of every repository would have published.</summary>
+	public LinkRegistry LinkRegistry() =>
+		new()
+		{
+			Repositories = _repositories.Keys.ToDictionary(
+				repository => repository,
+				repository => new Dictionary<string, LinkRegistryEntry>
+				{
+					["main"] = new()
+					{
+						Repository = repository,
+						Path = LinksPath(repository),
+						Branch = "main",
+						ETag = "etag",
+						GitReference = CommitSha
+					}
+				}
+			)
+		};
+
 	/// <summary>
-	/// The cross links the link index would serve: every Markdown page of every repository with the anchors of its headings,
-	/// as a previous build of that repository would have published them.
+	/// The <c>links.json</c> a previous build of each repository would have published, by the path the registry gives it: every
+	/// Markdown page of the repository with the anchors of its headings.
 	/// </summary>
-	public FetchedCrossLinks CrossLinks()
+	public IReadOnlyDictionary<string, LinkManifest> LinkManifests()
 	{
-		var references = new Dictionary<string, LinkManifest>();
+		var manifests = new Dictionary<string, LinkManifest>();
 		foreach (var (repository, files) in _repositories)
 		{
 			var links = string.Join(
@@ -69,32 +92,19 @@ public sealed partial class FakeSiteContent
 				$$"""
 				{
 				  "content_source": "current",
-				  "origin": { "branch": "main", "remote": "https://github.com/elastic/{{repository}}", "ref": "0000000000000000000000000000000000000000" },
+				  "origin": { "branch": "main", "remote": "https://github.com/elastic/{{repository}}", "ref": "{{CommitSha}}" },
 				  "url_path_prefix": "/elastic/{{repository}}/tree/main",
 				  "cross_links": [],
 				  "links": { {{links}} }
 				}
 				""";
-			references[repository] = LinkManifestJson.Read(json);
+			manifests[LinksPath(repository)] = LinkManifestJson.Read(json);
 		}
 
-		return new FetchedCrossLinks
-		{
-			DeclaredRepositories = [.. references.Keys],
-			LinkReferences = references.ToFrozenDictionary(),
-			LinkIndexEntries = references.ToFrozenDictionary(
-				r => r.Key,
-				r => new LinkRegistryEntry
-				{
-					Repository = r.Key,
-					Path = $"elastic/{r.Key}/main/links.json",
-					Branch = "main",
-					ETag = "etag",
-					GitReference = "0000000000000000000000000000000000000000"
-				}
-			)
-		};
+		return manifests;
 	}
+
+	private static string LinksPath(string repository) => $"elastic/{repository}/main/links.json";
 
 	private static IEnumerable<string> Anchors(string markdown) =>
 		Heading()
@@ -312,4 +322,41 @@ public static class FakeRepositories
 			)
 			.File("apm-agent-java", "index.md", "# Java agent\n\nSee [setup](setup.md).\n")
 			.File("apm-agent-java", "setup.md", "# Setup\n\nRead the [concepts](docs-content://get-started/concepts.md).\n");
+}
+
+/// <summary>Serves the link index of <see cref="FakeSiteContent"/> from memory and records what the build asked for.</summary>
+public sealed class FakeLinkIndexReader(FakeSiteContent content) : ILinkIndexReader
+{
+	private readonly IReadOnlyDictionary<string, LinkManifest> _manifests = content.LinkManifests();
+	private int _requests;
+
+	public int Requests => _requests;
+
+	public string RegistryUrl => "https://link-index.example.test/link-index.json";
+
+	public Task<LinkRegistry> GetRegistry(Cancel cancellationToken = default)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(content.LinkRegistry());
+	}
+
+	public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(_manifests[key]);
+	}
+}
+
+/// <summary>Answers every request with 404, as the release notes CDN does for a product without a release, and counts them.</summary>
+public sealed class ReleaseNotesNotPublishedHandler : HttpMessageHandler
+{
+	private int _requests;
+
+	public int Requests => _requests;
+
+	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Cancel cancellationToken)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+	}
 }
