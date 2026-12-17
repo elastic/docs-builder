@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Security.Cryptography.X509Certificates;
+using Elastic.Transport;
 
 namespace Elastic.Documentation.Configuration;
 
@@ -56,6 +57,9 @@ public class ElasticsearchEndpoint
 	public string? Username { get; set; }
 	public string? Password { get; set; }
 	public string? ApiKey { get; set; }
+
+	/// <summary>The transport to use instead of one connected to <see cref="Uri"/>, for a world that answers in memory.</summary>
+	public DistributedTransport? Transport { get; set; }
 
 	// inference options
 	public int SearchNumThreads { get; set; } = 8;
