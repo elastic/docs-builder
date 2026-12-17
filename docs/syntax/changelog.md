@@ -184,6 +184,8 @@ Use this option for semver or agent releases where an explicit release date adds
 
 This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags of the bundling command.
 
+The `release-date` must be written as `YYYY-MM-DD`, for example `2026-03-27`. A value in any other form is not shown, and the build warns with the bundle's file name and the value.
+
 #### `:subsections:`
 
 When enabled, entries are grouped by "area" within each section.
