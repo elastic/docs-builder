@@ -9,6 +9,29 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Codex.Sourcing;
 
+/// <summary>The git operations the codex clone needs, so a clone can run without a git process.</summary>
+public interface ICodexGitRepository
+{
+	string GetCurrentCommit();
+	bool HasHead();
+	void Init();
+	bool IsInitialized();
+	void Fetch(string reference);
+	void Checkout(string reference);
+	void GitAddOrigin(string origin);
+}
+
+public interface ICodexGitRepositoryFactory
+{
+	ICodexGitRepository Create(IDiagnosticsCollector collector, IDirectoryInfo workingDirectory);
+}
+
+public sealed class CodexGitRepositoryFactory(ILoggerFactory logFactory) : ICodexGitRepositoryFactory
+{
+	public ICodexGitRepository Create(IDiagnosticsCollector collector, IDirectoryInfo workingDirectory) =>
+		new CodexGitRepository(logFactory, collector, workingDirectory);
+}
+
 /// <summary>
 /// Git repository operations optimized for shallow clones.
 /// </summary>
@@ -16,7 +39,7 @@ public class CodexGitRepository(
 	ILoggerFactory logFactory,
 	IDiagnosticsCollector collector,
 	IDirectoryInfo workingDirectory
-) : ExternalCommandExecutor(collector, workingDirectory)
+) : ExternalCommandExecutor(collector, workingDirectory), ICodexGitRepository
 {
 	/// <inheritdoc />
 	protected override ILogger Logger { get; } = logFactory.CreateLogger<CodexGitRepository>();
@@ -51,7 +74,7 @@ public class CodexGitRepository(
 
 	public void Init() => ExecIn(EnvironmentVars, "git", "init");
 
-	public bool IsInitialized() => Directory.Exists(Path.Join(WorkingDirectory.FullName, ".git"));
+	public bool IsInitialized() => WorkingDirectory.FileSystem.Directory.Exists(Path.Join(WorkingDirectory.FullName, ".git"));
 
 	public void Fetch(string reference)
 	{
