@@ -152,6 +152,8 @@ public class ChangelogConfigurationConstraintsTests
 				),
 			["pivot-label-unique"] =
 				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
+			["bundle-rule-types-and-areas-known"] =
+				c => WithBundleRules(c, BundleRules(PerProductRule with { Blocker = new PublishBlocker { Types = ["nope"] } })),
 #pragma warning disable CS0618 // the rules check the obsolete fields
 			["output-directory-not-file"] = c => WithBundle(c, b => b with { OutputDirectory = "docs/releases/bundle.yaml" }),
 #pragma warning restore CS0618
@@ -325,6 +327,11 @@ public class ChangelogConfigurationConstraintsTests
 				"pivot-label-unique",
 				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
 				"Label 'label' is mapped in pivot.products to 'elasticsearch 9.0', 'kibana'; only the last one wins."
+			),
+			new MessageCase(
+				"bundle-rule-types-and-areas-known",
+				c => WithBundleRules(c, BundleRules(PerProductRule with { Blocker = new PublishBlocker { Types = ["nope"] } })),
+				"rules.bundle.products.elasticsearch.exclude_types: 'nope' is not a changelog entry type, so it never matches an entry. Valid types: feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other"
 			),
 			new MessageCase(
 				"output-directory-not-file",
