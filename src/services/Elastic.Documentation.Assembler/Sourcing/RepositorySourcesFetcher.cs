@@ -21,15 +21,19 @@ namespace Elastic.Documentation.Assembler.Sourcing;
 public class AssemblerRepositorySourcer(
 	ILoggerFactory logFactory,
 	AssembleContext context,
-	Func<Repository, IDirectoryInfo, string>? currentCommit = null
+	Func<Repository, IDirectoryInfo, string>? currentCommit = null,
+	IGitRepositoryFactory? gitFactory = null,
+	ILinkIndexReader? linkIndexReader = null
 )
 {
+	private readonly IGitRepositoryFactory _gitFactory = gitFactory ?? new GitCommandLineRepositoryFactory(logFactory);
 	private readonly ILogger<AssemblerRepositorySourcer> _logger = logFactory.CreateLogger<AssemblerRepositorySourcer>();
 
 	private AssemblyConfiguration Configuration => context.Configuration;
 	private PublishEnvironment PublishEnvironment => context.Environment;
 
-	private RepositorySourcer RepositorySourcer => new(logFactory, context.CheckoutDirectory, context.ReadFileSystem, context.Collector);
+	private RepositorySourcer RepositorySourcer =>
+		new(logFactory, context.CheckoutDirectory, context.ReadFileSystem, context.Collector, _gitFactory);
 
 	public CheckoutResult GetAll()
 	{
@@ -48,7 +52,7 @@ public class AssemblerRepositorySourcer(
 			// if we are running locally, always allow repository path overrides. Otherwise, only for docs-builder.
 			if (
 				!string.IsNullOrWhiteSpace(repo.Path)
-				&& (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CI")) || repo.Name == "docs-builder")
+				&& (string.IsNullOrWhiteSpace(context.EnvironmentVariables.GetEnvironmentVariable("CI")) || repo.Name == "docs-builder")
 			)
 			{
 				_logger.LogInformation(
@@ -59,12 +63,7 @@ public class AssemblerRepositorySourcer(
 				);
 				checkoutFolder = fs.DirectoryInfo.New(repo.Path);
 			}
-			IGitRepository gitFacade = new SingleCommitOptimizedGitRepository(
-				logFactory,
-				context.Collector,
-				checkoutFolder,
-				repo.CloneTimeout
-			);
+			var gitFacade = _gitFactory.Create(context.Collector, checkoutFolder, repo.CloneTimeout);
 			if (!checkoutFolder.Exists)
 			{
 				context.Collector.EmitError(checkoutFolder.FullName, $"'{repo.Name}' does not exist in link index checkout directory");
@@ -86,8 +85,7 @@ public class AssemblerRepositorySourcer(
 		);
 		var checkouts = new ConcurrentBag<Checkout>();
 
-		ILinkIndexReader linkIndexReader = Aws3LinkIndexReader.CreateAnonymous();
-		var linkRegistry = await linkIndexReader.GetRegistry(ctx);
+		var linkRegistry = await (linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous()).GetRegistry(ctx);
 
 		await Parallel.ForEachAsync(Configuration.AvailableRepositories, new ParallelOptions
 		{
@@ -150,9 +148,11 @@ public class RepositorySourcer(
 	ILoggerFactory logFactory,
 	IDirectoryInfo checkoutDirectory,
 	IFileSystem readFileSystem,
-	IDiagnosticsCollector collector
+	IDiagnosticsCollector collector,
+	IGitRepositoryFactory? gitFactory = null
 )
 {
+	private readonly IGitRepositoryFactory _gitFactory = gitFactory ?? new GitCommandLineRepositoryFactory(logFactory);
 	private readonly ILogger<RepositorySourcer> _logger = logFactory.CreateLogger<RepositorySourcer>();
 
 	// <summary>
@@ -202,7 +202,7 @@ public class RepositorySourcer(
 			);
 		}
 
-		IGitRepository git = new SingleCommitOptimizedGitRepository(logFactory, collector, checkoutFolder, repository.CloneTimeout);
+		var git = _gitFactory.Create(collector, checkoutFolder, repository.CloneTimeout);
 
 		if (assumeCloned && checkoutFolder.Exists)
 		{

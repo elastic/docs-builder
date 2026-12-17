@@ -82,8 +82,8 @@ public static class InMemoryAssemblerSite
 	public const string Environment = "prod";
 
 	// the mock resolves these against its own drive, like the paths FakeSiteContent writes; a real path would take the drive of the runner
-	private const string CheckoutRoot = "/checkouts";
-	private const string OutputRoot = "/output";
+	internal const string CheckoutRoot = "/checkouts";
+	internal const string OutputRoot = "/output";
 
 	internal static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
 	{
