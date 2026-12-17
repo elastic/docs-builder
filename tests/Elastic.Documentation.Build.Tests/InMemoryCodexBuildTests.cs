@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO.Abstractions.TestingHelpers;
 using System.Net;
 using AwesomeAssertions;
+using CsCheck;
 using Elastic.Codex;
 using Elastic.Codex.Building;
 using Elastic.Codex.Sourcing;
@@ -126,10 +127,16 @@ public class InMemoryCodexBuildTests
 			];
 	}
 
-	private static async Task<Built> BuildAsync(Cancel ctx, string? brokenRepository = null, bool crossLinks = false)
+	private static async Task<Built> BuildAsync(
+		Cancel ctx,
+		string? brokenRepository = null,
+		bool crossLinks = false,
+		string[]? repositories = null
+	)
 	{
+		repositories ??= Repositories;
 		var fileSystem = new MockFileSystem();
-		var references = Repositories.Select(
+		var references = repositories.Select(
 			r => CodexDocumentationSetReference.ForRepository(r, "main", "docs", r == "apm-agent" ? "observability" : null, null)
 		).ToArray();
 		var checkouts = new List<CodexCheckout>();
@@ -281,5 +288,25 @@ public class InMemoryCodexBuildTests
 
 		built.PublicLinkIndexCalls.Should().Contain("registry");
 		built.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+	}
+
+	[Test]
+	public async Task Build_OfAnyNumberOfRepositories_RendersEveryPageWithoutDiagnostics()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		await Gen.Int[1, 4].SampleAsync(
+			async count =>
+			{
+				var repositories = Enumerable.Range(0, count).Select(i => $"repo-{i}").ToArray();
+
+				var built = await BuildAsync(ct, repositories: repositories);
+
+				built.Diagnostics.ToSnapshotText().Should().BeEmpty();
+				foreach (var repository in repositories)
+					built.Files.Should().Contain($"docs/r/{repository}/guide/setup/index.html");
+			},
+			iter: 4,
+			seed: Gen.Seed.Single()
+		);
 	}
 }
