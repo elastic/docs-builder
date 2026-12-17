@@ -16,11 +16,20 @@ internal enum KvsOperation
 	Deletes
 }
 
+/// <summary>The key value store of the redirects of a site: the redirects of a build replace what the store holds.</summary>
+public interface IRedirectsKeyValueStore
+{
+	/// <param name="kvsName">The name of the store.</param>
+	/// <param name="sourcedRedirects">The redirects of the build, by source path.</param>
+	/// <param name="noDelete">When <c>true</c>, only add entries and keep the keys the build does not name.</param>
+	void UpdateRedirects(string kvsName, IReadOnlyDictionary<string, string> sourcedRedirects, bool noDelete = false);
+}
+
 public class AwsCloudFrontKeyValueStoreProxy(
 	IDiagnosticsCollector collector,
 	ILoggerFactory logFactory,
 	IDirectoryInfo workingDirectory
-) : ExternalCommandExecutor(collector, workingDirectory)
+) : ExternalCommandExecutor(collector, workingDirectory), IRedirectsKeyValueStore
 {
 	/// <inheritdoc />
 	protected override ILogger Logger { get; } = logFactory.CreateLogger<AwsCloudFrontKeyValueStoreProxy>();
