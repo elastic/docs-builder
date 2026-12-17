@@ -608,7 +608,7 @@ public class ChangelogEntryValidationService(
 	)
 	{
 		var states = new Dictionary<(string Product, string Version), NoteReleaseState>();
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (releaseStatusFetcher is null || baseUri is null)
 			return states;
 

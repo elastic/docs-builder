@@ -99,7 +99,8 @@ public class GitHubReleaseChangelogService(
 	ChangelogBundlingService? bundlingService = null,
 	CdnChangelogEntryFetcher? entryFetcher = null,
 	IGitHubCommitRangeService? commitRangeService = null,
-	IGitHubBackportService? backportService = null
+	IGitHubBackportService? backportService = null,
+	IEnvironmentVariables? env = null
 ) : IService
 {
 	/// <summary>
@@ -221,7 +222,9 @@ public class GitHubReleaseChangelogService(
 			// changelog ci upload take precedence over anything synthesized from PR metadata.
 			// We probe per-PR (GET {pr}.yaml) rather than fetching a registry upfront —
 			// the pool registry was retired and is no longer written to S3.
-			var cdnBaseUri = config.Bundle?.UseLocalChangelogs == true ? null : ChangelogCdn.ResolveBaseUri();
+			var cdnBaseUri = config.Bundle?.UseLocalChangelogs == true
+				? null
+				: ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 #pragma warning disable CS0618
 			var cdnOwner = config.Bundle?.Owner ?? owner;
 #pragma warning restore CS0618
