@@ -43,11 +43,13 @@ public sealed partial class FakeSiteContent
 
 	public void WriteTo(MockFileSystem fileSystem)
 	{
+		// resolved like the build resolves its checkout folder: on Windows a bare "/checkouts" would land on the mock's own drive
+		var checkouts = Path.GetFullPath("/checkouts");
 		foreach (var (repository, files) in _repositories)
 		{
-			fileSystem.AddDirectory($"/checkouts/{repository}/.git");
+			fileSystem.AddDirectory(Path.Join(checkouts, repository, ".git"));
 			foreach (var (path, content) in files)
-				fileSystem.AddFile($"/checkouts/{repository}/docs/{path}", new MockFileData(content));
+				fileSystem.AddFile(Path.Join(checkouts, repository, "docs", path), new MockFileData(content));
 		}
 	}
 
