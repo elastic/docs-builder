@@ -41,6 +41,10 @@ public sealed partial class FakeSiteContent
 		return this;
 	}
 
+	/// <summary>The files below the <c>docs</c> folder of <paramref name="repository"/>, by path.</summary>
+	public IReadOnlyDictionary<string, string> FilesOf(string repository) =>
+		_repositories.TryGetValue(repository, out var files) ? files : new Dictionary<string, string>();
+
 	public void WriteTo(MockFileSystem fileSystem)
 	{
 		foreach (var (repository, files) in _repositories)
