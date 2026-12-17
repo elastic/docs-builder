@@ -13,10 +13,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Links.InboundLinks;
 
-public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem) : IService
+public class LinkIndexService(
+	ILoggerFactory logFactory,
+	IFileSystem fileSystem,
+	ILinkIndexReader? linkIndexReader = null,
+	IEnvironmentVariables? environment = null
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<LinkIndexService>();
-	private readonly ILinkIndexReader _linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
+	private readonly ILinkIndexReader _linkIndexProvider = linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 
 	private sealed record RepositoryFilter
 	{
@@ -83,7 +88,8 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 
 		var localLinksJson = fileSystem.FileInfo.New(Path.Join(root.FullName, file));
 
-		var runningOnCi = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+		var runningOnCi =
+			!string.IsNullOrEmpty((environment ?? SystemEnvironmentVariables.Instance).GetEnvironmentVariable("GITHUB_ACTIONS"));
 		if (runningOnCi && !localLinksJson.Exists)
 		{
 			_logger.LogInformation("Running on CI after a build that produced no {File}, skipping the validation", localLinksJson.FullName);
