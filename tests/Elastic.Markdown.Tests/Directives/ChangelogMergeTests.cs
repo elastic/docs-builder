@@ -407,7 +407,7 @@ public class ChangelogMergeMixedVersionTypesTests : DirectiveTest<ChangelogBlock
 	public void RendersHtml() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
 }
 
-/// <summary>Two bundles of one target with different release dates merge into one release; the directive warns, and does not fail the build.</summary>
+/// <summary>Two bundles of one target with different release dates merge into one release; the directive gives a hint, so a conflict in published bundles does not fail the build.</summary>
 [InheritsTests]
 public class ChangelogMergeDifferentReleaseDatesTests : DirectiveTest<ChangelogBlock>
 {
@@ -440,7 +440,7 @@ public class ChangelogMergeDifferentReleaseDatesTests : DirectiveTest<ChangelogB
 	}
 
 	[Test]
-	public void WarnsAndStillMergesIntoOneRelease()
+	public void HintsAndStillMergesIntoOneRelease()
 	{
 		Collector.Errors.Should().Be(0);
 		Collector
@@ -448,7 +448,7 @@ public class ChangelogMergeDifferentReleaseDatesTests : DirectiveTest<ChangelogB
 			.ToSnapshotText()
 			.Should()
 			.MatchInlineSnapshot(
-				"warning {repo}/docs/index.md:3 Bundles for '2026-05-06' give different release dates: 'kibana-2026-05-06.yaml' (2026-05-06), 'elasticsearch-2026-05-06.yaml' (2026-05-07). They are shown as one release with the first date, 2026-05-06. Give them the same release-date, or remove it from the others."
+				"hint {repo}/docs/index.md:3 Bundles for '2026-05-06' give different release dates: 'kibana-2026-05-06.yaml' (2026-05-06), 'elasticsearch-2026-05-06.yaml' (2026-05-07). They are shown as one release with the first date, 2026-05-06. Give them the same release-date, or remove it from the others."
 			);
 		Block!.LoadedBundles.Should().ContainSingle();
 	}

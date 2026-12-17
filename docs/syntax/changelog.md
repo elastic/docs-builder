@@ -186,7 +186,7 @@ This is **render-time** control only. To include or omit `release-date` in bundl
 
 The `release-date` must be written as `YYYY-MM-DD`, for example `2026-03-27`. A value in any other form is not shown, and the build warns with the bundle's file name and the value.
 
-Bundles with the same target, such as two repositories contributing to one dated release, render as one release with the first bundle's `release-date`. When their dates differ, the build warns with both file names and the date it shows.
+Bundles with the same target, such as two repositories contributing to one dated release, render as one release with the first bundle's `release-date`. When their dates differ, the build gives a hint with both file names and the date it shows.
 
 #### `:subsections:`
 
