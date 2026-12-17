@@ -79,7 +79,8 @@ public class ChangelogBundleAmendService(
 	IChangelogFileSystem fileSystem,
 	IConfigurationContext? configurationContext = null,
 	CdnChangelogEntryFetcher? entryFetcher = null,
-	CdnChangelogFetcher? bundleFetcher = null
+	CdnChangelogFetcher? bundleFetcher = null,
+	IEnvironmentVariables? env = null
 ) : IService
 {
 	/// <summary>
@@ -138,7 +139,7 @@ public class ChangelogBundleAmendService(
 				changelogConfig?.Bundle?.Repo ?? (parentBundle.Products.Count > 0 ? parentBundle.Products[0].Repo : null)
 			);
 #pragma warning restore CS0618
-			var useCdn = ChangelogEntrySourcing.ShouldSourceFromCdn(authoringRepo, useLocalChangelogs: useLocalChangelogs);
+			var useCdn = ChangelogEntrySourcing.ShouldSourceFromCdn(authoringRepo, useLocalChangelogs: useLocalChangelogs, env: env);
 
 			IReadOnlyDictionary<string, string>? cdnContents = null;
 			if (useCdn && (input.AddFiles.Count > 0 || input.RemoveFiles.Count > 0))
@@ -384,7 +385,7 @@ public class ChangelogBundleAmendService(
 		var configuredBranch = request.ChangelogConfig?.Bundle?.Branch;
 		var branch = string.IsNullOrWhiteSpace(configuredBranch) ? ChangelogEntrySourcing.DefaultBranch : configuredBranch;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());
@@ -666,7 +667,7 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());
@@ -1076,7 +1077,7 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(string.Empty, AmendMessages.BadCdnSetting());

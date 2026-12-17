@@ -213,7 +213,7 @@ public class ChangelogCreationService(
 
 			var written = await _fileWriter.WriteNoteAsync(input, config, ctx);
 			if (written && releaseStatusFetcher is not null)
-				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, ctx);
+				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, env ?? SystemEnvironmentVariables.Instance, ctx);
 			return written;
 		}
 		catch (IOException ioEx)
@@ -237,10 +237,11 @@ public class ChangelogCreationService(
 		IDiagnosticsCollector collector,
 		CreateChangelogArguments input,
 		CdnChangelogFetcher fetcher,
+		IEnvironmentVariables environment,
 		Cancel ctx
 	)
 	{
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(environment);
 		if (baseUri is null)
 		{
 			collector.EmitHint(

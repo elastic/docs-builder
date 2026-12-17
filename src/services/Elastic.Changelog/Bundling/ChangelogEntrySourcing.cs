@@ -2,6 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 
 namespace Elastic.Changelog.Bundling;
@@ -20,10 +22,15 @@ internal static class ChangelogEntrySourcing
 	/// (<c>bundle.use_local_changelogs</c> / <c>--force-local</c> / <c>--directory</c>),
 	/// and a CDN base is configured.
 	/// </summary>
-	public static bool ShouldSourceFromCdn(string? authoringRepo, bool useLocalChangelogs, bool explicitDirectory = false)
+	public static bool ShouldSourceFromCdn(
+		string? authoringRepo,
+		bool useLocalChangelogs,
+		bool explicitDirectory = false,
+		IEnvironmentVariables? env = null
+	)
 	{
 		if (useLocalChangelogs || explicitDirectory || string.IsNullOrWhiteSpace(authoringRepo))
 			return false;
-		return ChangelogCdn.ResolveBaseUri() is not null;
+		return ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance) is not null;
 	}
 }

@@ -339,7 +339,8 @@ public partial class ChangelogBundlingService(
 			var useCdn = ChangelogEntrySourcing.ShouldSourceFromCdn(
 				authoringRepo,
 				useLocalChangelogs: useLocalChangelogs,
-				explicitDirectory: explicitDirectory
+				explicitDirectory: explicitDirectory,
+				env: _env
 			);
 
 			// Commit-range mode replaces the filter pipeline: the PR list is derived from git and
@@ -1363,7 +1364,7 @@ public partial class ChangelogBundlingService(
 		if (string.IsNullOrWhiteSpace(product))
 			return null;
 
-		if (ChangelogCdn.ResolveBaseUri() is not { } baseUri)
+		if (ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance) is not { } baseUri)
 			return null;
 
 		var fileName = _fileSystem.Path.GetFileName(outputPath);
@@ -1612,7 +1613,7 @@ public partial class ChangelogBundlingService(
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(
@@ -1722,7 +1723,7 @@ public partial class ChangelogBundlingService(
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(
@@ -1786,7 +1787,7 @@ public partial class ChangelogBundlingService(
 
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 			return [];
 
@@ -2003,7 +2004,7 @@ public partial class ChangelogBundlingService(
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 		var poolLabel = $"{resolvedOrg}/{repo}/{resolvedBranch}";
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(
