@@ -184,14 +184,7 @@ public class CodexBuildService(
 			var pathPrefix = string.IsNullOrEmpty(sitePrefix) ? $"/r/{repoName}" : $"/{sitePrefix}/r/{repoName}";
 
 			// Create git checkout information
-			var git = new GitCheckoutInformation
-			{
-				Branch = checkout.Reference.Branch,
-				Remote = checkout.Reference.ResolvedOrigin,
-				Ref = checkout.CommitHash,
-				RepositoryName = checkout.Reference.Name,
-				GitHubRef = Environment.GetEnvironmentVariable("GITHUB_REF")
-			};
+			var git = CheckoutInformation(checkout, environment.Variables ?? SystemEnvironmentVariables.Instance);
 
 			// Pre-compute codex site root for HTMX (no URL parsing in providers)
 			var siteRootPath = string.IsNullOrEmpty(sitePrefix) ? "/" : $"/{sitePrefix.Trim('/')}/";
@@ -350,6 +343,16 @@ public class CodexBuildService(
 			.Append(new LlmMarkdownExporter(writeFileSystem: context.WriteFileSystem))
 			.ToArray();
 	}
+
+	internal static GitCheckoutInformation CheckoutInformation(CodexCheckout checkout, IEnvironmentVariables environment) =>
+		new()
+		{
+			Branch = checkout.Reference.Branch,
+			Remote = checkout.Reference.ResolvedOrigin,
+			Ref = checkout.CommitHash,
+			RepositoryName = checkout.Reference.Name,
+			GitHubRef = environment.GetEnvironmentVariable("GITHUB_REF")
+		};
 
 	private static void CollectRedirects(
 		Dictionary<string, string> allRedirects,
