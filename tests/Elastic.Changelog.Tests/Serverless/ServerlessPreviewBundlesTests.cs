@@ -2,21 +2,20 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Changelog.Serverless;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Changelog.Tests.Serverless;
 
-public class ServerlessPreviewBundlesTests : IDisposable
+public class ServerlessPreviewBundlesTests
 {
-	private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("preview-bundles");
+	private readonly MockFileSystem _fs = new();
+	private readonly IDirectoryInfo _root;
 
-	public void Dispose()
-	{
-		_root.Delete(true);
-		GC.SuppressFinalize(this);
-	}
+	public ServerlessPreviewBundlesTests() => _root = _fs.Directory.CreateDirectory(Path.GetFullPath("/world/preview-bundles"));
 
 	private static ServerlessService Kibana => ServerlessPromotion.Services["kibana"];
 	private static ServerlessService Elasticsearch => ServerlessPromotion.Services["elasticsearch"];
@@ -25,22 +24,22 @@ public class ServerlessPreviewBundlesTests : IDisposable
 
 	private void Existing(string name, string content)
 	{
-		_ = Directory.CreateDirectory(Path.Combine(_root.FullName, "cloud-serverless"));
-		File.WriteAllText(Product(name), content);
+		_ = _fs.Directory.CreateDirectory(Path.Combine(_root.FullName, "cloud-serverless"));
+		_fs.File.WriteAllText(Product(name), content);
 	}
 
-	private DirectoryInfo Pending(params (string Name, string Content)[] files)
+	private IDirectoryInfo Pending(params (string Name, string Content)[] files)
 	{
-		var pending = Directory.CreateDirectory(Path.Combine(_root.FullName, "preview-pending", "run"));
+		var pending = _fs.Directory.CreateDirectory(Path.Combine(_root.FullName, "preview-pending", "run"));
 		foreach (var (name, content) in files)
-			File.WriteAllText(Path.Combine(pending.FullName, name), content);
+			_fs.File.WriteAllText(Path.Combine(pending.FullName, name), content);
 		return pending;
 	}
 
 	private string[] ProductFiles()
 	{
 		var folder = Path.Combine(_root.FullName, "cloud-serverless");
-		return Directory.Exists(folder) ? [.. Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order()] : [];
+		return _fs.Directory.Exists(folder) ? [.. _fs.Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order()] : [];
 	}
 
 	[Test]
@@ -52,8 +51,8 @@ public class ServerlessPreviewBundlesTests : IDisposable
 
 		ServerlessPreviewBundles.Replace(Kibana, _root, pending, NullLogger.Instance);
 
-		File.ReadAllText(Product("kibana-cloud-serverless-staging.yaml")).Should().Be("new staging");
-		File.ReadAllText(Product("kibana-cloud-serverless-edge.yaml")).Should().Be("new edge");
+		_fs.File.ReadAllText(Product("kibana-cloud-serverless-staging.yaml")).Should().Be("new staging");
+		_fs.File.ReadAllText(Product("kibana-cloud-serverless-edge.yaml")).Should().Be("new edge");
 	}
 
 	[Test]
@@ -91,7 +90,7 @@ public class ServerlessPreviewBundlesTests : IDisposable
 	{
 		ServerlessPreviewBundles.Replace(Kibana, _root, null, NullLogger.Instance);
 
-		Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
+		_fs.Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
 	}
 
 	[Test]
@@ -101,7 +100,7 @@ public class ServerlessPreviewBundlesTests : IDisposable
 
 		ServerlessPreviewBundles.Replace(Kibana, _root, null, NullLogger.Instance);
 
-		Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
+		_fs.Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
 	}
 
 	[Test]
@@ -135,7 +134,7 @@ public class ServerlessPreviewBundlesTests : IDisposable
 	{
 		ServerlessPreviewBundles.RemoveLegacy(_root, NullLogger.Instance);
 
-		Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
+		_fs.Directory.Exists(Path.Combine(_root.FullName, "cloud-serverless")).Should().BeFalse();
 	}
 
 	[Test]
