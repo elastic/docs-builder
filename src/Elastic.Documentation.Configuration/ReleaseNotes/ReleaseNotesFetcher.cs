@@ -99,28 +99,29 @@ public sealed class ReleaseNotesFetcher(ILoggerFactory logFactory, IFileSystem f
 		_logger.LogInformation("Fetching release notes for {Count} product(s) from {BaseUri}", allProducts.Length, baseUri);
 
 		using var fetcher = new CdnChangelogFetcher(_logFactory, _fileSystem, _handler);
+		// One product's outcome never stops the others: every failure is a value that is reported with its product and URL.
 		var tasks = allProducts.Select(async product =>
 		{
 			var isRequired = required.Contains(product, StringComparer.Ordinal);
-			var notFound = false;
 			// version: null — prefetch the full set; each directive applies its own :version: filter later.
-			var bundles = await fetcher.FetchAsync(baseUri, product, version: null, emitError: isRequired
-				? msg => collector.EmitError(string.Empty, msg)
-				: msg => collector.EmitWarning(string.Empty, msg), // inferred: real errors become warnings, not build failures
-			emitWarning: msg => collector.EmitWarning(string.Empty, msg), ctx,
-			// 404 for products registered in products.yml is a hint, not an error — products.yml
-			// membership is the authoritative gate; 404 means no release has been cut yet.
-			// 404 for inferred products is silently tracked (hint emitted by the directive).
-			emitNotFound: _ =>
+			var fetch = await fetcher.FetchBundlesAsync(
+				baseUri,
+				product,
+				version: null,
+				emitWarning: msg => collector.EmitWarning(string.Empty, msg),
+				ctx
+			).ConfigureAwait(false);
+			return fetch switch
 			{
-				notFound = true;
-				if (isRequired)
-					collector.EmitHint(
-						string.Empty,
-						$"No CDN bundles published yet for '{product}' (registered in products.yml). The changelog will render empty until the first release is published."
-					);
-			}).ConfigureAwait(false);
-			return (product, bundles, isRequired, notFound);
+				Fetched<IReadOnlyList<LoadedBundle>> fetched => (product, bundles: fetched.Value, isRequired, notFound: false),
+				// 404 for products registered in products.yml is a hint, not an error — products.yml
+				// membership is the authoritative gate; 404 means no release has been cut yet.
+				// 404 for inferred products is silently tracked (hint emitted by the directive).
+				NotFound => (product, bundles: ReportNotFound(collector, product, isRequired), isRequired, notFound: true),
+				// real errors of an inferred product become warnings, not build failures
+				Failed failed => (product, bundles: ReportFailed(collector, failed, isRequired), isRequired, notFound: false),
+				_ => throw new InvalidOperationException("FetchResult has no value")
+			};
 		});
 
 		var results = await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -146,6 +147,25 @@ public sealed class ReleaseNotesFetcher(ILoggerFactory logFactory, IFileSystem f
 			NotFoundInferredProducts = notFoundInferred,
 			NotFoundDeclaredProducts = notFoundDeclared
 		};
+	}
+
+	private static IReadOnlyList<LoadedBundle> ReportNotFound(IDiagnosticsCollector collector, string product, bool isRequired)
+	{
+		if (isRequired)
+			collector.EmitHint(
+				string.Empty,
+				$"No CDN bundles published yet for '{product}' (registered in products.yml). The changelog will render empty until the first release is published."
+			);
+		return [];
+	}
+
+	private static IReadOnlyList<LoadedBundle> ReportFailed(IDiagnosticsCollector collector, Failed failed, bool isRequired)
+	{
+		if (isRequired)
+			collector.EmitError(string.Empty, failed.Reason);
+		else
+			collector.EmitWarning(string.Empty, failed.Reason);
+		return [];
 	}
 
 	public static bool IsValidCdnProductId(string product) =>

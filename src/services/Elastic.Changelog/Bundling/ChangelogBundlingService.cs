@@ -1622,17 +1622,28 @@ public partial class ChangelogBundlingService(
 			return null;
 		}
 
-		var entries = await _entryFetcher.FetchNamedAsync(
-			baseUri,
-			resolvedOrg,
-			repo,
-			resolvedBranch,
-			fileNames,
-			msg => collector.EmitError(string.Empty, msg),
-			ctx
-		);
+		// One entry of many: a miss or a failure is reported with its message and the others are still fetched, so every problem shows at once.
+		var entries = new List<CdnChangelogEntry>(fileNames.Count);
+		var reported = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var fileName in fileNames)
+		{
+			ctx.ThrowIfCancellationRequested();
+			var fetch = await _entryFetcher.FetchNamedEntryAsync(baseUri, resolvedOrg, repo, resolvedBranch, fileName, ctx);
+			switch (fetch)
+			{
+				case Fetched<CdnChangelogEntry> { Value: var entry }:
+					entries.Add(entry);
+					break;
+				case NotFound notFound when reported.Add(notFound.Description):
+					collector.EmitError(string.Empty, notFound.Description);
+					break;
+				case Failed failed when reported.Add(failed.Reason):
+					collector.EmitError(string.Empty, failed.Reason);
+					break;
+			}
+		}
 
-		if (entries == null)
+		if (reported.Count > 0)
 			return null;
 
 		_logger.LogInformation(
@@ -2028,6 +2039,12 @@ public partial class ChangelogBundlingService(
 
 		var tasks = prNumbers.Select(pr => _entryFetcher.FetchPrEntryAsync(baseUri, resolvedOrg, repo, resolvedBranch, pr, ctx)).ToArray();
 		var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+		// An entry that could not be probed stops the run: it is not an entry that does not exist.
+		foreach (var probe in results)
+		{
+			if (probe is Failed failedProbe)
+				throw new InvalidOperationException(failedProbe.Reason);
+		}
 
 		var entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		var hasError = false;
@@ -2035,15 +2052,14 @@ public partial class ChangelogBundlingService(
 		for (var i = 0; i < prNumbers.Count; i++)
 		{
 			var prNumber = prNumbers[i];
-			var cdnEntry = results[i];
 
-			if (cdnEntry is null)
+			if (results[i] is not Fetched<CdnChangelogEntry> { Value: var cdnEntry })
 			{
 				_logger.LogWarning("No changelog entry found for PR {PrNumber} in {Pool}", prNumber, poolLabel);
 				continue;
 			}
 
-			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Value.Content);
+			var entry = ReleaseNotesSerialization.DeserializeEntry(cdnEntry.Content);
 			if (entry.Ignore)
 			{
 				_logger.LogInformation("PR {PrNumber}: its changelog entry is marked ignore: true, so it is treated as absent", prNumber);
@@ -2052,7 +2068,7 @@ public partial class ChangelogBundlingService(
 
 			if (!entry.IsMarker)
 			{
-				_ = entries.TryAdd(cdnEntry.Value.FileName, cdnEntry.Value.Content);
+				_ = entries.TryAdd(cdnEntry.FileName, cdnEntry.Content);
 				continue;
 			}
 
@@ -2060,13 +2076,13 @@ public partial class ChangelogBundlingService(
 			{
 				collector.EmitError(
 					string.Empty,
-					$"Changelog entry '{cdnEntry.Value.FileName}' contains an invalid link: '{entry.Link}'. Expected a positive PR number."
+					$"Changelog entry '{cdnEntry.FileName}' contains an invalid link: '{entry.Link}'. Expected a positive PR number."
 				);
 				hasError = true;
 				continue;
 			}
 
-			var parentCdnEntry = await _entryFetcher.FetchPrEntryAsync(
+			var parentFetch = await _entryFetcher.FetchPrEntryAsync(
 				baseUri,
 				resolvedOrg,
 				repo,
@@ -2074,17 +2090,19 @@ public partial class ChangelogBundlingService(
 				parentPr,
 				ctx
 			).ConfigureAwait(false);
-			if (parentCdnEntry is null)
+			if (parentFetch is Failed failedParent)
+				throw new InvalidOperationException(failedParent.Reason);
+			if (parentFetch is not Fetched<CdnChangelogEntry> { Value: var parentCdnEntry })
 			{
 				collector.EmitError(
 					string.Empty,
-					$"Changelog entry '{cdnEntry.Value.FileName}' is a marker pointing to PR {parentPr}, but that entry does not exist in {poolLabel}."
+					$"Changelog entry '{cdnEntry.FileName}' is a marker pointing to PR {parentPr}, but that entry does not exist in {poolLabel}."
 				);
 				hasError = true;
 				continue;
 			}
 
-			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Value.Content);
+			var parentEntry = ReleaseNotesSerialization.DeserializeEntry(parentCdnEntry.Content);
 			if (parentEntry.Ignore)
 			{
 				_logger.LogInformation(
@@ -2099,13 +2117,13 @@ public partial class ChangelogBundlingService(
 			{
 				collector.EmitError(
 					string.Empty,
-					$"Marker chain detected: '{cdnEntry.Value.FileName}' → '{parentCdnEntry.Value.FileName}' is also a marker. Marker chains are not allowed."
+					$"Marker chain detected: '{cdnEntry.FileName}' → '{parentCdnEntry.FileName}' is also a marker. Marker chains are not allowed."
 				);
 				hasError = true;
 				continue;
 			}
 
-			_ = entries.TryAdd(parentCdnEntry.Value.FileName, parentCdnEntry.Value.Content);
+			_ = entries.TryAdd(parentCdnEntry.FileName, parentCdnEntry.Content);
 		}
 
 		return hasError ? null : entries.Select(kv => (kv.Key, kv.Value)).ToList();

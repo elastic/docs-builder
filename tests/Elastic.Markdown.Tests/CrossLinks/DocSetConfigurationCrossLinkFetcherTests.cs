@@ -125,6 +125,41 @@ public class DocSetConfigurationCrossLinkFetcherTests
 	}
 
 	[Test]
+	public async Task FetchCrossLinks_ThreeRepositoriesWithAFailingMiddleOne_LoadsTheOthersAndNamesTheFailure()
+	{
+		var reader = new FakeReader(
+			() => RegistryOf("alpha", "beta", "gamma"),
+			key => key.Contains("beta", StringComparison.Ordinal)
+				? throw new InvalidOperationException("links.json missing")
+				: LinksOf(key.Contains("alpha", StringComparison.Ordinal) ? "alpha" : "gamma")
+		);
+
+		var fetched = await FetchAsync(Configuration("alpha", "beta", "gamma"), reader);
+
+		fetched.FetchFailures.Keys.Should().BeEquivalentTo(["beta"]);
+		fetched.FetchFailures["beta"].Should().BeOfType<RepositoryUnavailable>().Which.Reason.Should().Be("links.json missing");
+		fetched.LinkIndexEntries.Keys.Should().BeEquivalentTo(["alpha", "gamma"]);
+	}
+
+	[Test]
+	public async Task FetchCrossLinks_ARepositoryTheRegistryDoesNotList_IsReportedAsNotInTheIndex()
+	{
+		var reader = new FakeReader(() => RegistryOf("alpha"), LinksOf);
+
+		var fetched = await FetchAsync(Configuration("alpha", "missing"), reader);
+
+		fetched
+			.FetchFailures["missing"]
+			.Should()
+			.BeOfType<RepositoryUnavailable>()
+			.Which
+			.Reason
+			.Should()
+			.Be("Repository missing not found in link index");
+		fetched.LinkIndexEntries.Keys.Should().BeEquivalentTo(["alpha"]);
+	}
+
+	[Test]
 	public async Task FetchCrossLinks_WhenOneRepositoryFails_TheOthersStillLoad()
 	{
 		var reader = new FakeReader(

@@ -4,6 +4,7 @@
 
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -296,14 +297,21 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 
 	private async Task<DownloadedBundle> DownloadBundleAsync(Uri baseUri, string product, PublishedFile file, Cancel ctx)
 	{
-		var errors = new List<string>();
-		var fetched = await fetcher!.FetchPublishedFileAsync(baseUri, product, file, errors.Add, ctx).ConfigureAwait(false);
-		if (fetched is null)
-			return new DownloadedBundle(null, string.Join(" ", errors));
+		var fetch = await fetcher!.FetchPublishedFileAsync(baseUri, product, file, ctx).ConfigureAwait(false);
+		switch (fetch)
+		{
+			case NotFound notFound:
+				return new DownloadedBundle(null, notFound.Description);
+			case Failed failed:
+				return new DownloadedBundle(null, failed.Reason);
+		}
+
+		if (fetch is not Fetched<CdnChangelogEntry> { Value: var fetched })
+			throw new InvalidOperationException("FetchResult has no value");
 
 		try
 		{
-			return new DownloadedBundle(ReleaseNotesSerialization.DeserializeBundle(fetched.Value.Content), string.Empty);
+			return new DownloadedBundle(ReleaseNotesSerialization.DeserializeBundle(fetched.Content), string.Empty);
 		}
 		catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
 		{

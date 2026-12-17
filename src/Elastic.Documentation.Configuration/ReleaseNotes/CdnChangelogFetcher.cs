@@ -6,6 +6,8 @@ using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using System.Net;
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Http;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -76,7 +78,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 	/// products it fetches. The map is intentionally never cached to disk: it is the freshness signal
 	/// itself, and a stale copy would defeat its purpose.
 	/// </summary>
-	private readonly ConcurrentDictionary<string, Lazy<Task<Dictionary<string, string>?>>> _shallowMaps = new(StringComparer.Ordinal);
+	private readonly ConcurrentDictionary<string, Lazy<Task<FetchResult<Dictionary<string, string>>>>> _shallowMaps = new(
+		StringComparer.Ordinal
+	);
 
 	/// <summary>
 	/// Non-null only when a caller injects its own <see cref="HttpMessageHandler"/> (tests): in that case we
@@ -106,7 +110,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 	/// Bundles are merged-by-amend but not yet merged-by-target or sorted (the caller owns presentation).
 	/// When <paramref name="version"/> is set, only matching registry entries (and their amend sidecars)
 	/// are downloaded.
-	/// Returns an empty list on a registry-level failure.
+	/// A registry-level failure is reported through <paramref name="emitError"/> (a registry that answers 404 through
+	/// <paramref name="emitNotFound"/> when it is given) and gives an empty list: use <see cref="FetchBundlesAsync"/> to tell
+	/// failure, a missing product and a product without bundles apart.
 	/// </summary>
 	public async Task<IReadOnlyList<LoadedBundle>> FetchAsync(
 		Uri baseUri,
@@ -119,15 +125,40 @@ public sealed class CdnChangelogFetcher : IDisposable
 	)
 	{
 		emitNotFound ??= emitError;
+		switch (await FetchBundlesAsync(baseUri, product, version, emitWarning, ctx).ConfigureAwait(false))
+		{
+			case Fetched<IReadOnlyList<LoadedBundle>> fetched:
+				return fetched.Value;
+			case NotFound notFound:
+				emitNotFound(notFound.Description);
+				return [];
+			case Failed failed:
+				emitError(failed.Reason);
+				return [];
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
+		}
+	}
 
+	/// <summary>
+	/// Fetches the loaded bundles for <paramref name="product"/>: <see cref="Fetched{T}"/> (empty when the registry lists no usable bundle),
+	/// <see cref="NotFound"/> when the product has no registry on the CDN, <see cref="Failed"/> when the registry cannot be fetched, parsed or
+	/// understood. An individual bundle that 404s, fails to download or fails to parse is a warning (<paramref name="emitWarning"/>) and is skipped,
+	/// so one bad bundle never stops the others.
+	/// </summary>
+	public async Task<FetchResult<IReadOnlyList<LoadedBundle>>> FetchBundlesAsync(
+		Uri baseUri,
+		string product,
+		string? version,
+		Action<string> emitWarning,
+		Cancel ctx
+	)
+	{
 		// Defense-in-depth mirroring the entry fetcher's pool validation: reject anything the producer
 		// would have refused to upload before building the URI, so normalization (e.g. a ".." product)
 		// cannot redirect the fetch outside the bundle layout.
 		if (!ChangelogKeys.IsValidProduct(product))
-		{
-			emitError($"Invalid changelog product '{product}': must be non-empty ASCII letters, digits, '_' or '-'.");
-			return [];
-		}
+			return new Failed($"Invalid changelog product '{product}': must be non-empty ASCII letters, digits, '_' or '-'.");
 
 		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
 		var shallowToken = await TryGetShallowTokenAsync(baseUri, product, ctx).ConfigureAwait(false);
@@ -135,108 +166,112 @@ public sealed class CdnChangelogFetcher : IDisposable
 		var registry = TryGetCachedRegistry(product, shallowToken);
 		if (registry is null)
 		{
-			try
+			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+			switch (await FetchTextAsync(registryUri, ctx).ConfigureAwait(false))
 			{
-				_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
-				var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
-				registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
-				if (registry is not null && shallowToken is not null)
-					WriteCachedText(RegistryCacheKey(product, shallowToken), registryText);
-			}
-			catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
-			{
-				// True caller cancellation (IsCancellationRequested == true) is re-thrown by the filter above.
-				// HttpClient.Timeout fires TaskCanceledException with IsCancellationRequested == false — treat
-				// it as a non-fatal fetch error so inferred-product builds don't fault on CDN timeouts.
-				if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound })
-					emitNotFound($"No CDN registry found for product '{product}' at {registryUri} (404).");
-				else
-					emitError($"Could not fetch changelog registry for product '{product}' from {registryUri}: {ex.Message}");
-				return [];
+				case NotFound:
+					return new NotFound($"No CDN registry found for product '{product}' at {registryUri} (404).");
+				case Failed failed:
+					return new Failed($"Could not fetch changelog registry for product '{product}' from {registryUri}: {failed.Reason}");
+				case Fetched<string> { Value: var registryText }:
+					try
+					{
+						registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+					}
+					catch (JsonException ex)
+					{
+						return new Failed($"Could not fetch changelog registry for product '{product}' from {registryUri}: {ex.Message}");
+					}
+					if (registry is not null && shallowToken is not null)
+						WriteCachedText(RegistryCacheKey(product, shallowToken), registryText);
+					break;
 			}
 
 			if (registry is null)
-			{
-				emitError($"Changelog registry for product '{product}' at {registryUri} was empty or unparseable.");
-				return [];
-			}
+				return new Failed($"Changelog registry for product '{product}' at {registryUri} was empty or unparseable.");
 		}
 
 		if (registry.SchemaVersion > SupportedSchemaVersion)
 		{
-			emitError(
+			return new Failed(
 				$"Changelog registry for product '{product}' uses schema version {registry.SchemaVersion}, but this build only understands version {SupportedSchemaVersion}. Update docs-builder."
 			);
-			return [];
 		}
 
 		var contents = await DownloadBundlesAsync(baseUri, product, version, registry, emitWarning, ctx).ConfigureAwait(false);
 		if (contents.Count == 0)
 		{
 			_logger.LogInformation("No usable changelog bundles fetched for {Product} from {BaseUri}", product, baseUri);
-			return [];
+			return new Fetched<IReadOnlyList<LoadedBundle>>([]);
 		}
 
-		return _bundleLoader.LoadBundlesFromContent(contents, emitWarning);
+		return new Fetched<IReadOnlyList<LoadedBundle>>(_bundleLoader.LoadBundlesFromContent(contents, emitWarning));
 	}
 
 	/// <summary>
 	/// Fetches a single parent bundle and its listed <c>{name}.amend-N</c> sidecars from the
 	/// product tree. Reads <c>bundle/{product}/registry.json</c> (the scrubber-maintained bundle
 	/// index, not the changelog-entry pool) so sibling amends can be enumerated without downloading
-	/// the rest of the catalog. Returns <c>null</c> after emitting an error when the registry cannot
-	/// be read, the file is not listed, or a listed parent/amend cannot be fetched.
+	/// the rest of the catalog. <see cref="NotFound"/> when the product has no registry or the file is not listed;
+	/// <see cref="Failed"/> when the registry cannot be read or a listed parent/amend cannot be fetched. Both carry the
+	/// message for the author.
 	/// </summary>
-	public async Task<CdnNamedBundle?> FetchNamedBundleAsync(
-		Uri baseUri,
-		string product,
-		string fileName,
-		Action<string> emitError,
-		Cancel ctx
-	)
+	public async Task<FetchResult<CdnNamedBundle>> FetchNamedBundleAsync(Uri baseUri, string product, string fileName, Cancel ctx)
 	{
 		if (!ChangelogKeys.IsValidProduct(product))
 		{
 			_logger.LogDebug("Invalid changelog product '{Product}': must be non-empty ASCII letters, digits, '_' or '-'", product);
-			emitError($"'{product}' isn't a valid product name.");
-			return null;
+			return new Failed($"'{product}' isn't a valid product name.");
 		}
 
 		if (!ChangelogKeys.IsSafeFileName(fileName))
 		{
 			_logger.LogDebug("Invalid changelog bundle file name '{FileName}'", fileName);
-			emitError($"'{fileName}' isn't a valid release notes file name.");
-			return null;
+			return new Failed($"'{fileName}' isn't a valid release notes file name.");
 		}
 
 		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
 
+		_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+		string registryText;
+		switch (await FetchTextAsync(registryUri, ctx).ConfigureAwait(false))
+		{
+			case NotFound notFound:
+				_logger.LogDebug(
+					"No changelog registry is published for product '{Product}' at {RegistryUri}: {Cause}",
+					product,
+					registryUri,
+					notFound.Description
+				);
+				return new NotFound($"Nothing is published for '{product}' yet. Check the product name.");
+			case Failed failed:
+				_logger.LogDebug(
+					"Could not fetch the changelog registry for product '{Product}' from {RegistryUri}: {Cause}",
+					product,
+					registryUri,
+					failed.Reason
+				);
+				return new Failed(
+					$"Couldn't get the published release notes for {product} because the release notes service didn't respond. Try again in a few minutes."
+				);
+			case Fetched<string> fetchedText:
+				registryText = fetchedText.Value;
+				break;
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
+		}
+
 		ChangelogRegistry? registry;
 		try
 		{
-			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
-			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
-		}
-		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-		{
-			_logger.LogDebug(ex, "No changelog registry is published for product '{Product}' at {RegistryUri}", product, registryUri);
-			emitError($"Nothing is published for '{product}' yet. Check the product name.");
-			return null;
 		}
 		catch (JsonException ex)
 		{
 			_logger.LogDebug(ex, "The changelog registry for product '{Product}' at {RegistryUri} is not valid JSON", product, registryUri);
-			emitError("The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team.");
-			return null;
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			_logger.LogDebug(ex, "Could not fetch the changelog registry for product '{Product}' from {RegistryUri}", product, registryUri);
-			emitError(
-				$"Couldn't get the published release notes for {product} because the release notes service didn't respond. Try again in a few minutes."
+			return new Failed(
+				"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
 			);
-			return null;
 		}
 
 		if (registry is null)
@@ -246,8 +281,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 				product,
 				registryUri
 			);
-			emitError("The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team.");
-			return null;
+			return new Failed(
+				"The release notes service returned unexpected data. Try again later; if it keeps happening, tell the docs team."
+			);
 		}
 
 		if (registry.SchemaVersion > SupportedSchemaVersion)
@@ -258,30 +294,28 @@ public sealed class CdnChangelogFetcher : IDisposable
 				registry.SchemaVersion,
 				SupportedSchemaVersion
 			);
-			emitError("This version of docs-builder is too old to read the release notes service. Update docs-builder and try again.");
-			return null;
+			return new Failed(
+				"This version of docs-builder is too old to read the release notes service. Update docs-builder and try again."
+			);
 		}
 
 		var listed = registry.Bundles.Where(b => ChangelogKeys.IsSafeFileName(b.File)).ToList();
 
 		var parentEntry = listed.Find(b => string.Equals(b.File, fileName, StringComparison.OrdinalIgnoreCase));
 		if (parentEntry?.File is null)
-		{
-			emitError($"'{fileName}' isn't published for {product}. Check the file name.");
-			return null;
-		}
+			return new NotFound($"'{fileName}' isn't published for {product}. Check the file name.");
 
-		var parent = await DownloadOrCacheBundleAsync(baseUri, product, parentEntry.File, parentEntry.ETag, emitError, ctx).ConfigureAwait(
+		var parentDownload = await DownloadOrCacheBundleAsync(baseUri, product, parentEntry.File, parentEntry.ETag, ctx).ConfigureAwait(
 			false
 		);
-		if (parent is null)
-			return null;
+		if (parentDownload is not Fetched<(string FileName, string Content)> { Value: var parent })
+			return Propagate<(string FileName, string Content), CdnNamedBundle>(parentDownload);
 
 		var amendEntries = listed
 			.Where(
 				b => b.File is not null && BundleAmendMerger.IsAmendFile(b.File) && string.Equals(
 					BundleAmendMerger.GetParentBundlePath(b.File),
-					parent.Value.FileName,
+					parent.FileName,
 					StringComparison.OrdinalIgnoreCase
 				)
 			)
@@ -292,13 +326,13 @@ public sealed class CdnChangelogFetcher : IDisposable
 		foreach (var amend in amendEntries)
 		{
 			ctx.ThrowIfCancellationRequested();
-			var fetched = await DownloadOrCacheBundleAsync(baseUri, product, amend.File!, amend.ETag, emitError, ctx).ConfigureAwait(false);
-			if (fetched is null)
-				return null;
-			amends.Add(new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content));
+			var amendDownload = await DownloadOrCacheBundleAsync(baseUri, product, amend.File!, amend.ETag, ctx).ConfigureAwait(false);
+			if (amendDownload is not Fetched<(string FileName, string Content)> { Value: var fetched })
+				return Propagate<(string FileName, string Content), CdnNamedBundle>(amendDownload);
+			amends.Add(new CdnChangelogEntry(fetched.FileName, fetched.Content));
 		}
 
-		return new CdnNamedBundle(parent.Value.FileName, parent.Value.Content, amends);
+		return new Fetched<CdnNamedBundle>(new CdnNamedBundle(parent.FileName, parent.Content, amends));
 	}
 
 	/// <summary>
@@ -340,18 +374,14 @@ public sealed class CdnChangelogFetcher : IDisposable
 
 	/// <summary>
 	/// Downloads one file that the registry listed (an amend sidecar from <see cref="Published.Amends"/>).
-	/// Returns <c>null</c> after emitting an error when it cannot be read, including when the request times out.
+	/// <see cref="Failed"/> (or <see cref="NotFound"/> for a 404) when it cannot be read, including when the request times out.
 	/// </summary>
-	public async Task<CdnChangelogEntry?> FetchPublishedFileAsync(
-		Uri baseUri,
-		string product,
-		PublishedFile file,
-		Action<string> emitError,
-		Cancel ctx
-	)
+	public async Task<FetchResult<CdnChangelogEntry>> FetchPublishedFileAsync(Uri baseUri, string product, PublishedFile file, Cancel ctx)
 	{
-		var fetched = await DownloadOrCacheBundleAsync(baseUri, product, file.File, file.ETag, emitError, ctx).ConfigureAwait(false);
-		return fetched is null ? null : new CdnChangelogEntry(fetched.Value.FileName, fetched.Value.Content);
+		var download = await DownloadOrCacheBundleAsync(baseUri, product, file.File, file.ETag, ctx).ConfigureAwait(false);
+		return download is Fetched<(string FileName, string Content)> { Value: var fetched }
+			? new Fetched<CdnChangelogEntry>(new CdnChangelogEntry(fetched.FileName, fetched.Content))
+			: Propagate<(string FileName, string Content), CdnChangelogEntry>(download);
 	}
 
 	/// <summary>
@@ -405,11 +435,25 @@ public sealed class CdnChangelogFetcher : IDisposable
 		}
 
 		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
+		_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
+		string registryText;
+		switch (await FetchTextAsync(registryUri, ctx).ConfigureAwait(false))
+		{
+			case NotFound:
+				return new RegistryMissing();
+			case Failed failed:
+				_logger.LogDebug("Could not fetch the changelog registry from {RegistryUri}: {Cause}", registryUri, failed.Reason);
+				return new RegistryUnreadable(ServiceDidNotRespond);
+			case Fetched<string> fetchedText:
+				registryText = fetchedText.Value;
+				break;
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
+		}
+
 		ChangelogRegistry? registry;
 		try
 		{
-			_logger.LogInformation("Fetching changelog registry {RegistryUri}", registryUri);
-			var registryText = await FetchTextAsync(registryUri, ctx).ConfigureAwait(false);
 			registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
 			if (!HasBundleList(registryText))
 			{
@@ -417,19 +461,10 @@ public sealed class CdnChangelogFetcher : IDisposable
 				return new RegistryUnreadable(ServiceReturnedBadData);
 			}
 		}
-		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-		{
-			return new RegistryMissing();
-		}
 		catch (JsonException ex)
 		{
 			_logger.LogDebug(ex, "The changelog registry at {RegistryUri} is not valid JSON", registryUri);
 			return new RegistryUnreadable(ServiceReturnedBadData);
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
-		{
-			_logger.LogDebug(ex, "Could not fetch the changelog registry from {RegistryUri}", registryUri);
-			return new RegistryUnreadable(ServiceDidNotRespond);
 		}
 
 		if (registry is null)
@@ -488,9 +523,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 	{
 		var lazyMap = _shallowMaps.GetOrAdd(
 			baseUri.AbsoluteUri,
-			_ => new Lazy<Task<Dictionary<string, string>?>>(() => FetchShallowMapAsync(baseUri, ctx))
+			_ => new Lazy<Task<FetchResult<Dictionary<string, string>>>>(() => FetchShallowMapAsync(baseUri, ctx))
 		);
-		Dictionary<string, string>? map;
+		FetchResult<Dictionary<string, string>> map;
 		try
 		{
 			map = await lazyMap.Value.ConfigureAwait(false);
@@ -504,7 +539,8 @@ public sealed class CdnChangelogFetcher : IDisposable
 			_ = _shallowMaps.TryRemove(new(baseUri.AbsoluteUri, lazyMap));
 			throw;
 		}
-		if (map is null || !map.TryGetValue(product, out var token))
+		// Not fetched (absent, failed) or not listing the product: the caller fetches the registry as it did before the map existed.
+		if (map is not Fetched<Dictionary<string, string>> { Value: var tokens } || !tokens.TryGetValue(product, out var token))
 			return null;
 
 		// The token is opaque but becomes part of a local cache file name; anything that is not a
@@ -514,40 +550,48 @@ public sealed class CdnChangelogFetcher : IDisposable
 
 	/// <summary>
 	/// Fetches the tree's shallow map (<c>bundle/registry.json</c>) mapping each product folder to an
-	/// opaque change token. Every failure — absent on pre-cutover CDNs, unparseable, transport — degrades
-	/// to null so the run behaves exactly as it did before the map existed.
+	/// opaque change token. Absent on pre-cutover CDNs (<see cref="NotFound"/>), unparseable or a transport error
+	/// (<see cref="Failed"/>): the caller degrades to null so the run behaves exactly as it did before the map existed.
 	/// </summary>
-	private async Task<Dictionary<string, string>?> FetchShallowMapAsync(Uri baseUri, Cancel ctx)
+	private async Task<FetchResult<Dictionary<string, string>>> FetchShallowMapAsync(Uri baseUri, Cancel ctx)
 	{
 		var mapUri = Combine(baseUri, ["bundle", ChangelogKeys.RegistryFileName]);
-		try
+		switch (await FetchTextAsync(mapUri, ctx).ConfigureAwait(false))
 		{
-			using var request = new HttpRequestMessage(HttpMethod.Get, mapUri);
-			using var response = await _httpClient.SendAsync(request, ctx).ConfigureAwait(false);
-			_ = response.EnsureSuccessStatusCode();
-			await using var stream = await response.Content.ReadAsStreamAsync(ctx).ConfigureAwait(false);
-			return await JsonSerializer.DeserializeAsync(
-				stream,
-				ChangelogRegistryJsonContext.Default.DictionaryStringString,
-				ctx
-			).ConfigureAwait(false);
-		}
-		catch (OperationCanceledException) when (!ctx.IsCancellationRequested)
-		{
-			// HttpClient surfaces its own request timeout as a TaskCanceledException even when the
-			// caller's token was never signaled — that must degrade like any other transport failure,
-			// not fault the shared lazy and take every subsequent product fetch down with it.
-			_logger.LogDebug("Shallow changelog map at {MapUri} timed out; fetching every product registry as usual", mapUri);
-			return null;
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			_logger.LogDebug(
-				"Shallow changelog map at {MapUri} is unavailable ({Message}); fetching every product registry as usual",
-				mapUri,
-				ex.Message
-			);
-			return null;
+			case NotFound notFound:
+				_logger.LogDebug(
+					"Shallow changelog map at {MapUri} is unavailable ({Message}); fetching every product registry as usual",
+					mapUri,
+					notFound.Description
+				);
+				return new NotFound($"No shallow changelog map at {mapUri}.");
+			case Failed failed:
+				// A client timeout is a failure like any other: it must not fault the shared lazy and take every subsequent product fetch down with it.
+				_logger.LogDebug(
+					"Shallow changelog map at {MapUri} is unavailable ({Message}); fetching every product registry as usual",
+					mapUri,
+					failed.Reason
+				);
+				return new Failed($"Could not fetch the shallow changelog map from {mapUri}: {failed.Reason}");
+			case Fetched<string> { Value: var text }:
+				try
+				{
+					var map = JsonSerializer.Deserialize(text, ChangelogRegistryJsonContext.Default.DictionaryStringString);
+					return map is null
+						? new Failed($"The shallow changelog map at {mapUri} was empty.")
+						: new Fetched<Dictionary<string, string>>(map);
+				}
+				catch (JsonException ex)
+				{
+					_logger.LogDebug(
+						"Shallow changelog map at {MapUri} is unavailable ({Message}); fetching every product registry as usual",
+						mapUri,
+						ex.Message
+					);
+					return new Failed($"The shallow changelog map at {mapUri} could not be parsed: {ex.Message}");
+				}
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
 		}
 	}
 
@@ -601,14 +645,15 @@ public sealed class CdnChangelogFetcher : IDisposable
 				continue;
 			}
 
-			tasks.Add(DownloadOrCacheBundleAsync(baseUri, product, fileName, bundle.ETag, emitWarning, ctx));
+			tasks.Add(DownloadOrWarnAsync(baseUri, product, fileName, bundle.ETag, emitWarning, ctx));
 		}
 
 		var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 		return results.Where(r => r is not null).Select(r => r!.Value).ToList();
 	}
 
-	private async Task<(string FileName, string Content)?> DownloadOrCacheBundleAsync(
+	/// <summary>One bundle of many: a bundle that is missing or cannot be downloaded is a warning that names it and its URL, and the others carry on.</summary>
+	private async Task<(string FileName, string Content)?> DownloadOrWarnAsync(
 		Uri baseUri,
 		string product,
 		string fileName,
@@ -617,25 +662,54 @@ public sealed class CdnChangelogFetcher : IDisposable
 		Cancel ctx
 	)
 	{
+		switch (await DownloadOrCacheBundleAsync(baseUri, product, fileName, etag, ctx).ConfigureAwait(false))
+		{
+			case Fetched<(string FileName, string Content)> fetched:
+				return fetched.Value;
+			case NotFound notFound:
+				emitWarning(notFound.Description);
+				return null;
+			case Failed failed:
+				emitWarning(failed.Reason);
+				return null;
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
+		}
+	}
+
+	/// <summary>
+	/// The bundle from the local cache, or downloaded. A bundle the CDN does not serve (404) is <see cref="NotFound"/> and any other failure
+	/// (including a client timeout) is <see cref="Failed"/>; both carry the same message, which names the bundle, the product and the URL.
+	/// </summary>
+	private async Task<FetchResult<(string FileName, string Content)>> DownloadOrCacheBundleAsync(
+		Uri baseUri,
+		string product,
+		string fileName,
+		string? etag,
+		Cancel ctx
+	)
+	{
 		var cached = TryGetCachedBundle(product, fileName, etag);
 		if (cached is not null)
 		{
 			_logger.LogInformation("Using locally cached bundle '{FileName}' for '{Product}'", fileName, product);
-			return (fileName, cached);
+			return new Fetched<(string FileName, string Content)>((fileName, cached));
 		}
 
 		var bundleUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), fileName]);
-		try
+		switch (await FetchTextAsync(bundleUri, ctx).ConfigureAwait(false))
 		{
-			var content = await FetchTextAsync(bundleUri, ctx).ConfigureAwait(false);
-			WriteCachedBundle(product, fileName, etag, content);
-			return (fileName, content);
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException || !ctx.IsCancellationRequested)
-		{
-			// HttpClient.Timeout surfaces as a TaskCanceledException while the caller has not cancelled: a failed download, not a cancellation.
-			emitWarning($"Could not fetch changelog bundle '{fileName}' for '{product}' from {bundleUri}: {ex.Message}");
-			return null;
+			case Fetched<string> { Value: var content }:
+				WriteCachedBundle(product, fileName, etag, content);
+				return new Fetched<(string FileName, string Content)>((fileName, content));
+			case NotFound notFound:
+				return new NotFound(
+					$"Could not fetch changelog bundle '{fileName}' for '{product}' from {bundleUri}: {notFound.Description}"
+				);
+			case Failed failed:
+				return new Failed($"Could not fetch changelog bundle '{fileName}' for '{product}' from {bundleUri}: {failed.Reason}");
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
 		}
 	}
 
@@ -669,13 +743,18 @@ public sealed class CdnChangelogFetcher : IDisposable
 		return selected;
 	}
 
-	private async Task<string> FetchTextAsync(Uri uri, Cancel ctx)
+	private async Task<FetchResult<string>> FetchTextAsync(Uri uri, Cancel ctx)
 	{
 		using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-		using var response = await _httpClient.SendAsync(request, ctx).ConfigureAwait(false);
-		_ = response.EnsureSuccessStatusCode();
-		return await response.Content.ReadAsStringAsync(ctx).ConfigureAwait(false);
+		return await HttpFetch.GetStringAsync(_httpClient, request, ctx).ConfigureAwait(false);
 	}
+
+	private static FetchResult<TOut> Propagate<TIn, TOut>(FetchResult<TIn> result) => result switch
+	{
+		NotFound notFound => notFound,
+		Failed failed => failed,
+		_ => throw new InvalidOperationException("Only a NotFound or a Failed result carries over to another payload")
+	};
 
 	private static Uri Combine(Uri baseUri, IReadOnlyList<string> segments)
 	{
