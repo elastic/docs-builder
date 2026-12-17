@@ -81,7 +81,10 @@ public class InvalidChangelogConfigurationTests
 		}
 
 		public string Diagnostics() =>
-			string.Join('\n', Collector.Diagnostics.Select(d => $"{d.Severity} {d.File?.Replace(_root, "{root}")} {d.Message}"));
+			string.Join(
+				'\n',
+				Collector.Diagnostics.Select(d => $"{d.Severity} {d.File?.Replace(_root, "{root}").Replace('\\', '/')} {d.Message}")
+			);
 
 		public IReadOnlyList<string> FilesAtStart { get; private set; } = [];
 
