@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Collections.Concurrent;
+using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Elastic.Changelog.GitHub;
@@ -61,8 +62,15 @@ public sealed record CachedBackport(BackportRoots? Roots);
 /// <see cref="DefaultMaxAge"/> are dropped when it is saved.
 /// </para>
 /// </summary>
-public sealed partial class ChangelogCache(string directory, ILogger logger, TimeProvider? time = null, TimeSpan? maxAge = null)
+public sealed partial class ChangelogCache(
+	string directory,
+	ILogger logger,
+	TimeProvider? time = null,
+	TimeSpan? maxAge = null,
+	IFileSystem? fileSystem = null
+)
 {
+	private readonly IFileSystem _fileSystem = fileSystem ?? new FileSystem();
 	// 2: pull request texts gained the Impact and Action sections.
 	public const int SchemaVersion = 2;
 	public static readonly TimeSpan DefaultMaxAge = TimeSpan.FromDays(30);
@@ -179,10 +187,10 @@ public sealed partial class ChangelogCache(string directory, ILogger logger, Tim
 		var path = FilePath(repository, fileName);
 		try
 		{
-			if (!File.Exists(path))
+			if (!_fileSystem.File.Exists(path))
 				return new VersionedStore<TValue>(_time, []);
 
-			using var stream = File.OpenRead(path);
+			using var stream = _fileSystem.File.OpenRead(path);
 			var file = JsonSerializer.Deserialize(stream, typeInfo);
 			if (file is { Version: SchemaVersion, Entries: { } entries } && entries.Values.All(e => e?.Value is not null))
 				return new VersionedStore<TValue>(_time, entries);
@@ -202,10 +210,10 @@ public sealed partial class ChangelogCache(string directory, ILogger logger, Tim
 		var path = FilePath(repository, "commits.json");
 		try
 		{
-			if (!File.Exists(path))
+			if (!_fileSystem.File.Exists(path))
 				return new CommitStore(_time, []);
 
-			using var stream = File.OpenRead(path);
+			using var stream = _fileSystem.File.OpenRead(path);
 			var file = JsonSerializer.Deserialize(stream, ChangelogCacheJsonContext.Default.CommitsFile);
 			if (
 				file is { Version: SchemaVersion, Entries: { } entries }
@@ -234,11 +242,11 @@ public sealed partial class ChangelogCache(string directory, ILogger logger, Tim
 		var temp = $"{path}.{Guid.NewGuid():N}.tmp";
 		try
 		{
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			await using (var stream = File.Create(temp))
+			_ = _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			await using (var stream = _fileSystem.File.Create(temp))
 				await JsonSerializer.SerializeAsync(stream, file, typeInfo, ctx).ConfigureAwait(false);
 
-			File.Move(temp, path, overwrite: true);
+			_fileSystem.File.Move(temp, path, overwrite: true);
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
@@ -247,11 +255,11 @@ public sealed partial class ChangelogCache(string directory, ILogger logger, Tim
 		}
 	}
 
-	private static void TryDelete(string path)
+	private void TryDelete(string path)
 	{
 		try
 		{
-			File.Delete(path);
+			_fileSystem.File.Delete(path);
 		}
 		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 		{
