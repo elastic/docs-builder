@@ -175,7 +175,7 @@ versioning_systems:
     current: 9.6.2
   elasticsearch-client-php:
     base: 9.0
-    current: 9.6.0
+    current: 9.6.1
   elasticsearch-client-python:
     base: 9.0
     current: 9.6.2
