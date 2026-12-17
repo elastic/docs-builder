@@ -185,6 +185,13 @@ public static partial class ChangelogConfigurationConstraints
 			"R13: A label is mapped to one pivot type, one pivot product and one pivot feature; mapped twice, the last wins (areas allow many)."
 		);
 
+	public static readonly Constraint<ChangelogConfigurationInCatalog> BundleRuleTypesAndAreasKnown = Constraints<ChangelogConfigurationInCatalog>
+		.Each(BundleRuleTypeAndAreaReferences, (m, r) => r.IsType ? UnknownBundleRuleType(r) : UnknownBundleRuleArea(m, r))
+		.WithSeverity(Severity.Warning)
+		.Describe(
+			"R17: A type in rules.bundle is a changelog entry type, and an area is one of pivot.areas when the pivot lists areas; anything else never matches an entry."
+		);
+
 	public static readonly Constraint<ChangelogConfigurationInCatalog> OutputDirectoryNotFile = Constraints<ChangelogConfigurationInCatalog>.Each(
 		OutputDirectories,
 		d => IsYamlFilePath(d.Directory)
@@ -326,6 +333,55 @@ public static partial class ChangelogConfigurationConstraints
 			foreach (var id in ProductIds(rule.IncludeProducts))
 				yield return ($"rules.bundle.products.{product}.include_products", id, false);
 		}
+	}
+
+	// Every type and area a rules.bundle blocker names, global and per product. A type need not be a key of pivot.types: entries
+	// made from a GitHub release carry any entry type (`other` for sections the pivot does not map), so only the type itself is checked.
+	private static IEnumerable<(string Path, string Value, bool IsType)> BundleRuleTypeAndAreaReferences(ChangelogConfigurationInCatalog m)
+	{
+		if (BundleRules(m) is not { } rules)
+			yield break;
+		foreach (var reference in BlockerReferences("rules.bundle", rules.Blocker))
+			yield return reference;
+		foreach (var (product, rule) in rules.ByProduct ?? new Dictionary<string, BundlePerProductRule>())
+		{
+			foreach (var reference in BlockerReferences($"rules.bundle.products.{product}", rule.Blocker))
+				yield return reference;
+		}
+	}
+
+	private static IEnumerable<(string Path, string Value, bool IsType)> BlockerReferences(string path, PublishBlocker? blocker)
+	{
+		var typesKey = blocker?.TypesMode == FieldMode.Include ? "include_types" : "exclude_types";
+		var areasKey = blocker?.AreasMode == FieldMode.Include ? "include_areas" : "exclude_areas";
+		foreach (var type in blocker?.Types ?? [])
+			yield return ($"{path}.{typesKey}", type, true);
+		foreach (var area in blocker?.Areas ?? [])
+			yield return ($"{path}.{areasKey}", area, false);
+	}
+
+	// The blocker compares the written text with the entry's type name, so only the display names match: `bugfix` is the enum member but never `bug-fix`.
+	private static string? UnknownBundleRuleType((string Path, string Value, bool IsType) reference)
+	{
+		var types = ChangelogEntryTypeValues();
+		return types.Contains(reference.Value, StringComparer.OrdinalIgnoreCase)
+			? null
+			: $"{reference.Path}: '{reference.Value}' is not a changelog entry type, so it never matches an entry. Valid types: {string.Join(", ", types)}";
+	}
+
+	private static string[] ChangelogEntryTypeValues() =>
+		[
+			.. ChangelogConfiguration.DefaultTypes.Where(
+				t => !t.Equals(ChangelogEntryType.Invalid.ToStringFast(true), StringComparison.Ordinal)
+			)
+		];
+
+	private static string? UnknownBundleRuleArea(ChangelogConfigurationInCatalog m, (string Path, string Value, bool IsType) reference)
+	{
+		var areas = Keys(m.Configuration.Pivot?.Areas).ToArray();
+		return areas.Length == 0 || areas.Contains(reference.Value, StringComparer.OrdinalIgnoreCase)
+			? null
+			: $"{reference.Path}: '{reference.Value}' is not in pivot.areas, so it never matches an entry. Areas: {string.Join(", ", areas)}";
 	}
 
 	private static IEnumerable<string> ProductIds(IReadOnlyList<string>? ids) => ids ?? [];
