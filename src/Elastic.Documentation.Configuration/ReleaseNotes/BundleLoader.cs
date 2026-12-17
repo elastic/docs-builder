@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
 using System.IO.Abstractions;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
@@ -162,13 +163,18 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// Merges bundles that share the same target version/date into a single bundle.
 	/// </summary>
 	/// <param name="bundles">The sorted list of bundles to merge.</param>
+	/// <param name="emitFinding">Callback for bundles of one target that give different release dates, where only the first date is kept.</param>
 	/// <returns>A list of bundles where same-target bundles are merged.</returns>
-	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles)
+	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles, Action<string>? emitFinding = null)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
 
-		return bundles.GroupBy(b => b.Version).Select(MergeBundleGroup).OrderByDescending(b => VersionOrDate.Parse(b.Version)).ToList();
+		return bundles
+			.GroupBy(b => b.Version)
+			.Select(g => MergeBundleGroup(g, emitFinding))
+			.OrderByDescending(b => VersionOrDate.Parse(b.Version))
+			.ToList();
 	}
 
 	/// <summary>
@@ -247,7 +253,9 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <summary>
 	/// Merges a group of bundles with the same target version into a single bundle.
 	/// </summary>
-	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group)
+	private static string IsoDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group, Action<string>? emitFinding)
 	{
 		var bundlesList = group.ToList();
 
@@ -273,6 +281,17 @@ public class BundleLoader(IFileSystem fileSystem)
 		};
 
 		var releaseDates = bundlesList.Select(b => b.Data?.ReleaseDate).Where(d => d.HasValue).Select(d => d!.Value).Distinct().ToList();
+
+		if (releaseDates.Count > 1)
+		{
+			var dated = bundlesList.Where(b => b.Data?.ReleaseDate is not null).Select(
+				b => $"'{Path.GetFileName(b.FilePath)}' ({IsoDate(b.Data!.ReleaseDate!.Value)})"
+			);
+			emitFinding?.Invoke(
+				$"Bundles for '{group.Key}' give different release dates: {string.Join(", ", dated)}. They are shown as one release with the first date, {IsoDate(releaseDates[0])}. " +
+					"Give them the same release-date, or remove it from the others."
+			);
+		}
 
 		var mergedReleaseDate = releaseDates.Count switch
 		{
