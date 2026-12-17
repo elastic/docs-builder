@@ -78,7 +78,8 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 			return cloneResult.Checkouts.Count > 0;
 		});
 
-		var buildService = new CodexBuildService(logFactory, configurationContext);
+		using var buildEnvironment = CodexBuildEnvironment.ForCli(codexConfig);
+		var buildService = new CodexBuildService(logFactory, configurationContext, buildEnvironment);
 		serviceInvoker.AddCommand(buildService, (codexContext, cloneResult, fs), strict, async (s, col, state, c) =>
 		{
 			if (state.cloneResult == null)
@@ -176,7 +177,8 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 			return 1;
 		}
 
-		var buildService = new CodexBuildService(logFactory, configurationContext);
+		using var buildEnvironment = CodexBuildEnvironment.ForCli(codexConfig);
+		var buildService = new CodexBuildService(logFactory, configurationContext, buildEnvironment);
 		serviceInvoker.AddCommand(buildService, (codexContext, cloneResult, fs), strict, async (s, col, state, c) =>
 		{
 			var result = await s.BuildAll(state.codexContext, state.cloneResult, state.fs, c);

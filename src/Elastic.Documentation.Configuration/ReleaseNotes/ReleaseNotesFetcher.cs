@@ -28,7 +28,12 @@ public sealed class ReleaseNotesFetcher(ILoggerFactory logFactory, IFileSystem f
 	/// Explicit products come from <c>release_notes</c> in docset.yml (required; 404 is a hint).
 	/// The product is also inferred from the repository name via products.yml (best-effort, no error on 404).
 	/// </summary>
-	public static async Task<IReleaseNotesResolver> PrefetchAsync(BuildContext context, ILoggerFactory logFactory, Cancel ctx)
+	public static async Task<IReleaseNotesResolver> PrefetchAsync(
+		BuildContext context,
+		ILoggerFactory logFactory,
+		Cancel ctx,
+		HttpMessageHandler? handler = null
+	)
 	{
 		var explicitProducts = context.Configuration.ReleaseNotesProducts;
 
@@ -46,7 +51,7 @@ public sealed class ReleaseNotesFetcher(ILoggerFactory logFactory, IFileSystem f
 		if (explicitProducts.Length == 0 && inferredProduct is null)
 			return NoopReleaseNotesResolver.Instance;
 
-		var fetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem);
+		var fetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem, handler);
 		var fetched = await fetcher.FetchAsync(
 			context.Collector,
 			explicitProducts,

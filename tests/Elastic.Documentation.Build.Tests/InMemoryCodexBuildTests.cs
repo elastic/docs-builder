@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.IO.Abstractions.TestingHelpers;
+using System.Net;
 using AwesomeAssertions;
 using Elastic.Codex;
 using Elastic.Codex.Building;
@@ -45,7 +46,74 @@ public class InMemoryCodexBuildTests
 			throw new InvalidOperationException("The link index was read.");
 	}
 
-	private sealed record Built(MockFileSystem FileSystem, IReadOnlyCollection<Diagnostic> Diagnostics)
+	/// <summary>Answers every release notes CDN request with 404, as a product that has no release yet, and records the request.</summary>
+	private sealed class CdnNotFound : HttpMessageHandler
+	{
+		public List<string> Requests { get; } = [];
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			lock (Requests)
+				Requests.Add(request.RequestUri!.AbsolutePath);
+			return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+		}
+	}
+
+	/// <summary>A public link index with one repository, <c>alpha</c>, that records what the build reads.</summary>
+	private sealed class PublicLinkIndex : ILinkIndexReader
+	{
+		public List<string> Calls { get; } = [];
+
+		public string RegistryUrl => "https://link-index.example.test";
+
+		public Task<LinkRegistry> GetRegistry(Cancel cancellationToken = default)
+		{
+			Calls.Add("registry");
+			return Task.FromResult(new LinkRegistry
+			{
+				Repositories = new Dictionary<string, Dictionary<string, LinkRegistryEntry>>
+				{
+					["alpha"] = new()
+					{
+						["main"] = new()
+						{
+							Repository = "alpha",
+							Branch = "main",
+							ETag = "etag-alpha",
+							Path = "elastic/alpha/main/links.json",
+							GitReference = "ref",
+							UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+						}
+					}
+				}
+			});
+		}
+
+		public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
+		{
+			Calls.Add($"links {key}");
+			return Task.FromResult(
+				LinkLoader.ReadManifest(
+					"""
+					{
+					  "origin": { "name": "alpha", "branch": "main", "remote": "https://github.com/elastic/alpha", "ref": "abc" },
+					  "url_path_prefix": "/elastic/alpha/tree/main",
+					  "cross_links": [],
+					  "links": { "index.md": {} }
+					}
+					""",
+					"links.json"
+				)
+			);
+		}
+	}
+
+	private sealed record Built(
+		MockFileSystem FileSystem,
+		IReadOnlyCollection<Diagnostic> Diagnostics,
+		IReadOnlyList<string> CdnRequests,
+		IReadOnlyList<string> PublicLinkIndexCalls
+	)
 	{
 		public string[] Files =>
 			[
@@ -58,7 +126,7 @@ public class InMemoryCodexBuildTests
 			];
 	}
 
-	private static async Task<Built> BuildAsync(Cancel ctx, string? brokenRepository = null)
+	private static async Task<Built> BuildAsync(Cancel ctx, string? brokenRepository = null, bool crossLinks = false)
 	{
 		var fileSystem = new MockFileSystem();
 		var references = Repositories.Select(
@@ -72,7 +140,7 @@ public class InMemoryCodexBuildTests
 			fileSystem.AddFile($"{repository}/.git/HEAD", new MockFileData("ref: refs/heads/main\n"));
 			var docset = reference.Name == brokenRepository
 				? "project: [unterminated\n"
-				: $"project: '{reference.Name}'\ntoc:\n  - file: index.md\n  - folder: guide\n    children:\n      - file: index.md\n      - file: setup.md\n";
+				: $"project: '{reference.Name}'\n{(crossLinks && reference.Name == "apm-agent" ? "cross_links:\n  - alpha\n" : "")}toc:\n  - file: index.md\n  - folder: guide\n    children:\n      - file: index.md\n      - file: setup.md\n";
 			fileSystem.AddFile($"{repository}/docs/docset.yml", new MockFileData(docset));
 			fileSystem.AddFile($"{repository}/docs/index.md", new MockFileData($"# {reference.Name}\n\nWelcome to {reference.Name}.\n"));
 			fileSystem.AddFile(
@@ -107,7 +175,15 @@ public class InMemoryCodexBuildTests
 		).OrThrow();
 		var context = new CodexContext(configuration, fileSystem.FileInfo.New(CodexFile), collector, codexFileSystem, Clones, Output);
 
-		var service = new CodexBuildService(NullLoggerFactory.Instance, configurationContext, new LinkIndexMustNotBeRead());
+		var cdn = new CdnNotFound();
+		var publicLinkIndex = new PublicLinkIndex();
+		using var environment = new CodexBuildEnvironment(
+			crossLinks ? publicLinkIndex : new LinkIndexMustNotBeRead(),
+			new LinkIndexMustNotBeRead(),
+			new ApplicationDataFileSystem(fileSystem),
+			cdn
+		);
+		var service = new CodexBuildService(NullLoggerFactory.Instance, configurationContext, environment);
 		var result = await service.BuildAll(
 			context,
 			new CodexCloneResult(checkouts, new LinkRegistry { Repositories = [] }),
@@ -116,7 +192,7 @@ public class InMemoryCodexBuildTests
 		);
 		await collector.StopAsync(ctx);
 		_ = result;
-		return new Built(fileSystem, capturing.Diagnostics);
+		return new Built(fileSystem, capturing.Diagnostics, [.. cdn.Requests], [.. publicLinkIndex.Calls]);
 	}
 
 	private static readonly Lazy<Task<Built>> Site = new(() => BuildAsync(CancellationToken.None));
@@ -184,5 +260,26 @@ public class InMemoryCodexBuildTests
 			);
 		built.Files.Should().Contain("docs/r/apm-agent/index.html");
 		built.Files.Should().NotContain(f => f.StartsWith("docs/r/standalone/", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task TheReleaseNotesOfARepository_AreRequestedThroughTheHandlerOfTheEnvironment() =>
+		(await Site.Value)
+			.CdnRequests
+			.Should()
+			.BeEquivalentTo([
+				"/bundle/registry.json",
+				"/bundle/apm-agent/registry.json",
+				"/bundle/registry.json",
+				"/bundle/standalone/registry.json"
+			]);
+
+	[Test]
+	public async Task ACrossLinkToAPublicRepository_IsReadFromThePublicLinkIndexOfTheEnvironment()
+	{
+		var built = await BuildAsync(CancellationToken.None, crossLinks: true);
+
+		built.PublicLinkIndexCalls.Should().Contain("registry");
+		built.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 	}
 }
