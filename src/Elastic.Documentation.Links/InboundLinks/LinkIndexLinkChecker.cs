@@ -6,6 +6,7 @@ using System.IO.Abstractions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Services;
@@ -17,7 +18,8 @@ public class LinkIndexService(
 	ILoggerFactory logFactory,
 	IFileSystem fileSystem,
 	ILinkIndexReader? linkIndexReader = null,
-	IEnvironmentVariables? environment = null
+	IEnvironmentVariables? environment = null,
+	ApplicationDataFileSystem? applicationData = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<LinkIndexService>();
@@ -40,7 +42,7 @@ public class LinkIndexService(
 
 	public async Task<bool> CheckAll(IDiagnosticsCollector collector, Cancel ctx)
 	{
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 
@@ -60,7 +62,7 @@ public class LinkIndexService(
 			if (fromRepository == null)
 				throw new Exception("Unable to determine repository name");
 		}
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 		var filter = new RepositoryFilter { LinksTo = toRepository, LinksFrom = fromRepository };
@@ -108,7 +110,7 @@ public class LinkIndexService(
 		}
 
 		_logger.LogInformation("Validating {File} in {Directory}", file, root.FullName);
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 

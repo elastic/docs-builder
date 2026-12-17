@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Net.Http;
+using Elastic.Documentation;
 using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.FileSystems;
@@ -19,12 +20,14 @@ namespace Elastic.Codex.Building;
 /// <param name="PublicLinkIndex">Serves the registry and <c>links.json</c> of the public link index, for cross links to public repositories.</param>
 /// <param name="CodexLinkIndex">Serves the codex link index, for cross links to repositories of a non-public registry.</param>
 /// <param name="ApplicationData">Where fetched <c>links.json</c> files are cached.</param>
+/// <param name="Variables">The environment variables the build reads, or <c>null</c> for the process.</param>
 /// <param name="ReleaseNotesHandler">The HTTP handler of the release notes CDN requests, or <c>null</c> for the default network handler.</param>
 public sealed record CodexBuildEnvironment(
 	ILinkIndexReader PublicLinkIndex,
 	ILinkIndexReader CodexLinkIndex,
 	ApplicationDataFileSystem ApplicationData,
-	HttpMessageHandler? ReleaseNotesHandler
+	HttpMessageHandler? ReleaseNotesHandler,
+	IEnvironmentVariables? Variables = null
 ) : IDisposable
 {
 	private readonly IDisposable? _owned;
