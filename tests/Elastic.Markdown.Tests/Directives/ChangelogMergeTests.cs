@@ -4,8 +4,10 @@
 
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Testing;
 using Elastic.Markdown.Myst.Directives.Changelog;
+using Nullean.Snapshots;
 using Nullean.Snapshots.Html;
 
 namespace Elastic.Markdown.Tests.Directives;
@@ -403,4 +405,51 @@ public class ChangelogMergeMixedVersionTypesTests : DirectiveTest<ChangelogBlock
 
 	[Test]
 	public void RendersHtml() => Html.Should().MatchHtmlSnapshot(DocsHtml.Body());
+}
+
+/// <summary>Two bundles of one target with different release dates merge into one release; the directive gives a hint, so a conflict in published bundles does not fail the build.</summary>
+[InheritsTests]
+public class ChangelogMergeDifferentReleaseDatesTests : DirectiveTest<ChangelogBlock>
+{
+	private static string Bundle(string product, string date) =>
+		$"""
+		products:
+		- product: {product}
+		  target: 2026-05-06
+		release-date: {date}
+		entries:
+		- title: A change in {product}
+		  type: feature
+		  products:
+		  - product: {product}
+		    target: 2026-05-06
+		  prs:
+		  - "1"
+		""";
+
+	public ChangelogMergeDifferentReleaseDatesTests() : base(
+			// language=markdown
+			"""
+		:::{changelog}
+		:::
+		"""
+		)
+	{
+		FileSystem.AddFile("docs/changelog/bundles/kibana-2026-05-06.yaml", new MockFileData(Bundle("kibana", "2026-05-06")));
+		FileSystem.AddFile("docs/changelog/bundles/elasticsearch-2026-05-06.yaml", new MockFileData(Bundle("elasticsearch", "2026-05-07")));
+	}
+
+	[Test]
+	public void HintsAndStillMergesIntoOneRelease()
+	{
+		Collector.Errors.Should().Be(0);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"hint {repo}/docs/index.md:3 Bundles for '2026-05-06' give different release dates: 'kibana-2026-05-06.yaml' (2026-05-06), 'elasticsearch-2026-05-06.yaml' (2026-05-07). They are shown as one release with the first date, 2026-05-06. Give them the same release-date, or remove it from the others."
+			);
+		Block!.LoadedBundles.Should().ContainSingle();
+	}
 }

@@ -638,7 +638,7 @@ public class ChangelogBlock(DirectiveBlockParser parser, ParserContext context) 
 
 		// Always merge bundles with the same target version
 		// (e.g., Cloud Serverless with multiple repos contributing to a single dated release)
-		LoadedBundles = BundleLoader.MergeBundlesByTarget(sortedBundles);
+		LoadedBundles = BundleLoader.MergeBundlesByTarget(sortedBundles, msg => this.EmitHint(msg));
 
 		// Collect hide-features from all loaded bundles
 		foreach (var bundle in LoadedBundles)

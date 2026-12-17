@@ -491,6 +491,10 @@ These settings are located in the `rules.bundle` section of the configuration fi
 You cannot specify both `exclude_products` and `include_products`, both `exclude_types` and `include_types`, or both `exclude_areas` and `include_areas`. You can mix exclude and include across different fields (for example, `exclude_types` with `include_areas`).
 :::
 
+:::{note}
+A type in `exclude_types` or `include_types` must be a changelog entry type, for example `bug-fix` or `other`. It does not need to be listed in `pivot.types`, because entries created from a GitHub release can carry any type. When `pivot.areas` lists areas, an area in `exclude_areas` or `include_areas` must be one of them. A value that never matches an entry reports a warning and does not stop the command.
+:::
+
 For examples, go to [](#example-product-matching).
 
 The way bundle rules are applied can be broken down into three "modes":

@@ -35,7 +35,8 @@ public class CodexIndexService(ILoggerFactory logFactory, IConfigurationContext 
 		await ElasticsearchEndpointConfigurator.ApplyAsync(cfg, esOptions, codexContext.Collector, fileSystem, ctx);
 
 		var exporters = new HashSet<Exporter> { Exporter.Elasticsearch };
-		var buildService = new CodexBuildService(logFactory, configurationContext);
+		using var buildEnvironment = CodexBuildEnvironment.ForCli(codexContext.Configuration);
+		var buildService = new CodexBuildService(logFactory, configurationContext, buildEnvironment);
 		var result = await buildService.BuildAll(codexContext, cloneResult, fileSystem, ctx, exporters);
 		return result.DocumentationSets.Count > 0;
 	}

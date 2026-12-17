@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
 using System.IO.Abstractions;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
@@ -66,7 +67,7 @@ public class BundleLoader(IFileSystem fileSystem)
 		}
 
 		// Merge amend files with their parent bundles
-		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning);
+		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 
 		return loadedBundles;
 	}
@@ -110,7 +111,7 @@ public class BundleLoader(IFileSystem fileSystem)
 			loadedBundles.Add(new LoadedBundle(version, repo, owner, bundleData, fileName, entries));
 		}
 
-		return MergeAmendFiles(loadedBundles, emitWarning);
+		return MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 	}
 
 	/// <summary>
@@ -162,13 +163,18 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// Merges bundles that share the same target version/date into a single bundle.
 	/// </summary>
 	/// <param name="bundles">The sorted list of bundles to merge.</param>
+	/// <param name="emitFinding">Callback for bundles of one target that give different release dates, where only the first date is kept.</param>
 	/// <returns>A list of bundles where same-target bundles are merged.</returns>
-	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles)
+	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles, Action<string>? emitFinding = null)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
 
-		return bundles.GroupBy(b => b.Version).Select(MergeBundleGroup).OrderByDescending(b => VersionOrDate.Parse(b.Version)).ToList();
+		return bundles
+			.GroupBy(b => b.Version)
+			.Select(g => MergeBundleGroup(g, emitFinding))
+			.OrderByDescending(b => VersionOrDate.Parse(b.Version))
+			.ToList();
 	}
 
 	/// <summary>
@@ -247,7 +253,9 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <summary>
 	/// Merges a group of bundles with the same target version into a single bundle.
 	/// </summary>
-	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group)
+	private static string IsoDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group, Action<string>? emitFinding)
 	{
 		var bundlesList = group.ToList();
 
@@ -274,6 +282,17 @@ public class BundleLoader(IFileSystem fileSystem)
 
 		var releaseDates = bundlesList.Select(b => b.Data?.ReleaseDate).Where(d => d.HasValue).Select(d => d!.Value).Distinct().ToList();
 
+		if (releaseDates.Count > 1)
+		{
+			var dated = bundlesList.Where(b => b.Data?.ReleaseDate is not null).Select(
+				b => $"'{Path.GetFileName(b.FilePath)}' ({IsoDate(b.Data!.ReleaseDate!.Value)})"
+			);
+			emitFinding?.Invoke(
+				$"Bundles for '{group.Key}' give different release dates: {string.Join(", ", dated)}. They are shown as one release with the first date, {IsoDate(releaseDates[0])}. " +
+					"Give them the same release-date, or remove it from the others."
+			);
+		}
+
 		var mergedReleaseDate = releaseDates.Count switch
 		{
 			0 => (DateOnly?)null,
@@ -295,7 +314,7 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <param name="bundles">The list of loaded bundles including amend files.</param>
 	/// <param name="emitWarning">Callback to emit warnings during entry resolution.</param>
 	/// <returns>A list of bundles with amend file entries merged into their parent bundles.</returns>
-	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning)
+	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning, Action<string> emitFinding)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
@@ -317,11 +336,26 @@ public class BundleLoader(IFileSystem fileSystem)
 			if (!bundlesByPath.TryGetValue(parentPath, out var parentBundle))
 				continue;
 
-			var orderedAmends = group.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath)).ToList();
+			// The file path breaks a tie, so the order does not depend on how the file system lists the folder.
+			var orderedAmends = group
+				.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath))
+				.ThenBy(a => a.FilePath, StringComparer.Ordinal)
+				.ToList();
+			var parentName = fileSystem.Path.GetFileName(parentPath);
+			foreach (var message in BundleAmendMerger.OrderFindings(orderedAmends.Select(a => fileSystem.Path.GetFileName(a.FilePath))))
+				emitFinding(message);
+
 			var orderedAmendData = orderedAmends.Select(a => a.Data).ToList();
 			var numberedAmendData = orderedAmends.Where(a => !BundleAmendMerger.IsNotesAmendFile(a.FilePath)).Select(a => a.Data).ToList();
 
-			var mergedEntryList = BundleAmendMerger.MergeEntries(parentBundle.Data.Entries, orderedAmendData);
+			var merge = BundleAmendMerger.MergeEntriesChecked(
+				parentName,
+				parentBundle.Data.Entries,
+				[.. orderedAmends.Select(a => new AmendToApply(fileSystem.Path.GetFileName(a.FilePath), a.Data))]
+			);
+			foreach (var finding in merge.Findings)
+				emitFinding(finding.Message);
+			var mergedEntryList = merge.Value;
 			var mergedDescription = BundleAmendMerger.MergeDescription(parentBundle.Data.Description, numberedAmendData);
 			var mergedBundleData = parentBundle.Data with { Entries = mergedEntryList, Description = mergedDescription };
 			var resolvedEntries = ResolveEntries(mergedBundleData, fileSystem.Path.GetFileName(parentPath), emitWarning);
