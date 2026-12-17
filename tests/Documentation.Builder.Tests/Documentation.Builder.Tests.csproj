@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <PackageReference Include="CsCheck" />
+    <PackageReference Include="FakeItEasy" />
     <!-- The in-process Kestrel host of the style-guide sweep. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

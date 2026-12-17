@@ -72,12 +72,36 @@ public static partial class ReleaseNotesSerialization
 	/// <summary>
 	/// Deserializes bundled changelog data YAML content to domain type.
 	/// </summary>
-	public static Bundle DeserializeBundle(string yaml, string? sourceName = null)
+	public static Bundle DeserializeBundle(string yaml, string? sourceName = null) => ReadBundle(yaml, sourceName ?? "", sourceName).Value;
+
+	/// <summary>
+	/// Reads a bundle and reports what it tolerated: a <c>release-date</c> that is not a date is dropped and named, so the bundle still renders.
+	/// </summary>
+	/// <param name="yaml">The bundle YAML.</param>
+	/// <param name="file">The path or name reported on a finding.</param>
+	/// <param name="sourceName">The name used in parse errors.</param>
+	public static Loaded<Bundle> ReadBundle(string yaml, string file, string? sourceName = null)
 	{
 		yaml = Utf8TextNormalization.StripLeadingUtf8Bom(yaml)!;
 		var yamlDto = YamlSerializer.Deserialize<BundleDto>(yaml, GetEntryDeserializerOptions(sourceName))
 			?? throw new InvalidOperationException("Failed to deserialize bundle YAML.");
-		return ToBundle(yamlDto);
+		return new Loaded<Bundle>(ToBundle(yamlDto), ReleaseDateFindings(yamlDto, file));
+	}
+
+	private static List<Diagnostic> ReleaseDateFindings(BundleDto dto, string file)
+	{
+		if (string.IsNullOrWhiteSpace(dto.ReleaseDate) || ParseReleaseDate(dto.ReleaseDate) is not null)
+			return [];
+
+		return [
+			new Diagnostic
+			{
+				Severity = Severity.Warning,
+				File = file,
+				Message = $"Bundle '{Path.GetFileName(file)}' has release-date '{dto.ReleaseDate}', which is not a date, so no release date is shown. "
+					+ "Write it as YYYY-MM-DD, for example 2026-03-27."
+			}
+		];
 	}
 
 	/// <summary>

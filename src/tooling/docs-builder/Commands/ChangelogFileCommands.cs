@@ -132,16 +132,13 @@ internal sealed class ChangelogFileCommands(
 			configPath,
 			ctx
 		);
-		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-		var bundleConfig = bundleLoad switch
-		{
-			Loaded<ChangelogConfiguration> loaded => loaded.Value,
-			Unreadable<ChangelogConfiguration> => null
-		};
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig?.Bundle?.Repo);
-		var entryRepo = bundleConfig?.Bundle?.Repo;
-		var entryOwner = bundleConfig?.Bundle?.Owner ?? "elastic";
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig.Bundle?.Repo);
+		var entryRepo = bundleConfig.Bundle?.Repo;
+		var entryOwner = bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 		var state = new ChangelogFileGenerateState

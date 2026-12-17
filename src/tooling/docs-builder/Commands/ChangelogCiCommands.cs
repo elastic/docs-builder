@@ -165,13 +165,22 @@ internal sealed class ChangelogCiCommands(
 		// Resolve the authoring owner/repo/branch for entry keys: CLI flags > bundle.{owner,repo}
 		// (changelog.yml) > git. The repo is reduced to a single path segment (owner/repo -> repo) for the
 		// changelog/{org}/{repo}/{branch}/ key.
-		var (resolvedRepo, resolvedOwner, resolvedBranch) = await ResolveUploadRepoOwnerBranch(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+			collector,
+			resolvedConfig,
+			ctx
+		);
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing is uploaded.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
+
+		var (resolvedRepo, resolvedOwner, resolvedBranch) = ResolveUploadRepoOwnerBranch(
 			repo,
 			owner,
 			branch,
+			bundleConfig,
 			resolvedConfig,
-			resolvedDirectory,
-			ctx
+			resolvedDirectory
 		);
 
 		await using var serviceInvoker = new ServiceInvoker(collector);
@@ -241,27 +250,15 @@ internal sealed class ChangelogCiCommands(
 	}
 
 	/// <summary>Resolves the authoring repo/owner/branch for uploads (CLI flags &gt; <c>bundle.{repo,owner}</c> &gt; git); owner falls back to the <c>owner/</c> prefix of repo (<see cref="ChangelogRepoOwnerResolver"/>) before git, reducing the repo to a single path segment.</summary>
-	private async Task<(string? Repo, string? Owner, string? Branch)> ResolveUploadRepoOwnerBranch(
+	private (string? Repo, string? Owner, string? Branch) ResolveUploadRepoOwnerBranch(
 		string? repoCli,
 		string? ownerCli,
 		string? branchCli,
+		ChangelogConfiguration bundleConfig,
 		string? configPath,
-		string? uploadDirectory,
-		CancellationToken ctx
+		string? uploadDirectory
 	)
 	{
-		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
-			collector,
-			configPath,
-			ctx
-		);
-		// Unreadable: its errors are reported and the command goes on without a bundle section, as before.
-		var bundleConfig = bundleLoad switch
-		{
-			Loaded<ChangelogConfiguration> loaded => loaded.Value,
-			Unreadable<ChangelogConfiguration> => null
-		};
-
 		// Anchor the git fallbacks to the upload source (config file or changelog directory), not the
 		// process cwd, so an out-of-tree --config/--directory resolves the right origin and branch. Both
 		// values are absolute (FileInfo/DirectoryInfo FullName) when present.
@@ -283,9 +280,9 @@ internal sealed class ChangelogCiCommands(
 			_ = GitHubRemoteParser.TryParseGitHubComOwnerRepo(originUrl, out gitOwner, out gitRepo);
 
 #pragma warning disable CS0618
-		var explicitRepo = !string.IsNullOrWhiteSpace(repoCli) ? repoCli : bundleConfig?.Bundle?.Repo;
+		var explicitRepo = !string.IsNullOrWhiteSpace(repoCli) ? repoCli : bundleConfig.Bundle?.Repo;
 		var resolvedRepo = explicitRepo ?? gitRepo;
-		var resolvedOwner = ChangelogRepoOwnerResolver.ResolveOwner(ownerCli ?? bundleConfig?.Bundle?.Owner, explicitRepo, gitOwner);
+		var resolvedOwner = ChangelogRepoOwnerResolver.ResolveOwner(ownerCli ?? bundleConfig.Bundle?.Owner, explicitRepo, gitOwner);
 #pragma warning restore CS0618
 
 		// The producer branch is the branch being published: --branch, else the current checkout's branch.
