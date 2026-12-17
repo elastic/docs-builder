@@ -114,4 +114,61 @@ public class AddReportOptionTests() : CreateChangelogTestBase()
 		prUrls.Should().BeNull();
 		Collector.Errors.Should().BeGreaterThan(0);
 	}
+
+	private sealed class ReportHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+	{
+		public List<string> Requests { get; } = [];
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+		{
+			Requests.Add(request.RequestUri!.ToString());
+			return Task.FromResult(responder(request));
+		}
+	}
+
+	[Test]
+	public async Task PromotionReportParser_ReportUrl_IsFetchedThroughTheGivenHandler()
+	{
+		using var handler = new ReportHandler(
+			_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+			{
+				Content = new StringContent(
+					"<a href=\"https://github.com/elastic/kibana/pull/11\">one</a> <a href=\"https://github.com/elastic/kibana/pull/12\">two</a>"
+				)
+			}
+		);
+		var parser = new PromotionReportParser(LoggerFactory, FileSystem, handler);
+
+		var prUrls = await parser.ParseReportToPrUrlsAsync(
+			Collector,
+			"https://buildkite.com/elastic/report/builds/1",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		Collector.Errors.Should().Be(0);
+		prUrls.Should().BeEquivalentTo(["https://github.com/elastic/kibana/pull/11", "https://github.com/elastic/kibana/pull/12"]);
+		handler.Requests.Should().Equal("https://buildkite.com/elastic/report/builds/1");
+	}
+
+	[Test]
+	public async Task PromotionReportParser_RedirectToADisallowedHost_IsNotFollowed()
+	{
+		using var handler = new ReportHandler(_ =>
+		{
+			var redirect = new HttpResponseMessage(System.Net.HttpStatusCode.Found);
+			redirect.Headers.Location = new Uri("https://evil.example.test/report");
+			return redirect;
+		});
+		var parser = new PromotionReportParser(LoggerFactory, FileSystem, handler);
+
+		var prUrls = await parser.ParseReportToPrUrlsAsync(
+			Collector,
+			"https://buildkite.com/elastic/report/builds/1",
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		prUrls.Should().BeNull();
+		Collector.Errors.Should().Be(1);
+		handler.Requests.Should().ContainSingle("the redirect target was never requested");
+	}
 }
