@@ -4,8 +4,10 @@
 
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Testing;
 using Elastic.Markdown.Myst.Directives.Changelog;
+using Nullean.Snapshots;
 using Nullean.Snapshots.Html;
 
 namespace Elastic.Markdown.Tests.Directives;
@@ -242,4 +244,51 @@ public class ChangelogReleaseDatesOptionDescriptionStillRendersTests : Directive
 		</ul>
 		"""
 		);
+}
+
+/// <summary>A bundle whose <c>release-date</c> is not a date still renders; the directive reports it as a warning, not an error.</summary>
+[InheritsTests]
+public class ChangelogBundleWithMalformedReleaseDateTests : DirectiveTest<ChangelogBlock>
+{
+	public ChangelogBundleWithMalformedReleaseDateTests() : base(
+			// language=markdown
+			"""
+		:::{changelog}
+		:::
+		"""
+		) =>
+		FileSystem.AddFile(
+			"docs/changelog/bundles/1.34.0.yaml",
+			new MockFileData(
+				// language=yaml
+				"""
+			products:
+			- product: apm-agent-dotnet
+			  target: 1.34.0
+			release-date: April 9th
+			entries:
+			- title: Add tracing improvements
+			  type: feature
+			  products:
+			  - product: apm-agent-dotnet
+			    target: 1.34.0
+			  prs:
+			  - "500"
+			"""
+			)
+		);
+
+	[Test]
+	public void ReportsAWarningAndStillLoadsTheBundle()
+	{
+		Collector.Errors.Should().Be(0);
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"warning {repo}/docs/index.md:3 Bundle '1.34.0.yaml' has release-date 'April 9th', which is not a date, so no release date is shown. Write it as YYYY-MM-DD, for example 2026-03-27."
+			);
+		Block!.LoadedBundles.Should().ContainSingle();
+	}
 }

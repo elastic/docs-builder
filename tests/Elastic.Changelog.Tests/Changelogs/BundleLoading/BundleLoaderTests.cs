@@ -1607,7 +1607,7 @@ public class BundleLoaderTests()
 		// Assert
 		bundles.Should().HaveCount(1);
 		bundles[0].Data.ReleaseDate.Should().BeNull();
-		_warnings.Should().BeEmpty();
+		_warnings.Should().ContainSingle().Which.Should().Contain("release-date 'April 9, 2026', which is not a date");
 	}
 
 	[Test]

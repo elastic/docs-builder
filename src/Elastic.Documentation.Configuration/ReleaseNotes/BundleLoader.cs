@@ -30,9 +30,14 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// </summary>
 	/// <param name="bundlesFolderPath">The absolute path to the bundles folder.</param>
 	/// <param name="emitWarning">Callback to emit warnings during loading.</param>
+	/// <param name="emitFinding">
+	/// Callback for what a bundle tolerates and still renders, such as a release date that is not a date. Defaults to <paramref name="emitWarning"/>;
+	/// a caller whose <paramref name="emitWarning"/> reports an error passes one that reports a warning.
+	/// </param>
 	/// <returns>A list of successfully loaded bundles.</returns>
-	public IReadOnlyList<LoadedBundle> LoadBundles(string bundlesFolderPath, Action<string> emitWarning)
+	public IReadOnlyList<LoadedBundle> LoadBundles(string bundlesFolderPath, Action<string> emitWarning, Action<string>? emitFinding = null)
 	{
+		emitFinding ??= emitWarning;
 		var yamlFiles = fileSystem
 			.Directory
 			.EnumerateFiles(bundlesFolderPath, "*.yaml")
@@ -45,7 +50,7 @@ public class BundleLoader(IFileSystem fileSystem)
 		{
 			var bundleData = LoadBundle(bundleFile) switch
 			{
-				Loaded<Bundle> loaded => loaded.Value,
+				Loaded<Bundle> loaded => Accept(loaded, emitFinding),
 				// The file is skipped after its parse failure is warned about.
 				Unreadable<Bundle> unreadable => WarnAndSkip(unreadable, emitWarning)
 			};
@@ -73,12 +78,15 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// </summary>
 	/// <param name="bundles">Bundle file name and raw YAML content pairs.</param>
 	/// <param name="emitWarning">Callback to emit warnings during loading.</param>
+	/// <param name="emitFinding">Callback for what a bundle tolerates and still renders; defaults to <paramref name="emitWarning"/>.</param>
 	/// <returns>A list of successfully loaded bundles.</returns>
 	public IReadOnlyList<LoadedBundle> LoadBundlesFromContent(
 		IReadOnlyList<(string FileName, string Content)> bundles,
-		Action<string> emitWarning
+		Action<string> emitWarning,
+		Action<string>? emitFinding = null
 	)
 	{
+		emitFinding ??= emitWarning;
 		var loadedBundles = new List<LoadedBundle>(bundles.Count);
 
 		foreach (var (fileName, content) in bundles)
@@ -86,7 +94,7 @@ public class BundleLoader(IFileSystem fileSystem)
 			Bundle bundleData;
 			try
 			{
-				bundleData = ReleaseNotesSerialization.DeserializeBundle(content);
+				bundleData = Accept(ReleaseNotesSerialization.ReadBundle(content, fileName), emitFinding);
 			}
 			catch (YamlException e)
 			{
@@ -172,7 +180,7 @@ public class BundleLoader(IFileSystem fileSystem)
 		try
 		{
 			var bundleContent = fileSystem.File.ReadAllText(filePath);
-			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(bundleContent), []);
+			return ReleaseNotesSerialization.ReadBundle(bundleContent, filePath);
 		}
 		catch (Exception e) when (ReadFailure.Matches(e))
 		{
@@ -187,6 +195,13 @@ public class BundleLoader(IFileSystem fileSystem)
 				}
 			]);
 		}
+	}
+
+	private static Bundle Accept(Loaded<Bundle> loaded, Action<string> emitFinding)
+	{
+		foreach (var finding in loaded.Findings)
+			emitFinding(finding.Message);
+		return loaded.Value;
 	}
 
 	private static Bundle? WarnAndSkip(Unreadable<Bundle> unreadable, Action<string> emitWarning)
