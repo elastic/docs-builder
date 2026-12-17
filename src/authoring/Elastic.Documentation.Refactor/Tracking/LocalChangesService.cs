@@ -16,13 +16,18 @@ using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Refactor.Tracking;
 
-public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfigurationContext configurationContext) : IService
+public class LocalChangeTrackingService(
+	ILoggerFactory logFactory,
+	IConfigurationContext configurationContext,
+	IEnvironmentVariables? environment = null
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<LocalChangeTrackingService>();
+	private readonly IEnvironmentVariables _env = environment ?? SystemEnvironmentVariables.Instance;
 
 	public Task<bool> ValidateRedirects(IDiagnosticsCollector collector, string? path, ScopedFileSystem fs)
 	{
-		var runningOnCi = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+		var runningOnCi = !string.IsNullOrEmpty(_env.GetEnvironmentVariable("GITHUB_ACTIONS"));
 
 		var docFs = DocumentationFileSystem.Resolve(path);
 		var buildContext = new BuildContext(collector, docFs, configurationContext) { AvailableExporters = ExportOptions.MetadataOnly };
@@ -60,7 +65,7 @@ public class LocalChangeTrackingService(ILoggerFactory logFactory, IConfiguratio
 		var relativePath = Path.GetRelativePath(root.FullName, buildContext.DocumentationSourceDirectory.FullName);
 		_logger.LogInformation("Using relative path {RelativePath} for validating changes", relativePath);
 		IRepositoryTracker tracker = runningOnCi
-			? new IntegrationGitRepositoryTracker(root, buildContext.DocumentationSourceDirectory)
+			? new IntegrationGitRepositoryTracker(root, buildContext.DocumentationSourceDirectory, _env)
 			: new LocalGitRepositoryTracker(logFactory, collector, root, relativePath);
 		var changed = tracker
 			.GetChangedFiles()
