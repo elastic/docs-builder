@@ -66,7 +66,7 @@ public class BundleLoader(IFileSystem fileSystem)
 		}
 
 		// Merge amend files with their parent bundles
-		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning);
+		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 
 		return loadedBundles;
 	}
@@ -110,7 +110,7 @@ public class BundleLoader(IFileSystem fileSystem)
 			loadedBundles.Add(new LoadedBundle(version, repo, owner, bundleData, fileName, entries));
 		}
 
-		return MergeAmendFiles(loadedBundles, emitWarning);
+		return MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 	}
 
 	/// <summary>
@@ -295,7 +295,7 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <param name="bundles">The list of loaded bundles including amend files.</param>
 	/// <param name="emitWarning">Callback to emit warnings during entry resolution.</param>
 	/// <returns>A list of bundles with amend file entries merged into their parent bundles.</returns>
-	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning)
+	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning, Action<string> emitFinding)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
@@ -317,11 +317,26 @@ public class BundleLoader(IFileSystem fileSystem)
 			if (!bundlesByPath.TryGetValue(parentPath, out var parentBundle))
 				continue;
 
-			var orderedAmends = group.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath)).ToList();
+			// The file path breaks a tie, so the order does not depend on how the file system lists the folder.
+			var orderedAmends = group
+				.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath))
+				.ThenBy(a => a.FilePath, StringComparer.Ordinal)
+				.ToList();
+			var parentName = fileSystem.Path.GetFileName(parentPath);
+			foreach (var message in BundleAmendMerger.OrderFindings(orderedAmends.Select(a => fileSystem.Path.GetFileName(a.FilePath))))
+				emitFinding(message);
+
 			var orderedAmendData = orderedAmends.Select(a => a.Data).ToList();
 			var numberedAmendData = orderedAmends.Where(a => !BundleAmendMerger.IsNotesAmendFile(a.FilePath)).Select(a => a.Data).ToList();
 
-			var mergedEntryList = BundleAmendMerger.MergeEntries(parentBundle.Data.Entries, orderedAmendData);
+			var merge = BundleAmendMerger.MergeEntriesChecked(
+				parentName,
+				parentBundle.Data.Entries,
+				[.. orderedAmends.Select(a => new AmendToApply(fileSystem.Path.GetFileName(a.FilePath), a.Data))]
+			);
+			foreach (var finding in merge.Findings)
+				emitFinding(finding.Message);
+			var mergedEntryList = merge.Value;
 			var mergedDescription = BundleAmendMerger.MergeDescription(parentBundle.Data.Description, numberedAmendData);
 			var mergedBundleData = parentBundle.Data with { Entries = mergedEntryList, Description = mergedDescription };
 			var resolvedEntries = ResolveEntries(mergedBundleData, fileSystem.Path.GetFileName(parentPath), emitWarning);
