@@ -137,12 +137,32 @@ public static class FakeRepositories
 
 	public static FakeSiteContent Default { get; } = Create();
 
-	private static FakeSiteContent Create() =>
+	/// <summary>The default site with extra repositories: each is a reference listed in the assembler config and the navigation, with its own pages.</summary>
+	public static FakeSiteContent CreateWith(IReadOnlyList<(string Name, IReadOnlyDictionary<string, string> Pages)> extras)
+	{
+		var content = Create(
+			string.Concat(extras.Select(e => $"\n  {e.Name}:")),
+			string.Concat(extras.Select(e => $"\n  - toc: {e.Name}://\n    path_prefix: reference/{e.Name}"))
+		);
+		foreach (var (name, pages) in extras)
+		{
+			foreach (var (path, markdown) in pages)
+				_ = content.File(name, path, markdown);
+			_ = content.File(
+				name,
+				"docset.yml",
+				$"project: {name}\ntoc:\n{string.Concat(pages.Keys.Where(k => k.EndsWith(".md", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(k => $"  - file: {k}\n"))}"
+			);
+		}
+		return content;
+	}
+
+	private static FakeSiteContent Create(string extraReferences = "", string extraToc = "") =>
 		new FakeSiteContent
 		{
 			AssemblerYaml =
-				// language=yaml
-				"""
+			// language=yaml
+			"""
 				environments:
 				  prod:
 				    uri: https://www.elastic.co
@@ -155,10 +175,11 @@ public static class FakeRepositories
 				  elasticsearch:
 				  kibana:
 				  apm-agent-java:
-				""",
-			NavigationYaml =
-				// language=yaml
 				"""
+				+ extraReferences,
+			NavigationYaml =
+			// language=yaml
+			"""
 				phantoms:
 				  - toc: docs-content://
 				toc:
@@ -170,6 +191,7 @@ public static class FakeRepositories
 				  - toc: apm-agent-java://
 				    path_prefix: reference/apm/agents/java
 				"""
+				+ extraToc
 		}
 			.File(
 				Narrative,
