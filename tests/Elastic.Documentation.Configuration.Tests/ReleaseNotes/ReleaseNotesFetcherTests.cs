@@ -7,6 +7,7 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing.Worlds;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Configuration.Tests.ReleaseNotes;
@@ -59,6 +60,55 @@ public class ReleaseNotesFetcherTests
 		collector.Errors.Should().Be(1);
 		handler.Hosts.Should().BeEmpty();
 	}
+
+	[Test]
+	public async Task FetchAsync_PublishedBundlesOfTheRegistry_AreLoadedAndNothingElseIsRequested()
+	{
+		await using var collector = new DiagnosticsCollector([]);
+		using var registry = new InMemoryChangelogRegistry().Publish(
+			"elasticsearch",
+			"9.3.0.yaml",
+			BundleYaml("elasticsearch", "9.3.0", "Faster search"),
+			target: "9.3.0"
+		).Publish("elasticsearch", "9.4.0.yaml", BundleYaml("elasticsearch", "9.4.0", "Smaller indices"), target: "9.4.0");
+		var fetcher = new ReleaseNotesFetcher(
+			NullLoggerFactory.Instance,
+			new MockFileSystem(),
+			new CdnEnvironment("https://cdn.example.test"),
+			registry
+		);
+
+		var result = await fetcher.FetchAsync(collector, ["elasticsearch"], ctx: TestContext.Current!.Execution.CancellationToken);
+
+		collector.Errors.Should().Be(0);
+		result
+			.BundlesByProduct["elasticsearch"]
+			.SelectMany(b => b.Entries)
+			.Select(e => e.Title)
+			.Should()
+			.BeEquivalentTo(["Faster search", "Smaller indices"]);
+		registry
+			.RequestedPaths
+			.Should()
+			.OnlyContain(p => p.StartsWith("/bundle/elasticsearch/", StringComparison.Ordinal) || p == "/bundle/registry.json");
+	}
+
+	private static string BundleYaml(string product, string target, string title) =>
+		$"""
+		products:
+		- product: {product}
+		  target: {target}
+		  repo: {product}
+		  owner: elastic
+		entries:
+		- title: {title}
+		  type: enhancement
+		  products:
+		  - product: {product}
+		    target: {target}
+		  prs:
+		  - "100"
+		""";
 
 	private sealed class CdnEnvironment(string cdn) : IEnvironmentVariables
 	{
