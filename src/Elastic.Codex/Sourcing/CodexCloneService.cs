@@ -4,7 +4,9 @@
 
 using System.IO.Abstractions;
 using System.Security;
+using Elastic.Documentation;
 using Elastic.Documentation.Codex;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
@@ -20,8 +22,16 @@ namespace Elastic.Codex.Sourcing;
 /// <summary>
 /// Service for cloning repositories defined in the link index for a codex environment.
 /// </summary>
-public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkIndexReader) : IService
+public class CodexCloneService(
+	ILoggerFactory logFactory,
+	ILinkIndexReader linkIndexReader,
+	ICodexGitRepositoryFactory? gitFactory = null,
+	IEnvironmentVariables? environment = null
+) : IService
 {
+	private readonly ICodexGitRepositoryFactory _gitFactory = gitFactory ?? new CodexGitRepositoryFactory(logFactory);
+	private readonly IEnvironmentVariables _environment = environment ?? SystemEnvironmentVariables.Instance;
+
 	private const string LinkRegistrySnapshotFileName = "link-index.snapshot.json";
 	private static readonly string[] DocsetSearchPaths = ["docs/docset.yml", "docs/_docset.yml", "docset.yml", "_docset.yml"];
 
@@ -197,7 +207,7 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 			// Git command failures emit collector errors. Use a local collector so a
 			// missing clone token policy warns and skips instead of failing the job.
 			var gitCollector = new DiagnosticsCollector([]);
-			var git = new CodexGitRepository(logFactory, gitCollector, repoDir);
+			var git = _gitFactory.Create(gitCollector, repoDir);
 
 			if (assumeCloned && git.IsInitialized())
 			{
@@ -368,7 +378,7 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 		DocumentationSetDefinition docSet
 	) => CodexDocumentationSetReference.ForRepository(repoName, entry.Branch, docsPath, docSet.CodexGroup, docSet.Icon);
 
-	private static string GetGitUrl(string origin)
+	private string GetGitUrl(string origin)
 	{
 		if (
 			origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
@@ -376,9 +386,9 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 		)
 			return origin;
 
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
+		if (!string.IsNullOrEmpty(_environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
 		{
-			var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+			var token = _environment.GetEnvironmentVariable("GITHUB_TOKEN");
 			return !string.IsNullOrEmpty(token) ? $"https://oauth2:{token}@github.com/{origin}.git" : $"https://github.com/{origin}.git";
 		}
 
