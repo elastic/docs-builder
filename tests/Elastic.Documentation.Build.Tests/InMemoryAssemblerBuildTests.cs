@@ -41,8 +41,8 @@ public partial class InMemoryAssemblerBuildTests
 	{
 		var fileSystem = new MockFileSystem();
 		var first = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, fileSystem: fileSystem, assumeBuild: true);
-		first.FileSystem.File.Exists(Path.GetFullPath("/output/.assembler-build-stamp.json")).Should().BeTrue();
-		var marker = Path.GetFullPath("/output/marker.txt");
+		first.FileSystem.File.Exists("/output/.assembler-build-stamp.json").Should().BeTrue();
+		var marker = "/output/marker.txt";
 		fileSystem.AddFile(marker, new MockFileData("kept"));
 
 		var second = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, fileSystem: fileSystem, assumeBuild: true);
