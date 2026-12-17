@@ -172,7 +172,7 @@ versioning_systems:
     current: 2.2.0
   elasticsearch-client-dotnet:
     base: 9.0
-    current: 9.6.1
+    current: 9.6.2
   elasticsearch-client-php:
     base: 9.0
     current: 9.6.0
