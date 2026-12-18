@@ -75,7 +75,7 @@ public sealed partial class FakeGitHub
 					product,
 					number,
 					$"Change {number} of {product}",
-					$"Describes change {number}.\n\nFixes #{number}",
+					Body(product, number),
 					[$">{type}", $"@Public{product}"],
 					[$"src/{product}/change-{number}.cs", $"docs/{product}/change-{number}.md"]
 				);
@@ -112,6 +112,15 @@ public sealed partial class FakeGitHub
 
 	/// <summary>The releases behind <c>IGitHubReleaseService</c> itself, with no HTTP.</summary>
 	public FakeGitHubReleaseService CreateReleaseService() => new(this);
+
+	// every pull request has a release note; the even ones also say what the change impacts and what to do about it
+	private static string Body(string product, int number) =>
+		$"Describes change {number}.\n\nRelease note: Change {number} of {product} is released.\n\n"
+			+ (number % 2 == 0 ? $"Impact: Change {number} alters a default.\n\nAction: Review change {number}.\n\n" : string.Empty)
+			+ $"Fixes #{number}";
+
+	/// <summary>The summaries behind <c>IPullRequestSummaryProvider</c> itself, with no HTTP.</summary>
+	public FakeGitHubSummaryProvider CreateSummaryProvider() => new(this);
 
 	/// <summary>Serves the pull requests and issues; records the paths asked for.</summary>
 	public Handler CreateHandler() => new(this);
