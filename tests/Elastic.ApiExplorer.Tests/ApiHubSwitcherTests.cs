@@ -35,6 +35,16 @@ public class ApiHubSwitcherTests
 	}
 
 	[Test]
+	public void Build_ProductWithoutLogo_GetsTheCatalogFallbackIcon()
+	{
+		var docsApi = new ApiCatalogEntry("docs-api", "Elastic Docs API", "/api/docs-api/", ProductId: "docs-builder");
+		var groups = ApiHubSwitcher.Build([Entry("elasticsearch", "Elasticsearch"), docsApi], currentApiKey: "docs-api");
+
+		var row = groups.SelectMany(g => g.Products).Single(p => p.Label == "Elastic Docs API");
+		row.IconSvg.Should().Be(ApiCatalogViewModel.ToItem(docsApi).IconSvg).And.Contain("stroke=\"currentColor\"");
+	}
+
+	[Test]
 	public void Build_SingleGroupHasNoTitle()
 	{
 		var groups = ApiHubSwitcher.Build([Entry("kibana", "Kibana"), Entry("elasticsearch", "Elasticsearch")], currentApiKey: "kibana");
