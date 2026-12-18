@@ -9,6 +9,8 @@ const ICONS: Record<string, string> = {
 }
 
 const ALIASES: Record<string, string> = {
+    'elasticsearch-serverless': 'elasticsearch',
+    'kibana-serverless': 'kibana',
     'serverless-elasticsearch': 'elasticsearch',
     'serverless-kibana': 'kibana',
     'cloud-hosted': 'ess',

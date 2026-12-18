@@ -63,7 +63,10 @@ public record CodeSample(string Language, string Source, string HighlightClass)
 			return null;
 		if (known.Name == "Console")
 			return ConsoleDocsUrl;
-		return productId is "elasticsearch" or "serverless-elasticsearch" ? ClientDocsRoot + known.Docs : null;
+		// shortcut: serverless-elasticsearch until the docs-content and elasticsearch-specification docsets declare elasticsearch-serverless, then remove.
+		return productId is "elasticsearch" or "elasticsearch-serverless" or "serverless-elasticsearch"
+			? ClientDocsRoot + known.Docs
+			: null;
 	}
 
 	/// <summary>Position in the carousel: Console, then languages by how many developers use them. Unranked languages sort last.</summary>
