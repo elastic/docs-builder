@@ -53,11 +53,11 @@ public class LocalChangeTrackingInMemoryTests
 		collector
 			.Diagnostics
 			.ToSnapshotText()
-			.Replace(root, "{repo}")
 			.Replace('\\', '/')
+			.Replace(root.Replace('\\', '/'), "/repo")
 			.Should()
 			.MatchInlineSnapshot(
-				"error {repo}/redirects.yml Missing 'old-page.md' in redirects.yml. 'old-page.md' was deleted but it has no redirect targets. This will lead to broken links."
+				"error /repo/redirects.yml Missing 'old-page.md' in redirects.yml. 'old-page.md' was deleted but it has no redirect targets. This will lead to broken links."
 			);
 	}
 }
