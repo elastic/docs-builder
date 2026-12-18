@@ -7,6 +7,7 @@ using System.Diagnostics.Metrics;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Amazon.S3.Transfer;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ServiceDefaults.Telemetry;
 using Microsoft.Extensions.Logging;
@@ -19,7 +20,8 @@ public partial class AwsS3SyncApplyStrategy(
 	ITransferUtility transferUtility,
 	string bucketName,
 	IDocsSyncContext context,
-	IDiagnosticsCollector collector
+	IDiagnosticsCollector collector,
+	IEnvironmentVariables? environment = null
 ) : IDocsSyncApplyStrategy
 {
 	private static readonly ActivitySource ApplyStrategyActivitySource = new(TelemetryConstants.AssemblerSyncInstrumentationName);
@@ -99,11 +101,12 @@ public partial class AwsS3SyncApplyStrategy(
 		var sw = Stopwatch.StartNew();
 
 		using var applyActivity = ApplyStrategyActivitySource.StartActivity("sync apply", ActivityKind.Client);
-		if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+		var env = environment ?? SystemEnvironmentVariables.Instance;
+		if (env.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
 		{
-			_ = applyActivity?.SetTag("cicd.pipeline.name", Environment.GetEnvironmentVariable("GITHUB_WORKFLOW") ?? "unknown");
-			_ = applyActivity?.SetTag("cicd.pipeline.run.id", Environment.GetEnvironmentVariable("GITHUB_RUN_ID") ?? "unknown");
-			_ = applyActivity?.SetTag("cicd.pipeline.run.attempt", Environment.GetEnvironmentVariable("GITHUB_RUN_ATTEMPT") ?? "unknown");
+			_ = applyActivity?.SetTag("cicd.pipeline.name", env.GetEnvironmentVariable("GITHUB_WORKFLOW") ?? "unknown");
+			_ = applyActivity?.SetTag("cicd.pipeline.run.id", env.GetEnvironmentVariable("GITHUB_RUN_ID") ?? "unknown");
+			_ = applyActivity?.SetTag("cicd.pipeline.run.attempt", env.GetEnvironmentVariable("GITHUB_RUN_ATTEMPT") ?? "unknown");
 		}
 
 		var addCount = plan.AddRequests.Count;
