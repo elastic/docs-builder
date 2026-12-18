@@ -19,7 +19,9 @@ export const useSlashToFocus = ({ enabled, inputRef }: Options) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return
             // Shift is allowed for "/" (Shift+7 on some layouts) but not for "s", so a capital S is ignored.
             if (e.key !== '/' && !(e.key === 's' && !e.shiftKey)) return
-            if (e.defaultPrevented || isEditableTarget(e.target)) return
+            // composedPath()[0]: a field in a shadow root (the elastic.co header search) retargets e.target to its host.
+            if (e.defaultPrevented || isEditableTarget(e.composedPath()[0]))
+                return
 
             const input = inputRef.current
             if (!input || input.disabled) return
