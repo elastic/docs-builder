@@ -45,10 +45,35 @@ public sealed partial class FakeGitHub
 	private static readonly string[] Types = ["feature", "enhancement", "bug"];
 
 	private readonly Dictionary<(string Repository, int Number), FakePullRequest> _pullRequests = [];
+	private readonly Dictionary<(string Repository, int Number), IReadOnlyList<int>> _backports = [];
 
 	private FakeGitHub() { }
 
 	public IReadOnlyCollection<FakePullRequest> PullRequests => _pullRequests.Values;
+
+	/// <summary>The originals of each backport, by the repository and number of the backport; see <see cref="AddBackport"/>.</summary>
+	public IReadOnlyDictionary<(string Repository, int Number), IReadOnlyList<int>> Backports => _backports;
+
+	/// <summary>
+	/// Adds a pull request to <paramref name="repository"/> that backports <paramref name="original"/>, as a bot does: the title says
+	/// <c>[backport] {title} (#original)</c> and the body <c>Backport of #original</c>. It gets the next number of the repository and ships in a release like any other pull request.
+	/// </summary>
+	public FakePullRequest AddBackport(string repository, int original)
+	{
+		var source = _pullRequests.GetValueOrDefault((repository, original))
+			?? throw new InvalidOperationException($"{repository} has no pull request #{original} to backport.");
+		var number = _pullRequests.Keys.Where(k => k.Repository == repository).Max(k => k.Number) + 1;
+		var backport = source with
+		{
+			Number = number,
+			Title = $"[backport] {source.Title} (#{original})",
+			Body = $"Backport of #{original}",
+			Labels = [.. source.Labels, "backport"]
+		};
+		_pullRequests[(repository, number)] = backport;
+		_backports[(repository, number)] = [original];
+		return backport;
+	}
 
 	/// <summary>The release a pull request ships in: pull requests are dealt to the releases of their repository in turn.</summary>
 	public FakeRelease ReleaseOf(FakePullRequest pr)
@@ -124,6 +149,9 @@ public sealed partial class FakeGitHub
 	/// A new one for every call, as a comment belongs to the run that wrote it.
 	/// </summary>
 	public FakeGitHubCommentService CreateCommentService() => new(this);
+
+	/// <summary>The backport roots behind <c>IGitHubBackportService</c> itself, with no HTTP: the originals <see cref="AddBackport"/> recorded.</summary>
+	public FakeGitHubBackportService CreateBackportService() => new(this);
 
 	/// <summary>The summaries behind <c>IPullRequestSummaryProvider</c> itself, with no HTTP.</summary>
 	public FakeGitHubSummaryProvider CreateSummaryProvider() => new(this);
