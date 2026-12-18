@@ -1,0 +1,181 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Elastic.Documentation.Fakes;
+
+/// <summary>One pull request of a <see cref="FakeGitHub"/>: the fields the changelog services read.</summary>
+public sealed record FakePullRequest(
+	string Owner,
+	string Repository,
+	int Number,
+	string Title,
+	string Body,
+	IReadOnlyList<string> Labels,
+	IReadOnlyList<string> Files
+)
+{
+	public string Url => $"https://github.com/{Owner}/{Repository}/pull/{Number}";
+	public string HeadSha => $"{Number:x8}".PadRight(40, 'a');
+	public string HeadRef => $"feature/change-{Number}";
+}
+
+/// <summary>
+/// The GitHub of a <see cref="FakeWorld"/>: every product has a repository <c>elastic/{product}</c> with the same number of merged pull requests,
+/// each linking an issue of the same number. <see cref="Handler"/> answers the REST calls of the changelog services
+/// (<c>/pulls/{n}</c>, <c>/pulls/{n}/files</c>, <c>/issues/{n}</c>) from that data, so they run against it through their <c>HttpMessageHandler</c> seam
+/// with no network and no token. Anything it does not know is a 404, as on GitHub.
+/// </summary>
+public sealed partial class FakeGitHub
+{
+	public const string Owner = "elastic";
+
+	private static readonly string[] Types = ["feature", "enhancement", "bug"];
+
+	private readonly Dictionary<(string Repository, int Number), FakePullRequest> _pullRequests = [];
+
+	private FakeGitHub() { }
+
+	public IReadOnlyCollection<FakePullRequest> PullRequests => _pullRequests.Values;
+
+	public static FakeGitHub For(FakeWorld world, int pullRequestsPerProduct = 3)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(pullRequestsPerProduct, 1);
+		var github = new FakeGitHub();
+		foreach (var product in world.Products.Products.Keys.Order(StringComparer.Ordinal))
+		{
+			for (var number = 1; number <= pullRequestsPerProduct; number++)
+			{
+				var type = Types[(number - 1) % Types.Length];
+				var pr = new FakePullRequest(
+					Owner,
+					product,
+					number,
+					$"Change {number} of {product}",
+					$"Describes change {number}.\n\nFixes #{number}",
+					[$">{type}", $"@Public{product}"],
+					[$"src/{product}/change-{number}.cs", $"docs/{product}/change-{number}.md"]
+				);
+				github._pullRequests[(product, number)] = pr;
+			}
+		}
+		return github;
+	}
+
+	/// <summary>Serves the pull requests and issues; records the paths asked for.</summary>
+	public Handler CreateHandler() => new(this);
+
+	private HttpResponseMessage Respond(string path)
+	{
+		var match = RepositoryPath().Match(path);
+		if (!match.Success || match.Groups["owner"].Value != Owner)
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+
+		var repository = match.Groups["repo"].Value;
+		var number = int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture);
+		if (!_pullRequests.TryGetValue((repository, number), out var pr))
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+
+		var json = match.Groups["kind"].Value switch
+		{
+			"pulls" when match.Groups["files"].Success => FilesJson(pr),
+			"pulls" => PullJson(pr),
+			_ => IssueJson(pr)
+		};
+		return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+	}
+
+	private static string PullJson(FakePullRequest pr) =>
+		Write(w =>
+		{
+			w.WriteStartObject();
+			w.WriteNumber("number", pr.Number);
+			w.WriteString("title", pr.Title);
+			w.WriteString("body", pr.Body);
+			WriteLabels(w, pr);
+			w.WriteStartObject("head");
+			w.WriteString("sha", pr.HeadSha);
+			w.WriteString("ref", pr.HeadRef);
+			w.WriteStartObject("repo");
+			w.WriteBoolean("fork", false);
+			w.WriteEndObject();
+			w.WriteEndObject();
+			w.WriteEndObject();
+		});
+
+	private static string IssueJson(FakePullRequest pr) =>
+		Write(w =>
+		{
+			w.WriteStartObject();
+			w.WriteNumber("number", pr.Number);
+			w.WriteString("title", $"Issue {pr.Number} of {pr.Repository}");
+			w.WriteString("body", string.Empty);
+			WriteLabels(w, pr);
+			w.WriteEndObject();
+		});
+
+	private static string FilesJson(FakePullRequest pr) =>
+		Write(w =>
+		{
+			w.WriteStartArray();
+			foreach (var file in pr.Files)
+			{
+				w.WriteStartObject();
+				w.WriteString("filename", file);
+				w.WriteString("status", "modified");
+				w.WriteEndObject();
+			}
+			w.WriteEndArray();
+		});
+
+	private static void WriteLabels(Utf8JsonWriter w, FakePullRequest pr)
+	{
+		w.WriteStartArray("labels");
+		foreach (var label in pr.Labels)
+		{
+			w.WriteStartObject();
+			w.WriteString("name", label);
+			w.WriteEndObject();
+		}
+		w.WriteEndArray();
+	}
+
+	private static string Write(Action<Utf8JsonWriter> write)
+	{
+		using var stream = new MemoryStream();
+		using (var writer = new Utf8JsonWriter(stream))
+			write(writer);
+		return Encoding.UTF8.GetString(stream.ToArray());
+	}
+
+	[GeneratedRegex(@"^/repos/(?<owner>[^/]+)/(?<repo>[^/]+)/(?<kind>pulls|issues)/(?<number>\d+)(?<files>/files)?$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex RepositoryPath();
+
+	public sealed class Handler(FakeGitHub github) : HttpMessageHandler
+	{
+		private readonly List<string> _requests = [];
+
+		public IReadOnlyList<string> RequestedPaths
+		{
+			get
+			{
+				lock (_requests)
+					return [.. _requests];
+			}
+		}
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Cancel cancellationToken)
+		{
+			var path = request.RequestUri!.AbsolutePath;
+			lock (_requests)
+				_requests.Add(path);
+			return Task.FromResult(github.Respond(path));
+		}
+	}
+}

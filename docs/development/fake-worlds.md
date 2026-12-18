@@ -45,6 +45,8 @@ DOCS_BUILDER_CHANGELOG_CDN=http://localhost:4200 docs-builder
 
 A docset that declares `release_notes: - product: elasticsearch` then renders the generated entries. In a test, `FakeChangelogRegistry.For(world)` gives the same files and a message handler to hand to `ReleaseNotesFetcher`.
 
+`FakeGitHub.For(world)` is the GitHub side: every product has an `elastic/{product}` repository with merged pull requests, each linking an issue. Its handler answers `/pulls/{n}`, `/pulls/{n}/files` and `/issues/{n}`, so the changelog services (`GitHubPrService` and the others that take a `GitHubApiTransport`) run against a world with no network and no token. There is no CLI command for it: the commands build their own transport.
+
 ## Describe a world in a test
 
 `FakeWorldBuilder` in `Elastic.Documentation.Fakes` keeps what you describe and generates the rest.
