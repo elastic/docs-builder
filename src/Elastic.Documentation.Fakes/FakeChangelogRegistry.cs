@@ -17,6 +17,7 @@ public sealed class FakeChangelogRegistry
 	private static readonly string[] EntryTypes = ["feature", "enhancement", "bug-fix"];
 
 	private readonly Dictionary<string, string> _files = [with(StringComparer.Ordinal)];
+	private readonly Dictionary<string, List<string>> _versions = [with(StringComparer.Ordinal)];
 
 	private FakeChangelogRegistry(IReadOnlyList<string> products, int releases, int entriesPerRelease)
 	{
@@ -54,14 +55,29 @@ public sealed class FakeChangelogRegistry
 	/// <summary>Serves <see cref="Files"/> and records what was asked for; anything else is a 404.</summary>
 	public RecordingHandler Handler() => new(_files);
 
+	/// <summary>
+	/// Publishes a bundle the real bundling service wrote, as the release notes pipeline does: it becomes
+	/// <c>/bundle/{product}/{version}.yaml</c> and the product's <c>registry.json</c> lists it, replacing a bundle of the same version.
+	/// </summary>
+	public FakeChangelogRegistry Publish(string product, string version, string bundleYaml)
+	{
+		_files[$"/bundle/{product}/{version}.yaml"] = bundleYaml;
+		var versions = _versions.TryGetValue(product, out var existing) ? existing : _versions[product] = [];
+		if (!versions.Contains(version))
+			versions.Add(version);
+		WriteRegistry(product);
+		return this;
+	}
+
 	private void Publish(string product)
 	{
-		var versions = Enumerable.Range(1, Releases).Select(r => $"9.{r}.0").ToArray();
-		_files[$"/bundle/{product}/registry.json"] =
-			$"{{\"schema_version\":1,\"product\":\"{product}\",\"bundles\":[{string.Join(",", versions.Select(v => $"{{\"file\":\"{v}.yaml\",\"target\":\"{v}\"}}"))}]}}";
-		foreach (var version in versions)
-			_files[$"/bundle/{product}/{version}.yaml"] = BundleYaml(product, version);
+		foreach (var version in Enumerable.Range(1, Releases).Select(r => $"9.{r}.0"))
+			_ = Publish(product, version, BundleYaml(product, version));
 	}
+
+	private void WriteRegistry(string product) =>
+		_files[$"/bundle/{product}/registry.json"] =
+			$"{{\"schema_version\":1,\"product\":\"{product}\",\"bundles\":[{string.Join(",", _versions[product].Select(v => $"{{\"file\":\"{v}.yaml\",\"target\":\"{v}\"}}"))}]}}";
 
 	private string BundleYaml(string product, string version)
 	{
