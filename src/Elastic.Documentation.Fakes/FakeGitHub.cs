@@ -26,6 +26,12 @@ public sealed record FakePullRequest(
 	public string HeadRef => $"feature/change-{Number}";
 }
 
+/// <summary>One release of a repository of a <see cref="FakeGitHub"/>; the tag is <c>v9.{n}.0</c>, as the release notes registry versions it.</summary>
+public sealed record FakeRelease(string Owner, string Repository, string Tag, string Body, DateTimeOffset PublishedAt)
+{
+	public string Url => $"https://github.com/{Owner}/{Repository}/releases/tag/{Tag}";
+}
+
 /// <summary>
 /// The GitHub of a <see cref="FakeWorld"/>: every product has a repository <c>elastic/{product}</c> with the same number of merged pull requests,
 /// each linking an issue of the same number. <see cref="Handler"/> answers the REST calls of the changelog services
@@ -44,9 +50,13 @@ public sealed partial class FakeGitHub
 
 	public IReadOnlyCollection<FakePullRequest> PullRequests => _pullRequests.Values;
 
-	public static FakeGitHub For(FakeWorld world, int pullRequestsPerProduct = 3)
+	/// <summary>The releases of every repository, oldest first within a repository.</summary>
+	public IReadOnlyList<FakeRelease> Releases { get; private set; } = [];
+
+	public static FakeGitHub For(FakeWorld world, int pullRequestsPerProduct = 3, int releasesPerProduct = 2)
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(pullRequestsPerProduct, 1);
+		ArgumentOutOfRangeException.ThrowIfLessThan(releasesPerProduct, 1);
 		var github = new FakeGitHub();
 		foreach (var product in world.Products.Products.Keys.Order(StringComparer.Ordinal))
 		{
@@ -65,11 +75,33 @@ public sealed partial class FakeGitHub
 				github._pullRequests[(product, number)] = pr;
 			}
 		}
+		github.Releases =
+		[
+			.. world
+				.Products
+				.Products
+				.Keys
+				.Order(StringComparer.Ordinal)
+				.SelectMany(
+					product => Enumerable.Range(1, releasesPerProduct).Select(
+						n => new FakeRelease(
+							Owner,
+							product,
+							$"v9.{n}.0",
+							$"Release 9.{n}.0 of {product}.\n\n{string.Join("\n", github._pullRequests.Values.Where(pr => pr.Repository == product).Select(pr => $"* {pr.Title} ({pr.Url})"))}",
+							new DateTimeOffset(2026, n, 1, 0, 0, 0, TimeSpan.Zero)
+						)
+					)
+				)
+		];
 		return github;
 	}
 
 	/// <summary>The pull requests behind <c>IGitHubPrService</c> itself, with no HTTP: for a test that does not need the real service's requests.</summary>
 	public FakeGitHubPrService CreatePrService() => new(this);
+
+	/// <summary>The releases behind <c>IGitHubReleaseService</c> itself, with no HTTP.</summary>
+	public FakeGitHubReleaseService CreateReleaseService() => new(this);
 
 	/// <summary>Serves the pull requests and issues; records the paths asked for.</summary>
 	public Handler CreateHandler() => new(this);
