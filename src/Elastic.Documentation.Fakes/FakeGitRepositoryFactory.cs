@@ -6,9 +6,8 @@ using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Diagnostics;
-using Elastic.Documentation.Fakes;
 
-namespace Elastic.Documentation.Build.Tests;
+namespace Elastic.Documentation.Fakes;
 
 /// <summary>
 /// Git repositories that run no git: a checkout writes the files of the fake repository named after the working directory

@@ -21,7 +21,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <summary>Build a fake assembled site in memory and write it to disk, optionally serving it.</summary>
 	/// <remarks>
 	/// The world is generated from the size and the seed: every product owns a repository, every cross link resolves and the
-	/// same seed always gives the same site. Nothing is read from the network, the registries or the checkouts.
+	/// same seed always gives the same site. The build runs the real clone step against a fake link index and a fake git, so nothing is read from the network, the registries or a clone.
 	/// </remarks>
 	/// <param name="small">A small world: 3 products of 4 pages each.</param>
 	/// <param name="large">A large world: 40 products of 40 pages each.</param>
@@ -47,11 +47,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	{
 		var size = SizeOf(small, large, extraLarge);
 		var world = FakeWorldBuilder.Create().Size(size).Seed(seed).Build();
-		var site = await InMemoryAssemblerSite.BuildAsync(
-			ct,
-			world.Content,
-			products: world.Products.Products.Count > 0 ? world.Products : null
-		);
+		var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
 
 		var target = output?.FullName ?? Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "fake", "assembler");
 		WriteTo(site.FileSystem, site.OutputRoot, site.Files, target);

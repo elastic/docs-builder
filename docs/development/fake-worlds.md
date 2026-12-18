@@ -32,7 +32,7 @@ Each command generates the world, builds it with the real build (the assembler, 
 | large | 40 | 40 |
 | extra-large | 150 | 120 |
 
-`fake codex` and `fake isolated` leave out the links between repositories, which neither build resolves.
+`fake assembler` runs the real clone step first: the fake link index names the commits and a fake git writes the files of every repository, as `InMemoryAssemblerSite.BuildViaCloneAsync` does in a test. `fake codex` and `fake isolated` leave out the links between repositories, which neither build resolves.
 
 ## Fake release notes
 
