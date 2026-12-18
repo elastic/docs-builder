@@ -139,21 +139,72 @@ public static class InMemoryAssemblerSite
 		};
 	}
 
+	private static async Task CloneAsync(
+		FakeSiteContent content,
+		IConfigurationContext configurationContext,
+		AssemblyConfiguration assemblyConfiguration,
+		IDiagnosticsCollector collector,
+		CheckoutsFileSystem checkoutsFileSystem,
+		ILinkIndexReader linkIndex,
+		Cancel ctx
+	)
+	{
+		var context = new AssembleContext(
+			assemblyConfiguration,
+			configurationContext,
+			Environment,
+			collector,
+			checkoutsFileSystem,
+			CheckoutRoot,
+			OutputRoot,
+			new FakeEnvironmentVariables()
+		);
+		var sourcer = new AssemblerRepositorySourcer(
+			NullLoggerFactory.Instance,
+			context,
+			gitFactory: new FakeGitRepositoryFactory(content),
+			linkIndexReader: linkIndex
+		);
+		_ = await sourcer.CloneAll(fetchLatest: false, assumeCloned: false, ctx: ctx);
+	}
+
 	public static async Task<InMemoryAssemblerSiteResult> BuildAsync(
 		Cancel ctx,
 		FakeSiteContent? content = null,
 		MockFileSystem? fileSystem = null,
 		bool assumeBuild = false,
 		ProductCatalog? products = null
+	) => await RunAsync(content, fileSystem, assumeBuild, products, cloneThroughGit: false, ctx);
+
+	/// <summary>
+	/// Builds the site after the real clone step ran on the world: the link index names the commits, a fake git writes the files of
+	/// every repository, and the build reads the checkouts back, instead of the checkouts being written directly.
+	/// </summary>
+	public static async Task<InMemoryAssemblerSiteResult> BuildViaCloneAsync(
+		Cancel ctx,
+		FakeSiteContent? content = null,
+		ProductCatalog? products = null
+	) => await RunAsync(content, null, assumeBuild: false, products, cloneThroughGit: true, ctx);
+
+	private static async Task<InMemoryAssemblerSiteResult> RunAsync(
+		FakeSiteContent? content,
+		MockFileSystem? fileSystem,
+		bool assumeBuild,
+		ProductCatalog? products,
+		bool cloneThroughGit,
+		Cancel ctx
 	)
 	{
 		content ??= FakeRepositories.Default;
 		fileSystem ??= new MockFileSystem();
-		content.WriteTo(fileSystem);
-		fileSystem.AddFile(
-			Path.Join(CheckoutRoot, CheckoutResult.LinkRegistrySnapshotFileName),
-			new MockFileData(LinkJson.Serialize(content.LinkRegistry()))
-		);
+		if (!cloneThroughGit)
+		{
+			content.WriteTo(fileSystem);
+			fileSystem.AddFile(
+				Path.Join(CheckoutRoot, CheckoutResult.LinkRegistrySnapshotFileName),
+				new MockFileData(LinkJson.Serialize(content.LinkRegistry()))
+			);
+		}
 
 		var output = new CapturingDiagnosticsOutput();
 		var collector = new DiagnosticsCollector([output]);
@@ -204,6 +255,8 @@ public static class InMemoryAssemblerSite
 			}
 		};
 
+		if (cloneThroughGit)
+			await CloneAsync(content, configurationContext, assemblyConfiguration, collector, checkoutsFileSystem, linkIndex, ctx);
 		_ = await service.BuildAll(collector, options, checkoutsFileSystem, ctx);
 
 		var files = fileSystem

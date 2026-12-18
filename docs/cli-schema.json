@@ -6283,7 +6283,7 @@
           ],
           "name": "assembler",
           "summary": "Build a fake assembled site in memory and write it to disk, optionally serving it.",
-          "notes": "The world is generated from the size and the seed: every product owns a repository, every cross link resolves and the\nsame seed always gives the same site. Nothing is read from the network, the registries or the checkouts.",
+          "notes": "The world is generated from the size and the seed: every product owns a repository, every cross link resolves and the\nsame seed always gives the same site. The build runs the real clone step against a fake link index and a fake git, so nothing is read from the network, the registries or a clone.",
           "usage": "docs-builder fake assembler [options]",
           "examples": [],
           "parameters": [

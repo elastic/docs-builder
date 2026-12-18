@@ -160,4 +160,17 @@ public class FakeWorldTests
 		}
 		handler.RequestedPaths.Should().OnlyContain(p => registry.Files.ContainsKey(p) || p == "/bundle/registry.json");
 	}
+
+	[Test]
+	public async Task Assemble_AfterTheCloneStep_GivesTheSameSiteAsWritingTheCheckoutsDirectly()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(3).Build();
+
+		var direct = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+		var cloned = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
+
+		cloned.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
+		cloned.Files.Should().Equal(direct.Files);
+	}
 }
