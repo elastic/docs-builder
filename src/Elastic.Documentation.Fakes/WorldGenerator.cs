@@ -8,10 +8,12 @@ namespace Elastic.Documentation.Fakes;
 
 internal sealed record WorldPlan(FakeSiteContent Content, IReadOnlyList<FakeCrossLink> CrossLinks);
 
-/// <summary>Writes the repositories of a world: the same seed and shape always give the same files.</summary>
+/// <summary>Writes the repositories of a world: the same seed, shape and specs always give the same files.</summary>
 internal sealed class WorldGenerator(int seed, WorldShape shape)
 {
 	private static readonly string Narrative = NarrativeRepository.RepositoryName;
+
+	private IReadOnlyDictionary<string, ProductSpec> _byId = new Dictionary<string, ProductSpec>();
 
 	internal static readonly string[] Words =
 	[
@@ -29,63 +31,145 @@ internal sealed class WorldGenerator(int seed, WorldShape shape)
 		"lima"
 	];
 
-	public WorldPlan Generate(IReadOnlyList<string> repositories)
+	public WorldPlan Generate(IReadOnlyList<ProductSpec> specs, IReadOnlyList<(string Repository, string Path, string Markdown)> loosePages)
 	{
-		var random = new Random(seed);
+		var repositories = specs.Select(s => s.Id).ToArray();
+		_byId = specs.ToDictionary(s => s.Id, StringComparer.Ordinal);
+		var counts = specs.ToDictionary(s => s.Id, s => s.PageCount ?? shape.PagesPerRepository, StringComparer.Ordinal);
 		var content = new FakeSiteContent { AssemblerYaml = AssemblerYaml(repositories), NavigationYaml = NavigationYaml(repositories) };
-		var crossLinks = new List<FakeCrossLink>();
 		WriteNarrative(content, repositories);
-		foreach (var repository in repositories)
-			WriteReference(content, repository, repositories, random, crossLinks);
+		foreach (var (repository, path, markdown) in loosePages)
+			AddLoosePage(content, specs, repository, path, markdown);
+
+		var random = new Random(seed);
+		var crossLinks = new List<FakeCrossLink>();
+		foreach (var spec in specs)
+			WriteReference(content, spec, repositories, counts, random, crossLinks);
+		var validator = new WorldValidator(content, specs);
+		validator.Validate();
+		validator.ValidateCrossLinks(crossLinks);
 		return new WorldPlan(content, crossLinks);
 	}
 
-	public static string Docset(string repository, IEnumerable<string> paths) =>
-		$"project: {repository}\ntoc:\n{string.Concat(paths.Where(p => p.EndsWith(".md", StringComparison.Ordinal) && !p.Contains('/')).Order(StringComparer.Ordinal).Select(p => $"  - file: {p}\n"))}";
+	private static void AddLoosePage(
+		FakeSiteContent content,
+		IReadOnlyList<ProductSpec> specs,
+		string repository,
+		string path,
+		string markdown
+	)
+	{
+		if (repository == Narrative)
+		{
+			_ = content.File(Narrative, path, markdown);
+			return;
+		}
+		var spec = specs.FirstOrDefault(s => s.Id == repository)
+			?? throw new InvalidOperationException($"The page '{path}' is for '{repository}', which is not a product of the world.");
+		spec.Pages[path] = markdown;
+	}
 
 	private void WriteReference(
 		FakeSiteContent content,
-		string repository,
+		ProductSpec spec,
 		IReadOnlyList<string> repositories,
+		IReadOnlyDictionary<string, int> counts,
 		Random random,
 		List<FakeCrossLink> crossLinks
 	)
 	{
-		var pages = new List<string> { "index.md" };
-		_ = content.File(repository, "index.md", $"# {repository} reference\n\nStart with [the first page](page-01.md).\n");
-		for (var page = 1; page <= shape.PagesPerRepository; page++)
+		var repository = spec.Id;
+		var pages = new Dictionary<string, string> { ["index.md"] = IndexMarkdown(spec) };
+		for (var page = 1; page <= counts[repository]; page++)
 		{
 			var path = $"page-{page:00}.md";
-			pages.Add(path);
-			_ = content.File(repository, path, PageMarkdown(repository, path, page, repositories, random, crossLinks));
+			pages[path] = PageMarkdown(spec, path, page, repositories, counts, random, crossLinks);
 		}
-		_ = content.File(repository, "docset.yml", Docset(repository, pages));
+		foreach (var (folder, count) in spec.GeneratedFolders)
+		{
+			pages[$"{folder}/index.md"] = $"# {folder}\n\nPages of {folder}.\n";
+			for (var page = 1; page <= count; page++)
+				pages[$"{folder}/page-{page:00}.md"] = $"# {folder} page {page}\n\n## Section 1\n\nText.\n";
+		}
+		foreach (var (path, markdown) in spec.Pages)
+			pages[path] = markdown;
+		foreach (var folder in pages.Keys.Where(p => p.Contains('/')).Select(p => p[..p.IndexOf('/')]).Distinct().ToArray())
+			_ = pages.TryAdd($"{folder}/index.md", $"# {folder}\n\nPages of {folder}.\n");
+		foreach (var (product, page, anchor) in spec.Links)
+			pages["index.md"] += $"\nSee [{product} {page}]({product}://{page}#{anchor}).\n";
+
+		foreach (var (path, markdown) in pages)
+			_ = content.File(repository, path, markdown);
+		if (spec.Redirects.Count > 0)
+			_ = content.File(
+				repository,
+				"redirects.yml",
+				$"redirects:\n{string.Concat(spec.Redirects.Select(r => $"  '{r.Key}': '{r.Value}'\n"))}"
+			);
+		_ = content.File(repository, "docset.yml", Docset(repository, pages.Keys, spec.Hidden));
 	}
 
+	private static string IndexMarkdown(ProductSpec spec) => $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
+
 	private string PageMarkdown(
-		string repository,
+		ProductSpec spec,
 		string path,
 		int page,
 		IReadOnlyList<string> repositories,
+		IReadOnlyDictionary<string, int> counts,
 		Random random,
 		List<FakeCrossLink> crossLinks
 	)
 	{
-		var lines = new List<string> { $"# Page {page}", "" };
+		var lines = new List<string>();
+		if (spec.AppliesTo is { } appliesTo)
+			lines.AddRange(["---", "applies_to:", $"  {appliesTo}", "---"]);
+		lines.AddRange([$"# Page {page}", ""]);
 		for (var section = 1; section <= shape.SectionsPerPage; section++)
 			lines.AddRange([$"## Section {section}", "", $"Text of section {section} of page {page}.", ""]);
 		if (page > 1)
 			lines.AddRange([$"Back to [the previous page](page-{page - 1:00}.md).", ""]);
-		var others = repositories.Where(r => r != repository).ToArray();
+		var others = repositories.Where(r => r != spec.Id).ToArray();
 		for (var link = 0; link < shape.CrossLinksPerPage && others.Length > 0; link++)
 		{
 			var target = others[random.Next(others.Length)];
-			var targetPage = $"page-{random.Next(1, shape.PagesPerRepository + 1):00}.md";
+			if (GeneratedPagesOf(target, counts[target]) is not { Length: > 0 } candidates)
+				continue;
+			var targetPage = candidates[random.Next(candidates.Length)];
 			var anchor = $"section-{random.Next(1, shape.SectionsPerPage + 1)}";
-			crossLinks.Add(new FakeCrossLink(repository, path, target, targetPage, anchor));
+			crossLinks.Add(new FakeCrossLink(spec.Id, path, target, targetPage, anchor));
 			lines.AddRange([$"See [{target} {targetPage}]({target}://{targetPage}#{anchor}).", ""]);
 		}
 		return string.Join("\n", lines);
+	}
+
+	/// <summary>The generated pages of a product the caller did not replace: their headings are known.</summary>
+	private string[] GeneratedPagesOf(string product, int count) =>
+		Enumerable.Range(1, count).Select(n => $"page-{n:00}.md").Where(p => !_byId[product].Pages.ContainsKey(p)).ToArray();
+
+	/// <summary>The table of contents: the pages of the top level, the hidden ones, then a folder for each first path segment.</summary>
+	public static string Docset(string repository, IEnumerable<string> paths, IReadOnlySet<string>? hidden = null)
+	{
+		hidden ??= new HashSet<string>();
+		var markdown = paths.Where(p => p.EndsWith(".md", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
+		var top = markdown
+			.Where(p => !p.Contains('/') && !hidden.Contains(p))
+			.OrderBy(p => p != "index.md")
+			.ThenBy(p => p, StringComparer.Ordinal);
+		var toc = string.Concat(top.Select(p => $"  - file: {p}\n"));
+		toc += string.Concat(markdown.Where(hidden.Contains).Select(p => $"  - hidden: {p}\n"));
+		foreach (var folder in markdown
+			.Where(p => p.Contains('/'))
+			.GroupBy(p => p[..p.IndexOf('/')])
+			.OrderBy(g => g.Key, StringComparer.Ordinal))
+		{
+			var children = folder
+				.Select(p => p[(folder.Key.Length + 1)..])
+				.OrderBy(p => p != "index.md")
+				.ThenBy(p => p, StringComparer.Ordinal);
+			toc += $"  - folder: {folder.Key}\n    children:\n{string.Concat(children.Select(p => $"      - file: {p}\n"))}";
+		}
+		return $"project: {repository}\ntoc:\n{toc}";
 	}
 
 	private static void WriteNarrative(FakeSiteContent content, IReadOnlyList<string> repositories) =>
