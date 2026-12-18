@@ -19,7 +19,9 @@ namespace Elastic.Documentation.Refactor.Tracking;
 public class LocalChangeTrackingService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
-	IEnvironmentVariables? environment = null
+	IEnvironmentVariables? environment = null,
+	Func<string?, DocumentationFileSystem>? resolveFileSystem = null,
+	Func<IDirectoryInfo, string, IRepositoryTracker>? trackerFactory = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<LocalChangeTrackingService>();
@@ -29,7 +31,7 @@ public class LocalChangeTrackingService(
 	{
 		var runningOnCi = !string.IsNullOrEmpty(_env.GetEnvironmentVariable("GITHUB_ACTIONS"));
 
-		var docFs = DocumentationFileSystem.Resolve(path);
+		var docFs = resolveFileSystem is { } resolve ? resolve(path) : DocumentationFileSystem.Resolve(path);
 		var buildContext = new BuildContext(collector, docFs, configurationContext) { AvailableExporters = ExportOptions.MetadataOnly };
 		var redirectFile = new RedirectFile(buildContext);
 		Dictionary<string, LinkRedirect> redirects;
@@ -64,9 +66,7 @@ public class LocalChangeTrackingService(
 		var root = buildContext.DocumentationCheckoutDirectory;
 		var relativePath = Path.GetRelativePath(root.FullName, buildContext.DocumentationSourceDirectory.FullName);
 		_logger.LogInformation("Using relative path {RelativePath} for validating changes", relativePath);
-		IRepositoryTracker tracker = runningOnCi
-			? new IntegrationGitRepositoryTracker(root, buildContext.DocumentationSourceDirectory, _env)
-			: new LocalGitRepositoryTracker(logFactory, collector, root, relativePath);
+		var tracker = trackerFactory?.Invoke(root, relativePath) ?? CreateTracker(runningOnCi, collector, buildContext, relativePath);
 		var changed = tracker
 			.GetChangedFiles()
 			.Where(c =>
@@ -130,6 +130,20 @@ public class LocalChangeTrackingService(
 
 		return Task.FromResult(collector.Errors == 0);
 	}
+
+	private IRepositoryTracker CreateTracker(
+		bool runningOnCi,
+		IDiagnosticsCollector collector,
+		BuildContext buildContext,
+		string relativePath
+	) =>
+		runningOnCi
+			? new IntegrationGitRepositoryTracker(
+				buildContext.DocumentationCheckoutDirectory,
+				buildContext.DocumentationSourceDirectory,
+				_env
+			)
+			: new LocalGitRepositoryTracker(logFactory, collector, buildContext.DocumentationCheckoutDirectory, relativePath);
 
 	private RedirectRequirement GetRedirectRequirement(GitCheckoutInformation git)
 	{
