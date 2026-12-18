@@ -119,6 +119,12 @@ public sealed partial class FakeGitHub
 			+ (number % 2 == 0 ? $"Impact: Change {number} alters a default.\n\nAction: Review change {number}.\n\n" : string.Empty)
 			+ $"Fixes #{number}";
 
+	/// <summary>
+	/// The sticky comments behind <c>IGitHubCommentService</c> itself, with no HTTP: it keeps them, so a test reads what a run commented.
+	/// A new one for every call, as a comment belongs to the run that wrote it.
+	/// </summary>
+	public FakeGitHubCommentService CreateCommentService() => new(this);
+
 	/// <summary>The summaries behind <c>IPullRequestSummaryProvider</c> itself, with no HTTP.</summary>
 	public FakeGitHubSummaryProvider CreateSummaryProvider() => new(this);
 
