@@ -49,6 +49,8 @@ A docset that declares `release_notes: - product: elasticsearch` then renders th
 
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
+The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.
+
 ## Describe a world in a test
 
 `FakeWorldBuilder` in `Elastic.Documentation.Fakes` keeps what you describe and generates the rest.

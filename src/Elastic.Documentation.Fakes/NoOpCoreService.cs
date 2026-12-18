@@ -13,7 +13,7 @@ namespace Elastic.Documentation.Fakes;
 /// A no-op implementation of ICoreService for testing.
 /// </summary>
 #pragma warning disable IDE0060 // Remove unused parameter - required by interface
-internal sealed class NoOpCoreService : ICoreService
+public sealed class NoOpCoreService : ICoreService
 {
 	public string GetInput(string name, InputOptions? options) => string.Empty;
 	public string[] GetMultilineInput(string name, InputOptions? options = null) => [];
