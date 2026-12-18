@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 using Nullean.Snapshots;
 
 namespace Elastic.Documentation.Build.Tests;

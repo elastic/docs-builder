@@ -1,0 +1,30 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using AwesomeAssertions;
+using Documentation.Builder.Commands;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Documentation.Builder.Tests;
+
+public class FakeCommandsTests
+{
+	[Test]
+	public async Task Assembler_OfASmallWorld_WritesTheSiteAndExitsCleanly()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var output = Directory.CreateTempSubdirectory("fake-assembler-");
+		try
+		{
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Assembler(small: true, seed: 2, output: output, ct: ct);
+
+			exit.Should().Be(0);
+			File.Exists(Path.Join(output.FullName, "docs", "reference", "alpha-000", "page-01", "index.html")).Should().BeTrue();
+		}
+		finally
+		{
+			output.Delete(true);
+		}
+	}
+}

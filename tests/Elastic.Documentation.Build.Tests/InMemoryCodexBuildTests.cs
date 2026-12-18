@@ -13,6 +13,7 @@ using Elastic.Codex.Sourcing;
 using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;

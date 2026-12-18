@@ -6274,6 +6274,127 @@
       ]
     },
     {
+      "segment": "fake",
+      "options": [],
+      "commands": [
+        {
+          "path": [
+            "fake"
+          ],
+          "name": "assembler",
+          "summary": "Build a fake assembled site in memory and write it to disk, optionally serving it.",
+          "notes": "The world is generated from the size and the seed: every product owns a repository, every cross link resolves and the\nsame seed always gives the same site. Nothing is read from the network, the registries or the checkouts.",
+          "usage": "docs-builder fake assembler [options]",
+          "examples": [],
+          "parameters": [
+            {
+              "role": "flag",
+              "name": "small",
+              "type": "boolean",
+              "required": false,
+              "summary": "A small world: 3 products of 4 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "large",
+              "type": "boolean",
+              "required": false,
+              "summary": "A large world: 40 products of 40 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "extra-large",
+              "type": "boolean",
+              "required": false,
+              "summary": "An extra-large world: 150 products of 120 pages each. The default is medium: 10 products of 12 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "seed",
+              "type": "integer",
+              "required": false,
+              "summary": "Seed of the generated world. Default: 1.",
+              "defaultValue": "1"
+            },
+            {
+              "role": "flag",
+              "name": "output",
+              "type": "string",
+              "required": false,
+              "summary": "Folder to write the site to. Defaults to .artifacts/fake/assembler below the working directory.",
+              "hidden": true,
+              "validations": [
+                {
+                  "kind": "rejectSymbolicLinks"
+                }
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "serve",
+              "type": "boolean",
+              "required": false,
+              "summary": "Serve the written site at http://localhost:4000 until stopped.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "port",
+              "type": "integer",
+              "required": false,
+              "summary": "Port to serve on. Default: 4000.",
+              "defaultValue": "4000"
+            },
+            {
+              "role": "flag",
+              "name": "log-level",
+              "shortName": "l",
+              "type": "enum",
+              "required": false,
+              "summary": "Minimum log level. Default: information",
+              "enumValues": [
+                "trace",
+                "debug",
+                "information",
+                "warning",
+                "error",
+                "critical",
+                "none"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "config-source",
+              "shortName": "c",
+              "type": "enum",
+              "required": false,
+              "summary": "Override the configuration source: local, remote",
+              "enumValues": [
+                "local",
+                "remote",
+                "embedded"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "skip-private-repositories",
+              "type": "boolean",
+              "required": false,
+              "summary": "Skip cloning private repositories"
+            }
+          ],
+          "intent": {
+            "idempotent": true,
+            "scope": "directory"
+          }
+        }
+      ],
+      "namespaces": []
+    },
+    {
       "segment": "inbound-links",
       "summary": "Validate cross-doc-set links against the published link registry.",
       "notes": "Every documentation set publishes a links.json file containing the URLs of all its pages.\nThese files are aggregated into a shared link registry. Inbound-links commands validate that\ncross-links between documentation sets resolve to real pages in the registry.",

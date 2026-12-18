@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using CsCheck;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 
 namespace Elastic.Documentation.Build.Tests;
 

@@ -9,6 +9,7 @@ using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Indexing.Exporters.Elasticsearch;
 using Elastic.Transport;

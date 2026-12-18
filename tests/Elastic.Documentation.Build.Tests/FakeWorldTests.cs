@@ -100,7 +100,7 @@ public class FakeWorldTests
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var world = FakeWorldBuilder.Create().Size(size).Seed(3).Build();
 
-		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content);
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
 		foreach (var repository in world.Products.Products.Keys)

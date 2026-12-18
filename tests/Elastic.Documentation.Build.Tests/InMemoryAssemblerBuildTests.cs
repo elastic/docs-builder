@@ -5,6 +5,7 @@
 using System.IO.Abstractions.TestingHelpers;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.Testing;
 using Nullean.Snapshots;
 using Nullean.Snapshots.Html;

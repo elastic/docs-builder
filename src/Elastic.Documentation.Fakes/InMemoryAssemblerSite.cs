@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
+using System.Net;
 using System.Text;
 using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Assembler.Building;
@@ -17,19 +18,18 @@ using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
-using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
 using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Serialization;
-using Elastic.Documentation.Testing;
 using Elastic.Documentation.Versions;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Elastic.Documentation.Build.Tests;
+namespace Elastic.Documentation.Fakes;
 
 /// <summary>Collects what the build reports, so a test can snapshot it.</summary>
 public sealed class CapturingDiagnosticsOutput : IDiagnosticsOutput
@@ -76,17 +76,21 @@ public sealed record InMemoryAssemblerSiteResult(
 /// <summary>
 /// Builds an assembled site of a few fake repositories in memory by calling <see cref="AssemblerBuildService.BuildAll"/>
 /// itself. What it would reach outside the file system is replaced through <see cref="AssemblerBuildSeams"/>: the link index
-/// comes from <see cref="FakeRepositories"/>, the release notes CDN answers 404 and the checkouts have a fixed commit.
+/// comes from <see cref="FakeSiteContent"/>, the release notes CDN answers 404 and the checkouts have a fixed commit.
 /// </summary>
 public static class InMemoryAssemblerSite
 {
 	public const string Environment = "prod";
 
 	// the mock resolves these against its own drive, like the paths FakeSiteContent writes; a real path would take the drive of the runner
-	internal const string CheckoutRoot = "/checkouts";
-	internal const string OutputRoot = "/output";
+	public const string CheckoutRoot = "/checkouts";
+	public const string OutputRoot = "/output";
 
-	internal static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
+	public static ConfigurationContext CreateConfigurationContext(
+		MockFileSystem fileSystem,
+		FakeSiteContent content,
+		ProductCatalog? products = null
+	)
 	{
 		foreach (var (name, yaml) in content.ConfigFiles)
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, name), new MockFileData(yaml));
@@ -125,12 +129,12 @@ public static class InMemoryAssemblerSite
 				}
 			);
 		var versions = new VersioningSystemCatalog { VersioningSystems = systems };
-		var basis = TestHelpers.CreateConfigurationContext(fileSystem, versions);
+		var basis = FakeConfiguration.CreateContext(fileSystem, versions);
 		return new ConfigurationContext
 		{
 			Endpoints = basis.Endpoints,
 			ConfigurationFileProvider = provider,
-			Catalog = new GlobalCatalog(versions, basis.Catalog.Products, basis.Catalog.LegacyUrlMappings),
+			Catalog = new GlobalCatalog(versions, products ?? basis.Catalog.Products, basis.Catalog.LegacyUrlMappings),
 			SearchTuning = basis.SearchTuning
 		};
 	}
@@ -139,7 +143,8 @@ public static class InMemoryAssemblerSite
 		Cancel ctx,
 		FakeSiteContent? content = null,
 		MockFileSystem? fileSystem = null,
-		bool assumeBuild = false
+		bool assumeBuild = false,
+		ProductCatalog? products = null
 	)
 	{
 		content ??= FakeRepositories.Default;
@@ -154,7 +159,7 @@ public static class InMemoryAssemblerSite
 		var collector = new DiagnosticsCollector([output]);
 		_ = collector.StartAsync(ctx);
 
-		var configurationContext = CreateConfigurationContext(fileSystem, content);
+		var configurationContext = CreateConfigurationContext(fileSystem, content, products);
 		var assemblyConfiguration = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var checkoutsFileSystem = new CheckoutsFileSystem(
 			fileSystem.DirectoryInfo.New(CheckoutRoot),
@@ -181,8 +186,8 @@ public static class InMemoryAssemblerSite
 			NullLoggerFactory.Instance,
 			assemblyConfiguration,
 			configurationContext,
-			new NullCoreService(),
-			new MockEnvironmentVariables(),
+			new NoOpCoreService(),
+			new FakeEnvironmentVariables(),
 			seams
 		);
 		var options = new AssemblerBuildOptions
@@ -216,5 +221,42 @@ public static class InMemoryAssemblerSite
 			linkIndex.Requests,
 			releaseNotes.Requests
 		);
+	}
+}
+
+/// <summary>Serves the link index of <see cref="FakeSiteContent"/> from memory and records what the build asked for.</summary>
+public sealed class FakeLinkIndexReader(FakeSiteContent content) : ILinkIndexReader
+{
+	private readonly IReadOnlyDictionary<string, LinkManifest> _manifests = content.LinkManifests();
+	private int _requests;
+
+	public int Requests => _requests;
+
+	public string RegistryUrl => "https://link-index.example.test/link-index.json";
+
+	public Task<LinkRegistry> GetRegistry(Cancel cancellationToken = default)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(content.LinkRegistry());
+	}
+
+	public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(_manifests[key]);
+	}
+}
+
+/// <summary>Answers every request with 404, as the release notes CDN does for a product without a release, and counts them.</summary>
+public sealed class ReleaseNotesNotPublishedHandler : HttpMessageHandler
+{
+	private int _requests;
+
+	public int Requests => _requests;
+
+	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Cancel cancellationToken)
+	{
+		_ = Interlocked.Increment(ref _requests);
+		return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 	}
 }
