@@ -7,7 +7,6 @@ using System.Text;
 using AwesomeAssertions;
 using Elastic.Documentation.Api.Adapters.AskAi;
 using Elastic.Documentation.Api.AskAi;
-using Elastic.Documentation.Api.Gcp;
 using FakeItEasy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -15,8 +14,8 @@ using Microsoft.Extensions.Logging;
 namespace Elastic.Documentation.Api.Tests;
 
 /// <summary>
-/// Unit tests for AskAI gateway implementations that verify streaming behavior.
-/// These tests specifically verify that the gateways don't dispose HttpResponseMessage
+/// Unit tests for the AskAI gateway that verify streaming behavior.
+/// These tests specifically verify that the gateway doesn't dispose HttpResponseMessage
 /// or streams prematurely, which would break streaming.
 /// </summary>
 public class AskAiGatewayStreamingTests
@@ -109,131 +108,6 @@ data: {"type":"conversationEnd","id":"test"}
 
 		var mockLogger = A.Fake<ILogger<AgentBuilderAskAiGateway>>();
 		var gateway = new AgentBuilderAskAiGateway(httpClient, kibanaOptions, mockLogger);
-
-		var request = new AskAiRequest("Test", null);
-
-		// Act - get the response and read it in chunks
-		var response = await gateway.AskAi(request, TestContext.Current!.Execution.CancellationToken);
-
-		var chunks = new List<string>();
-		var buffer = new byte[16]; // Small buffer to force multiple reads
-		int bytesRead;
-
-		while (
-			(bytesRead = await response.Stream.ReadAsync(
-				buffer.AsMemory(0, buffer.Length),
-				TestContext.Current!.Execution.CancellationToken
-			))
-			> 0
-		)
-		{
-			var chunk = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-			chunks.Add(chunk);
-		}
-
-		// Assert - verify we could read multiple chunks
-		chunks.Should().NotBeEmpty();
-		chunks.Count.Should().BeGreaterThan(1, "stream should support multiple reads");
-
-		var completeContent = string.Join("", chunks);
-		completeContent.Should().Be(sseResponse);
-	}
-
-	[Test]
-	public async Task LlmGatewayDoesNotDisposeHttpResponsePrematurely()
-	{
-		// Arrange
-		var mockHandler = new MockHttpMessageHandler();
-		var sseResponse =
-			"""
-data: {"type":"conversationStart","id":"test","conversation_id":"test"}
-
-data: {"type":"reasoning","content":"thinking..."}
-
-data: {"type":"messageChunk","id":"m1","content":"Response"}
-
-data: {"type":"conversationEnd","id":"test"}
-
-
-""";
-
-		mockHandler.SetResponse(sseResponse, "text/event-stream");
-
-		using var httpClient = new HttpClient(mockHandler);
-		var mockTokenProvider = A.Fake<IGcpIdTokenProvider>();
-		A.CallTo(() => mockTokenProvider.GenerateIdTokenAsync(A<string>._, A<string>._, A<CancellationToken>._)).Returns(
-			Task.FromResult("mock-gcp-token")
-		);
-
-		var options = new LlmGatewayOptions(CreateTestConfiguration(new Dictionary<string, string?>
-		{
-			["LLM_GATEWAY_FUNCTION_URL"] = "https://test-llm-gateway.example.com",
-			["LLM_GATEWAY_SERVICE_ACCOUNT"] = "test@example.com"
-		}));
-
-		var gateway = new LlmGatewayAskAiGateway(httpClient, mockTokenProvider, options);
-
-		var request = new AskAiRequest("Test message", null);
-
-		// Act - get the response from the gateway
-		var response = await gateway.AskAi(request, TestContext.Current!.Execution.CancellationToken);
-
-		// Assert - the stream should be readable (not disposed)
-		response.Should().NotBeNull();
-		response.Stream.CanRead.Should().BeTrue("stream should not be disposed by the gateway");
-
-		// Read the entire stream to verify it works
-		using var reader = new StreamReader(response.Stream);
-		var content = await reader.ReadToEndAsync(TestContext.Current!.Execution.CancellationToken);
-
-		content.Should().NotBeEmpty();
-		content.Should().Contain("conversationStart");
-		content.Should().Contain("reasoning");
-		content.Should().Contain("messageChunk");
-
-		// Verify the HttpClient was called with correct headers
-		mockHandler.RequestSent.Should().BeTrue();
-		mockHandler.CapturedRequest.Should().NotBeNull();
-		mockHandler.CapturedRequest.Headers.Authorization.Should().NotBeNull();
-		mockHandler.CapturedRequest.Headers.Authorization.Scheme.Should().Be("Bearer");
-		mockHandler.CapturedRequest.Headers.Authorization.Parameter.Should().Be("mock-gcp-token");
-	}
-
-	[Test]
-	public async Task LlmGatewayGatewayAllowsMultipleReadsFromStream()
-	{
-		// Arrange
-		var mockHandler = new MockHttpMessageHandler();
-		var sseResponse =
-			"""
-data: {"type":"conversationStart","id":"test","conversation_id":"test"}
-
-data: {"type":"messageChunk","id":"m","content":"1"}
-
-data: {"type":"messageChunk","id":"m","content":"2"}
-
-data: {"type":"messageChunk","id":"m","content":"3"}
-
-data: {"type":"conversationEnd","id":"test"}
-
-
-""";
-
-		mockHandler.SetResponse(sseResponse, "text/event-stream");
-
-		using var httpClient = new HttpClient(mockHandler);
-		var mockTokenProvider = A.Fake<IGcpIdTokenProvider>();
-		A.CallTo(() => mockTokenProvider.GenerateIdTokenAsync(A<string>._, A<string>._, A<CancellationToken>._)).Returns(
-			Task.FromResult("mock-token")
-		);
-
-		var options = new LlmGatewayOptions(CreateTestConfiguration(new Dictionary<string, string?>
-		{
-			["LLM_GATEWAY_FUNCTION_URL"] = "https://test.example.com",
-			["LLM_GATEWAY_SERVICE_ACCOUNT"] = "test@example.com"
-		}));
-
-		var gateway = new LlmGatewayAskAiGateway(httpClient, mockTokenProvider, options);
 
 		var request = new AskAiRequest("Test", null);
 
