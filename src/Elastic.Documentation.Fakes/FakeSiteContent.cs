@@ -92,7 +92,7 @@ public sealed partial class FakeSiteContent
 				files
 					.Where(f => f.Key.EndsWith(".md", StringComparison.Ordinal))
 					.OrderBy(f => f.Key, StringComparer.Ordinal)
-					.Select(f => $"\"{f.Key}\": {{ \"anchors\": [{string.Join(",", Anchors(f.Value).Select(a => $"\"{a}\""))}] }}")
+					.Select(f => $"\"{f.Key}\": {{ \"anchors\": [{string.Join(",", AnchorsOf(f.Value).Select(a => $"\"{a}\""))}] }}")
 			);
 			// language=json
 			var json =
@@ -113,7 +113,7 @@ public sealed partial class FakeSiteContent
 
 	private static string LinksPath(string repository) => $"elastic/{repository}/main/links.json";
 
-	private static IEnumerable<string> Anchors(string markdown) =>
+	internal static IEnumerable<string> AnchorsOf(string markdown) =>
 		Heading()
 			.Matches(markdown)
 			.Select(

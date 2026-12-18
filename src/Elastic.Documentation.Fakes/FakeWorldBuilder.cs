@@ -9,13 +9,14 @@ using Elastic.Documentation.Publishing;
 namespace Elastic.Documentation.Fakes;
 
 /// <summary>
-/// Describes a fake world and builds it: <c>FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(7).Product("elasticsearch").Page("elasticsearch", "extra.md", "# Extra").Build()</c>.
+/// Describes a fake world and builds it:
+/// <c>FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(7).Product("elasticsearch", p => p.Pages(6).Redirect("old.md", "page-01.md")).Build()</c>.
 /// Products and pages the caller names are kept; the size adds generated products and pages up to its shape.
 /// </summary>
 public sealed class FakeWorldBuilder
 {
-	private readonly List<(string Id, string Display)> _products = [];
-	private readonly List<(string Repository, string Path, string Markdown)> _pages = [];
+	private readonly List<ProductSpec> _specs = [];
+	private readonly List<(string Repository, string Path, string Markdown)> _loosePages = [];
 	private int _seed = 1;
 	private bool _crossLinks = true;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
@@ -46,28 +47,29 @@ public sealed class FakeWorldBuilder
 	/// <summary>Declares a product; its repository has the same name.</summary>
 	public FakeWorldBuilder Product(string id, string? display = null)
 	{
-		_products.Add((id, display ?? id));
+		SpecOf(id).Display = display ?? id;
 		return this;
 	}
 
-	/// <summary>Adds a page below the docs folder of the repository of <paramref name="repository"/>, a product the world holds.</summary>
+	/// <summary>Declares a product and describes its pages, folders, redirects and links.</summary>
+	public FakeWorldBuilder Product(string id, Action<FakeProductBuilder> configure)
+	{
+		configure(new FakeProductBuilder(SpecOf(id)));
+		return this;
+	}
+
+	/// <summary>Adds a page below the docs folder of the repository of <paramref name="repository"/>: a product the world holds, or the narrative repository.</summary>
 	public FakeWorldBuilder Page(string repository, string path, string markdown)
 	{
-		_pages.Add((repository, path, markdown));
+		_loosePages.Add((repository, path, markdown));
 		return this;
 	}
 
 	public FakeWorld Build()
 	{
-		var products = ProductsOf();
-		var plan = new WorldGenerator(_seed, _crossLinks ? _shape : _shape with { CrossLinksPerPage = 0 }).Generate(
-			products.Select(p => p.Id).ToArray()
-		);
-		var content = plan.Content;
-		foreach (var (repository, path, markdown) in _pages)
-			_ = content.File(repository, path, markdown);
-		foreach (var repository in _pages.Select(p => p.Repository).Distinct())
-			_ = content.File(repository, "docset.yml", WorldGenerator.Docset(repository, content.FilesOf(repository).Keys));
+		var specs = SpecsOf();
+		var shape = _crossLinks ? _shape : _shape with { CrossLinksPerPage = 0 };
+		var plan = new WorldGenerator(_seed, shape).Generate(specs, _loosePages);
 
 		return new FakeWorld
 		{
@@ -75,7 +77,7 @@ public sealed class FakeWorldBuilder
 			Size = _size,
 			Products = new ProductCatalog
 			{
-				Products = products.Select(
+				Products = specs.Select(
 					p => new Product
 					{
 						Id = p.Id,
@@ -86,22 +88,32 @@ public sealed class FakeWorldBuilder
 					}
 				).ToFrozenDictionary(p => p.Id, StringComparer.Ordinal)
 			},
-			Content = content,
+			Content = plan.Content,
 			CrossLinks = plan.CrossLinks
 		};
 	}
 
-	private List<(string Id, string Display)> ProductsOf()
+	private ProductSpec SpecOf(string id)
 	{
-		var products = _products.ToList();
-		var known = products.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+		var spec = _specs.Find(s => s.Id == id);
+		if (spec is not null)
+			return spec;
+		spec = new ProductSpec(id);
+		_specs.Add(spec);
+		return spec;
+	}
+
+	private List<ProductSpec> SpecsOf()
+	{
+		var specs = _specs.ToList();
+		var known = specs.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
 		_ = known.Add(NarrativeRepository.RepositoryName);
-		for (var i = 0; products.Count < _shape.Products; i++)
+		for (var i = 0; specs.Count < _shape.Products; i++)
 		{
 			var id = $"{WorldGenerator.Words[i % WorldGenerator.Words.Length]}-{i:000}";
 			if (known.Add(id))
-				products.Add((id, $"Product {id}"));
+				specs.Add(new ProductSpec(id) { Display = $"Product {id}" });
 		}
-		return products;
+		return specs;
 	}
 }
