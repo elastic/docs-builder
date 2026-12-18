@@ -35,6 +35,6 @@ public sealed record AssemblerBuildSeams
 	/// <summary>The folder the site is written to. Defaults to <c>.artifacts/assembly</c> below the working directory.</summary>
 	public string? OutputDirectory { get; init; }
 
-	/// <summary>Receives the site navigation as soon as it exists, for a test that snapshots it. The build service itself does not return it.</summary>
-	internal Action<SiteNavigation>? NavigationBuilt { get; init; }
+	/// <summary>Receives the site navigation as soon as it exists, for a test or a fake world that snapshots it. The build service itself does not return it.</summary>
+	public Action<SiteNavigation>? NavigationBuilt { get; init; }
 }

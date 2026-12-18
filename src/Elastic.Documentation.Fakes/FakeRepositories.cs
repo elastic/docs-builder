@@ -6,14 +6,12 @@ using System.Net;
 using System.Text;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
-using Elastic.Documentation.Fakes;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Publishing;
-using Elastic.Documentation.Testing;
 
-namespace Elastic.Documentation.Build.Tests;
+namespace Elastic.Documentation.Fakes;
 
 /// <summary>
 /// A narrative repository and three reference repositories, with cross links in both directions, redirects, <c>applies_to</c>,
@@ -236,41 +234,4 @@ public static class FakeRepositories
 			)
 			.File("apm-agent-java", "index.md", "# Java agent\n\nSee [setup](setup.md).\n")
 			.File("apm-agent-java", "setup.md", "# Setup\n\nRead the [concepts](docs-content://get-started/concepts.md).\n");
-}
-
-/// <summary>Serves the link index of <see cref="FakeSiteContent"/> from memory and records what the build asked for.</summary>
-public sealed class FakeLinkIndexReader(FakeSiteContent content) : ILinkIndexReader
-{
-	private readonly IReadOnlyDictionary<string, LinkManifest> _manifests = content.LinkManifests();
-	private int _requests;
-
-	public int Requests => _requests;
-
-	public string RegistryUrl => "https://link-index.example.test/link-index.json";
-
-	public Task<LinkRegistry> GetRegistry(Cancel cancellationToken = default)
-	{
-		_ = Interlocked.Increment(ref _requests);
-		return Task.FromResult(content.LinkRegistry());
-	}
-
-	public Task<LinkManifest> GetRepositoryLinks(string key, Cancel cancellationToken = default)
-	{
-		_ = Interlocked.Increment(ref _requests);
-		return Task.FromResult(_manifests[key]);
-	}
-}
-
-/// <summary>Answers every request with 404, as the release notes CDN does for a product without a release, and counts them.</summary>
-public sealed class ReleaseNotesNotPublishedHandler : HttpMessageHandler
-{
-	private int _requests;
-
-	public int Requests => _requests;
-
-	protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Cancel cancellationToken)
-	{
-		_ = Interlocked.Increment(ref _requests);
-		return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-	}
 }
