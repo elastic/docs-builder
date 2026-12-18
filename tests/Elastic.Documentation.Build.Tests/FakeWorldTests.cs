@@ -2,11 +2,14 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using CsCheck;
+using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Fakes;
 using Elastic.Documentation.Publishing;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Documentation.Build.Tests;
 
@@ -131,5 +134,30 @@ public class FakeWorldTests
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
 		site.Files.Should().Contain(["index.html", "page-01/index.html", "page-04/index.html"]);
+	}
+
+	[Test]
+	public async Task Changelog_OfAGeneratedWorld_IsFetchedWithEveryReleaseOfEveryProduct()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(3).Build();
+		var registry = FakeChangelogRegistry.For(world, releases: 2, entriesPerRelease: 3);
+		using var handler = registry.Handler();
+		await using var collector = new DiagnosticsCollector([]);
+		var fetcher = new ReleaseNotesFetcher(NullLoggerFactory.Instance, new MockFileSystem(), new MockEnvironmentVariables(), handler);
+
+		var fetched = await fetcher.FetchAsync(collector, registry.Products, ctx: ct);
+
+		collector.Errors.Should().Be(0);
+		foreach (var product in registry.Products)
+		{
+			fetched
+				.BundlesByProduct[product]
+				.SelectMany(b => b.Entries)
+				.Select(e => e.Title)
+				.Should()
+				.BeEquivalentTo(new[] { "9.1.0", "9.2.0" }.SelectMany(v => FakeChangelogRegistry.TitlesOf(product, v, 3)));
+		}
+		handler.RequestedPaths.Should().OnlyContain(p => registry.Files.ContainsKey(p) || p == "/bundle/registry.json");
 	}
 }

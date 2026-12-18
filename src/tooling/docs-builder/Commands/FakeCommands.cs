@@ -149,6 +149,79 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		return serve ? await ServeAsync(target, port, ct) : 0;
 	}
 
+	/// <summary>Serve a fake release notes CDN for a generated world, and optionally write it to disk.</summary>
+	/// <remarks>
+	/// Every product of the world has releases, <c>9.1.0</c> and on, each with a few entries, published as the CDN does:
+	/// <c>/bundle/{product}/registry.json</c> and <c>/bundle/{product}/{version}.yaml</c>. Point a build at it with
+	/// <c>DOCS_BUILDER_CHANGELOG_CDN=http://localhost:4200</c>.
+	/// </remarks>
+	/// <param name="small">A small world: 3 products.</param>
+	/// <param name="large">A large world: 40 products.</param>
+	/// <param name="extraLarge">An extra-large world: 150 products. The default is medium: 10 products.</param>
+	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="products">Comma-separated products to publish besides the generated ones, such as <c>elasticsearch,kibana</c>. Use ids from <c>products.yml</c> for a build that checks them.</param>
+	/// <param name="releases">Releases per product. Default: 2.</param>
+	/// <param name="entries">Entries per release. Default: 3.</param>
+	/// <param name="output">Also write the CDN files to this folder.</param>
+	/// <param name="serve">Serve the CDN at <c>http://localhost:4200</c> until stopped.</param>
+	/// <param name="port">Port to serve on. Default: 4200.</param>
+	[CommandIntent(Intent.Idempotent)]
+	[MutationScope(MutationScope.Directory)]
+	[CommandName("changelog")]
+	[NoOptionsInjection]
+	public async Task<int> Changelog(
+		bool small = false,
+		bool large = false,
+		bool extraLarge = false,
+		int seed = 1,
+		string? products = null,
+		int releases = 2,
+		int entries = 3,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		bool serve = false,
+		int port = 4200,
+		CancellationToken ct = default
+	)
+	{
+		var builder = FakeWorldBuilder.Create().Size(SizeOf(small, large, extraLarge)).Seed(seed).WithoutCrossLinks();
+		foreach (var product in (products ?? string.Empty).Split(
+			',',
+			StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+		))
+			_ = builder.Product(product);
+		var registry = FakeChangelogRegistry.For(builder.Build(), releases, entries);
+		_logger.LogInformation(
+			"Built a fake release notes CDN: {Products} products, {Releases} releases of {Entries} entries each, {Files} files",
+			registry.Products.Count,
+			registry.Releases,
+			registry.EntriesPerRelease,
+			registry.Files.Count
+		);
+		if (output is not null)
+			WriteFiles(registry, output.FullName);
+		if (!serve)
+			return 0;
+
+		_logger.LogInformation(
+			"Serving on http://localhost:{Port}. Build with DOCS_BUILDER_CHANGELOG_CDN=http://localhost:{Port}",
+			port,
+			port
+		);
+		await new FakeCdnHost(port, registry.Files).RunAsync(ct);
+		return 0;
+	}
+
+	private static void WriteFiles(FakeChangelogRegistry registry, string target)
+	{
+		IFileSystem disk = new FileSystem();
+		foreach (var (path, content) in registry.Files)
+		{
+			var destination = disk.Path.Join(target, path.TrimStart('/'));
+			_ = disk.Directory.CreateDirectory(disk.Path.GetDirectoryName(destination)!);
+			disk.File.WriteAllText(destination, content);
+		}
+	}
+
 	private static WorldSize SizeOf(bool small, bool large, bool extraLarge) => (small, large, extraLarge) switch
 	{
 		(true, _, _) => WorldSize.Small,

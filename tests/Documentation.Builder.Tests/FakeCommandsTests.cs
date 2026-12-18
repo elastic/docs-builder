@@ -64,4 +64,30 @@ public class FakeCommandsTests
 			output.Delete(true);
 		}
 	}
+
+	[Test]
+	public async Task Changelog_OfASmallWorld_WritesTheCdnFilesOfEveryProduct()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var output = Directory.CreateTempSubdirectory("fake-changelog-");
+		try
+		{
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Changelog(
+				small: true,
+				products: "elasticsearch",
+				releases: 2,
+				entries: 3,
+				output: output,
+				ct: ct
+			);
+
+			exit.Should().Be(0);
+			File.ReadAllText(Path.Join(output.FullName, "bundle", "elasticsearch", "registry.json")).Should().Contain("9.2.0.yaml");
+			File.Exists(Path.Join(output.FullName, "bundle", "alpha-000", "9.1.0.yaml")).Should().BeTrue();
+		}
+		finally
+		{
+			output.Delete(true);
+		}
+	}
 }
