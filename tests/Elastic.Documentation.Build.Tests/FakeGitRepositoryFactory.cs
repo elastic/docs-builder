@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 
 namespace Elastic.Documentation.Build.Tests;
 
