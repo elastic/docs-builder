@@ -460,6 +460,10 @@ docs-builder changelog bundle serverless-release 2026-07-07 ./docs/temp/prs.txt 
 Use it with path-list / `--files` filters when the listed files should be read from disk instead of matched against the CDN pool.
 Because local sourcing skips the CDN note auto-merge, include those files with `--files` or a path list if they belong in the bundle.
 
+`--force-local` reads through `ChangelogFileSystem`, which only sees the git root of the working directory. An absolute path in another checkout, such as another repository, fails with `File does not exist` even when the file is on disk. Copy the changelog YAML into the repository you run the command from, and pass that path. In option-based mode, a missing `docs/changelog.yml` is a warning and the command continues with defaults. A profile-based command requires `changelog.yml`.
+
+`release amend` uses the same flag for `--add` and `--remove`. Refer to [](/cli/release/amend.md#release-amend-local).
+
 ### Entry files that cannot be read
 
 When an entry file in the directory cannot be opened (a permission or disk error), the command fails with an error that names the file and writes no bundle. It does not leave the entry out, because the release would ship without it. Fix the file or its permissions and run the command again. `changelog remove` stops the same way and deletes nothing.
