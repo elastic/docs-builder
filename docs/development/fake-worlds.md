@@ -59,6 +59,8 @@ A test that only needs the answers takes `FakeGitHub.CreatePrService()` instead:
 
 `FakeGitHub.AddBackport(repository, original)` adds a bot-style backport pull request (title `[backport] … (#n)`, body `Backport of #n`, label `backport`) with the next number of the repository, and `CreateBackportService()` resolves it to its original behind `IGitHubBackportService`, through the body route. Pull requests that are not backports have no roots. The world has no commit graph, so the cherry-pick and commit subject routes are not modelled.
 
+The fakes plug into the real services where those take the interface: `FakeWorldCreationTests` runs `ChangelogCreationService.CreateChangelog` over every pull request of a world's product with `FakeGitHub.CreatePrService()`, and the entries it writes carry each pull request's title, type (from its label) and URL.
+
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
 The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.
