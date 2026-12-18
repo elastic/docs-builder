@@ -140,7 +140,7 @@ Struct and list fields expand to show their children.
 ::::::
 
 The tree uses the same property list as the API reference. Nullable fields carry a
-`nullable` badge, field metadata shows as inline chips after the type, and branches
+`nullable` badge, field metadata shows on a row below the field header, and branches
 start expanded. Each row has a permalink; set `:id:` to choose the prefix of those
 anchors when a page holds more than one schema (the default is based on the block's
 line number).

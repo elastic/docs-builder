@@ -1658,6 +1658,27 @@ a.type-linked:hover {
 	line-height: 1rem;
 }
 
+/* Field metadata row sits under the field header so long entries never wrap name/type/nullable apart. */
+.property-list .property-metadata {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	row-gap: 0.125rem;
+	padding: var(--space-1) 0 0 0;
+	color: var(--color-text-muted);
+	font-family:
+		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+		monospace;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.125rem;
+	letter-spacing: -0.4px;
+}
+
+.property-metadata-entry {
+	overflow-wrap: anywhere;
+}
+
 /* Auth scheme link — compact outlined button with a leading icon */
 .api-page-intro .api-security-badges .api-auth-button {
 	display: inline-flex;

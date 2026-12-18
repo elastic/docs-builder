@@ -203,6 +203,63 @@ public class SchemaTreeLiteralJsonTests() : DirectiveTest<SchemaTreeBlock>(
 }
 
 [InheritsTests]
+public class SchemaTreeMetadataRowTests() : DirectiveTest<SchemaTreeBlock>(
+	"""
+:::{schema} arrow-json
+```json
+{"fields":[{"name":"value","nullable":true,"type":{"name":"utf8"},"children":[],"metadata":[{"key":"ARROW:extension:metadata","value":""},{"key":"ARROW:extension:name","value":"arrow.json"},{"key":"elastic:type","value":"_source"}]}]}
+```
+:::
+"""
+)
+{
+	[Test]
+	public void Render_FieldMetadata_ShowsBelowHeaderWithQuotedEmptyValue() =>
+		Html.Should().MatchInlineHtmlSnapshot(
+			"""
+		<div class="schema-tree" role="group" aria-label="Arrow schema">
+			<dl class="property-list">
+				<div class="property-item depth-0 last-sibling  ">
+					<dt id="schema-2-value">
+						<a class="property-anchor" href="#schema-2-value" aria-label="Link to value" data-tooltip="Copy link"></a>
+						<code>value</code>
+						<code class="schema-type">
+							<span class="type-primitive" data-tooltip="">VarChar</span>
+						</code>
+						<span class="nullable-badge type-status" data-tooltip="This value can be null">nullable</span>
+					</dt>
+					<dd class="property-metadata">
+						<span class="property-metadata-entry">ARROW:extension:metadata: ""</span>
+						<span class="schema-type-sep">
+							·
+						</span>
+						<span class="property-metadata-entry">ARROW:extension:name: arrow.json</span>
+						<span class="schema-type-sep">
+							·
+						</span>
+						<span class="property-metadata-entry">elastic:type: _source</span>
+					</dd>
+				</div>
+			</dl>
+		</div>
+		""",
+			DocsHtml.Body()
+		);
+
+	[Test]
+	public void Export_Markdown_QuotesEmptyMetadataValue() =>
+		LlmMarkdownExporter
+			.ConvertToLlmMarkdown(Document, Set.Context)
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			- `value` (VarChar · ARROW:extension:metadata: "" · ARROW:extension:name: arrow.json · elastic:type: _source) — nullable
+
+			"""
+			);
+}
+
+[InheritsTests]
 public class SchemaTreeValidationTests() : DirectiveTest<SchemaTreeBlock>(
 	"""
 :::{schema} avro
