@@ -57,6 +57,8 @@ A test that only needs the answers takes `FakeGitHub.CreatePrService()` instead:
 
 `FakeGitHub.CreateCommentService()` is the sticky changelog comment behind `IGitHubCommentService`, kept in memory: a test reads `Comments` to see what a run wrote. A pull request has one comment, upserting edits it in place and keeps its node id, and a pull request that is not in the world fails the operation. Whether an edit keeps a comment minimized is the fake's own choice, not checked against GitHub.
 
+`FakeGitHub.AddBackport(repository, original)` adds a bot-style backport pull request (title `[backport] … (#n)`, body `Backport of #n`, label `backport`) with the next number of the repository, and `CreateBackportService()` resolves it to its original behind `IGitHubBackportService`, through the body route. Pull requests that are not backports have no roots. The world has no commit graph, so the cherry-pick and commit subject routes are not modelled.
+
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
 The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.
