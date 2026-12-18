@@ -17,6 +17,7 @@ using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;

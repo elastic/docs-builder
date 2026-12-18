@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing.Worlds;
 using Microsoft.Extensions.Logging.Abstractions;

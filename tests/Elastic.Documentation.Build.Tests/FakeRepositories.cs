@@ -2,12 +2,11 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions.TestingHelpers;
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
@@ -15,117 +14,6 @@ using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Build.Tests;
-
-/// <summary>The content of a few fake repositories: files by path, the assembler config and the navigation file.</summary>
-public sealed partial class FakeSiteContent
-{
-	/// <summary>The commit every fake checkout is at.</summary>
-	public const string CommitSha = "0000000000000000000000000000000000000000";
-
-	private readonly Dictionary<string, Dictionary<string, string>> _repositories = [];
-
-	public required string AssemblerYaml { get; init; }
-	public required string NavigationYaml { get; init; }
-
-	public IReadOnlyCollection<string> Repositories => _repositories.Keys.Order(StringComparer.Ordinal).ToArray();
-
-	public IReadOnlyDictionary<string, string> ConfigFiles =>
-		new Dictionary<string, string> { ["assembler.yml"] = AssemblerYaml, ["navigation.yml"] = NavigationYaml };
-
-	/// <summary>Adds a file below the <c>docs</c> folder of <paramref name="repository"/>.</summary>
-	public FakeSiteContent File(string repository, string path, string content)
-	{
-		if (!_repositories.TryGetValue(repository, out var files))
-			_repositories[repository] = files = [];
-		files[path] = content.Replace("\r\n", "\n");
-		return this;
-	}
-
-	/// <summary>The files below the <c>docs</c> folder of <paramref name="repository"/>, by path.</summary>
-	public IReadOnlyDictionary<string, string> FilesOf(string repository) =>
-		_repositories.TryGetValue(repository, out var files) ? files : new Dictionary<string, string>();
-
-	public void WriteTo(MockFileSystem fileSystem)
-	{
-		foreach (var (repository, files) in _repositories)
-		{
-			fileSystem.AddDirectory($"/checkouts/{repository}/.git");
-			foreach (var (path, content) in files)
-				fileSystem.AddFile($"/checkouts/{repository}/docs/{path}", new MockFileData(content));
-		}
-	}
-
-	/// <summary>The link index registry a previous build of every repository would have published.</summary>
-	public LinkRegistry LinkRegistry() =>
-		new()
-		{
-			Repositories = _repositories.Keys.ToDictionary(
-				repository => repository,
-				repository => new Dictionary<string, LinkRegistryEntry>
-				{
-					["main"] = new()
-					{
-						Repository = repository,
-						Path = LinksPath(repository),
-						Branch = "main",
-						ETag = "etag",
-						GitReference = CommitSha
-					}
-				}
-			)
-		};
-
-	/// <summary>
-	/// The <c>links.json</c> a previous build of each repository would have published, by the path the registry gives it: every
-	/// Markdown page of the repository with the anchors of its headings.
-	/// </summary>
-	public IReadOnlyDictionary<string, LinkManifest> LinkManifests()
-	{
-		var manifests = new Dictionary<string, LinkManifest>();
-		foreach (var (repository, files) in _repositories)
-		{
-			var links = string.Join(
-				",",
-				files
-					.Where(f => f.Key.EndsWith(".md", StringComparison.Ordinal))
-					.OrderBy(f => f.Key, StringComparer.Ordinal)
-					.Select(f => $"\"{f.Key}\": {{ \"anchors\": [{string.Join(",", Anchors(f.Value).Select(a => $"\"{a}\""))}] }}")
-			);
-			// language=json
-			var json =
-				$$"""
-				{
-				  "content_source": "current",
-				  "origin": { "branch": "main", "remote": "https://github.com/elastic/{{repository}}", "ref": "{{CommitSha}}" },
-				  "url_path_prefix": "/elastic/{{repository}}/tree/main",
-				  "cross_links": [],
-				  "links": { {{links}} }
-				}
-				""";
-			manifests[LinksPath(repository)] = LinkManifestJson.Read(json);
-		}
-
-		return manifests;
-	}
-
-	private static string LinksPath(string repository) => $"elastic/{repository}/main/links.json";
-
-	private static IEnumerable<string> Anchors(string markdown) =>
-		Heading()
-			.Matches(markdown)
-			.Select(
-				m => Regex.Replace(
-					m.Groups["title"].Value.Trim().ToLowerInvariant(),
-					"[^a-z0-9]+",
-					"-",
-					RegexOptions.None,
-					RegexTimeouts.MatchTimeout
-				).Trim('-')
-			);
-
-	[GeneratedRegex("^#{1,6} (?<title>.+)$", RegexOptions.Multiline, RegexTimeouts.MatchTimeoutMilliseconds)]
-	private static partial Regex Heading();
-}
 
 /// <summary>
 /// A narrative repository and three reference repositories, with cross links in both directions, redirects, <c>applies_to</c>,
