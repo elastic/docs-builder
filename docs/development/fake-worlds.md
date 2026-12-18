@@ -53,6 +53,8 @@ A test that only needs the answers takes `FakeGitHub.CreatePrService()` instead:
 
 `FakeGitHub.CreateCommitRangeService()` resolves ranges between those releases behind `IGitHubCommitRangeService`: the pull requests are dealt to a repository's releases in turn (`ReleaseOf`), and a range holds those of the releases after its start up to its end, so consecutive ranges partition the repository's pull requests. A ref that is not a release is an error and no range.
 
+`FakeGitHub.CreateSummaryProvider()` summarises those pull requests behind `IPullRequestSummaryProvider`. Every pull request body has a release note, and the even-numbered ones an impact and an action, and the real `ReleaseNotesExtractor` reads them back, so a range resolved by the fake commit range service and summarised by this provider is the whole input of the range-driven changelog flow.
+
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
 The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.
