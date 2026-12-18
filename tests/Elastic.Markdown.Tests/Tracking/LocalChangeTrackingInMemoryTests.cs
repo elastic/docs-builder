@@ -48,13 +48,16 @@ public class LocalChangeTrackingInMemoryTests
 		var ok = await service.ValidateRedirects(collector, "/repo", scoped);
 
 		ok.Should().BeFalse();
-		tracked.Should().Equal("/repo|.");
+		var root = fs.DirectoryInfo.New("/repo").FullName;
+		tracked.Should().Equal($"{root}|.");
 		collector
 			.Diagnostics
 			.ToSnapshotText()
+			.Replace(root, "{repo}")
+			.Replace('\\', '/')
 			.Should()
 			.MatchInlineSnapshot(
-				"error /repo/redirects.yml Missing 'old-page.md' in redirects.yml. 'old-page.md' was deleted but it has no redirect targets. This will lead to broken links."
+				"error {repo}/redirects.yml Missing 'old-page.md' in redirects.yml. 'old-page.md' was deleted but it has no redirect targets. This will lead to broken links."
 			);
 	}
 }
