@@ -187,6 +187,11 @@ internal sealed class WorldGenerator(int seed, WorldShape shape)
 		// language=yaml
 		"""
 		environments:
+		  dev:
+		    uri: https://dev.elastic.co
+		    path_prefix: docs
+		    content_source: next
+		    allow_indexing: false
 		  prod:
 		    uri: https://www.elastic.co
 		    path_prefix: docs
