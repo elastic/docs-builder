@@ -47,6 +47,8 @@ A docset that declares `release_notes: - product: elasticsearch` then renders th
 
 `FakeGitHub.For(world)` is the GitHub side: every product has an `elastic/{product}` repository with merged pull requests, each linking an issue. Its handler answers `/pulls/{n}`, `/pulls/{n}/files` and `/issues/{n}`, so the changelog services (`GitHubPrService` and the others that take a `GitHubApiTransport`) run against a world with no network and no token. There is no CLI command for it: the commands build their own transport.
 
+A test that only needs the answers takes `FakeGitHub.CreatePrService()` instead: the same pull requests behind `IGitHubPrService`, with no HTTP. How the real service asks GitHub (REST for a pull request, GraphQL for whether numbers exist) stays its own detail, so the fake needs to know neither. A test checks that it answers like the real service over the handler.
+
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
 The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.

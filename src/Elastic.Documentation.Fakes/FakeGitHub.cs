@@ -68,6 +68,9 @@ public sealed partial class FakeGitHub
 		return github;
 	}
 
+	/// <summary>The pull requests behind <c>IGitHubPrService</c> itself, with no HTTP: for a test that does not need the real service's requests.</summary>
+	public FakeGitHubPrService CreatePrService() => new(this);
+
 	/// <summary>Serves the pull requests and issues; records the paths asked for.</summary>
 	public Handler CreateHandler() => new(this);
 

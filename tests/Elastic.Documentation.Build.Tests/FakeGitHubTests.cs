@@ -61,6 +61,37 @@ public class FakeGitHubTests
 	}
 
 	[Test]
+	public async Task PrService_FakedWholesale_AnswersAsTheRealServiceDoesOverTheRestFake(CancellationToken ct)
+	{
+		var (github, _, real) = Create();
+		var fake = github.CreatePrService();
+
+		foreach (var pr in github.PullRequests)
+		{
+			(await fake.FetchPrInfoAsync(pr.Url, ctx: ct)).Should().BeEquivalentTo(await real.FetchPrInfoAsync(pr.Url, ctx: ct));
+			(await fake.FetchPrInfoAsync(
+				pr.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+				pr.Owner,
+				pr.Repository,
+				ct
+			)).Should().NotBeNull();
+			(await fake.FetchChangedFilesAsync(pr.Owner, pr.Repository, pr.Number, ct)).Should().BeEquivalentTo(pr.Files);
+		}
+		(await fake.FetchPrInfoAsync("elastic/no-such-repo#1", ctx: ct)).Should().BeNull();
+	}
+
+	[Test]
+	public async Task CheckPullRequestsExist_OnTheFakeService_SaysWhichPullRequestsOfTheWorldExist(CancellationToken ct)
+	{
+		var (github, _, _) = Create();
+		var product = github.PullRequests.First().Repository;
+
+		var exists = await github.CreatePrService().CheckPullRequestsExistAsync(FakeGitHub.Owner, product, [1, 2, 3, 99], ct);
+
+		exists.Should().Equal(new Dictionary<int, bool> { [1] = true, [2] = true, [3] = true, [99] = false });
+	}
+
+	[Test]
 	public async Task GitHubToken_FromTheInjectedEnvironment_IsSentAsTheBearerAndNeverReadFromTheProcess(CancellationToken ct)
 	{
 		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(7).Build();
