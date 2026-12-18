@@ -47,6 +47,8 @@ A docset that declares `release_notes: - product: elasticsearch` then renders th
 
 `FakeGitHub.For(world)` is the GitHub side: every product has an `elastic/{product}` repository with merged pull requests, each linking an issue. Its handler answers `/pulls/{n}`, `/pulls/{n}/files` and `/issues/{n}`, so the changelog services (`GitHubPrService` and the others that take a `GitHubApiTransport`) run against a world with no network and no token. There is no CLI command for it: the commands build their own transport.
 
+`FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
+
 ## Describe a world in a test
 
 `FakeWorldBuilder` in `Elastic.Documentation.Fakes` keeps what you describe and generates the rest.
