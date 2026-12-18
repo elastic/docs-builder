@@ -17,6 +17,7 @@ public sealed class FakeWorldBuilder
 	private readonly List<(string Id, string Display)> _products = [];
 	private readonly List<(string Repository, string Path, string Markdown)> _pages = [];
 	private int _seed = 1;
+	private bool _crossLinks = true;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
 
@@ -32,6 +33,13 @@ public sealed class FakeWorldBuilder
 	{
 		_size = size;
 		_shape = WorldShape.For(size);
+		return this;
+	}
+
+	/// <summary>Leaves out the links between repositories, for a build that cannot resolve them, such as a codex.</summary>
+	public FakeWorldBuilder WithoutCrossLinks()
+	{
+		_crossLinks = false;
 		return this;
 	}
 
@@ -52,7 +60,9 @@ public sealed class FakeWorldBuilder
 	public FakeWorld Build()
 	{
 		var products = ProductsOf();
-		var plan = new WorldGenerator(_seed, _shape).Generate(products.Select(p => p.Id).ToArray());
+		var plan = new WorldGenerator(_seed, _crossLinks ? _shape : _shape with { CrossLinksPerPage = 0 }).Generate(
+			products.Select(p => p.Id).ToArray()
+		);
 		var content = plan.Content;
 		foreach (var (repository, path, markdown) in _pages)
 			_ = content.File(repository, path, markdown);
