@@ -50,6 +50,13 @@ public sealed partial class FakeGitHub
 
 	public IReadOnlyCollection<FakePullRequest> PullRequests => _pullRequests.Values;
 
+	/// <summary>The release a pull request ships in: pull requests are dealt to the releases of their repository in turn.</summary>
+	public FakeRelease ReleaseOf(FakePullRequest pr)
+	{
+		var releases = Releases.Where(r => r.Repository == pr.Repository).OrderBy(r => r.PublishedAt).ToList();
+		return releases[(pr.Number - 1) % releases.Count];
+	}
+
 	/// <summary>The releases of every repository, oldest first within a repository.</summary>
 	public IReadOnlyList<FakeRelease> Releases { get; private set; } = [];
 
@@ -99,6 +106,9 @@ public sealed partial class FakeGitHub
 
 	/// <summary>The pull requests behind <c>IGitHubPrService</c> itself, with no HTTP: for a test that does not need the real service's requests.</summary>
 	public FakeGitHubPrService CreatePrService() => new(this);
+
+	/// <summary>The commit ranges between releases behind <c>IGitHubCommitRangeService</c> itself, with no HTTP.</summary>
+	public FakeGitHubCommitRangeService CreateCommitRangeService() => new(this);
 
 	/// <summary>The releases behind <c>IGitHubReleaseService</c> itself, with no HTTP.</summary>
 	public FakeGitHubReleaseService CreateReleaseService() => new(this);
