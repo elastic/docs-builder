@@ -25,7 +25,12 @@ public static partial class DiagnosticsSnapshot
 	/// Keep only the first line of each message. For diagnostics that carry an exception, whose stack trace (frames and
 	/// source line numbers) is no part of what a test verifies, and whose type and text can differ per platform.
 	/// </param>
-	public static string ToSnapshotText(this IEnumerable<Diagnostic> diagnostics, bool firstLineOnly = false)
+	/// <param name="includeDetails">
+	/// Also render <see cref="Diagnostic.Category"/>, <see cref="Diagnostic.Help"/>, <see cref="Diagnostic.Detail"/> and
+	/// <see cref="Diagnostic.Related"/>, each present one on an indented line under its diagnostic. Off by default, so existing
+	/// snapshots do not change.
+	/// </param>
+	public static string ToSnapshotText(this IEnumerable<Diagnostic> diagnostics, bool firstLineOnly = false, bool includeDetails = false)
 	{
 		var sb = new StringBuilder();
 		foreach (var d in diagnostics)
@@ -42,8 +47,32 @@ public static partial class DiagnosticsSnapshot
 			if (firstLineOnly)
 				message = message.Split('\n')[0].TrimEnd('\r');
 			_ = sb.Append(severity).Append(' ').Append(position).Append(' ').Append(Normalise(message)).Append('\n');
+			if (includeDetails)
+				AppendDetails(sb, d);
 		}
 		return sb.ToString();
+	}
+
+	private static void AppendDetails(StringBuilder sb, Diagnostic d)
+	{
+		if (!string.IsNullOrEmpty(d.Category))
+			_ = sb.Append("  category: ").Append(d.Category).Append('\n');
+		if (!string.IsNullOrEmpty(d.Help))
+			_ = sb.Append("  help: ").Append(Normalise(d.Help)).Append('\n');
+		if (!string.IsNullOrEmpty(d.Detail))
+			_ = sb.Append("  detail: ").Append(Normalise(d.Detail)).Append('\n');
+		foreach (var r in d.RelatedLocations)
+		{
+			var where = Normalise(r.File);
+			if (r.Line is { } line)
+				where += r.Column is { } column ? $":{line}:{column}" : $":{line}";
+			_ = sb.Append("  related: ").Append(where);
+			if (r.Length is { } length)
+				_ = sb.Append(" length=").Append(length);
+			if (!string.IsNullOrEmpty(r.Label))
+				_ = sb.Append(' ').Append(Normalise(r.Label));
+			_ = sb.Append('\n');
+		}
 	}
 
 	private static string Normalise(string text) => DriveLetter().Replace(text.Replace('\\', '/'), string.Empty);
