@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Elastic.Documentation.LegacyDocs.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="legacy-pages.bloom.bin" />
   </ItemGroup>
 
