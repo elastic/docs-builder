@@ -486,7 +486,7 @@ public partial class DocumentationGenerator
 		if (generationState == null)
 			return CompilationMode.Full;
 
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
+		if (!string.IsNullOrEmpty(Context.Environment.GetEnvironmentVariable("CI")))
 			return CompilationMode.Full;
 
 		if (Context.Force)
