@@ -34,6 +34,17 @@ Each command generates the world, builds it with the real build (the assembler, 
 
 `fake codex` and `fake isolated` leave out the links between repositories, which neither build resolves.
 
+## Fake release notes
+
+`docs-builder fake changelog` serves a release notes CDN for the products of a world: `/bundle/{product}/registry.json` and `/bundle/{product}/{version}.yaml`, as the real CDN does. Each product has `--releases` releases (`9.1.0` and on) of `--entries` entries. `--products elasticsearch,kibana` adds products by id, for a build that checks them against `products.yml`.
+
+```shell
+docs-builder fake changelog --small --products elasticsearch --serve
+DOCS_BUILDER_CHANGELOG_CDN=http://localhost:4200 docs-builder
+```
+
+A docset that declares `release_notes: - product: elasticsearch` then renders the generated entries. In a test, `FakeChangelogRegistry.For(world)` gives the same files and a message handler to hand to `ReleaseNotesFetcher`.
+
 ## Describe a world in a test
 
 `FakeWorldBuilder` in `Elastic.Documentation.Fakes` keeps what you describe and generates the rest.
