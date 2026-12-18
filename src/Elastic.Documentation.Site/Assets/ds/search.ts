@@ -292,7 +292,8 @@ export function bindSearchShortcut() {
     document.addEventListener('keydown', (event) => {
         const opensWithModifier =
             (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
-        const opensWithSlash = event.key === '/' && !isTyping(event.target)
+        const opensWithSlash =
+            event.key === '/' && !isTyping(event.composedPath()[0])
         if (!opensWithModifier && !opensWithSlash) return
 
         const dialog = document.querySelector<HTMLDialogElement>(
