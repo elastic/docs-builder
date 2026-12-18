@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\services\Elastic.Changelog\Elastic.Changelog.csproj" />
+    <ProjectReference Include="..\..\src\Elastic.Documentation.Fakes\Elastic.Documentation.Fakes.csproj" />
     <ProjectReference Include="..\..\src\services\Elastic.Documentation.Services\Elastic.Documentation.Services.csproj" />
     <ProjectReference Include="..\..\src\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
   </ItemGroup>
