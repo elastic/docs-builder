@@ -106,4 +106,18 @@ public class FakeWorldTests
 		foreach (var repository in world.Products.Products.Keys)
 			site.Files.Should().Contain($"docs/reference/{repository}/page-01/index.html");
 	}
+
+	[Test]
+	public async Task Codex_OfAGeneratedWorld_RendersEveryRepositoryWithoutErrors()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(3).WithoutCrossLinks().Build();
+
+		var site = await FakeCodexSite.BuildAsync(world, groups: 2, ct);
+
+		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
+		foreach (var repository in world.Products.Products.Keys)
+			site.Files.Should().Contain($"docs/r/{repository}/page-01/index.html");
+		site.Files.Should().Contain(["docs/g/group-1/index.html", "docs/g/group-2/index.html"]);
+	}
 }

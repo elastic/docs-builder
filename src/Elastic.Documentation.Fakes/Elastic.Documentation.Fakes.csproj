@@ -11,6 +11,7 @@
     <ProjectReference Include="..\Elastic.Documentation\Elastic.Documentation.csproj" />
     <ProjectReference Include="..\Elastic.Documentation.Links\Elastic.Documentation.Links.csproj" />
     <ProjectReference Include="..\services\Elastic.Documentation.Assembler\Elastic.Documentation.Assembler.csproj" />
+    <ProjectReference Include="..\Elastic.Codex\Elastic.Codex.csproj" />
   </ItemGroup>
 
   <ItemGroup>

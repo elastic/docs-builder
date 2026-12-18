@@ -6390,6 +6390,128 @@
             "idempotent": true,
             "scope": "directory"
           }
+        },
+        {
+          "path": [
+            "fake"
+          ],
+          "name": "codex",
+          "summary": "Build a fake codex in memory and write it to disk, optionally serving it.",
+          "notes": "The repositories of a generated world, with no links between them, are spread over groups and built with the real codex\nbuild. The same seed always gives the same codex. Nothing is cloned and nothing is read from the network.",
+          "usage": "docs-builder fake codex [options]",
+          "examples": [],
+          "parameters": [
+            {
+              "role": "flag",
+              "name": "small",
+              "type": "boolean",
+              "required": false,
+              "summary": "A small world: 3 repositories of 4 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "large",
+              "type": "boolean",
+              "required": false,
+              "summary": "A large world: 40 repositories of 40 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "extra-large",
+              "type": "boolean",
+              "required": false,
+              "summary": "An extra-large world: 150 repositories of 120 pages each. The default is medium: 10 repositories of 12 pages each.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "seed",
+              "type": "integer",
+              "required": false,
+              "summary": "Seed of the generated world. Default: 1.",
+              "defaultValue": "1"
+            },
+            {
+              "role": "flag",
+              "name": "groups",
+              "type": "integer",
+              "required": false,
+              "summary": "Number of groups the repositories are spread over. Default: 2.",
+              "defaultValue": "2"
+            },
+            {
+              "role": "flag",
+              "name": "output",
+              "type": "string",
+              "required": false,
+              "summary": "Folder to write the codex to. Defaults to .artifacts/fake/codex below the working directory.",
+              "hidden": true,
+              "validations": [
+                {
+                  "kind": "rejectSymbolicLinks"
+                }
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "serve",
+              "type": "boolean",
+              "required": false,
+              "summary": "Serve the written codex at http://localhost:4000 until stopped.",
+              "defaultValue": "false"
+            },
+            {
+              "role": "flag",
+              "name": "port",
+              "type": "integer",
+              "required": false,
+              "summary": "Port to serve on. Default: 4000.",
+              "defaultValue": "4000"
+            },
+            {
+              "role": "flag",
+              "name": "log-level",
+              "shortName": "l",
+              "type": "enum",
+              "required": false,
+              "summary": "Minimum log level. Default: information",
+              "enumValues": [
+                "trace",
+                "debug",
+                "information",
+                "warning",
+                "error",
+                "critical",
+                "none"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "config-source",
+              "shortName": "c",
+              "type": "enum",
+              "required": false,
+              "summary": "Override the configuration source: local, remote",
+              "enumValues": [
+                "local",
+                "remote",
+                "embedded"
+              ]
+            },
+            {
+              "role": "flag",
+              "name": "skip-private-repositories",
+              "type": "boolean",
+              "required": false,
+              "summary": "Skip cloning private repositories"
+            }
+          ],
+          "intent": {
+            "idempotent": true,
+            "scope": "directory"
+          }
         }
       ],
       "namespaces": []

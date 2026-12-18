@@ -54,17 +54,59 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		);
 
 		var target = output?.FullName ?? Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "fake", "assembler");
-		WriteTo(site, target);
-		Summarize(world, site, target);
+		WriteTo(site.FileSystem, site.OutputRoot, site.Files, target);
+		Summarize(world, site.Files.Length, site.Diagnostics, target);
 		if (site.Diagnostics.Any(d => d.Severity == Severity.Error))
 			return 1;
-		if (!serve)
-			return 0;
+		return serve ? await ServeAsync(target, port, ct) : 0;
+	}
 
+	private static async Task<int> ServeAsync(string target, int port, CancellationToken ct)
+	{
 		var host = new StaticWebHost(port, target);
 		await host.RunAsync(ct);
 		await host.StopAsync(ct);
 		return 0;
+	}
+
+	/// <summary>Build a fake codex in memory and write it to disk, optionally serving it.</summary>
+	/// <remarks>
+	/// The repositories of a generated world, with no links between them, are spread over groups and built with the real codex
+	/// build. The same seed always gives the same codex. Nothing is cloned and nothing is read from the network.
+	/// </remarks>
+	/// <param name="small">A small world: 3 repositories of 4 pages each.</param>
+	/// <param name="large">A large world: 40 repositories of 40 pages each.</param>
+	/// <param name="extraLarge">An extra-large world: 150 repositories of 120 pages each. The default is medium: 10 repositories of 12 pages each.</param>
+	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="groups">Number of groups the repositories are spread over. Default: 2.</param>
+	/// <param name="output">Folder to write the codex to. Defaults to <c>.artifacts/fake/codex</c> below the working directory.</param>
+	/// <param name="serve">Serve the written codex at <c>http://localhost:4000</c> until stopped.</param>
+	/// <param name="port">Port to serve on. Default: 4000.</param>
+	[CommandIntent(Intent.Idempotent)]
+	[MutationScope(MutationScope.Directory)]
+	[CommandName("codex")]
+	[NoOptionsInjection]
+	public async Task<int> Codex(
+		bool small = false,
+		bool large = false,
+		bool extraLarge = false,
+		int seed = 1,
+		int groups = 2,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		bool serve = false,
+		int port = 4000,
+		CancellationToken ct = default
+	)
+	{
+		var world = FakeWorldBuilder.Create().Size(SizeOf(small, large, extraLarge)).Seed(seed).WithoutCrossLinks().Build();
+		var site = await FakeCodexSite.BuildAsync(world, groups, ct);
+
+		var target = output?.FullName ?? Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "fake", "codex");
+		WriteTo(site.FileSystem, site.OutputRoot, site.Files, target);
+		Summarize(world, site.Files.Length, site.Diagnostics, target);
+		if (site.Diagnostics.Any(d => d.Severity == Severity.Error))
+			return 1;
+		return serve ? await ServeAsync(target, port, ct) : 0;
 	}
 
 	private static WorldSize SizeOf(bool small, bool large, bool extraLarge) => (small, large, extraLarge) switch
@@ -75,20 +117,20 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		_ => WorldSize.Medium
 	};
 
-	private static void WriteTo(InMemoryAssemblerSiteResult site, string target)
+	private static void WriteTo(MockFileSystem memory, string root, IEnumerable<string> files, string target)
 	{
 		IFileSystem disk = new FileSystem();
 		if (disk.Directory.Exists(target))
 			disk.Directory.Delete(target, true);
-		foreach (var file in site.Files)
+		foreach (var file in files)
 		{
 			var destination = disk.Path.Join(target, file);
 			_ = disk.Directory.CreateDirectory(disk.Path.GetDirectoryName(destination)!);
-			disk.File.WriteAllBytes(destination, site.FileSystem.File.ReadAllBytes($"{site.OutputRoot}/{file}"));
+			disk.File.WriteAllBytes(destination, memory.File.ReadAllBytes($"{root}/{file}"));
 		}
 	}
 
-	private void Summarize(FakeWorld world, InMemoryAssemblerSiteResult site, string target)
+	private void Summarize(FakeWorld world, int files, IEnumerable<Diagnostic> diagnostics, string target)
 	{
 		_logger.LogInformation(
 			"Built a {Size} fake world (seed {Seed}): {Products} products, {Pages} pages, {Links} cross links, {Files} files",
@@ -97,9 +139,9 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			world.Products.Products.Count,
 			world.PageCount,
 			world.CrossLinks.Count,
-			site.Files.Length
+			files
 		);
-		foreach (var diagnostic in site.Diagnostics.Where(d => d.Severity == Severity.Error))
+		foreach (var diagnostic in diagnostics.Where(d => d.Severity == Severity.Error))
 			_logger.LogError("{Message}", diagnostic.Message);
 		_logger.LogInformation("Wrote the site to {Target}", target);
 	}

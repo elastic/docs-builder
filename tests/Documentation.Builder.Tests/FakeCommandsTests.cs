@@ -27,4 +27,23 @@ public class FakeCommandsTests
 			output.Delete(true);
 		}
 	}
+
+	[Test]
+	public async Task Codex_OfASmallWorld_WritesTheCodexAndExitsCleanly()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var output = Directory.CreateTempSubdirectory("fake-codex-");
+		try
+		{
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Codex(small: true, seed: 2, groups: 2, output: output, ct: ct);
+
+			exit.Should().Be(0);
+			File.Exists(Path.Join(output.FullName, "docs", "r", "alpha-000", "page-01", "index.html")).Should().BeTrue();
+			File.Exists(Path.Join(output.FullName, "docs", "g", "group-2", "index.html")).Should().BeTrue();
+		}
+		finally
+		{
+			output.Delete(true);
+		}
+	}
 }
