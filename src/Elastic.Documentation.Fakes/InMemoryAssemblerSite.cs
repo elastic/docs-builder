@@ -86,7 +86,11 @@ public static class InMemoryAssemblerSite
 	public const string CheckoutRoot = "/checkouts";
 	public const string OutputRoot = "/output";
 
-	public static ConfigurationContext CreateConfigurationContext(MockFileSystem fileSystem, FakeSiteContent content)
+	public static ConfigurationContext CreateConfigurationContext(
+		MockFileSystem fileSystem,
+		FakeSiteContent content,
+		ProductCatalog? products = null
+	)
 	{
 		foreach (var (name, yaml) in content.ConfigFiles)
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, name), new MockFileData(yaml));
@@ -130,7 +134,7 @@ public static class InMemoryAssemblerSite
 		{
 			Endpoints = basis.Endpoints,
 			ConfigurationFileProvider = provider,
-			Catalog = new GlobalCatalog(versions, basis.Catalog.Products, basis.Catalog.LegacyUrlMappings),
+			Catalog = new GlobalCatalog(versions, products ?? basis.Catalog.Products, basis.Catalog.LegacyUrlMappings),
 			SearchTuning = basis.SearchTuning
 		};
 	}
@@ -139,7 +143,8 @@ public static class InMemoryAssemblerSite
 		Cancel ctx,
 		FakeSiteContent? content = null,
 		MockFileSystem? fileSystem = null,
-		bool assumeBuild = false
+		bool assumeBuild = false,
+		ProductCatalog? products = null
 	)
 	{
 		content ??= FakeRepositories.Default;
@@ -154,7 +159,7 @@ public static class InMemoryAssemblerSite
 		var collector = new DiagnosticsCollector([output]);
 		_ = collector.StartAsync(ctx);
 
-		var configurationContext = CreateConfigurationContext(fileSystem, content);
+		var configurationContext = CreateConfigurationContext(fileSystem, content, products);
 		var assemblyConfiguration = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
 		var checkoutsFileSystem = new CheckoutsFileSystem(
 			fileSystem.DirectoryInfo.New(CheckoutRoot),

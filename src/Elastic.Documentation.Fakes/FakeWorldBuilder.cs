@@ -66,7 +66,14 @@ public sealed class FakeWorldBuilder
 			Products = new ProductCatalog
 			{
 				Products = products.Select(
-					p => new Product { Id = p.Id, DisplayName = p.Display, Repository = p.Id, Features = new ProductFeatures() }
+					p => new Product
+					{
+						Id = p.Id,
+						DisplayName = p.Display,
+						Repository = p.Id,
+						VersioningSystem = VersioningSystem.None,
+						Features = new ProductFeatures()
+					}
 				).ToFrozenDictionary(p => p.Id, StringComparer.Ordinal)
 			},
 			Content = content,
