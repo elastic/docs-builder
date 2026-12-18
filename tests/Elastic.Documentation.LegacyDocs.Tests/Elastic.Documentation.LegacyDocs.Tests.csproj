@@ -3,6 +3,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Elastic.Documentation.LegacyDocs\Elastic.Documentation.LegacyDocs.csproj"/>
   </ItemGroup>
 </Project>

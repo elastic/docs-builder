@@ -2,14 +2,16 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.LegacyDocs;
 
-public class LegacyPageService(ILoggerFactory logFactory) : IService
+public class LegacyPageService(ILoggerFactory logFactory, IFileSystem? fileSystem = null) : IService
 {
+	private readonly IFileSystem _fileSystem = fileSystem ?? new FileSystem();
 	private readonly ILogger _logger = logFactory.CreateLogger<LegacyPageService>();
 	private BloomFilter? _bloomFilter;
 	private const string RootNamespace = "Elastic.Documentation.LegacyDocs";
@@ -44,7 +46,8 @@ public class LegacyPageService(ILoggerFactory logFactory) : IService
 		var paths = enumerable.ToHashSet();
 		var bloomFilter = BloomFilter.FromCollection(enumerable, 0.001);
 		Console.WriteLine(paths.Count);
-		bloomFilter.Save(_bloomFilterBinaryPath);
+		using (var stream = _fileSystem.File.Create(_bloomFilterBinaryPath))
+			bloomFilter.Save(stream);
 		_logger.LogInformation("Bloom filter generated to {Path}", _bloomFilterBinaryPath);
 		return true;
 	}
