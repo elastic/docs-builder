@@ -1,0 +1,74 @@
+---
+navigation_title: Fake worlds
+---
+
+# Fake worlds
+
+A fake world is a whole documentation site, generated from a seed and a size, that builds in memory. Its products, repositories, link registry and manifests agree with each other: every product owns a repository, every cross link points at a page and heading that exists, and the registry and manifests satisfy the same constraints as the real ones. Nothing reads the network, the registries or a clone.
+
+Use one to try a change on a site of any size, to give a test a lawful site without writing one by hand, or to give browser journeys a site to run against.
+
+## Spin up a fake site
+
+```shell
+docs-builder fake assembler --small --serve
+docs-builder fake codex --large --groups 4 --output .artifacts/fake/codex
+docs-builder fake isolated --extra-large --seed 7 --serve --port 4100
+```
+
+Each command generates the world, builds it with the real build (the assembler, the codex or the isolated build), writes the site to `.artifacts/fake/<kind>` and prints a summary. `--serve` then serves it. The command exits with 1 when the build reports an error.
+
+| Option | Meaning |
+|---|---|
+| `--small`, `--large`, `--extra-large` | Size of the world. The default is medium. |
+| `--seed` | The same seed always gives the same site. |
+| `--output` | Where to write the site. |
+| `--serve`, `--port` | Serve the written site. |
+
+| Size | Products | Pages per repository |
+|---|---|---|
+| small | 3 | 4 |
+| medium | 10 | 12 |
+| large | 40 | 40 |
+| extra-large | 150 | 120 |
+
+`fake codex` and `fake isolated` leave out the links between repositories, which neither build resolves.
+
+## Describe a world in a test
+
+`FakeWorldBuilder` in `Elastic.Documentation.Fakes` keeps what you describe and generates the rest.
+
+```csharp
+var world = FakeWorldBuilder
+    .Create()
+    .Size(WorldSize.Small)
+    .Seed(7)
+    .Product("search", p => p
+        .Display("Search")
+        .Pages(3)
+        .Folder("query-dsl", 2)
+        .Page("internal.md", "# Internal\n")
+        .Hidden("internal.md")
+        .Redirect("old-search.md", "page-01.md")
+        .AppliesTo("stack: ga 9.0")
+        .LinksTo("alpha-000", "page-01.md", "section-1"))
+    .Build();
+
+var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+```
+
+`Build()` throws when something points at nothing: a hidden page that is not a top-level page, a redirect to a missing page, a link to a missing heading. A world that builds is a world that resolves. `FakeCodexSite.BuildAsync` and `FakeIsolatedSite.BuildAsync` build the same world as a codex or as a single documentation set.
+
+The world's `Products`, `Content.LinkRegistry()` and `Content.LinkManifests()` are real entities, so a property test can check them against their constraints. The tests in `tests/Elastic.Documentation.Build.Tests/FakeWorldTests.cs` do this over many seeds.
+
+## Journeys
+
+The journey target can serve a fake world. Run the journeys under `journeys/fake` against one of the three builds:
+
+```shell
+mise run journeys:test:fake assembler
+mise run journeys:test:fake codex
+mise run journeys:test:fake isolated
+```
+
+A journey for a fake world says `# @requires env:fake`, so `docs-journeys` skips it on a real site.
