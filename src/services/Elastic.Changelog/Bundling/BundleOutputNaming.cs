@@ -125,9 +125,7 @@ public static class BundleOutputNaming
 		var normalizedBundleRepo = ChangelogRepoOwnerResolver.NormalizeRepo(bundleRepo);
 
 		// Derive the authoritative repo WITHOUT the bundle.repo value itself.
-		var githubRepository = env != null
-			? env.GetEnvironmentVariable("GITHUB_REPOSITORY")
-			: Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
+		var githubRepository = (env ?? SystemEnvironmentVariables.Instance).GetEnvironmentVariable("GITHUB_REPOSITORY");
 		var trueRepo = ChangelogRepoOwnerResolver.NormalizeRepo(githubRepository) ?? TryGitOriginRepo(fileSystem, configPath);
 
 		if (string.IsNullOrWhiteSpace(trueRepo))
@@ -171,9 +169,7 @@ public static class BundleOutputNaming
 			return normalized;
 
 		// GITHUB_REPOSITORY is "owner/repo"; NormalizeRepo takes the last segment.
-		var githubRepository = env != null
-			? env.GetEnvironmentVariable("GITHUB_REPOSITORY")
-			: Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
+		var githubRepository = (env ?? SystemEnvironmentVariables.Instance).GetEnvironmentVariable("GITHUB_REPOSITORY");
 		var ghNormalized = ChangelogRepoOwnerResolver.NormalizeRepo(githubRepository);
 		if (!string.IsNullOrWhiteSpace(ghNormalized))
 			return ghNormalized;

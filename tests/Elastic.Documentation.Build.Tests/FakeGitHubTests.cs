@@ -59,4 +59,36 @@ public class FakeGitHubTests
 		info.Should().BeNull();
 		handler.RequestedPaths.Should().Equal("/repos/elastic/no-such-repo/pulls/1");
 	}
+
+	[Test]
+	public async Task GitHubToken_FromTheInjectedEnvironment_IsSentAsTheBearerAndNeverReadFromTheProcess(CancellationToken ct)
+	{
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(7).Build();
+		var handler = new AuthorizationRecorder(FakeGitHub.For(world).CreateHandler());
+		var transport = new GitHubApiTransport(handler, environment: new TokenEnvironment("from-the-fake-environment"));
+
+		transport.ResolveToken().Should().Be("from-the-fake-environment");
+		using var response = await transport.GetAsync("https://api.github.com/repos/elastic/anything/pulls/1", ct);
+
+		handler.Authorization.Should().Be("Bearer from-the-fake-environment");
+		new GitHubApiTransport(handler, environment: EmptyEnvironmentVariables.Instance).ResolveToken().Should().BeNull();
+	}
+
+	private sealed class TokenEnvironment(string token) : IEnvironmentVariables
+	{
+		public string? GetEnvironmentVariable(string name) => name == "GITHUB_TOKEN" ? token : null;
+
+		public bool IsRunningOnCI => false;
+	}
+
+	private sealed class AuthorizationRecorder(HttpMessageHandler inner) : DelegatingHandler(inner)
+	{
+		public string? Authorization { get; private set; }
+
+		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Cancel cancellationToken)
+		{
+			Authorization = request.Headers.Authorization?.ToString();
+			return base.SendAsync(request, cancellationToken);
+		}
+	}
 }
