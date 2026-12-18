@@ -63,6 +63,8 @@ The fakes plug into the real services where those take the interface: `FakeWorld
 
 `FakeWorldBundleTests` goes one step further: it bundles a release of a world with the real `ChangelogBundlingService` from the commit range between two release tags, with the world's pull request, commit range, backport and summary fakes all injected, and checks that the bundle has one entry per pull request of the range, with its title and release note, and `git_ref` of the end tag.
 
+The bundle can then be published into the release notes registry of the same world with `FakeChangelogRegistry.Publish(product, version, yaml)` and fetched back with `ReleaseNotesFetcher`, so the flow from pull requests to the entries a docs build renders runs without GitHub or a CDN.
+
 `FakeLinkIndex.For(world)` is the link index bucket: `link-index.json` and one `links.json` per repository, served as S3 serves them. `FakeLinkIndex.CreateReader(handler)` is the production `Aws3LinkIndexReader` over a real S3 client whose HTTP goes to the handler, so parsing and the UTF-8 rules run as in production. Use `FakeLinkIndexReader` when a test does not need the wire.
 
 The CI services behind `docs-builder assembler content-source match` and `validate` (`RepositoryBuildMatchingService`, `RepositoryPublishValidationService`) take an optional `ILinkIndexReader`, so a test hands them `FakeLinkIndexReader` and no S3 is read. The fake assembler configuration defines `dev` and `prod`, as those services default to `dev`.

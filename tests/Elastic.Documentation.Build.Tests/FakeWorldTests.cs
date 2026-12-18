@@ -162,6 +162,21 @@ public class FakeWorldTests
 	}
 
 	[Test]
+	public void Publish_OfAVersionTwice_ListsItOnceAndServesTheLatest()
+	{
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(3).Build();
+		var product = world.Products.Products.Keys.Order(StringComparer.Ordinal).First();
+		var registry = FakeChangelogRegistry.For(world, releases: 1, entriesPerRelease: 1);
+
+		_ = registry.Publish(product, "9.5.0", "first");
+		_ = registry.Publish(product, "9.5.0", "second");
+
+		registry.Files[$"/bundle/{product}/9.5.0.yaml"].Should().Be("second");
+		registry.Files[$"/bundle/{product}/registry.json"].Split("9.5.0.yaml").Length.Should().Be(2, "the version is listed once");
+		registry.Files[$"/bundle/{product}/registry.json"].Should().Contain("9.1.0.yaml", "a published bundle does not replace the others");
+	}
+
+	[Test]
 	public async Task Assemble_AfterTheCloneStep_GivesTheSameSiteAsWritingTheCheckoutsDirectly()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
