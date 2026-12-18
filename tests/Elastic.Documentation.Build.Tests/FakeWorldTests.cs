@@ -120,4 +120,16 @@ public class FakeWorldTests
 			site.Files.Should().Contain($"docs/r/{repository}/page-01/index.html");
 		site.Files.Should().Contain(["docs/g/group-1/index.html", "docs/g/group-2/index.html"]);
 	}
+
+	[Test]
+	public async Task Isolated_OfAGeneratedRepository_RendersEveryPageWithoutErrors()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Seed(3).WithoutCrossLinks().Build();
+
+		var site = await FakeIsolatedSite.BuildAsync(world, repository: null, ct);
+
+		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
+		site.Files.Should().Contain(["index.html", "page-01/index.html", "page-04/index.html"]);
+	}
 }

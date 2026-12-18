@@ -46,4 +46,22 @@ public class FakeCommandsTests
 			output.Delete(true);
 		}
 	}
+
+	[Test]
+	public async Task Isolated_OfASmallWorld_WritesTheSiteAndExitsCleanly()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var output = Directory.CreateTempSubdirectory("fake-isolated-");
+		try
+		{
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Isolated(small: true, seed: 2, output: output, ct: ct);
+
+			exit.Should().Be(0);
+			File.Exists(Path.Join(output.FullName, "page-01", "index.html")).Should().BeTrue();
+		}
+		finally
+		{
+			output.Delete(true);
+		}
+	}
 }

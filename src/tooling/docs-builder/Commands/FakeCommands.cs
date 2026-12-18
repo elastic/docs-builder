@@ -109,6 +109,46 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		return serve ? await ServeAsync(target, port, ct) : 0;
 	}
 
+	/// <summary>Build one fake documentation set in memory and write it to disk, optionally serving it.</summary>
+	/// <remarks>
+	/// One repository of a generated world is built as a single documentation set with the real isolated build, the one behind
+	/// <c>docs-builder</c> with no command. The same seed always gives the same pages.
+	/// </remarks>
+	/// <param name="small">A small world: 4 pages in the documentation set.</param>
+	/// <param name="large">A large world: 40 pages in the documentation set.</param>
+	/// <param name="extraLarge">An extra-large world: 120 pages in the documentation set. The default is medium: 12 pages.</param>
+	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="repository">Product, and so repository, of the world to build. Defaults to the first.</param>
+	/// <param name="output">Folder to write the site to. Defaults to <c>.artifacts/fake/isolated</c> below the working directory.</param>
+	/// <param name="serve">Serve the written site at <c>http://localhost:4000</c> until stopped.</param>
+	/// <param name="port">Port to serve on. Default: 4000.</param>
+	[CommandIntent(Intent.Idempotent)]
+	[MutationScope(MutationScope.Directory)]
+	[CommandName("isolated")]
+	[NoOptionsInjection]
+	public async Task<int> Isolated(
+		bool small = false,
+		bool large = false,
+		bool extraLarge = false,
+		int seed = 1,
+		string? repository = null,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		bool serve = false,
+		int port = 4000,
+		CancellationToken ct = default
+	)
+	{
+		var world = FakeWorldBuilder.Create().Size(SizeOf(small, large, extraLarge)).Seed(seed).WithoutCrossLinks().Build();
+		var site = await FakeIsolatedSite.BuildAsync(world, repository, ct);
+
+		var target = output?.FullName ?? Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "fake", "isolated");
+		WriteTo(site.FileSystem, site.OutputRoot, site.Files, target);
+		Summarize(world, site.Files.Length, site.Diagnostics, target);
+		if (site.Diagnostics.Any(d => d.Severity == Severity.Error))
+			return 1;
+		return serve ? await ServeAsync(target, port, ct) : 0;
+	}
+
 	private static WorldSize SizeOf(bool small, bool large, bool extraLarge) => (small, large, extraLarge) switch
 	{
 		(true, _, _) => WorldSize.Small,
