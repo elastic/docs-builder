@@ -4,6 +4,8 @@
 
 using System.Net;
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Http;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -129,21 +131,32 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 		var registryUri = CombineSegments(baseUri, [.. poolSegments, ChangelogKeys.RegistryFileName]);
 
 		ChangelogRegistry? registry;
-		try
+		switch (await FetchRegistryTextAsync(registryUri, ctx).ConfigureAwait(false))
 		{
-			registry = await FetchRegistryAsync(registryUri, ctx).ConfigureAwait(false);
-		}
-		catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound && emitRegistryNotFound is not null)
-		{
-			emitRegistryNotFound(
-				$"No changelog entry registry for '{poolLabel}' exists at {registryUri}: the repository publishes no entry pool."
-			);
-			return [];
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			emitError($"Could not fetch changelog entry registry for '{poolLabel}' from {registryUri}: {ex.Message}");
-			return [];
+			case NotFound when emitRegistryNotFound is not null:
+				emitRegistryNotFound(
+					$"No changelog entry registry for '{poolLabel}' exists at {registryUri}: the repository publishes no entry pool."
+				);
+				return [];
+			case NotFound notFound:
+				emitError($"Could not fetch changelog entry registry for '{poolLabel}' from {registryUri}: {notFound.Description}");
+				return [];
+			case Failed failed:
+				emitError($"Could not fetch changelog entry registry for '{poolLabel}' from {registryUri}: {failed.Reason}");
+				return [];
+			case Fetched<string> { Value: var registryText }:
+				try
+				{
+					registry = JsonSerializer.Deserialize(registryText, ChangelogRegistryJsonContext.Default.ChangelogRegistry);
+				}
+				catch (JsonException ex)
+				{
+					emitError($"Could not fetch changelog entry registry for '{poolLabel}' from {registryUri}: {ex.Message}");
+					return [];
+				}
+				break;
+			default:
+				throw new InvalidOperationException("FetchResult has no value");
 		}
 
 		if (registry is null)
@@ -171,7 +184,7 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 
 		// A pool holds hundreds of entries and each is one round trip, so they are fetched in parallel. The results
 		// keep the registry order, and the first entry in that order that cannot be fetched is the one reported.
-		var results = new (bool Fetched, string Content, string? LastError)[fileNames.Count];
+		var results = new FetchResult<string>[fileNames.Count];
 		using var gate = new SemaphoreSlim(MaxParallelEntryFetches);
 		await Task.WhenAll(fileNames.Select(async (fileName, index) =>
 		{
@@ -190,8 +203,7 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 		var entries = new List<CdnChangelogEntry>(fileNames.Count);
 		for (var i = 0; i < fileNames.Count; i++)
 		{
-			var (fetched, content, lastError) = results[i];
-			if (fetched)
+			if (results[i] is Fetched<string> { Value: var content })
 			{
 				entries.Add(new CdnChangelogEntry(fileNames[i], content));
 				continue;
@@ -200,9 +212,10 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 			// The registry lists this entry, so it exists in the private bucket and should have been
 			// scrubbed to the public one within milliseconds. Still missing after the retry budget means
 			// a genuine propagation/scrub failure — fail rather than ship a bundle missing this entry.
+			// A 404 here contradicts the registry, so it is a failed fetch of an entry that must exist, not an absent one.
 			var entryUri = CombineSegments(baseUri, [.. poolSegments, fileNames[i]]);
 			emitError(
-				$"Changelog entry '{fileNames[i]}' for '{poolLabel}' is listed in the registry but could not be fetched from {entryUri} after {_maxAttempts} attempt(s): {lastError}. " +
+				$"Changelog entry '{fileNames[i]}' for '{poolLabel}' is listed in the registry but could not be fetched from {entryUri} after {_maxAttempts} attempt(s): {CauseOf(results[i])}. " +
 					"The scrubbed copy may not have propagated to the CDN yet; retry shortly, and if it persists check the changelog scrubber pipeline."
 			);
 			return [];
@@ -213,18 +226,18 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 	}
 
 	/// <summary>
-	/// Fetches a named set of changelog entries directly from the CDN without consulting the pool registry.
-	/// Each entry is fetched by its key (<c>{base}/changelog/{org}/{repo}/{branch}/{fileName}</c>); a 404
-	/// is a hard error (the caller explicitly requested the entry), while 5xx / transport errors use the
-	/// normal retry budget. Returns <c>null</c> after emitting an error when any entry cannot be fetched.
+	/// Fetches one changelog entry directly from the CDN by its key (<c>{base}/changelog/{org}/{repo}/{branch}/{fileName}</c>)
+	/// without consulting the pool registry. The caller explicitly requested it, so a 404 is <see cref="NotFound"/> (reported at once, not
+	/// retried), a permanent client error is <see cref="Failed"/> at once, and 5xx / transport errors use the normal retry budget before they
+	/// are <see cref="Failed"/>. An invalid pool or file name is <see cref="Failed"/> without a request. The description or reason is the message
+	/// for the author.
 	/// </summary>
-	public async Task<IReadOnlyList<CdnChangelogEntry>?> FetchNamedAsync(
+	public async Task<FetchResult<CdnChangelogEntry>> FetchNamedEntryAsync(
 		Uri baseUri,
 		string org,
 		string repo,
 		string branch,
-		IReadOnlyList<string> fileNames,
-		Action<string> emitError,
+		string fileName,
 		Cancel ctx
 	)
 	{
@@ -232,44 +245,32 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 
 		if (!ChangelogKeys.IsValidOrg(org) || !ChangelogKeys.IsValidRepo(repo) || !ChangelogKeys.IsValidBranch(branch))
 		{
-			emitError(
+			return new Failed(
 				$"Invalid changelog pool '{poolLabel}': the org, repo, and each '/'-delimited branch segment must be non-empty ASCII letters, digits, '.', '_' or '-' (org allows only letters, digits and '-') and must not be '.' or '..'."
 			);
-			return null;
 		}
 
-		var poolSegments = ChangelogKeys.PoolSegments(org, repo, branch);
-		var entries = new List<CdnChangelogEntry>(fileNames.Count);
-		var hasError = false;
+		if (!ChangelogKeys.IsSafeFileName(fileName))
+			return new Failed($"Requested changelog entry '{fileName}' is not a valid file name for pool '{poolLabel}'.");
 
-		foreach (var fileName in fileNames)
+		var entryUri = CombineSegments(baseUri, [.. ChangelogKeys.PoolSegments(org, repo, branch), fileName]);
+		var fetch = await TryFetchNamedEntryAsync(entryUri, fileName, poolLabel, ctx).ConfigureAwait(false);
+
+		// Explicit path-list request: a miss is a pipeline error (wrong name, not uploaded, or renamed).
+		var message = fetch switch
 		{
-			ctx.ThrowIfCancellationRequested();
-
-			if (!ChangelogKeys.IsSafeFileName(fileName))
-			{
-				emitError($"Requested changelog entry '{fileName}' is not a valid file name for pool '{poolLabel}'.");
-				hasError = true;
-				continue;
-			}
-
-			var entryUri = CombineSegments(baseUri, [.. poolSegments, fileName]);
-			var (fetched, content, lastError) = await TryFetchNamedEntryAsync(entryUri, fileName, poolLabel, ctx).ConfigureAwait(false);
-			if (fetched)
-			{
-				entries.Add(new CdnChangelogEntry(fileName, content));
-				continue;
-			}
-
-			// Explicit path-list request: a miss is a pipeline error (wrong name, not uploaded, or renamed).
-			emitError(
-				$"Changelog entry '{fileName}' for '{poolLabel}' could not be fetched from {entryUri}: {lastError}. " +
-					"Ensure the entry was uploaded (changelog ci upload), or pass --force-local / --directory to bundle local files instead."
-			);
-			hasError = true;
-		}
-
-		return hasError ? null : entries;
+			Fetched<string> => null,
+			_ =>
+				$"Changelog entry '{fileName}' for '{poolLabel}' could not be fetched from {entryUri}: {CauseOf(fetch)}. "
+					+ "Ensure the entry was uploaded (changelog ci upload), or pass --force-local / --directory to bundle local files instead."
+		};
+		return fetch switch
+		{
+			Fetched<string> { Value: var content } => new Fetched<CdnChangelogEntry>(new CdnChangelogEntry(fileName, content)),
+			NotFound => new NotFound(message!),
+			Failed failed => new Failed(message!) { Status = failed.Status },
+			_ => throw new InvalidOperationException("FetchResult has no value")
+		};
 	}
 
 	/// <summary>
@@ -277,207 +278,54 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 	/// caller knows the entry should exist; 5xx and transport errors use the normal retry budget.
 	/// Permanent client errors (4xx other than 404) also fail immediately without retry.
 	/// </summary>
-	private async Task<(bool Fetched, string Content, string? LastError)> TryFetchNamedEntryAsync(
-		Uri uri,
-		string fileName,
-		string poolLabel,
-		Cancel ctx
-	)
+	private async Task<FetchResult<string>> TryFetchNamedEntryAsync(Uri uri, string fileName, string poolLabel, Cancel ctx)
 	{
-		string? lastError = null;
+		FetchResult<string> last = new Failed("No attempt was made.");
 
 		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
 		{
 			ctx.ThrowIfCancellationRequested();
-			try
+			last = await FetchEntryOnceAsync(uri, attempt, ctx).ConfigureAwait(false);
+			switch (last)
 			{
-				var (notFound, content) = await FetchTextOrNotFoundAsync(uri, attempt, ctx).ConfigureAwait(false);
-				if (notFound)
-					return (false, string.Empty, "404 Not Found — entry does not exist in the pool");
-				if (attempt > 1)
-					_logger.LogInformation(
-						"Fetched changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
-						fileName,
-						poolLabel,
-						attempt,
-						_maxAttempts
-					);
-				return (true, content, null);
+				case Fetched<string>:
+					if (attempt > 1)
+						_logger.LogInformation(
+							"Fetched changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
+							fileName,
+							poolLabel,
+							attempt,
+							_maxAttempts
+						);
+					return last;
+				case NotFound:
+					return new NotFound("404 Not Found — entry does not exist in the pool");
+				case Failed { Status: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError }:
+					// Permanent client errors (4xx — 404 is handled above as not found) must not be retried.
+					return last;
 			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
-			{
-				// Permanent client errors (4xx — 404 is handled above as notFound) must not be retried.
-				if (ex is HttpRequestException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError })
-					return (false, string.Empty, ex.Message);
 
-				lastError = ex.Message;
-				if (attempt >= _maxAttempts)
-					break;
+			if (attempt >= _maxAttempts)
+				break;
 
-				var delay = RetryDelay(attempt);
-				_logger.LogDebug(
-					"Changelog entry '{File}' for {Pool} not yet available (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
-					fileName,
-					poolLabel,
-					attempt,
-					_maxAttempts,
-					ex.Message,
-					delay
-				);
-				await _sleep(delay, ctx).ConfigureAwait(false);
-			}
+			var delay = RetryDelay(attempt);
+			_logger.LogDebug(
+				"Changelog entry '{File}' for {Pool} not yet available (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
+				fileName,
+				poolLabel,
+				attempt,
+				_maxAttempts,
+				CauseOf(last),
+				delay
+			);
+			await _sleep(delay, ctx).ConfigureAwait(false);
 		}
 
-		return (false, string.Empty, lastError);
+		return last;
 	}
 
-	/// <summary>Returns (notFound: true) for a 404; throws for other non-success status codes.</summary>
-	private async Task<(bool NotFound, string Content)> FetchTextOrNotFoundAsync(Uri uri, int attempt, Cancel ctx)
-	{
-		var requestUri = attempt > 1 ? WithCacheBuster(uri) : uri;
-		using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-		if (attempt > 1)
-			_ = request.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
-		using var response = await _httpClient.SendAsync(request, ctx).ConfigureAwait(false);
-		if (response.StatusCode == HttpStatusCode.NotFound)
-			return (true, string.Empty);
-		_ = response.EnsureSuccessStatusCode();
-		return (false, await response.Content.ReadAsStringAsync(ctx).ConfigureAwait(false));
-	}
-
-	/// <summary>
-	/// Probes for a PR's changelog entry by number. Returns <c>null</c> when the entry does not exist (404);
-	/// this is the normal "no changelog for this PR" case and is not an error. Transient failures
-	/// (5xx, timeouts, transport errors) are retried with the same budget as other fetches.
-	/// Unlike <see cref="TryFetchNamedEntryAsync"/>, a 404 here is authoritative-null, not an error.
-	/// </summary>
-	public async Task<CdnChangelogEntry?> FetchPrEntryAsync(Uri baseUri, string org, string repo, string branch, int prNumber, Cancel ctx)
-	{
-		var fileName = ChangelogFileName.Canonical(prNumber);
-		var poolSegments = ChangelogKeys.PoolSegments(org, repo, branch);
-		var uri = CombineSegments(baseUri, [.. poolSegments, fileName]);
-		var poolLabel = $"{org}/{repo}/{branch}";
-		var (fetched, content, lastError) = await TryProbeEntryAsync(uri, fileName, poolLabel, ctx).ConfigureAwait(false);
-		if (lastError != null)
-			throw new InvalidOperationException($"Transient failure probing changelog entry '{fileName}' for {poolLabel}: {lastError}");
-		return fetched ? new CdnChangelogEntry(fileName, content) : null;
-	}
-
-	private async Task<(bool Fetched, string Content, string? LastError)> TryProbeEntryAsync(
-		Uri uri,
-		string fileName,
-		string poolLabel,
-		Cancel ctx
-	)
-	{
-		string? lastError = null;
-		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
-		{
-			ctx.ThrowIfCancellationRequested();
-			try
-			{
-				var (notFound, content) = await FetchTextOrNotFoundAsync(uri, attempt, ctx).ConfigureAwait(false);
-				if (notFound)
-					return (false, string.Empty, null); // 404 = probe miss, not an error
-				if (attempt > 1)
-					_logger.LogInformation(
-						"Probed changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
-						fileName,
-						poolLabel,
-						attempt,
-						_maxAttempts
-					);
-				return (true, content, null);
-			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
-			{
-				if (ex is HttpRequestException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError })
-					return (false, string.Empty, ex.Message);
-				lastError = ex.Message;
-				if (attempt >= _maxAttempts)
-					break;
-				var delay = RetryDelay(attempt);
-				_logger.LogDebug(
-					"Probe for changelog entry '{File}' for {Pool} failed (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
-					fileName,
-					poolLabel,
-					attempt,
-					_maxAttempts,
-					ex.Message,
-					delay
-				);
-				await _sleep(delay, ctx).ConfigureAwait(false);
-			}
-		}
-		return (false, string.Empty, lastError);
-	}
-
-	/// <summary>
-	/// Fetches a single entry, retrying transient failures (most importantly a not-yet-propagated 404)
-	/// up to <see cref="_maxAttempts"/> times with exponential backoff. Retry requests are cache-busted
-	/// so a CloudFront-cached 404 cannot pin the result for the whole window.
-	/// </summary>
-	private async Task<(bool Fetched, string Content, string? LastError)> TryFetchEntryAsync(
-		Uri uri,
-		string fileName,
-		string poolLabel,
-		Cancel ctx
-	)
-	{
-		string? lastError = null;
-
-		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
-		{
-			ctx.ThrowIfCancellationRequested();
-			try
-			{
-				var content = await FetchTextAsync(uri, attempt, ctx).ConfigureAwait(false);
-				if (attempt > 1)
-					_logger.LogInformation(
-						"Fetched changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
-						fileName,
-						poolLabel,
-						attempt,
-						_maxAttempts
-					);
-				return (true, content, null);
-			}
-			catch (Exception ex) when (ex is not OperationCanceledException)
-			{
-				lastError = ex.Message;
-				if (attempt >= _maxAttempts)
-					break;
-
-				var delay = RetryDelay(attempt);
-				_logger.LogDebug(
-					"Changelog entry '{File}' for {Pool} not yet available (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
-					fileName,
-					poolLabel,
-					attempt,
-					_maxAttempts,
-					ex.Message,
-					delay
-				);
-				await _sleep(delay, ctx).ConfigureAwait(false);
-			}
-		}
-
-		return (false, string.Empty, lastError);
-	}
-
-	private async Task<ChangelogRegistry?> FetchRegistryAsync(Uri registryUri, Cancel ctx)
-	{
-		_logger.LogInformation("Fetching changelog entry registry {RegistryUri}", registryUri);
-		using var request = new HttpRequestMessage(HttpMethod.Get, registryUri);
-		using var response = await _httpClient.SendAsync(request, ctx).ConfigureAwait(false);
-		_ = response.EnsureSuccessStatusCode();
-		await using var stream = await response.Content.ReadAsStreamAsync(ctx).ConfigureAwait(false);
-		return await JsonSerializer.DeserializeAsync(stream, ChangelogRegistryJsonContext.Default.ChangelogRegistry, ctx).ConfigureAwait(
-			false
-		);
-	}
-
-	private async Task<string> FetchTextAsync(Uri uri, int attempt, Cancel ctx)
+	/// <summary>One GET of an entry. A retry (attempt above 1) is cache-busted so a CloudFront-cached 404 cannot pin the result for the whole window.</summary>
+	private async Task<FetchResult<string>> FetchEntryOnceAsync(Uri uri, int attempt, Cancel ctx)
 	{
 		// Only bust the cache on retries: the first hit should use the CDN cache normally (the common,
 		// already-propagated case); retries explicitly want to bypass any cached 404.
@@ -485,9 +333,141 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 		using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
 		if (attempt > 1)
 			_ = request.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
-		using var response = await _httpClient.SendAsync(request, ctx).ConfigureAwait(false);
-		_ = response.EnsureSuccessStatusCode();
-		return await response.Content.ReadAsStringAsync(ctx).ConfigureAwait(false);
+		return await HttpFetch.GetStringAsync(_httpClient, request, ctx).ConfigureAwait(false);
+	}
+
+	private static string CauseOf(FetchResult<string> result) => result switch
+	{
+		NotFound notFound => notFound.Description,
+		Failed failed => failed.Reason,
+		_ => throw new InvalidOperationException("Only a NotFound or a Failed result has a cause")
+	};
+
+	/// <summary>
+	/// Probes for a PR's changelog entry by number. <see cref="NotFound"/> when the entry does not exist (404);
+	/// this is the normal "no changelog for this PR" case and is not an error. Transient failures
+	/// (5xx, timeouts, transport errors) are retried with the same budget as other fetches and are <see cref="Failed"/>
+	/// when it runs out: an entry that could not be probed is not an entry that does not exist.
+	/// </summary>
+	public async Task<FetchResult<CdnChangelogEntry>> FetchPrEntryAsync(
+		Uri baseUri,
+		string org,
+		string repo,
+		string branch,
+		int prNumber,
+		Cancel ctx
+	)
+	{
+		var fileName = ChangelogFileName.Canonical(prNumber);
+		var poolSegments = ChangelogKeys.PoolSegments(org, repo, branch);
+		var uri = CombineSegments(baseUri, [.. poolSegments, fileName]);
+		var poolLabel = $"{org}/{repo}/{branch}";
+		return await TryProbeEntryAsync(uri, fileName, poolLabel, ctx).ConfigureAwait(false) switch
+		{
+			Fetched<string> { Value: var content } => new Fetched<CdnChangelogEntry>(new CdnChangelogEntry(fileName, content)),
+			NotFound => new NotFound($"No changelog entry '{fileName}' exists for {poolLabel} at {uri}."),
+			Failed failed =>
+				new Failed($"Transient failure probing changelog entry '{fileName}' for {poolLabel}: {failed.Reason}")
+				{
+					Status = failed.Status
+				},
+			_ => throw new InvalidOperationException("FetchResult has no value")
+		};
+	}
+
+	private async Task<FetchResult<string>> TryProbeEntryAsync(Uri uri, string fileName, string poolLabel, Cancel ctx)
+	{
+		FetchResult<string> last = new Failed("No attempt was made.");
+		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
+		{
+			ctx.ThrowIfCancellationRequested();
+			last = await FetchEntryOnceAsync(uri, attempt, ctx).ConfigureAwait(false);
+			switch (last)
+			{
+				case Fetched<string>:
+					if (attempt > 1)
+						_logger.LogInformation(
+							"Probed changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
+							fileName,
+							poolLabel,
+							attempt,
+							_maxAttempts
+						);
+					return last; // 404 below is a probe miss, not an error
+				case NotFound:
+					return last;
+				case Failed { Status: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError }:
+					return last;
+			}
+
+			if (attempt >= _maxAttempts)
+				break;
+			var delay = RetryDelay(attempt);
+			_logger.LogDebug(
+				"Probe for changelog entry '{File}' for {Pool} failed (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
+				fileName,
+				poolLabel,
+				attempt,
+				_maxAttempts,
+				CauseOf(last),
+				delay
+			);
+			await _sleep(delay, ctx).ConfigureAwait(false);
+		}
+		return last;
+	}
+
+	/// <summary>
+	/// Fetches a single entry, retrying transient failures (most importantly a not-yet-propagated 404)
+	/// up to <see cref="_maxAttempts"/> times with exponential backoff. Retry requests are cache-busted
+	/// so a CloudFront-cached 404 cannot pin the result for the whole window. When the budget runs out the last
+	/// answer is returned, a 404 included.
+	/// </summary>
+	private async Task<FetchResult<string>> TryFetchEntryAsync(Uri uri, string fileName, string poolLabel, Cancel ctx)
+	{
+		FetchResult<string> last = new Failed("No attempt was made.");
+
+		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
+		{
+			ctx.ThrowIfCancellationRequested();
+			last = await FetchEntryOnceAsync(uri, attempt, ctx).ConfigureAwait(false);
+			if (last is Fetched<string>)
+			{
+				if (attempt > 1)
+					_logger.LogInformation(
+						"Fetched changelog entry '{File}' for {Pool} on attempt {Attempt}/{Max}",
+						fileName,
+						poolLabel,
+						attempt,
+						_maxAttempts
+					);
+				return last;
+			}
+
+			if (attempt >= _maxAttempts)
+				break;
+
+			var delay = RetryDelay(attempt);
+			_logger.LogDebug(
+				"Changelog entry '{File}' for {Pool} not yet available (attempt {Attempt}/{Max}: {Error}); retrying in {Delay}",
+				fileName,
+				poolLabel,
+				attempt,
+				_maxAttempts,
+				CauseOf(last),
+				delay
+			);
+			await _sleep(delay, ctx).ConfigureAwait(false);
+		}
+
+		return last;
+	}
+
+	private async Task<FetchResult<string>> FetchRegistryTextAsync(Uri registryUri, Cancel ctx)
+	{
+		_logger.LogInformation("Fetching changelog entry registry {RegistryUri}", registryUri);
+		using var request = new HttpRequestMessage(HttpMethod.Get, registryUri);
+		return await HttpFetch.GetStringAsync(_httpClient, request, ctx).ConfigureAwait(false);
 	}
 
 	private static TimeSpan RetryDelay(int attempt)
@@ -547,26 +527,17 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 		}
 
 		var productIndexUri = CombineSegments(baseUri, ["changelog", org, repo, $"notes-{product}-{version}.json"]);
-		var (productMissing, productIndex) = await TryLoadNotesIndexAsync(
-			productIndexUri,
-			org,
-			repo,
-			version,
-			emitError,
-			ctx
-		).ConfigureAwait(false);
-		if (productIndex is not null)
-			return await FetchListedNotesAsync(baseUri, org, repo, version, productIndex, emitError, ctx).ConfigureAwait(false);
-		if (!productMissing)
+		var productIndex = await TryLoadNotesIndexAsync(productIndexUri, org, repo, version, emitError, ctx).ConfigureAwait(false);
+		if (productIndex is Fetched<NotesIndex> { Value: var productNotes })
+			return await FetchListedNotesAsync(baseUri, org, repo, version, productNotes, emitError, ctx).ConfigureAwait(false);
+		if (productIndex is not NotFound)
 			return [];
 
 		var legacyIndexUri = CombineSegments(baseUri, ["changelog", org, repo, $"notes-{version}.json"]);
-		var (legacyMissing, legacyIndex) = await TryLoadNotesIndexAsync(legacyIndexUri, org, repo, version, emitError, ctx).ConfigureAwait(
-			false
-		);
-		if (legacyIndex is not null)
-			return await FetchListedNotesAsync(baseUri, org, repo, version, legacyIndex, emitError, ctx).ConfigureAwait(false);
-		if (legacyMissing)
+		var legacyIndex = await TryLoadNotesIndexAsync(legacyIndexUri, org, repo, version, emitError, ctx).ConfigureAwait(false);
+		if (legacyIndex is Fetched<NotesIndex> { Value: var legacyNotes })
+			return await FetchListedNotesAsync(baseUri, org, repo, version, legacyNotes, emitError, ctx).ConfigureAwait(false);
+		if (legacyIndex is NotFound)
 		{
 			_logger.LogDebug(
 				"Notes index for {Org}/{Repo}/{Product}@{Version} not found at {ProductUri} or {LegacyUri}; no notes to bundle",
@@ -582,10 +553,11 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 	}
 
 	/// <summary>
-	/// Loads a notes index. Returns <c>missing: true</c> only on HTTP 404. A present but empty
-	/// or unparseable body is <c>missing: false</c> with a null index so callers do not fall back.
+	/// Loads a notes index. <see cref="NotFound"/> only on HTTP 404, the one case the caller falls back from. Anything else that goes wrong is
+	/// reported through <paramref name="emitError"/> and is <see cref="Failed"/>, so callers do not fall back. A body that is the JSON <c>null</c> is an
+	/// empty index, as it always was.
 	/// </summary>
-	private async Task<(bool Missing, NotesIndex? Index)> TryLoadNotesIndexAsync(
+	private async Task<FetchResult<NotesIndex>> TryLoadNotesIndexAsync(
 		Uri indexUri,
 		string org,
 		string repo,
@@ -594,19 +566,29 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 		Cancel ctx
 	)
 	{
-		try
+		using var request = new HttpRequestMessage(HttpMethod.Get, indexUri);
+		var fetch = await HttpFetch.GetStringAsync(_httpClient, request, ctx).ConfigureAwait(false);
+		if (fetch is Fetched<string> { Value: var content })
 		{
-			var (notFound, content) = await FetchTextOrNotFoundAsync(indexUri, 1, ctx).ConfigureAwait(false);
-			if (notFound)
-				return (true, null);
-
-			var index = JsonSerializer.Deserialize(content, NotesIndexJsonContext.Default.NotesIndex);
-			return (false, index);
+			try
+			{
+				return new Fetched<NotesIndex>(
+					JsonSerializer.Deserialize(content, NotesIndexJsonContext.Default.NotesIndex) ?? new NotesIndex { Notes = [] }
+				);
+			}
+			catch (JsonException ex)
+			{
+				return Report(ex.Message);
+			}
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+
+		return fetch is NotFound ? new NotFound($"No notes index at {indexUri}.") : Report(CauseOf(fetch));
+
+		Failed Report(string cause)
 		{
-			emitError($"Could not fetch notes index for {org}/{repo}@{version} from {indexUri}: {ex.Message}");
-			return (false, null);
+			var reason = $"Could not fetch notes index for {org}/{repo}@{version} from {indexUri}: {cause}";
+			emitError(reason);
+			return new Failed(reason);
 		}
 	}
 
@@ -651,15 +633,15 @@ public sealed class CdnChangelogEntryFetcher : IDisposable
 			var noteUri = CombineSegments(baseUri, [.. poolSegments, noteFileName]);
 			var poolLabel = $"{repoLabel}/{branch}";
 
-			var (fetched, content, lastError) = await TryFetchNamedEntryAsync(noteUri, noteFileName, poolLabel, ctx).ConfigureAwait(false);
-			if (fetched)
+			var note = await TryFetchNamedEntryAsync(noteUri, noteFileName, poolLabel, ctx).ConfigureAwait(false);
+			if (note is Fetched<string> { Value: var content })
 			{
 				entries.Add(new CdnChangelogEntry(poolRelativePath, content));
 				continue;
 			}
 
 			emitError(
-				$"Note '{poolRelativePath}' for {repoLabel}@{version} is listed in the notes index but could not be fetched from {noteUri}: {lastError}. " +
+				$"Note '{poolRelativePath}' for {repoLabel}@{version} is listed in the notes index but could not be fetched from {noteUri}: {CauseOf(note)}. " +
 					"Ensure the note was uploaded and scrubbed; if it persists check the changelog scrubber pipeline."
 			);
 			return [];

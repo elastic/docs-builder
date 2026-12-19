@@ -423,19 +423,20 @@ public class ChangelogBundleAmendService(
 			if (contents.ContainsKey(name))
 				continue;
 
-			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
-			if (result is not null)
+			switch (await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false))
 			{
-				foreach (var entry in result)
+				case Fetched<CdnChangelogEntry> { Value: var entry }:
 					contents[entry.FileName] = entry.Content;
-				continue;
+					continue;
+				case NotFound:
+					continue;
+				case Failed failed:
+					collector.EmitError(
+						string.Empty,
+						AmendMessages.EntryFetchFailed(name, canRetry: !IsPermanentFetchFailure(failed.Reason))
+					);
+					return null;
 			}
-
-			if (notFound)
-				continue;
-
-			collector.EmitError(string.Empty, AmendMessages.EntryFetchFailed(name, canRetry: !permanent));
-			return null;
 		}
 
 		return contents;
@@ -453,46 +454,45 @@ public class ChangelogBundleAmendService(
 		var failed = false;
 		foreach (var name in names)
 		{
-			var (result, notFound, permanent) = await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false);
-			if (result is not null)
+			switch (await FetchOneNamedAsync(pool, name, ctx).ConfigureAwait(false))
 			{
-				entries.AddRange(result);
-				continue;
+				case Fetched<CdnChangelogEntry> { Value: var entry }:
+					entries.Add(entry);
+					break;
+				case NotFound:
+					failed = true;
+					collector.EmitError(string.Empty, AmendMessages.NotPublishedYet(name, canForce));
+					break;
+				case Failed failure:
+					failed = true;
+					collector.EmitError(
+						string.Empty,
+						AmendMessages.EntryFetchFailed(name, canRetry: !IsPermanentFetchFailure(failure.Reason))
+					);
+					break;
 			}
-
-			failed = true;
-			collector.EmitError(
-				string.Empty,
-				notFound ? AmendMessages.NotPublishedYet(name, canForce) : AmendMessages.EntryFetchFailed(name, canRetry: !permanent)
-			);
 		}
 
 		return failed ? null : entries;
 	}
 
 	/// <summary>Fetches one entry. The fetcher's own text (URL, HTTP status, its advice about --directory) goes to the log; the caller words the error.</summary>
-	private async Task<(IReadOnlyList<CdnChangelogEntry>? Entries, bool NotFound, bool Permanent)> FetchOneNamedAsync(
-		CdnPoolLocation pool,
-		string name,
-		Cancel ctx
-	)
+	private async Task<FetchResult<CdnChangelogEntry>> FetchOneNamedAsync(CdnPoolLocation pool, string name, Cancel ctx)
 	{
-		var captured = new List<string>();
-		var result = await _entryFetcher.FetchNamedAsync(
-			pool.BaseUri,
-			pool.Owner,
-			pool.Repo,
-			pool.Branch,
-			[name],
-			captured.Add,
-			ctx
-		).ConfigureAwait(false);
-		foreach (var message in captured)
-			_logger.LogDebug("Could not fetch the changelog entry {FileName}: {Message}", name, message);
+		var result = await _entryFetcher.FetchNamedEntryAsync(pool.BaseUri, pool.Owner, pool.Repo, pool.Branch, name, ctx).ConfigureAwait(
+			false
+		);
+		switch (result)
+		{
+			case NotFound notFound:
+				_logger.LogDebug("Could not fetch the changelog entry {FileName}: {Message}", name, notFound.Description);
+				break;
+			case Failed failed:
+				_logger.LogDebug("Could not fetch the changelog entry {FileName}: {Message}", name, failed.Reason);
+				break;
+		}
 
-		return (result, result is null && captured.Count > 0 && captured.TrueForAll(
-			IsNamedFetchNotFound
-		), result is null && captured.Exists(IsPermanentFetchFailure));
+		return result;
 	}
 
 	private List<string> DistinctFileNames(IReadOnlyList<string> paths) =>
@@ -512,8 +512,6 @@ public class ChangelogBundleAmendService(
 				RegexOptions.None,
 				RegexTimeouts.MatchTimeout
 			);
-
-	private static bool IsNamedFetchNotFound(string message) => message.Contains("404 Not Found", StringComparison.Ordinal);
 
 	private async Task<IReadOnlyList<SourcedChangelog>?> SourceInputFilesAsync(
 		IDiagnosticsCollector collector,
@@ -674,34 +672,32 @@ public class ChangelogBundleAmendService(
 			return null;
 		}
 
-		var fatal = false;
-		var fetched = await _bundleFetcher.FetchNamedBundleAsync(
-			baseUri,
-			product,
-			fileName,
-			msg =>
-			{
-				fatal = true;
-				collector.EmitError(bundlePath, msg);
-			},
-			ctx
-		).ConfigureAwait(false);
+		var fetch = await _bundleFetcher.FetchNamedBundleAsync(baseUri, product, fileName, ctx).ConfigureAwait(false);
+		switch (fetch)
+		{
+			case NotFound notFound:
+				collector.EmitError(bundlePath, notFound.Description);
+				return null;
+			case Failed failed:
+				collector.EmitError(bundlePath, failed.Reason);
+				return null;
+		}
 
-		if (fatal || fetched is null)
-			return null;
+		if (fetch is not Fetched<CdnNamedBundle> { Value: var fetched })
+			throw new InvalidOperationException("FetchResult has no value");
 
 		try
 		{
-			var bundle = ReleaseNotesSerialization.DeserializeBundle(fetched.Value.Content);
+			var bundle = ReleaseNotesSerialization.DeserializeBundle(fetched.Content);
 			return new ResolvedParent
 			{
 				Bundle = bundle,
-				FileName = fetched.Value.FileName,
-				BaseName = _fileSystem.Path.GetFileNameWithoutExtension(fetched.Value.FileName),
-				Extension = _fileSystem.Path.GetExtension(fetched.Value.FileName),
+				FileName = fetched.FileName,
+				BaseName = _fileSystem.Path.GetFileNameWithoutExtension(fetched.FileName),
+				Extension = _fileSystem.Path.GetExtension(fetched.FileName),
 				IsCdn = true,
 				CdnProduct = product,
-				PublishedAmends = [new TreeAmends(product, [.. fetched.Value.AmendSidecars.Select(a => (a.FileName, a.Content))])]
+				PublishedAmends = [new TreeAmends(product, [.. fetched.AmendSidecars.Select(a => (a.FileName, a.Content))])]
 			};
 		}
 		catch (Exception ex) when (ReadFailure.Matches(ex))
@@ -1201,21 +1197,21 @@ public class ChangelogBundleAmendService(
 			var downloaded = new List<(string FileName, string Content)>();
 			foreach (var file in published.Amends)
 			{
-				var errors = new List<string>();
-				var fetched = await _bundleFetcher.FetchPublishedFileAsync(
-					request.BaseUri,
-					published.Product,
-					file,
-					errors.Add,
-					ctx
-				).ConfigureAwait(false);
-				if (fetched is null)
+				var fetch = await _bundleFetcher.FetchPublishedFileAsync(request.BaseUri, published.Product, file, ctx).ConfigureAwait(
+					false
+				);
+				if (fetch is not Fetched<CdnChangelogEntry> { Value: var fetched })
 				{
 					_logger.LogWarning(
 						"Could not download the published amend {File} for product {Product}: {Errors}",
 						file.File,
 						published.Product,
-						string.Join(" ", errors)
+						fetch switch
+						{
+							NotFound notFound => notFound.Description,
+							Failed failed => failed.Reason,
+							_ => string.Empty
+						}
 					);
 					collector.EmitError(
 						request.BundlePath,
@@ -1228,17 +1224,17 @@ public class ChangelogBundleAmendService(
 				}
 
 				if (
-					!BundleAmendMerger.IsNotesAmendFile(fetched.Value.FileName)
+					!BundleAmendMerger.IsNotesAmendFile(fetched.FileName)
 					&& !TryAddPublishedAmend(
 						numbered,
-						new PublishedAmend(fetched.Value.FileName, fetched.Value.Content, published.Product),
+						new PublishedAmend(fetched.FileName, fetched.Content, published.Product),
 						request.BundlePath,
 						collector
 					)
 				)
 					return null;
 
-				downloaded.Add((fetched.Value.FileName, fetched.Value.Content));
+				downloaded.Add((fetched.FileName, fetched.Content));
 			}
 
 			trees.Add(new TreeAmends(published.Product, downloaded));

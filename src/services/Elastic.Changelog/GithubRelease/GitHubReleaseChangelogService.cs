@@ -551,29 +551,28 @@ public class GitHubReleaseChangelogService(
 		if (context.CdnBaseUri is null)
 			return false;
 
-		CdnChangelogEntry? entry;
-		try
+		var fetch = await _entryFetcher.FetchPrEntryAsync(
+			context.CdnBaseUri,
+			context.CdnOwner,
+			context.Repo,
+			context.CdnBranch,
+			pr.Number,
+			ctx
+		).ConfigureAwait(false);
+		switch (fetch)
 		{
-			entry = await _entryFetcher.FetchPrEntryAsync(
-				context.CdnBaseUri,
-				context.CdnOwner,
-				context.Repo,
-				context.CdnBranch,
-				pr.Number,
-				ctx
-			).ConfigureAwait(false);
-		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
-		{
-			collector.EmitWarning(
-				string.Empty,
-				$"PR #{pr.Number}: could not fetch CDN changelog entry; will synthesize from PR metadata. {ex.Message}"
-			);
-			return false;
+			case Failed failed:
+				collector.EmitWarning(
+					string.Empty,
+					$"PR #{pr.Number}: could not fetch CDN changelog entry; will synthesize from PR metadata. {failed.Reason}"
+				);
+				return false;
+			case NotFound:
+				return false;
 		}
 
-		if (entry is not { } cdnEntry)
-			return false;
+		if (fetch is not Fetched<CdnChangelogEntry> { Value: var cdnEntry })
+			throw new InvalidOperationException("FetchResult has no value");
 
 		// Validate the fetched YAML before writing — an unparseable entry must surface as an error
 		// and fall through to synthesis rather than writing a malformed file verbatim.

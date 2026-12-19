@@ -92,6 +92,24 @@ A caller that owns a collector and has a `ConstraintReport` writes it with `coll
 
 `BufferingDiagnosticsCollector` holds diagnostics unfiltered, for a parser that writes to a collector whose findings a loader must return.
 
+## Fetchers: what a fetch came to
+
+A fetcher is a type named `*Fetcher` or `*Client`, or any type that holds an `HttpClient`, an `HttpMessageHandler` or an `IHttpClientFactory`. It never hands back a nullable payload, a `bool` plus an `out` value, a tuple with a flag or a nullable (`(T?, string?)`) or a record that pairs a flag with a nullable: each lets "the server failed" pass for "there is nothing there". It returns `FetchResult<T>` (`Elastic.Documentation/Diagnostics/FetchResult.cs`), next to `ReadResult<T>`, a union of:
+
+- `Fetched<T>(Value)`.
+- `NotFound(Description)`: the server says it does not exist (HTTP 404). Not a failure; the caller decides what no resource means.
+- `Failed(Reason)`: no answer about the resource: a transport error, a timeout, a status other than success or 404, a body that cannot be read or parsed. `Reason` names the URL and the cause in plain words. `Status` holds the HTTP status when the server answered, so a retry policy reads it rather than the text.
+
+Rules:
+
+- `HttpFetch` (`Elastic.Documentation/Http`) is the one place that turns an HTTP exchange into a `FetchResult`. A timeout of the client (its token not cancelled) is `Failed`; cancellation by the caller's token still throws `OperationCanceledException`.
+- Never classify `Failed` as `NotFound` or the reverse. Never write or overwrite on the strength of a `Failed` fetch, and a gate on a fetch fails closed.
+- When many items are fetched, one failure never stops the others: it is reported with its URL and the rest carry on.
+- Retries and timeouts keep their values; the retry loop reads `Failed.Status`.
+- A caller that treats two cases alike says so in its own match arm. CS8509 makes a missing case an error.
+
+`FetcherReturnConventionTests` (Elastic.Documentation.Build.Tests) scans the product assemblies and fails on a public method of a fetcher that breaks the rule, except the sorted, commented debt list in the test, which may only shrink.
+
 ## Check: a record built elsewhere
 
 `CheckExtensions.Check<T>(this T value, string file)` is in `Elastic.Documentation/Diagnostics`, next to `Loaded<T>`. It runs `T.Constraints.Report(value)` once and returns `Loaded<T>` with the findings as diagnostics (a rule's own file wins, otherwise `file`). Loaders call it after `map`; a service calls it on a record or stage type it built itself: `new SomeStage(record).Check(file).Findings`.

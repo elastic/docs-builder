@@ -18,6 +18,9 @@
     <ProjectReference Include="..\..\src\services\search\Elastic.Documentation.Search\Elastic.Documentation.Search.csproj" />
     <ProjectReference Include="..\..\src\authoring\Elastic.Documentation.Refactor\Elastic.Documentation.Refactor.csproj" />
     <ProjectReference Include="..\..\src\authoring\Elastic.LegacyDocs.Migration\Elastic.LegacyDocs.Migration.csproj" />
+    <!-- Referenced so FetcherReturnConventionTests scans the API gateways and the essc client too. -->
+    <ProjectReference Include="..\..\src\api\Elastic.Documentation.Api\Elastic.Documentation.Api.csproj" />
+    <ProjectReference Include="..\..\src\tooling\essc\essc.csproj" />
   </ItemGroup>
 
 </Project>
