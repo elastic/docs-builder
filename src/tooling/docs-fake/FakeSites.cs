@@ -78,7 +78,7 @@ public static class FakeSites
 		var site = await FakeIsolatedSite.BuildAsync(world, null, ct);
 		return FromFiles(
 			"isolated",
-			"One repository built as a single documentation set, as <code>docs-builder</code> does with no command.",
+			"One repository built as a single documentation set, as docs-builder does with no command.",
 			"/",
 			site.FileSystem,
 			site.OutputRoot,
@@ -95,7 +95,7 @@ public static class FakeSites
 		{
 			Kind = "changelog",
 			Description =
-				"The release notes CDN: <code>/bundle/{product}/registry.json</code> and a bundle for each release. Build with <code>DOCS_BUILDER_CHANGELOG_CDN</code> set to this address.",
+				"The release notes CDN: /bundle/{product}/registry.json and a bundle for each release. Build with DOCS_BUILDER_CHANGELOG_CDN set to this address.",
 			StartPath = $"/bundle/{registry.Products[0]}/registry.json",
 			Files = [.. registry.Files.Keys.Select(k => k.TrimStart('/'))],
 			Errors = [],

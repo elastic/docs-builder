@@ -23,6 +23,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ServiceDefaults;
 using Elastic.Documentation.Site.FileProviders;
+using Elastic.Documentation.Site.Hosting;
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.IO;
 using Elastic.ApiExplorer.StyleGuide;
@@ -192,7 +193,7 @@ public class DocumentationWebHost
 
 		_ = _webApplication.UseRouting();
 
-		_webApplication.MapStyleGuide(Context);
+		_webApplication.MapStyleGuide(Context, html => LiveReloadHtml(html));
 
 		_ = _webApplication.MapGet(
 			"/",

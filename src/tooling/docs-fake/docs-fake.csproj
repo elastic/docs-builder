@@ -12,11 +12,19 @@
     <PublishTrimmed>true</PublishTrimmed>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <NoWarn>$(NoWarn);SYSLIB1100;SYSLIB1101</NoWarn>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <InterceptorsPreviewNamespaces>$(InterceptorsPreviewNamespaces);Microsoft.AspNetCore.Http.Generated</InterceptorsPreviewNamespaces>
+    <EnableDefaultRazorSlices>false</EnableDefaultRazorSlices>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Nullean.Argh.Hosting" />
+    <PackageReference Include="RazorSlices" />
     <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RazorSlice Include="**/*.cshtml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);**/_ViewImports.cshtml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -26,6 +34,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Elastic.Documentation.Fakes\Elastic.Documentation.Fakes.csproj" />
     <ProjectReference Include="..\..\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
+    <ProjectReference Include="..\..\Elastic.Documentation.Site\Elastic.Documentation.Site.csproj" />
+    <ProjectReference Include="..\..\Elastic.Documentation.Site.Hosting\Elastic.Documentation.Site.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

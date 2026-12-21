@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The routes of the living style guide and the state browser, shared by docs-builder serve and docs-fake. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Elastic.Documentation.Site.Hosting</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <InterceptorsPreviewNamespaces>$(InterceptorsPreviewNamespaces);Microsoft.AspNetCore.Http.Generated</InterceptorsPreviewNamespaces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Elastic.ApiExplorer\Elastic.ApiExplorer.csproj" />
+    <ProjectReference Include="..\Elastic.Codex\Elastic.Codex.csproj" />
+    <ProjectReference Include="..\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
+    <ProjectReference Include="..\Elastic.Documentation.Site\Elastic.Documentation.Site.csproj" />
+    <ProjectReference Include="..\Elastic.Markdown\Elastic.Markdown.csproj" />
+  </ItemGroup>
+
+</Project>

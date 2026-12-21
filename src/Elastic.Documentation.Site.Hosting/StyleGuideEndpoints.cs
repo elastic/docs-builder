@@ -12,14 +12,18 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
-namespace Documentation.Builder.Http;
+namespace Elastic.Documentation.Site.Hosting;
 
 /// <summary>The routes of the living design-system guide and the state browser, so a test host can serve them without the documentation server.</summary>
 public static class StyleGuideEndpoints
 {
 	// The living design-system guide. It renders the same Razor components as the site, so it is a dev-server route regardless of feature flags.
-	public static void MapStyleGuide(this IEndpointRouteBuilder app, BuildContext context)
+	/// <param name="app">The routes to add the guide to.</param>
+	/// <param name="context">The build context the samples borrow their configuration from.</param>
+	/// <param name="respond">Wraps a page in a response: a dev server adds its live reload script. By default the page is sent as it is.</param>
+	public static void MapStyleGuide(this IEndpointRouteBuilder app, BuildContext context, Func<string, IResult>? respond = null)
 	{
+		respond ??= html => Results.Content(html, "text/html; charset=utf-8");
 		MarkdownComponentSections.Register();
 		var hashes = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context));
 
@@ -27,9 +31,7 @@ public static class StyleGuideEndpoints
 
 		// ?family= and ?theme= pin the look of any page the guide serves.
 		IResult Page(string html, HttpRequest request) =>
-			DocumentationWebHost.LiveReloadHtml(
-				StyleGuideLook.Apply(html, request.Query["family"], request.Query["theme"], request.Query["open"])
-			);
+			respond(StyleGuideLook.Apply(html, request.Query["family"], request.Query["theme"], request.Query["open"]));
 
 		async Task<IResult> Serve(string? page, HttpRequest request, Cancel ctx)
 		{

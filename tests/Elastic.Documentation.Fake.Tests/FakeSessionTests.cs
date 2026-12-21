@@ -65,9 +65,9 @@ public class FakeSessionTests
 		using var session = new FakeSession(4000);
 
 		await session.RebuildAsync(Small with { Broken = BrokenChoice.BadRedirect }, ct);
-		var broken = LandingPage.Render(session);
+		var broken = await LandingPage.RenderAsync(session);
 		await session.RebuildAsync(Small, ct);
-		var clean = LandingPage.Render(session);
+		var clean = await LandingPage.RenderAsync(session);
 
 		broken.Should().Contain("nowhere.md").And.Contain("class=\"error\"");
 		clean.Should().NotContain("class=\"error\"");
@@ -151,13 +151,58 @@ public class FakeSessionTests
 	}
 
 	[Test]
-	public void Options_WithThePreviewChosen_PutTheFlagInTheAssemblerConfigurationAndOnTheForm()
+	public async Task Options_WithThePreviewChosen_PutTheFlagInTheAssemblerConfigurationAndOnTheForm()
 	{
 		var options = FakeOptions.FromQuery(name => name == "preview" ? "on" : null, Small);
 
 		options.NavigationPreview.Should().BeTrue();
 		options.Build(crossLinks: true).Content.AssemblerYaml.Should().Contain("navigation-preview: true");
 		Small.Build(crossLinks: true).Content.AssemblerYaml.Should().NotContain("navigation-preview");
-		LandingPage.Render(new FakeSession(4100)).Should().NotContain("name=\"preview\" type=\"checkbox\" checked");
+		(await LandingPage.RenderAsync(new FakeSession(4100))).Should().NotContain("name=\"preview\" type=\"checkbox\" checked");
+	}
+
+	[Test]
+	public async Task StartRebuild_ReturnsAtOnceAndEverySiteMovesFromQueuedThroughToBuilt()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		using var session = new FakeSession(4200);
+
+		var running = session.StartRebuild(Small);
+		var during = session.Statuses.Select(s => s.State).ToArray();
+		session.Building.Should().BeTrue();
+		during.Should().OnlyContain(s => s == SiteState.Queued || s == SiteState.Building);
+
+		await running.WaitAsync(ct);
+
+		session.Building.Should().BeFalse();
+		session.Statuses.Should().OnlyContain(s => s.State == SiteState.Built && s.Files > 0);
+		LandingPage.StatusOf(session).Sites.Should().OnlyContain(s => s.State == "Built");
+	}
+
+	[Test]
+	public async Task StartRebuild_WhileOneRuns_CancelsItAndTheLastOptionsWin()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		using var session = new FakeSession(4300);
+
+		_ = session.StartRebuild(Small with { Seed = 1 });
+		await session.StartRebuild(Small with { Seed = 2 }).WaitAsync(ct);
+
+		session.Options.Seed.Should().Be(2);
+		session.Statuses.Should().OnlyContain(s => s.State == SiteState.Built);
+	}
+
+	[Test]
+	public async Task Cards_OfABuiltSession_ShowOneCardForEachSiteWithItsStatus()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		using var session = new FakeSession(4400);
+		await session.RebuildAsync(Small, ct);
+
+		var cards = await LandingPage.RenderCardsAsync(session);
+
+		cards.Should().Contain("data-state=\"Built\"");
+		cards.Split("class=\"landing-card\"").Length.Should().Be(FakeSites.Kinds.Length + 1);
+		cards.Should().Contain("http://localhost:4401/docs/");
 	}
 }
