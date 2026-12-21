@@ -165,6 +165,21 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 
 	internal static void CheckApiLink(ParserContext context, string? url, int zeroBasedLine, int column)
 	{
+		if (!context.SkipValidation && DuplicateSlashCheck.GetError(url) is { } error)
+			context
+				.Build
+				.Collector
+				.Write(new Diagnostic
+				{
+					Severity = Severity.Error,
+					File = context.MarkdownSourcePath.FullName,
+					OriginalSourceFile = context.OriginalSourcePath?.FullName,
+					Line = zeroBasedLine + 1,
+					Column = Math.Max(column, 1),
+					Length = url!.Length,
+					Message = error
+				});
+
 		if (
 			context.SkipValidation
 			|| ApiLinkCheck.GetHint(
