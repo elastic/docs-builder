@@ -28,7 +28,7 @@ public class FakeWorldDslTests
 					.Page("internal.md", "# Internal\n\nNot in the navigation.\n")
 					.Hidden("internal.md")
 					.Redirect("old-search.md", "page-01.md")
-					.LinksTo("alpha-000", "page-01.md", "section-1")
+					.LinksTo("alpha-000", "page-01.md", FakeText.SectionAnchor(1, "alpha-000", 1, 1, 2))
 			);
 
 	[Test]
