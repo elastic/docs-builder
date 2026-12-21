@@ -24,6 +24,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="large">A large world: 40 products of 40 pages each.</param>
 	/// <param name="extraLarge">An extra-large world: 150 products of 120 pages each. The default is medium: 10 products of 12 pages each.</param>
 	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="links">Which products link to which.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
@@ -40,6 +41,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool large = false,
 		bool extraLarge = false,
 		int seed = 1,
+		SyntaxMode syntax = SyntaxMode.Some,
 		LinksChoice links = LinksChoice.Mesh,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
@@ -56,7 +58,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			navigation,
 			versioned,
 			broken,
-			navigationPreview
+			navigationPreview,
+			syntax
 		);
 		using var session = new FakeSession(port);
 		await session.RebuildAsync(options, ct);
@@ -73,6 +76,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="large">A large world: 40 products of 40 pages each.</param>
 	/// <param name="extraLarge">An extra-large world: 150 products of 120 pages each. The default is medium: 10 products of 12 pages each.</param>
 	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="links">Which products link to which.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
@@ -90,6 +94,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool large = false,
 		bool extraLarge = false,
 		int seed = 1,
+		SyntaxMode syntax = SyntaxMode.Some,
 		LinksChoice links = LinksChoice.Mesh,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
@@ -102,7 +107,16 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	) =>
 		await RunAsync(
 			"assembler",
-			new FakeOptions(FakeOptions.SizeOf(small, large, extraLarge), seed, links, navigation, versioned, broken, navigationPreview),
+			new FakeOptions(
+				FakeOptions.SizeOf(small, large, extraLarge),
+				seed,
+				links,
+				navigation,
+				versioned,
+				broken,
+				navigationPreview,
+				syntax
+			),
 			output,
 			serve,
 			port,
@@ -118,6 +132,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="large">A large world: 40 repositories of 40 pages each.</param>
 	/// <param name="extraLarge">An extra-large world: 150 repositories of 120 pages each. The default is medium: 10 repositories of 12 pages each.</param>
 	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
 	/// <param name="output">Also write the codex to this folder.</param>
@@ -132,6 +147,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool large = false,
 		bool extraLarge = false,
 		int seed = 1,
+		SyntaxMode syntax = SyntaxMode.Some,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
@@ -147,7 +163,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 				LinksChoice.Islands,
 				navigation,
 				versioned,
-				BrokenChoice.None
+				BrokenChoice.None,
+				Syntax: syntax
 			),
 			output,
 			serve,
@@ -164,6 +181,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="large">A large world: 40 pages in the documentation set.</param>
 	/// <param name="extraLarge">An extra-large world: 120 pages in the documentation set. The default is medium: 12 pages.</param>
 	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
 	/// <param name="output">Also write the site to this folder.</param>
@@ -178,6 +196,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool large = false,
 		bool extraLarge = false,
 		int seed = 1,
+		SyntaxMode syntax = SyntaxMode.Some,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
@@ -193,7 +212,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 				LinksChoice.Islands,
 				navigation,
 				versioned,
-				BrokenChoice.None
+				BrokenChoice.None,
+				Syntax: syntax
 			),
 			output,
 			serve,

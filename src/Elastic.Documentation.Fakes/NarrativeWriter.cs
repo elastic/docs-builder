@@ -20,7 +20,7 @@ internal sealed record NarrativePlan(
 /// <c>maxDepth</c> levels, with listing pages on some of them, a release notes folder for every product and a reference page that
 /// lists the products. The products are not part of it: they are mounted under <c>reference</c> by the navigation.
 /// </summary>
-internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int maxDepth)
+internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int maxDepth, SyntaxMode syntax = SyntaxMode.None)
 {
 	private static readonly string Narrative = NarrativeRepository.RepositoryName;
 
@@ -84,7 +84,7 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 		for (var page = 1; page <= pages; page++)
 		{
 			var path = $"{directory}/page-{page:00}.md";
-			_ = content.File(Narrative, path, Page(path, page));
+			_ = content.File(Narrative, path, Page(path, page) + SyntaxOf(path, page));
 			_ = yaml.Append(CultureInfo.InvariantCulture, $"{pad}- file: page-{page:00}.md\n");
 		}
 		if (level >= depth)
@@ -118,6 +118,17 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 				);
 		}
 		return yaml.ToString();
+	}
+
+	/// <summary>The syntax pieces of a page, with the files they need written to the narrative repository.</summary>
+	private string SyntaxOf(string path, int page)
+	{
+		if (syntax == SyntaxMode.None)
+			return string.Empty;
+		var pieces = FakeSyntax.PickFor(seed, path, page);
+		foreach (var (file, text) in pieces.SelectMany(p => p.Files ?? new Dictionary<string, string>()))
+			_ = content.File(Narrative, file, text);
+		return FakeSyntax.Append(pieces);
 	}
 
 	private string Index(string place, bool listing) =>

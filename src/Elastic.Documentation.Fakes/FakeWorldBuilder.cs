@@ -22,6 +22,7 @@ public sealed class FakeWorldBuilder
 	private NavigationShape _navigation = NavigationShape.Flat;
 	private bool _versioned;
 	private bool _navigationPreview;
+	private SyntaxMode _syntax;
 	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
@@ -62,6 +63,13 @@ public sealed class FakeWorldBuilder
 	public FakeWorldBuilder NavigationPreview()
 	{
 		_navigationPreview = true;
+		return this;
+	}
+
+	/// <summary>Puts pieces of the syntax guide on the generated pages: admonitions, tabs, code with callouts, tables, math, diagrams and more. <see cref="SyntaxMode.All"/> adds a page for each piece.</summary>
+	public FakeWorldBuilder Syntax(SyntaxMode mode)
+	{
+		_syntax = mode;
 		return this;
 	}
 
@@ -106,7 +114,7 @@ public sealed class FakeWorldBuilder
 	public FakeWorld Build()
 	{
 		var specs = SpecsOf();
-		var options = new WorldOptions(_links, _navigation, _versioned, _faults, _navigationPreview);
+		var options = new WorldOptions(_links, _navigation, _versioned, _faults, _navigationPreview, _syntax);
 		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
 
 		return new FakeWorld
