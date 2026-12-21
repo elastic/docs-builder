@@ -96,6 +96,10 @@ var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: w
 
 The world's `Products`, `Content.LinkRegistry()` and `Content.LinkManifests()` are real entities, so a property test can check them against their constraints. The tests in `tests/Elastic.Documentation.Build.Tests/FakeWorldTests.cs` do this over many seeds.
 
+## Checking that a build reaches nothing
+
+`NoIoGuard.RunAsync` (in `tests-shared`) runs a build and reports every network connection that got past the handlers a test injected and every file written to the real temp or application data folder. `FakeWorldNoIoTests` runs the assembler, codex and isolated builds under it. The guard finds IO that exists; it cannot prove there is none, because an `HttpClient` built before it starts, or one that ignores the default proxy, is not seen. Run tests that use it with `[NotInParallel]`: the proxy and the temp folder are process-wide.
+
 ## Journeys
 
 The journey target can serve a fake world. Run the journeys under `journeys/fake` against one of the three builds:
