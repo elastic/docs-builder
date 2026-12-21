@@ -76,12 +76,14 @@ public static class FakeCodexSite
 		_ = await service.BuildAll(context, new CodexCloneResult(checkouts, new LinkRegistry { Repositories = [] }), codexFileSystem, ctx);
 		await collector.StopAsync(ctx);
 
-		var files = fileSystem
-			.Directory
-			.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
-			.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
-			.Order(StringComparer.Ordinal)
-			.ToArray();
+		var files = !fileSystem.Directory.Exists(OutputRoot)
+			? []
+			: fileSystem
+				.Directory
+				.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
+				.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
+				.Order(StringComparer.Ordinal)
+				.ToArray();
 		return new FakeCodexSiteResult(fileSystem, OutputRoot, output.Diagnostics, files);
 	}
 

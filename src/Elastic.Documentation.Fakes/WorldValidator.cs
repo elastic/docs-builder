@@ -22,8 +22,6 @@ internal sealed class WorldValidator(FakeSiteContent content, IReadOnlyList<Prod
 				Require(!files.ContainsKey(from), $"{spec.Id}: the redirect source '{from}' is a page that exists.");
 				Require(files.ContainsKey(to), $"{spec.Id}: the redirect '{from}' points at '{to}', which does not exist.");
 			}
-			foreach (var path in files.Keys.Where(p => p.Count(c => c == '/') > 1))
-				throw new InvalidOperationException($"{spec.Id}: the page '{path}' is more than one folder deep.");
 			foreach (var (product, page, anchor) in spec.Links)
 				RequireHeading(spec.Id, product, page, anchor);
 		}

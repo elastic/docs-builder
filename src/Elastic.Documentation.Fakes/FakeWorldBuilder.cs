@@ -18,7 +18,10 @@ public sealed class FakeWorldBuilder
 	private readonly List<ProductSpec> _specs = [];
 	private readonly List<(string Repository, string Path, string Markdown)> _loosePages = [];
 	private int _seed = 1;
-	private bool _crossLinks = true;
+	private LinkTopology _links = LinkTopology.Mesh;
+	private NavigationShape _navigation = NavigationShape.Flat;
+	private bool _versioned;
+	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
 
@@ -38,9 +41,36 @@ public sealed class FakeWorldBuilder
 	}
 
 	/// <summary>Leaves out the links between repositories, for a build that cannot resolve them, such as a codex.</summary>
-	public FakeWorldBuilder WithoutCrossLinks()
+	public FakeWorldBuilder WithoutCrossLinks() => Links(LinkTopology.Islands);
+
+	/// <summary>Chooses which products link to which, for example <c>LinkTopology.HubAndSpoke()</c> or <c>LinkTopology.Chain</c>. The default is a mesh.</summary>
+	public FakeWorldBuilder Links(LinkTopology topology)
 	{
-		_crossLinks = false;
+		_links = topology;
+		return this;
+	}
+
+	/// <summary>Chooses how pages sit in the table of contents, for example <c>NavigationShape.Deep(3)</c> or <c>NavigationShape.Realistic</c>. The default is flat.</summary>
+	public FakeWorldBuilder Navigation(NavigationShape shape)
+	{
+		_navigation = shape;
+		return this;
+	}
+
+	/// <summary>Gives the generated pages <c>applies_to</c> that changes from page to page: lifecycles and versions of the stack, and serverless on some.</summary>
+	public FakeWorldBuilder Versioned()
+	{
+		_versioned = true;
+		return this;
+	}
+
+	/// <summary>
+	/// Puts the faults into the world after it is checked, so a build reports them: <see cref="FakeWorld.Faults"/> says where each is.
+	/// The faults go into the first two products. A build can stop at the first kind of mistake it checks, a bad redirect before the pages, so one fault in a world shows each one.
+	/// </summary>
+	public FakeWorldBuilder Broken(Fault faults)
+	{
+		_faults |= faults;
 		return this;
 	}
 
@@ -68,8 +98,8 @@ public sealed class FakeWorldBuilder
 	public FakeWorld Build()
 	{
 		var specs = SpecsOf();
-		var shape = _crossLinks ? _shape : _shape with { CrossLinksPerPage = 0 };
-		var plan = new WorldGenerator(_seed, shape).Generate(specs, _loosePages);
+		var options = new WorldOptions(_links, _navigation, _versioned, _faults);
+		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
 
 		return new FakeWorld
 		{
@@ -89,7 +119,8 @@ public sealed class FakeWorldBuilder
 				).ToFrozenDictionary(p => p.Id, StringComparer.Ordinal)
 			},
 			Content = plan.Content,
-			CrossLinks = plan.CrossLinks
+			CrossLinks = plan.CrossLinks,
+			Faults = plan.Faults
 		};
 	}
 
