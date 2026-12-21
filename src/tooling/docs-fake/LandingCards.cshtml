@@ -1,0 +1,23 @@
+@inherits RazorSlice<LandingModel>
+@foreach (var card in Model.Cards)
+{
+	<div class="landing-card" data-kind="@card.Kind" data-state="@card.State">
+		@await RenderPartialAsync(_Card.Create(new CardModel
+		{
+			Title = card.Kind,
+			Description = card.Description,
+			Href = card.Href,
+			Eyebrow = card.StatusText,
+			CtaLabel = "Open",
+			Primary = card.State == SiteState.Built
+		}))
+		@foreach (var error in card.Errors.Take(3))
+		{
+			<p class="error">@await RenderPartialAsync(_Badge.Create(new BadgeModel { Text = "error", Tone = Tone.Danger })) @error</p>
+		}
+		@if (card.Errors.Count > 3)
+		{
+			<p>and @(card.Errors.Count - 3) more</p>
+		}
+	</div>
+}

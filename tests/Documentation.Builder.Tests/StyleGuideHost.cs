@@ -4,13 +4,13 @@
 
 using System.Collections.Frozen;
 using System.IO.Abstractions;
-using Documentation.Builder.Http;
 using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Search;
+using Elastic.Documentation.Site.Hosting;
 using Elastic.Documentation.Versions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
