@@ -30,6 +30,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
 	/// <param name="broken">Put one mistake into the assembled world, to see it reported.</param>
 	/// <param name="navigationPreview">Build the assembled site with the <c>NAVIGATION_PREVIEW</c> feature flag on.</param>
+	/// <param name="noRandomVersions">Build every versioning system at 9.0.0, and give products no versioning system, instead of versions from the seed.</param>
 	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer of the assembled site.</param>
 	/// <param name="port">Port of the landing page. Default: 4000.</param>
 	[CommandIntent(Intent.Idempotent)]
@@ -49,6 +50,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		BrokenChoice broken = BrokenChoice.None,
 		bool navigationPreview = false,
 		bool noApi = false,
+		bool noRandomVersions = false,
 		int port = 4000,
 		CancellationToken ct = default
 	)
@@ -62,7 +64,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			broken,
 			navigationPreview,
 			syntax,
-			!noApi
+			!noApi,
+			!noRandomVersions
 		);
 		using var session = new FakeSession(port);
 		await session.RebuildAsync(options, ct);
@@ -85,6 +88,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
 	/// <param name="broken">Put one mistake into the world, to see it reported.</param>
 	/// <param name="navigationPreview">Build the site with the <c>NAVIGATION_PREVIEW</c> feature flag on.</param>
+	/// <param name="noRandomVersions">Build every versioning system at 9.0.0, and give products no versioning system, instead of versions from the seed.</param>
 	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer.</param>
 	/// <param name="output">Also write the site to this folder.</param>
 	/// <param name="serve">Serve the site at <c>http://localhost:4000</c> until stopped.</param>
@@ -105,6 +109,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		BrokenChoice broken = BrokenChoice.None,
 		bool navigationPreview = false,
 		bool noApi = false,
+		bool noRandomVersions = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		bool serve = false,
 		int port = 4000,
@@ -121,7 +126,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 				broken,
 				navigationPreview,
 				syntax,
-				!noApi
+				!noApi,
+				!noRandomVersions
 			),
 			output,
 			serve,
