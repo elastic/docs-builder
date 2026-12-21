@@ -93,4 +93,37 @@ public class FakeCommandsTests
 			output.Delete(true);
 		}
 	}
+
+	[Test]
+	public async Task Snapshot_OfASmallWorld_WritesEverySiteAndTheManifestAndExitsCleanly()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var output = Directory.CreateTempSubdirectory("fake-snapshot-");
+		try
+		{
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Snapshot(output, small: true, seed: 2, ct: ct);
+
+			exit.Should().Be(0);
+			foreach (var kind in FakeSites.Kinds)
+				Directory.Exists(Path.Join(output.FullName, kind)).Should().BeTrue(kind);
+			File
+				.ReadAllText(Path.Join(output.FullName, "manifest.json"))
+				.Should()
+				.Contain("\"kind\": \"assembler\"")
+				.And
+				.Contain("\"errors\": []");
+		}
+		finally
+		{
+			output.Delete(true);
+		}
+	}
+
+	[Test]
+	public async Task Snapshot_WithoutAnOutputFolder_SaysSoAndExitsWith2()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+
+		(await new FakeCommands(NullLoggerFactory.Instance).Snapshot(null, small: true, ct: ct)).Should().Be(2);
+	}
 }

@@ -32,7 +32,9 @@ Each named command generates the world, builds it with the real build (the assem
 | `--navigation` | `nested` (default), `flat`, `wide`, `foldered`, `deep`, `realistic`. |
 | `--versioned` | `applies_to` that changes from page to page. |
 | `--broken` | `danglingcrosslink`, `missinganchor` or `badredirect`. Assembler only. |
-| `--output` | Also write the site to this folder. |
+| `--syntax` | `none`, `some` (default) or `all`: pieces of the syntax guide on the pages. |
+| `--no-api`, `--no-layouts`, `--no-random-versions` | Leave out the OpenAPI documents, the hub, not-found and redirect pages, or the versions from the seed. |
+| `--output` | Also write the site to this folder. With no command, `all` writes every site and a manifest. |
 | `--serve`, `--port` | Serve the site from memory. |
 
 | Size | Products | Pages per repository |
@@ -112,6 +114,16 @@ The world's `Products`, `Content.LinkRegistry()` and `Content.LinkManifests()` a
 
 Requests are seen two ways: the runtime's HTTP activity names every request a real handler sends, including one from a client built long before the guard, and the default proxy points at a listener that only counts. A request an injected fake handler answers is not IO. The guard finds IO that exists; it cannot prove there is none, because a raw socket is not seen. `config-runtime` below the application data folder is left out, because every `docs-builder` process on the machine writes there. Run tests that use it with `[NotInParallel]`: the proxy and the temp folder are process-wide.
 
+## Snapshot for CI
+
+`snapshot` builds the assembler, the codex, the isolated site and the release notes CDN and writes them below one folder, each in its own, with a `manifest.json` that says where each site starts, what its build reported and how many files sit in each folder and each type. The frontend bundle is counted apart as `assets`, so the folders describe the world. The same options write the same files, so a job can keep the folder as an artifact or diff two of them. The exit code is 1 when a build reports an error.
+
+```shell
+dotnet run --project src/tooling/docs-fake -- snapshot --small --output .artifacts/fake
+```
+
+`FakeSnapshotTests` compares the manifest of a small world and the pages a browser gets over HTTP from `MemorySiteHost` (the home page, a hub page, the API landing page, a page with syntax pieces) with verified snapshots, and checks the landing host: `/rebuild`, `/status` and the guides.
+
 ## Journeys
 
 The journey target can serve a fake world. Run the journeys under `journeys/fake` against one of the three builds:
@@ -122,4 +134,4 @@ mise run journeys:test:fake codex
 mise run journeys:test:fake isolated
 ```
 
-A journey for a fake world says `# @requires env:fake`, so `docs-journeys` skips it on a real site.
+A journey for a fake world says `# @requires env:fake`, so `docs-journeys` skips it on a real site. The journeys serve `--small --seed 1` with the defaults, so `alpha-000` and `bravo-001` have hub pages and `charlie-002` is a plain one: a change of the generator can move those, and the journeys say which page they expect. `assembler-hub` and `assembler-api` visit a hub page and the API landing page.
