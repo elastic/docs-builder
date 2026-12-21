@@ -14,7 +14,8 @@ internal sealed record WorldOptions(
 	NavigationShape Navigation,
 	bool Versioned,
 	Fault Faults,
-	bool NavigationPreview = false
+	bool NavigationPreview = false,
+	SyntaxMode Syntax = SyntaxMode.None
 )
 {
 	public static WorldOptions Default { get; } = new(LinkTopology.Mesh, NavigationShape.Flat, false, Fault.None);
@@ -60,7 +61,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			NavigationYaml = string.Empty
 		};
 		var depth = Math.Max(shape.NarrativeDepth, options.Navigation.Levels ?? 0);
-		var narrative = new NarrativeWriter(seed, content, Math.Min(depth, 8)).Write(specs, shape.GuideSections);
+		var narrative = new NarrativeWriter(seed, content, Math.Min(depth, 8), options.Syntax).Write(specs, shape.GuideSections);
 		var (navigationYaml, previewYaml, urlPaths) = Compose(repositories, narrative);
 		content.NavigationYaml = navigationYaml;
 		content.NavigationPreviewYaml = previewYaml;
@@ -112,11 +113,15 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		{
 			var path = options.Navigation.PathOf(page);
 			pages[path] = PageMarkdown(spec, path, page, repositories, counts, random, crossLinks);
+			if (options.Syntax != SyntaxMode.None)
+				AddSyntax(pages, path, FakeSyntax.PickFor(seed, spec.Id, page));
 			if (options.Navigation.IsHidden(page))
 				_ = spec.Hidden.Add(path);
 			if (options.Navigation.IsRedirected(page))
 				spec.Redirects[$"moved-page-{page:00}.md"] = path;
 		}
+		if (options.Syntax == SyntaxMode.All && spec.Id == repositories[0])
+			AddSyntaxPages(pages);
 		foreach (var (folder, count) in spec.GeneratedFolders)
 		{
 			pages[$"{folder}/index.md"] = $"# {folder}\n\nPages of {folder}.\n";
@@ -129,7 +134,12 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		}
 		foreach (var (path, markdown) in spec.Pages)
 			pages[path] = markdown;
-		foreach (var folder in pages.Keys.SelectMany(FoldersOf).Distinct().ToArray())
+		foreach (var folder in pages
+			.Keys
+			.Where(k => k.EndsWith(".md", StringComparison.Ordinal))
+			.SelectMany(FoldersOf)
+			.Distinct()
+			.ToArray())
 			_ = pages.TryAdd($"{folder}/index.md", $"# {folder[(folder.LastIndexOf('/') + 1)..]}\n\nPages of {folder}.\n");
 		foreach (var (product, page, anchor) in spec.Links)
 			pages["index.md"] += $"\nSee [{product} {page}]({product}://{page}#{anchor}).\n";
@@ -143,6 +153,23 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 				$"redirects:\n{string.Concat(spec.Redirects.Select(r => $"  '{r.Key}': '{r.Value}'\n"))}"
 			);
 		_ = content.File(repository, "docset.yml", Docset(repository, pages.Keys, spec.Hidden));
+	}
+
+	private static void AddSyntax(Dictionary<string, string> pages, string path, IReadOnlyList<SyntaxPiece> pieces)
+	{
+		pages[path] += FakeSyntax.Append(pieces);
+		foreach (var (file, text) in pieces.SelectMany(p => p.Files ?? new Dictionary<string, string>()))
+			pages[file] = text;
+	}
+
+	private static void AddSyntaxPages(Dictionary<string, string> pages)
+	{
+		foreach (var piece in FakeSyntax.Pieces)
+		{
+			pages[FakeSyntax.PathOf(piece.Id)] = $"# Syntax: {piece.Id}\n\n{piece.Markdown}\n";
+			foreach (var (file, text) in piece.Files ?? new Dictionary<string, string>())
+				pages[file] = text;
+		}
 	}
 
 	private static string IndexMarkdown(ProductSpec spec) => $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";

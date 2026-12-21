@@ -32,13 +32,25 @@ public class FakeSessionTests
 			["links"] = "Hub",
 			["navigation"] = "Deep",
 			["versioned"] = "on",
-			["broken"] = "MissingAnchor"
+			["broken"] = "MissingAnchor",
+			["syntax"] = "All"
 		};
 
 		FakeOptions
 			.FromQuery(name => form.GetValueOrDefault(name), FakeOptions.Default)
 			.Should()
-			.Be(new FakeOptions(WorldSize.Large, 9, LinksChoice.Hub, NavigationChoice.Deep, true, BrokenChoice.MissingAnchor));
+			.Be(
+				new FakeOptions(
+					WorldSize.Large,
+					9,
+					LinksChoice.Hub,
+					NavigationChoice.Deep,
+					true,
+					BrokenChoice.MissingAnchor,
+					false,
+					SyntaxMode.All
+				)
+			);
 		FakeOptions.FromQuery(_ => null, Small).Should().Be(Small with { Versioned = false });
 		FakeOptions.FromQuery(name => name == "links" ? "nonsense" : null, Small).Links.Should().Be(Small.Links);
 	}
