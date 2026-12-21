@@ -31,11 +31,25 @@ using static System.StringComparison;
 
 namespace Elastic.Documentation.Isolated;
 
+/// <summary>What an isolated build reaches outside the process, to replace in a test: each is the real service when left out.</summary>
+public sealed class IsolatedBuildSeams
+{
+	/// <summary>The public link index the cross links resolve against.</summary>
+	public ILinkIndexReader? LinkIndexReader { get; init; }
+
+	/// <summary>The folder the link index cache lives in.</summary>
+	public ApplicationDataFileSystem? ApplicationData { get; init; }
+
+	/// <summary>The handler the release notes CDN is fetched through.</summary>
+	public HttpMessageHandler? ReleaseNotesHandler { get; init; }
+}
+
 public class IsolatedBuildService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	IsolatedBuildSeams? seams = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<IsolatedBuildService>();
@@ -185,13 +199,18 @@ public class IsolatedBuildService(
 		else
 		{
 			using var codexReader = context.Configuration.Registry != DocSetRegistry.Public
-				? new GitLinkIndexReader(context.Configuration.Registry.ToStringFast(true), new ApplicationDataFileSystem())
+				? new GitLinkIndexReader(
+					context.Configuration.Registry.ToStringFast(true),
+					seams?.ApplicationData ?? new ApplicationDataFileSystem()
+				)
 				: null;
 
 			var crossLinkFetcher = new DocSetConfigurationCrossLinkFetcher(
 				logFactory,
 				context.Configuration,
-				codexLinkIndexReader: codexReader
+				seams?.LinkIndexReader,
+				codexReader,
+				seams?.ApplicationData
 			);
 			var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
 			CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
@@ -203,7 +222,7 @@ public class IsolatedBuildService(
 		}
 
 		// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-		var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx);
+		var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx, seams?.ReleaseNotesHandler);
 
 		// always delete output folder on CI
 		var apiSections = new ApiFloatingSectionProvider(context);

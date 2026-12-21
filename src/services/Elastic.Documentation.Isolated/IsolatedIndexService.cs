@@ -16,8 +16,9 @@ public class IsolatedIndexService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
-) : IsolatedBuildService(logFactory, configurationContext, githubActionsService, environmentVariables)
+	IEnvironmentVariables environmentVariables,
+	IsolatedBuildSeams? seams = null
+) : IsolatedBuildService(logFactory, configurationContext, githubActionsService, environmentVariables, seams)
 {
 	private readonly IConfigurationContext _configurationContext = configurationContext;
 

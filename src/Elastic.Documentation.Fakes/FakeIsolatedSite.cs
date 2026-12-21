@@ -46,7 +46,13 @@ public static class FakeIsolatedSite
 			NullLoggerFactory.Instance,
 			configurationContext,
 			new NoOpCoreService(),
-			new FakeEnvironmentVariables()
+			new FakeEnvironmentVariables(),
+			new IsolatedBuildSeams
+			{
+				LinkIndexReader = new FakeLinkIndexReader(world.Content),
+				ApplicationData = new ApplicationDataFileSystem(fileSystem),
+				ReleaseNotesHandler = new ReleaseNotesNotPublishedHandler()
+			}
 		);
 		var docFs = DocumentationFileSystem.Resolve(
 			fileSystem.DirectoryInfo.New($"{Root}/docs"),
