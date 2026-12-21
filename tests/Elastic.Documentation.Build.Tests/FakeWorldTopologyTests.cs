@@ -313,14 +313,52 @@ public class FakeWorldTopologyTests
 			.Equal(new Dictionary<string, string>
 			{
 				["alpha-000"] = "reference/alpha-000",
-				["bravo-001"] = "reference/alpha-000/bravo-001",
-				["charlie-002"] = "reference/alpha-000/charlie-002",
+				["bravo-001"] = "reference/bravo-001",
+				["charlie-002"] = "reference/charlie-002",
 				["delta-003"] = "reference/delta-003",
-				["echo-004"] = "reference/echo-004",
-				["foxtrot-005"] = "reference/foxtrot-005",
-				["golf-006"] = "reference/foxtrot-005/golf-006",
-				["hotel-007"] = "reference/hotel-007",
-				["india-008"] = "reference/hotel-007/india-008",
-				["juliet-009"] = "reference/juliet-009"
+				["echo-004"] = "reference/delta-003/echo-004",
+				["foxtrot-005"] = "reference/delta-003/foxtrot-005",
+				["golf-006"] = "reference/golf-006",
+				["hotel-007"] = "reference/golf-006/hotel-007",
+				["india-008"] = "reference/india-008",
+				["juliet-009"] = "reference/golf-006/hotel-007/juliet-009"
 			});
+
+	[Test]
+	[Arguments(WorldSize.Large)]
+	[Arguments(WorldSize.ExtraLarge)]
+	public void Nested_OfTheDeepestSizes_StaysWithinTheVocabulary(WorldSize size) =>
+		FakeWorldBuilder.Create().Size(size).Seed(1).Navigation(NavigationShape.Nested(6)).Build().PageCount.Should().BePositive();
+
+	[Test]
+	public void Nested_SpreadsAProductsPagesOverNamedFoldersAtSeveralLevels()
+	{
+		var files = Small()
+			.Navigation(NavigationShape.Nested(4))
+			.Product("alpha-000", p => p.Pages(30))
+			.Build()
+			.Content
+			.FilesOf("alpha-000")
+			.Keys;
+
+		files.Should().Contain("page-01.md", "the index links the first page");
+		files.Select(f => f.Count(c => c == '/')).Max().Should().Be(4);
+		files.Where(f => f.EndsWith("/index.md", StringComparison.Ordinal)).Should().HaveCountGreaterThan(5, "branches make many folders");
+	}
+
+	[Test]
+	[Arguments(WorldSize.Small)]
+	[Arguments(WorldSize.Medium)]
+	[Arguments(WorldSize.Large)]
+	public async Task Assemble_AlwaysHasATroubleshootSection(WorldSize size)
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(size).Seed(9).Build();
+
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+
+		site.Files.Should().Contain("docs/troubleshoot/index.html");
+		world.Content.NavigationYaml.Should().Contain("toc: troubleshoot");
+		world.Content.NavigationPreviewYaml.Should().Contain("section: Troubleshoot");
+	}
 }
