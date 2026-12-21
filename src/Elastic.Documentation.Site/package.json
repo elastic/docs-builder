@@ -83,7 +83,7 @@
     "defaults"
   ],
   "dependencies": {
-    "@elastic/eui": "117.0.0",
+    "@elastic/eui": "124.0.0",
     "@elastic/highlightjs-esql": "4.47.0",
     "@elastic/opentelemetry-browser": "1.0.0",
     "@emotion/css": "11.13.5",
