@@ -42,6 +42,16 @@ public class DuplicateSlashFromSubstitutionTests() : InlineTest(
 	[Test]
 	public void FailsOnlyTheLinkThatAddsASlashAfterTheSubstitution() =>
 		Collector.HasOneDoubleSlashError("https://www.elastic.co/docs/api/kibana//operation/operation-exists");
+
+	[Test]
+	public void MeasuresTheErrorByTheUrlAsWritten() =>
+		// The substituted URL is longer than the source, so measuring it would point past the end of the file.
+		Collector
+			.Diagnostics
+			.Single(d => d.Message.Contains("double slash"))
+			.Length
+			.Should()
+			.Be("{{kib-apis}}/operation/operation-exists".Length);
 }
 
 public class DuplicateSlashAutoLinkTests() : InlineTest("""

@@ -105,6 +105,8 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 	private static void ValidateAndProcessLink(LinkInline link, InlineProcessor processor, ParserContext context)
 	{
 		var url = link.Url;
+		// A substituted URL is longer than the text in the source, so a diagnostic measures the URL as written.
+		var writtenLength = url?.Length ?? 1;
 
 		if (url?.Contains("{{") == true)
 		{
@@ -156,6 +158,8 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 
 		if (ValidateExternalUri(link, processor, uri))
 		{
+			if (DuplicateSlashCheck.GetError(url) is { } error)
+				processor.EmitError(link, writtenLength, error);
 			CheckApiLink(context, url, link.Line, link.Column);
 			return;
 		}
@@ -165,21 +169,6 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 
 	internal static void CheckApiLink(ParserContext context, string? url, int zeroBasedLine, int column)
 	{
-		if (!context.SkipValidation && DuplicateSlashCheck.GetError(url) is { } error)
-			context
-				.Build
-				.Collector
-				.Write(new Diagnostic
-				{
-					Severity = Severity.Error,
-					File = context.MarkdownSourcePath.FullName,
-					OriginalSourceFile = context.OriginalSourcePath?.FullName,
-					Line = zeroBasedLine + 1,
-					Column = Math.Max(column, 1),
-					Length = url!.Length,
-					Message = error
-				});
-
 		if (
 			context.SkipValidation
 			|| ApiLinkCheck.GetHint(
