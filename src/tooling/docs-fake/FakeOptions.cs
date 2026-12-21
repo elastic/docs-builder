@@ -46,7 +46,8 @@ public sealed record FakeOptions(
 	bool Versioned,
 	BrokenChoice Broken,
 	bool NavigationPreview = false,
-	SyntaxMode Syntax = SyntaxMode.Some
+	SyntaxMode Syntax = SyntaxMode.Some,
+	bool Api = true
 )
 {
 	public static FakeOptions Default { get; } = new(
@@ -76,7 +77,8 @@ public sealed record FakeOptions(
 			query("versioned") is "on" or "true",
 			Enum.TryParse<BrokenChoice>(query("broken"), true, out var broken) ? broken : fallback.Broken,
 			query("preview") is "on" or "true",
-			Enum.TryParse<SyntaxMode>(query("syntax"), true, out var syntax) ? syntax : fallback.Syntax
+			Enum.TryParse<SyntaxMode>(query("syntax"), true, out var syntax) ? syntax : fallback.Syntax,
+			query("api") is "on" or "true"
 		);
 
 	/// <summary>The world these options describe. A build that cannot resolve links between products takes <paramref name="crossLinks"/> false.</summary>
@@ -93,6 +95,8 @@ public sealed record FakeOptions(
 		_ = builder.Syntax(Syntax);
 		if (NavigationPreview)
 			_ = builder.NavigationPreview();
+		if (crossLinks && Api)
+			_ = builder.Api();
 		if (crossLinks && Broken != BrokenChoice.None)
 			_ = builder.Broken(FaultOf(Broken));
 		return builder.Build();

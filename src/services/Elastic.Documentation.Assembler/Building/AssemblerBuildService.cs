@@ -171,7 +171,7 @@ public class AssemblerBuildService(
 
 		// AssembleAsync has already resolved the docsets' trees, before any generator existed, so their API sections
 		// stayed empty. Attach the generators, then resolve the floating sections again.
-		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav);
+		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav, seams?.VersionIndexClient);
 		await Task.WhenAll(
 			documentationSets.Select(n => n.FloatingSections.Select(section => section.ResolveAsync(ctx))).SelectMany(t => t)
 		);

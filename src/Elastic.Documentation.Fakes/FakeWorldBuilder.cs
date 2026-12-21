@@ -23,6 +23,7 @@ public sealed class FakeWorldBuilder
 	private bool _versioned;
 	private bool _navigationPreview;
 	private SyntaxMode _syntax;
+	private bool _api;
 	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
@@ -63,6 +64,13 @@ public sealed class FakeWorldBuilder
 	public FakeWorldBuilder NavigationPreview()
 	{
 		_navigationPreview = true;
+		return this;
+	}
+
+	/// <summary>Adds OpenAPI documents to the world: the narrative docset declares them and the assembled site gets an API explorer. A bigger world has more and bigger APIs.</summary>
+	public FakeWorldBuilder Api()
+	{
+		_api = true;
 		return this;
 	}
 
@@ -114,7 +122,15 @@ public sealed class FakeWorldBuilder
 	public FakeWorld Build()
 	{
 		var specs = SpecsOf();
-		var options = new WorldOptions(_links, _navigation, _versioned, _faults, _navigationPreview, _syntax);
+		var options = new WorldOptions(
+			_links,
+			_navigation,
+			_versioned,
+			_faults,
+			_navigationPreview,
+			_syntax,
+			_api ? FakeOpenApi.For(_seed, _size, [.. specs.Select(x => x.Id)]) : []
+		);
 		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
 
 		return new FakeWorld

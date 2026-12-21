@@ -15,7 +15,8 @@ internal sealed record WorldOptions(
 	bool Versioned,
 	Fault Faults,
 	bool NavigationPreview = false,
-	SyntaxMode Syntax = SyntaxMode.None
+	SyntaxMode Syntax = SyntaxMode.None,
+	IReadOnlyList<FakeApi>? Apis = null
 )
 {
 	public static WorldOptions Default { get; } = new(LinkTopology.Mesh, NavigationShape.Flat, false, Fault.None);
@@ -57,7 +58,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		);
 		var content = new FakeSiteContent
 		{
-			AssemblerYaml = WithPreview(AssemblerYaml(repositories), options.NavigationPreview),
+			AssemblerYaml = WithFlags(AssemblerYaml(repositories), options.NavigationPreview, options.Apis is { Count: > 0 }),
 			NavigationYaml = string.Empty
 		};
 		var depth = Math.Max(shape.NarrativeDepth, options.Navigation.Levels ?? 0);
@@ -66,7 +67,8 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		content.NavigationYaml = navigationYaml;
 		content.NavigationPreviewYaml = previewYaml;
 		content.UrlPaths = urlPaths;
-		_ = content.File(Narrative, "docset.yml", $"project: {Narrative}\ntoc:\n{narrative.DocsetToc}");
+		content.Apis = options.Apis ?? [];
+		_ = content.File(Narrative, "docset.yml", $"project: {Narrative}\ntoc:\n{narrative.DocsetToc}{ApiDeclarations(content.Apis)}");
 		foreach (var (repository, path, markdown) in loosePages)
 			AddLoosePage(content, specs, repository, path, markdown);
 
@@ -300,15 +302,29 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ string.Concat(repositories.Select(r => $"\n  {r}:"))
 			+ "\n";
 
-	// the flag goes into the environment the builds use, as the environment's own feature_flags do
-	private static string WithPreview(string yaml, bool navigationPreview) =>
-		navigationPreview
-			? yaml.Replace(
-				"    allow_indexing: true\n",
-				"    allow_indexing: true\n    feature_flags:\n      navigation-preview: true\n",
-				StringComparison.Ordinal
-			)
-			: yaml;
+	/// <summary>The <c>api</c> block of the narrative docset: each API is a key with one entry, as the docset schema asks.</summary>
+	private static string ApiDeclarations(IReadOnlyList<FakeApi> apis) =>
+		apis.Count == 0
+			? string.Empty
+			: "api:\n"
+				+ string.Concat(
+					apis.Select(
+						a =>
+							$"  {a.Key}:\n    - spec: {a.SpecFile}\n      product: {a.Product}\n      repository: {FakeOpenApi.Repository}\n"
+					)
+				);
+
+	// the flags go into the environment the builds use, as the environment's own feature_flags do
+	private static string WithFlags(string yaml, bool navigationPreview, bool api)
+	{
+		var flags = string.Concat(
+			navigationPreview ? "      navigation-preview: true\n" : string.Empty,
+			api ? "      assembler-api-explorer: true\n" : string.Empty
+		);
+		return flags.Length == 0
+			? yaml
+			: yaml.Replace("    allow_indexing: true\n", "    allow_indexing: true\n    feature_flags:\n" + flags, StringComparison.Ordinal);
+	}
 
 	/// <summary>
 	/// The navigation, as <c>navigation.yml</c> and as <c>navigation_preview.yml</c>: the narrative sections, then the reference with
@@ -349,7 +365,8 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ string.Concat(guides.Select(g => Guide(g, narrative, 2)))
 			+ Reference(2)
 			+ Guide("troubleshoot", narrative, 2)
-			+ "  - toc: release-notes\n";
+			+ "  - toc: release-notes\n"
+			+ (options.Apis is { Count: > 0 } ? "  - section: APIs\n    floating: api\n" : string.Empty);
 		var preview = phantoms
 			+ "toc:\n  - section: Guides\n    children:\n"
 			+ string.Concat(guides.Select(g => Guide(g, narrative, 6)))
@@ -357,7 +374,8 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ Reference(6)
 			+ "  - section: Troubleshoot\n    children:\n"
 			+ Guide("troubleshoot", narrative, 6)
-			+ "  - section: Release notes\n    children:\n      - toc: release-notes\n";
+			+ "  - section: Release notes\n    children:\n      - toc: release-notes\n"
+			+ (options.Apis is { Count: > 0 } ? "  - section: APIs\n    external: /api/\n    floating: api\n" : string.Empty);
 		return (navigation, preview, repositories.ToDictionary(r => r, r => UrlPath(r, parents)));
 	}
 

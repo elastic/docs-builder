@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.ApiExplorer.Model;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Navigation.Assembler;
@@ -12,7 +13,7 @@ namespace Elastic.Documentation.Assembler.Building;
 
 /// <summary>
 /// What <see cref="AssemblerBuildService"/> reaches outside its file system: the link index, the application data
-/// cache, the release notes CDN, git and the checkout and output folders. Each member that is left out keeps the
+/// cache, the release notes CDN, the OpenAPI specs, git and the checkout and output folders. Each member that is left out keeps the
 /// CLI's behaviour; a test sets them to run the whole build in memory.
 /// </summary>
 public sealed record AssemblerBuildSeams
@@ -25,6 +26,9 @@ public sealed record AssemblerBuildSeams
 
 	/// <summary>Serves the release notes CDN. Defaults to the shared <see cref="HttpClient"/> of the CDN fetcher.</summary>
 	public HttpMessageHandler? ReleaseNotesHandler { get; init; }
+
+	/// <summary>Reads the OpenAPI version index and the specs. Defaults to the public CloudFront distribution; the build does not dispose a client it is given.</summary>
+	public VersionIndexClient? VersionIndexClient { get; init; }
 
 	/// <summary>The commit a checkout is at. Defaults to <c>git rev-parse HEAD</c> in the checkout folder.</summary>
 	public Func<Repository, IDirectoryInfo, string>? CurrentCommit { get; init; }
