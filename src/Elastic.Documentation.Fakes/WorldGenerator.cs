@@ -16,7 +16,8 @@ internal sealed record WorldOptions(
 	Fault Faults,
 	bool NavigationPreview = false,
 	SyntaxMode Syntax = SyntaxMode.None,
-	IReadOnlyList<FakeApi>? Apis = null
+	IReadOnlyList<FakeApi>? Apis = null,
+	bool Layouts = false
 )
 {
 	public static WorldOptions Default { get; } = new(LinkTopology.Mesh, NavigationShape.Flat, false, Fault.None);
@@ -62,7 +63,10 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			NavigationYaml = string.Empty
 		};
 		var depth = Math.Max(shape.NarrativeDepth, options.Navigation.Levels ?? 0);
-		var narrative = new NarrativeWriter(seed, content, Math.Min(depth, 8), options.Syntax).Write(specs, shape.GuideSections);
+		var narrative = new NarrativeWriter(seed, content, Math.Min(depth, 8), options.Syntax, options.Layouts).Write(
+			specs,
+			shape.GuideSections
+		);
 		var (navigationYaml, previewYaml, urlPaths) = Compose(repositories, narrative);
 		content.NavigationYaml = navigationYaml;
 		content.NavigationPreviewYaml = previewYaml;
@@ -111,6 +115,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 	{
 		var repository = spec.Id;
 		var pages = new Dictionary<string, string> { ["index.md"] = IndexMarkdown(spec) };
+		var redirectEntries = new Dictionary<string, string>();
 		for (var page = 1; page <= counts[repository]; page++)
 		{
 			var path = options.Navigation.PathOf(page);
@@ -121,6 +126,8 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 				_ = spec.Hidden.Add(path);
 			if (options.Navigation.IsRedirected(page))
 				spec.Redirects[$"moved-page-{page:00}.md"] = path;
+			else if (options.Layouts && page % 4 == 2)
+				AddRedirect(spec, page, path, redirectEntries);
 		}
 		if (options.Syntax == SyntaxMode.All && spec.Id == repositories[0])
 			AddSyntaxPages(pages);
@@ -152,7 +159,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			_ = content.File(
 				repository,
 				"redirects.yml",
-				$"redirects:\n{string.Concat(spec.Redirects.Select(r => $"  '{r.Key}': '{r.Value}'\n"))}"
+				$"redirects:\n{string.Concat(spec.Redirects.Select(r => redirectEntries.GetValueOrDefault(r.Key) ?? $"  '{r.Key}': '{r.Value}'\n"))}"
 			);
 		_ = content.File(repository, "docset.yml", Docset(repository, pages.Keys, spec.Hidden));
 	}
@@ -174,7 +181,24 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		}
 	}
 
-	private static string IndexMarkdown(ProductSpec spec) => $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
+	/// <summary>The index of a product: a hub page for about a third of them in a world with layouts, a plain page otherwise.</summary>
+	private string IndexMarkdown(ProductSpec spec)
+	{
+		if (!options.Layouts || FakeText.RandomFor(seed, spec.Id, 0, -9).Next(3) != 0)
+			return $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
+		return $"---\nlayout: hub\n---\n\n:::{{hero}}\n:icon: {spec.Id}\n:title: {spec.Display} documentation hub\n:description: {FakeText.PageTitle(seed, spec.Id, 0)}.\n:primary-action: [Start here](#start)\n:::\n\n## Start\n\nStart with [the first page](page-01.md).\n";
+	}
+
+	/// <summary>A redirect that moves anchors with it: one remaps an anchor of the old page, the other drops them all.</summary>
+	private void AddRedirect(ProductSpec spec, int page, string target, Dictionary<string, string> entries)
+	{
+		var from = $"moved-page-{page:00}.md";
+		spec.Redirects[from] = target;
+		var anchor = FakeText.SectionAnchor(seed, spec.Id, page, 1, shape.SectionsPerPage);
+		entries[from] = page % 8 == 2
+			? $"  '{from}':\n    to: '{target}'\n    anchors:\n      'old-anchor': '{anchor}'\n"
+			: $"  '{from}':\n    to: '{target}'\n    anchors: '!'\n";
+	}
 
 	private string PageMarkdown(
 		ProductSpec spec,

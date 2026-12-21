@@ -48,7 +48,8 @@ public sealed record FakeOptions(
 	bool NavigationPreview = false,
 	SyntaxMode Syntax = SyntaxMode.Some,
 	bool Api = true,
-	bool RandomVersions = true
+	bool RandomVersions = true,
+	bool Layouts = true
 )
 {
 	public static FakeOptions Default { get; } = new(
@@ -80,7 +81,8 @@ public sealed record FakeOptions(
 			query("preview") is "on" or "true",
 			Enum.TryParse<SyntaxMode>(query("syntax"), true, out var syntax) ? syntax : fallback.Syntax,
 			query("api") is "on" or "true",
-			query("randomVersions") is "on" or "true"
+			query("randomVersions") is "on" or "true",
+			query("layouts") is "on" or "true"
 		);
 
 	/// <summary>The world these options describe. A build that cannot resolve links between products takes <paramref name="crossLinks"/> false.</summary>
@@ -95,6 +97,8 @@ public sealed record FakeOptions(
 		if (Versioned)
 			_ = builder.Versioned();
 		_ = builder.Syntax(Syntax);
+		if (Layouts)
+			_ = builder.Layouts();
 		if (RandomVersions)
 			_ = builder.RandomVersions();
 		if (NavigationPreview)

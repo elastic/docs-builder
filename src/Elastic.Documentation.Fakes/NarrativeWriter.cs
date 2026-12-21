@@ -20,7 +20,13 @@ internal sealed record NarrativePlan(
 /// <c>maxDepth</c> levels, with listing pages on some of them, a release notes folder for every product and a reference page that
 /// lists the products. The products are not part of it: they are mounted under <c>reference</c> by the navigation.
 /// </summary>
-internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int maxDepth, SyntaxMode syntax = SyntaxMode.None)
+internal sealed class NarrativeWriter(
+	int seed,
+	FakeSiteContent content,
+	int maxDepth,
+	SyntaxMode syntax = SyntaxMode.None,
+	bool layouts = false
+)
 {
 	private static readonly string Narrative = NarrativeRepository.RepositoryName;
 
@@ -38,13 +44,21 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 			.Take(Math.Clamp(sectionCount, 1, GuideNames.Length))
 			.ToArray();
 		_ = content.File(Narrative, "index.md", Home(products, sections));
+		if (layouts)
+			_ = content.File(Narrative, "404.md", "---\nlayout: not-found\n---\n\n# 404 - Page not found\n");
 		WriteSection("get-started", Math.Min(2, maxDepth));
 		foreach (var section in sections)
 			WriteSection(section, maxDepth);
 		WriteSection("troubleshoot", Math.Min(3, maxDepth));
 		WriteReference(products);
 		WriteReleaseNotes(products);
-		var toc = string.Concat(LeadingTocs.Concat(sections.Select(s => $"toc: {s}")).Concat(TrailingTocs).Select(e => $"  - {e}\n"));
+		var toc = string.Concat(
+			LeadingTocs
+				.Concat(sections.Select(s => $"toc: {s}"))
+				.Concat(TrailingTocs)
+				.Concat(layouts ? ["hidden: 404.md"] : [])
+				.Select(e => $"  - {e}\n")
+		);
 		return new NarrativePlan(toc, sections, _nested);
 	}
 

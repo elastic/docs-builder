@@ -35,7 +35,8 @@ public class FakeSessionTests
 			["broken"] = "MissingAnchor",
 			["syntax"] = "All",
 			["api"] = "on",
-			["randomVersions"] = "on"
+			["randomVersions"] = "on",
+			["layouts"] = "on"
 		};
 
 		FakeOptions
@@ -53,7 +54,10 @@ public class FakeSessionTests
 					SyntaxMode.All
 				)
 			);
-		FakeOptions.FromQuery(_ => null, Small).Should().Be(Small with { Versioned = false, Api = false, RandomVersions = false });
+		FakeOptions
+			.FromQuery(_ => null, Small)
+			.Should()
+			.Be(Small with { Versioned = false, Api = false, RandomVersions = false, Layouts = false });
 		FakeOptions.FromQuery(name => name == "links" ? "nonsense" : null, Small).Links.Should().Be(Small.Links);
 	}
 
