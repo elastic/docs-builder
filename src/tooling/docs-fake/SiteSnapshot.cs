@@ -5,6 +5,8 @@
 using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Elastic.Documentation;
 using Elastic.Documentation.Fakes;
 
 namespace Documentation.Fake;
@@ -37,17 +39,29 @@ public static class SiteSnapshot
 
 	public static SiteSummary Summarize(FakeSite site)
 	{
-		var content = site.Files.Where(file => !IsAsset(file)).ToArray();
+		var files = Stable(site);
+		var content = files.Where(file => !IsAsset(file)).ToArray();
 		return new SiteSummary(
 			site.Kind,
 			site.StartPath,
-			site.Files.Count,
-			site.Files.Count - content.Length,
+			files.Length,
+			files.Length - content.Length,
 			site.Errors,
 			Count(content, FolderOf),
 			Count(content, file => Path.GetExtension(file).TrimStart('.') is { Length: > 0 } extension ? extension : "none")
 		);
 	}
+
+	/// <summary>
+	/// The files that are the same in every build of the same options. A build writes the time into its state file, its llms archive
+	/// and its search index, whose names carry a hash of it, so those stay out and two snapshots of an unchanged world are equal.
+	/// </summary>
+	private static string[] Stable(FakeSite site) => [.. site.Files.Where(file => !IsVolatile(file))];
+
+	private static bool IsVolatile(string file) =>
+		file.EndsWith(".doc.state", StringComparison.Ordinal)
+			|| file.EndsWith("llm.zip", StringComparison.Ordinal)
+			|| file.Contains("_static/pagefind/", StringComparison.Ordinal);
 
 	private static bool IsAsset(string file) =>
 		file.Contains("/_static/", StringComparison.Ordinal) || file.StartsWith("_static/", StringComparison.Ordinal);
@@ -70,13 +84,28 @@ public static class SiteSnapshot
 	/// <summary>Writes the files of one site below <paramref name="target"/>, which must not hold files of an earlier build.</summary>
 	public static void WriteSite(IFileSystem fileSystem, string target, FakeSite site)
 	{
-		foreach (var file in site.Files)
+		foreach (var file in Stable(site))
 		{
 			var destination = fileSystem.Path.Join(target, file);
 			_ = fileSystem.Directory.CreateDirectory(fileSystem.Path.GetDirectoryName(destination)!);
-			fileSystem.File.WriteAllBytes(destination, site.Read(file)!);
+			fileSystem.File.WriteAllBytes(destination, Content(site, file));
 		}
 	}
+
+	// a sitemap says when each page changed, which is when the build ran
+	private static byte[] Content(FakeSite site, string file)
+	{
+		var bytes = site.Read(file)!;
+		return file.EndsWith(".xml", StringComparison.Ordinal) && file.Contains("sitemap", StringComparison.Ordinal)
+			? System
+				.Text
+				.Encoding
+				.UTF8
+				.GetBytes(LastModified.Replace(System.Text.Encoding.UTF8.GetString(bytes), "<lastmod>built</lastmod>"))
+			: bytes;
+	}
+
+	private static readonly Regex LastModified = new("<lastmod>[^<]*</lastmod>", RegexOptions.Compiled, RegexTimeouts.MatchTimeout);
 
 	// the first two folders of a file, so docs/reference and docs/api count apart; a file at the top counts as "."
 	private static string FolderOf(string file)
