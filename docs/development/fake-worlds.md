@@ -98,7 +98,9 @@ The world's `Products`, `Content.LinkRegistry()` and `Content.LinkManifests()` a
 
 ## Checking that a build reaches nothing
 
-`NoIoGuard.RunAsync` (in `tests-shared`) runs a build and reports every network connection that got past the handlers a test injected and every file written to the real temp or application data folder. `FakeWorldNoIoTests` runs the assembler, codex and isolated builds under it. The guard finds IO that exists; it cannot prove there is none, because an `HttpClient` built before it starts, or one that ignores the default proxy, is not seen. Run tests that use it with `[NotInParallel]`: the proxy and the temp folder are process-wide.
+`NoIoGuard.RunAsync` (in `tests-shared`) runs code and reports every host a real HTTP request went to past the handlers a test injected, and every file written to the real temp folder or application data folder. `FakeWorldNoIoTests` runs the assembler, codex and isolated builds under it, and the changelog creation and bundling tests run under it too.
+
+Requests are seen two ways: the runtime's HTTP activity names every request a real handler sends, including one from a client built long before the guard, and the default proxy points at a listener that only counts. A request an injected fake handler answers is not IO. The guard finds IO that exists; it cannot prove there is none, because a raw socket is not seen. `config-runtime` below the application data folder is left out, because every `docs-builder` process on the machine writes there. Run tests that use it with `[NotInParallel]`: the proxy and the temp folder are process-wide.
 
 ## Journeys
 

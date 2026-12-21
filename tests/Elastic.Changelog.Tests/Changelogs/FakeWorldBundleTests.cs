@@ -10,6 +10,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Fakes;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
@@ -17,6 +18,7 @@ namespace Elastic.Changelog.Tests.Changelogs;
 /// A release of a generated world bundled by the real bundling service from a commit range: the range, the pull requests, the summaries and
 /// the backports all come from the world's fake GitHub, and the entries are read from no checked-in changelog.
 /// </summary>
+[NotInParallel]
 public class FakeWorldBundleTests() : ChangelogTestBase()
 {
 	private async Task<(FakeWorld World, IReadOnlyList<FakePullRequest> InRange, string Bundle)> BundleReleaseAsync()
@@ -61,18 +63,23 @@ public class FakeWorldBundleTests() : ChangelogTestBase()
 			summaries: github.CreateSummaryProvider()
 		);
 
-		var bundled = await service.BundleChangelogs(
-			Collector,
-			new BundleChangelogsArguments
-			{
-				Profile = "release",
-				ProfileArgument = "9.2.0",
-				Config = configPath,
-				StartGitRef = "v9.1.0",
-				EndGitRef = "v9.2.0"
-			},
-			TestContext.Current!.Execution.CancellationToken
+		var bundled = false;
+		var report = await NoIoGuard.RunAsync(
+			async () => bundled = await service.BundleChangelogs(
+				Collector,
+				new BundleChangelogsArguments
+				{
+					Profile = "release",
+					ProfileArgument = "9.2.0",
+					Config = configPath,
+					StartGitRef = "v9.1.0",
+					EndGitRef = "v9.2.0"
+				},
+				TestContext.Current!.Execution.CancellationToken
+			)
 		);
+
+		report.IsClean.Should().BeTrue(report.ToString());
 
 		Collector.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
 		bundled.Should().BeTrue();

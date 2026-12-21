@@ -6,10 +6,12 @@ using AwesomeAssertions;
 using Elastic.Changelog.Creation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Fakes;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Changelog.Tests.Changelogs.Create;
 
 /// <summary>The real creation service over the pull requests of a generated world, through the world's fake <c>IGitHubPrService</c>.</summary>
+[NotInParallel]
 public class FakeWorldCreationTests() : ChangelogTestBase()
 {
 	// language=yaml
@@ -40,17 +42,22 @@ public class FakeWorldCreationTests() : ChangelogTestBase()
 		var output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, "entries");
 		var service = new ChangelogCreationService(LoggerFactory, ConfigurationContext, FileSystem, github.CreatePrService());
 
-		var created = await service.CreateChangelog(
-			Collector,
-			new CreateChangelogArguments
-			{
-				Prs = [.. pullRequests.Select(p => p.Url)],
-				Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
-				Config = configPath,
-				Output = output
-			},
-			TestContext.Current!.Execution.CancellationToken
+		var created = false;
+		var report = await NoIoGuard.RunAsync(
+			async () => created = await service.CreateChangelog(
+				Collector,
+				new CreateChangelogArguments
+				{
+					Prs = [.. pullRequests.Select(p => p.Url)],
+					Products = [new ProductArgument { Product = "elasticsearch", Lifecycle = "ga" }],
+					Config = configPath,
+					Output = output
+				},
+				TestContext.Current!.Execution.CancellationToken
+			)
 		);
+
+		report.IsClean.Should().BeTrue(report.ToString());
 
 		Collector.Diagnostics.Select(d => d.Message).Should().BeEmpty();
 		created.Should().BeTrue();
