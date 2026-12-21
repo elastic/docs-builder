@@ -8,6 +8,7 @@ using System.Net;
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -531,22 +532,20 @@ public class CdnChangelogFetcherTests
 					_ => Yaml(SampleBundle)
 				}
 		);
-		var (errors, _, emitError, _) = Diagnostics();
 
 		using var fetcher = CreateFetcher(handler);
-		var named = await fetcher.FetchNamedBundleAsync(
+		var fetch = await fetcher.FetchNamedBundleAsync(
 			BaseUri,
 			"elasticsearch",
 			"9.3.0.yaml",
-			emitError,
 			TestContext.Current!.Execution.CancellationToken
 		);
 
-		errors.Should().BeEmpty();
-		named.Should().NotBeNull();
-		named!.Value.FileName.Should().Be("9.3.0.yaml");
-		named.Value.Content.Should().Contain("Sample enhancement");
-		named.Value.AmendSidecars.Should().ContainSingle().Which.FileName.Should().Be("9.3.0.amend-1.yaml");
+		fetch.Value.Should().BeOfType<Fetched<CdnNamedBundle>>();
+		var named = ((Fetched<CdnNamedBundle>)fetch.Value!).Value;
+		named.FileName.Should().Be("9.3.0.yaml");
+		named.Content.Should().Contain("Sample enhancement");
+		named.AmendSidecars.Should().ContainSingle().Which.FileName.Should().Be("9.3.0.amend-1.yaml");
 		handler.RequestedPaths.Should().Contain("/bundle/elasticsearch/registry.json");
 		handler.RequestedPaths.Should().Contain("/bundle/elasticsearch/9.3.0.yaml");
 		handler.RequestedPaths.Should().Contain("/bundle/elasticsearch/9.3.0.amend-1.yaml");
@@ -563,19 +562,23 @@ public class CdnChangelogFetcherTests
 				)
 				: Yaml(SampleBundle)
 		);
-		var (errors, _, emitError, _) = Diagnostics();
 
 		using var fetcher = CreateFetcher(handler);
-		var named = await fetcher.FetchNamedBundleAsync(
+		var fetch = await fetcher.FetchNamedBundleAsync(
 			BaseUri,
 			"elasticsearch",
 			"missing.yaml",
-			emitError,
 			TestContext.Current!.Execution.CancellationToken
 		);
 
-		named.Should().BeNull();
-		errors.Should().Equal("'missing.yaml' isn't published for elasticsearch. Check the file name.");
+		fetch
+			.Value
+			.Should()
+			.BeOfType<NotFound>("the registry answered, and the file is not in it")
+			.Which
+			.Description
+			.Should()
+			.Be("'missing.yaml' isn't published for elasticsearch. Check the file name.");
 		handler.RequestedPaths.Should().Equal("/bundle/elasticsearch/registry.json");
 	}
 
@@ -1039,23 +1042,23 @@ public class CdnChangelogFetcherTests
 		CapturedLog? log = null
 	)
 	{
-		var (errors, _, emitError, _) = Diagnostics();
 		using var fetcher = new CdnChangelogFetcher(
 			log ?? (ILoggerFactory)NullLoggerFactory.Instance,
 			new FileSystem(),
 			new StubHandler(respond)
 		);
 
-		var named = await fetcher.FetchNamedBundleAsync(
-			BaseUri,
-			product,
-			file,
-			emitError,
-			TestContext.Current!.Execution.CancellationToken
-		);
+		var fetch = await fetcher.FetchNamedBundleAsync(BaseUri, product, file, TestContext.Current!.Execution.CancellationToken);
 
-		named.Should().BeNull();
-		return errors;
+		fetch.Value.Should().NotBeOfType<Fetched<CdnNamedBundle>>();
+		return [
+			fetch.Value switch
+			{
+				NotFound notFound => notFound.Description,
+				Failed failed => failed.Reason,
+				_ => string.Empty
+			}
+		];
 	}
 
 	[Test]

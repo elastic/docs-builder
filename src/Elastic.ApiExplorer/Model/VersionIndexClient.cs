@@ -10,6 +10,7 @@ using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.DocumentationSets;
+using Elastic.Documentation.Http;
 using Elastic.Documentation.OpenApi;
 using Elastic.Documentation.Versions;
 
@@ -71,8 +72,7 @@ public sealed class VersionIndexClient : IDisposable
 
 	private readonly SemaphoreSlim _rootIndexLock = new(1, 1);
 	private bool _rootIndexFetched;
-	private VersionIndex? _rootIndex;
-	private string? _rootIndexFetchError;
+	private FetchResult<VersionIndex> _rootIndex;
 
 	public VersionIndexClient(
 		Uri? baseUri = null,
@@ -103,7 +103,15 @@ public sealed class VersionIndexClient : IDisposable
 	public SpecBodyCache? SpecBodies { get; init; }
 
 	/// <summary>Why the version index could not be fetched, once a resolve tried and failed; otherwise <c>null</c>.</summary>
-	public string? RootIndexFetchError => _rootIndexFetched ? _rootIndexFetchError : null;
+	public string? RootIndexFetchError =>
+		_rootIndexFetched
+			? _rootIndex switch
+			{
+				NotFound notFound => notFound.Description,
+				Failed failed => failed.Reason,
+				_ => null
+			}
+			: null;
 
 	public async Task<IReadOnlyList<ResolvedApiVersion>> ResolveVersionsAsync(
 		GitCheckoutInformation git,
@@ -117,11 +125,19 @@ public sealed class VersionIndexClient : IDisposable
 		if (repository is null)
 			return NoRepositoryFallback(apiKey, apiConfig, collector);
 
-		var (index, fetchError) = await GetRootIndexAsync(ctx).ConfigureAwait(false);
-		if (fetchError is not null)
+		var rootIndex = await GetRootIndexAsync(ctx).ConfigureAwait(false);
+		if (rootIndex is not Fetched<VersionIndex> { Value: var index })
+		{
+			var fetchError = rootIndex switch
+			{
+				NotFound notFound => notFound.Description,
+				Failed failed => failed.Reason,
+				_ => throw new InvalidOperationException("FetchResult has no value")
+			};
 			return MissingEntryFallback(apiKey, apiConfig, $"Version index at {_indexUri} could not be fetched ({fetchError})", collector);
+		}
 
-		if (index is null || index.Repositories.Count == 0)
+		if (index.Repositories.Count == 0)
 			return MissingEntryFallback(apiKey, apiConfig, $"Version index at {_indexUri} declares no repositories", collector);
 
 		if (!index.TryGetRepository(repository, out var specsForRepo))
@@ -176,12 +192,12 @@ public sealed class VersionIndexClient : IDisposable
 		return published.Major == current.Major && published.Minor > current.Minor ? $"{current.Major}.{current.Minor}" : version;
 	}
 
-	public async Task<Stream?> FetchSpecStreamAsync(
-		string apiKey,
-		ResolvedApiVersion version,
-		IDiagnosticsCollector collector,
-		Cancel ctx = default
-	)
+	/// <summary>
+	/// Fetches the spec of a remote version: the cached body, or the download with the retry budget. <see cref="NotFound"/> when the CDN has no such
+	/// object, <see cref="Failed"/> when it could not be fetched; both carry the message that names the spec, the API, the URL, the attempts and the cause.
+	/// A timeout of the client is a failure like any other, and is retried.
+	/// </summary>
+	public async Task<FetchResult<Stream>> FetchSpecStreamAsync(string apiKey, ResolvedApiVersion version, Cancel ctx = default)
 	{
 		if (version.ObjectKey is not { } objectKey)
 			throw new InvalidOperationException(
@@ -189,33 +205,35 @@ public sealed class VersionIndexClient : IDisposable
 			);
 
 		if (SpecBodies is not null && SpecBodies.TryGet(objectKey, out var cached))
-			return new MemoryStream(cached, writable: false);
+			return new Fetched<Stream>(new MemoryStream(cached, writable: false));
 
 		var uri = new Uri(_baseUri, objectKey);
-		string? lastError = null;
+		FetchResult<Stream> last = new Failed("No attempt was made.");
 		var attempts = 0;
 		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
 		{
 			attempts = attempt;
 			ctx.ThrowIfCancellationRequested();
-			try
-			{
-				var stream = await FetchStreamAsync(uri, attempt, ctx).ConfigureAwait(false);
-				return SpecBodies is { } cache ? await BufferSpecBody(cache, objectKey, stream, ctx).ConfigureAwait(false) : stream;
-			}
-			catch (HttpRequestException ex)
-			{
-				lastError = ex.Message;
-				if (attempt >= _maxAttempts || !IsTransient(ex))
-					break;
-				await _sleep(RetryDelay(attempt), ctx).ConfigureAwait(false);
-			}
+			last = await FetchStreamAsync(uri, attempt, ctx).ConfigureAwait(false);
+			if (last is Fetched<Stream> { Value: var stream })
+				return new Fetched<Stream>(
+					SpecBodies is { } cache ? await BufferSpecBody(cache, objectKey, stream, ctx).ConfigureAwait(false) : stream
+				);
+
+			if (attempt >= _maxAttempts || !IsTransient(last))
+				break;
+			await _sleep(RetryDelay(attempt), ctx).ConfigureAwait(false);
 		}
 
-		collector.EmitGlobalWarning(
-			$"Could not fetch spec '{objectKey}' for version '{version.Moniker}' of API '{apiKey}' from {uri} after {attempts} attempt(s): {lastError}. Skipping this version."
-		);
-		return null;
+		string Describe(string cause) =>
+			$"Could not fetch spec '{objectKey}' for version '{version.Moniker}' of API '{apiKey}' from {uri} after {attempts} attempt(s): {cause}.";
+
+		return last switch
+		{
+			NotFound notFound => new NotFound(Describe(notFound.Description)),
+			Failed failed => new Failed(Describe(failed.Reason)) { Status = failed.Status },
+			_ => throw new InvalidOperationException("FetchResult has no value")
+		};
 	}
 
 	private static async Task<Stream> BufferSpecBody(SpecBodyCache cache, string objectKey, Stream stream, Cancel ctx)
@@ -266,36 +284,27 @@ public sealed class VersionIndexClient : IDisposable
 		return [];
 	}
 
-	private async Task<(VersionIndex? Index, string? Error)> GetRootIndexAsync(Cancel ctx)
+	private async Task<FetchResult<VersionIndex>> GetRootIndexAsync(Cancel ctx)
 	{
 		if (_rootIndexFetched)
-			return (_rootIndex, _rootIndexFetchError);
+			return _rootIndex;
 
 		await _rootIndexLock.WaitAsync(ctx).ConfigureAwait(false);
 		try
 		{
 			if (_rootIndexFetched)
-				return (_rootIndex, _rootIndexFetchError);
+				return _rootIndex;
 
 			try
 			{
-				var loaded = await FetchIndexAsync(ctx).ConfigureAwait(false);
-				_rootIndex = loaded is Loaded<VersionIndex> { Value: var index } ? index : null;
-				_rootIndexFetchError = _rootIndex is null
-					? loaded.Findings().Where(d => d.Severity == Severity.Error).Select(d => d.Message).LastOrDefault()
-						?? VersionIndexLoader.EmptyMessage
-					: null;
-			}
-			catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException)
-			{
-				_rootIndexFetchError = ex.Message;
+				_rootIndex = await FetchIndexAsync(ctx).ConfigureAwait(false);
 			}
 			finally
 			{
 				_rootIndexFetched = true;
 			}
 
-			return (_rootIndex, _rootIndexFetchError);
+			return _rootIndex;
 		}
 		finally
 		{
@@ -303,44 +312,71 @@ public sealed class VersionIndexClient : IDisposable
 		}
 	}
 
-	private async Task<LoadResult<VersionIndex>> FetchIndexAsync(Cancel ctx)
+	/// <summary>
+	/// The version index: <see cref="Fetched{T}"/> when it loaded (the index belongs to the CDN, so a finding in it never makes it unusable),
+	/// <see cref="NotFound"/> when the CDN has none, <see cref="Failed"/> when it could not be fetched or read.
+	/// </summary>
+	private async Task<FetchResult<VersionIndex>> FetchIndexAsync(Cancel ctx)
 	{
-		Exception? lastError = null;
+		FetchResult<Stream> last = new Failed("No attempt was made.");
 		for (var attempt = 1; attempt <= _maxAttempts; attempt++)
 		{
 			ctx.ThrowIfCancellationRequested();
-			try
-			{
-				await using var stream = await FetchStreamAsync(_indexUri, attempt, ctx).ConfigureAwait(false);
-				using var reader = new StreamReader(stream);
-				var text = await reader.ReadToEndAsync(ctx).ConfigureAwait(false);
-				return VersionIndexLoader.Load(text, _indexUri.AbsoluteUri);
-			}
-			catch (HttpRequestException ex)
-			{
-				lastError = ex;
-				if (attempt >= _maxAttempts || !IsTransient(ex))
-					break;
-				await _sleep(RetryDelay(attempt), ctx).ConfigureAwait(false);
-			}
+			last = await FetchStreamAsync(_indexUri, attempt, ctx).ConfigureAwait(false);
+			if (last is Fetched<Stream> { Value: var body })
+				return await ReadIndexAsync(body, ctx).ConfigureAwait(false);
+
+			if (attempt >= _maxAttempts || !IsTransient(last))
+				break;
+			await _sleep(RetryDelay(attempt), ctx).ConfigureAwait(false);
 		}
 
-		if (lastError is not null)
-			throw lastError;
-		return new Unreadable<VersionIndex>([
-			new Diagnostic { Severity = Severity.Error, File = _indexUri.AbsoluteUri, Message = VersionIndexLoader.EmptyMessage }
-		]);
+		return last switch
+		{
+			NotFound notFound => new NotFound(notFound.Description),
+			Failed failed => new Failed(failed.Reason) { Status = failed.Status },
+			_ => throw new InvalidOperationException("FetchResult has no value")
+		};
 	}
 
-	private Task<Stream> FetchStreamAsync(Uri uri, int attempt, Cancel ctx)
+	private async Task<FetchResult<VersionIndex>> ReadIndexAsync(Stream body, Cancel ctx)
+	{
+		string text;
+		try
+		{
+			await using var stream = body;
+			using var reader = new StreamReader(stream);
+			text = await reader.ReadToEndAsync(ctx).ConfigureAwait(false);
+		}
+		catch (Exception ex) when (HttpFetch.IsFailure(ex, ctx) && ex is HttpRequestException or IOException or OperationCanceledException)
+		{
+			return new Failed(ex.Message);
+		}
+
+		var loaded = VersionIndexLoader.Load(text, _indexUri.AbsoluteUri);
+		return loaded is Loaded<VersionIndex> { Value: var index }
+			? new Fetched<VersionIndex>(index)
+			: new Failed(
+				loaded
+					.Findings()
+					.Where(d => d.Severity == Severity.Error)
+					.Select(d => d.Message)
+					.LastOrDefault() ?? VersionIndexLoader.EmptyMessage
+			);
+	}
+
+	private async Task<FetchResult<Stream>> FetchStreamAsync(Uri uri, int attempt, Cancel ctx)
 	{
 		var requestUri = attempt > 1 ? WithCacheBuster(uri) : uri;
-		return _httpClient.GetStreamAsync(requestUri, ctx);
+		return await HttpFetch.GetStreamAsync(_httpClient, requestUri, ctx).ConfigureAwait(false);
 	}
 
-	private static bool IsTransient(HttpRequestException exception) =>
-		exception.StatusCode is null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests
-			|| (exception.StatusCode is { } statusCode && (int)statusCode >= 500);
+	/// <summary>A failure a retry can fix: no answer at all, a request timeout, a rate limit or a server error. A missing object is not one.</summary>
+	private static bool IsTransient(FetchResult<Stream> result) =>
+		result is Failed
+		{
+			Status: null or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError
+		};
 
 	private static TimeSpan RetryDelay(int attempt)
 	{

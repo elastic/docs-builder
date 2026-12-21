@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
@@ -39,11 +40,8 @@ public class DocSetConfigurationCrossLinkFetcher(
 		var useDualRegistry = configuration.Registry != DocSetRegistry.Public && _codexReader is not null;
 
 		// Fetch each registry once up front so per-repository lookups don't trigger N S3 round-trips.
-		var (publicRegistry, publicRegistryFailure) = await TryGetRegistry(publicReader, ctx);
-		LinkRegistry? codexRegistry = null;
-		string? codexRegistryFailure = null;
-		if (useDualRegistry)
-			(codexRegistry, codexRegistryFailure) = await TryGetRegistry(_codexReader!, ctx);
+		var publicRegistry = await FetchRegistryAsync(publicReader, ctx);
+		var codexRegistry = useDualRegistry ? await FetchRegistryAsync(_codexReader!, ctx) : default;
 
 		foreach (var entry in configuration.CrossLinkEntries)
 		{
@@ -60,49 +58,49 @@ public class DocSetConfigurationCrossLinkFetcher(
 			var isCodexEntry = useDualRegistry && entry.Registry != DocSetRegistry.Public;
 			var reader = isCodexEntry ? _codexReader! : publicReader;
 			var registry = isCodexEntry ? codexRegistry : publicRegistry;
-			var registryFailure = isCodexEntry ? codexRegistryFailure : publicRegistryFailure;
 			registryUrlsByRepository[entry.Repository] = reader.RegistryUrl;
 
 			if (isCodexEntry)
 				_ = codexRepositories.Add(entry.Repository);
 
-			if (registry is null)
+			// One repository never stops the others: its failure is recorded against it and the loop goes on.
+			switch (registry)
 			{
-				fetchFailures[entry.Repository] = new RegistryUnavailable(
-					registryFailure ?? $"Failed to fetch link index registry from {reader.RegistryUrl}"
-				);
-			}
-			else
-			{
-				try
-				{
-					if (!registry.Repositories.TryGetValue(entry.Repository, out var repoBranches))
-						throw new Exception($"Repository {entry.Repository} not found in link index");
-
-					var linkIndexEntry = GetNextContentSourceLinkIndexEntry(repoBranches, entry.Repository);
-					var linkReference = await FetchLinkIndexEntryFromReader(reader, entry.Repository, linkIndexEntry, ctx);
-
-					linkReferences.Add(entry.Repository, linkReference);
-					linkIndexEntries.Add(entry.Repository, linkIndexEntry);
-				}
-				catch (Exception ex) when (ex is not OperationCanceledException)
-				{
-					fetchFailures[entry.Repository] = new RepositoryUnavailable(ex.Message);
-					_logger.LogWarning(
-						ex,
-						"Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly.",
-						entry.Repository
-					);
-				}
+				case Failed registryFailed:
+					fetchFailures[entry.Repository] = new RegistryUnavailable(registryFailed.Reason);
+					break;
+				case Fetched<LinkRegistry> { Value: var linkRegistry }:
+					switch (await FetchRepositoryLinksAsync(reader, linkRegistry, entry.Repository, ctx))
+					{
+						case Fetched<RepositoryLinks> { Value: var links }:
+							linkReferences.Add(entry.Repository, links.Manifest);
+							linkIndexEntries.Add(entry.Repository, links.Entry);
+							break;
+						case NotFound notFound:
+							fetchFailures[entry.Repository] = new RepositoryUnavailable(notFound.Description);
+							break;
+						case Failed failed:
+							fetchFailures[entry.Repository] = new RepositoryUnavailable(failed.Reason);
+							break;
+					}
+					break;
 			}
 
 			if (!linkReferences.ContainsKey(entry.Repository))
 				linkReferences.Add(entry.Repository, LinkManifest.Empty(entry.Repository));
 		}
 
-		RecordRegistryHints(publicRegistry, publicReader.RegistryUrl, [.. declaredRepositories.Except(codexRepositories)]);
+		RecordRegistryHints(
+			publicRegistry is Fetched<LinkRegistry> { Value: var publicLinks } ? publicLinks : null,
+			publicReader.RegistryUrl,
+			[.. declaredRepositories.Except(codexRepositories)]
+		);
 		if (useDualRegistry)
-			RecordRegistryHints(codexRegistry, _codexReader!.RegistryUrl, codexRepositories);
+			RecordRegistryHints(
+				codexRegistry is Fetched<LinkRegistry> { Value: var codexLinks } ? codexLinks : null,
+				_codexReader!.RegistryUrl,
+				codexRepositories
+			);
 
 		return new FetchedCrossLinks
 		{
@@ -117,11 +115,14 @@ public class DocSetConfigurationCrossLinkFetcher(
 		};
 	}
 
-	private async Task<(LinkRegistry? Registry, string? FailureReason)> TryGetRegistry(ILinkIndexReader reader, Cancel ctx)
+	private readonly record struct RepositoryLinks(LinkManifest Manifest, LinkRegistryEntry Entry);
+
+	/// <summary>The link index registry of <paramref name="reader"/>: a <see cref="Failed"/> result names the cause, and no repository of that registry loads.</summary>
+	private async Task<FetchResult<LinkRegistry>> FetchRegistryAsync(ILinkIndexReader reader, Cancel ctx)
 	{
 		try
 		{
-			return (await reader.GetRegistry(ctx), null);
+			return new Fetched<LinkRegistry>(await reader.GetRegistry(ctx));
 		}
 		catch (OperationCanceledException)
 		{
@@ -130,7 +131,46 @@ public class DocSetConfigurationCrossLinkFetcher(
 		catch (Exception ex)
 		{
 			_logger.LogWarning(ex, "Failed to fetch link index registry from {RegistryUrl}", reader.RegistryUrl);
-			return (null, ex.Message);
+			return new Failed(ex.Message);
+		}
+	}
+
+	/// <summary>
+	/// The links of one repository: <see cref="NotFound"/> when the registry has no entry for it, <see cref="Failed"/> when its entry or its
+	/// <c>links.json</c> could not be read.
+	/// </summary>
+	private async Task<FetchResult<RepositoryLinks>> FetchRepositoryLinksAsync(
+		ILinkIndexReader reader,
+		LinkRegistry registry,
+		string repository,
+		Cancel ctx
+	)
+	{
+		if (!registry.Repositories.TryGetValue(repository, out var repoBranches))
+		{
+			var description = $"Repository {repository} not found in link index";
+			_logger.LogWarning(
+				"Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly. {Reason}",
+				repository,
+				description
+			);
+			return new NotFound(description);
+		}
+
+		try
+		{
+			var linkIndexEntry = GetNextContentSourceLinkIndexEntry(repoBranches, repository);
+			var linkReference = await FetchLinkIndexEntryFromReader(reader, repository, linkIndexEntry, ctx);
+			return new Fetched<RepositoryLinks>(new RepositoryLinks(linkReference, linkIndexEntry));
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			_logger.LogWarning(
+				ex,
+				"Error fetching link data for repository '{Repository}'. Cross-links to this repository may not resolve correctly.",
+				repository
+			);
+			return new Failed(ex.Message);
 		}
 	}
 }

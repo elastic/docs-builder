@@ -557,18 +557,12 @@ public class VersionIndexClientTests
 			ObjectKey = "elastic/elasticsearch/8.19/elasticsearch-openapi.json"
 		};
 
-		var stream = await client.FetchSpecStreamAsync(
-			"elasticsearch",
-			version,
-			collector,
-			TestContext.Current!.Execution.CancellationToken
-		);
+		var fetch = await client.FetchSpecStreamAsync("elasticsearch", version, TestContext.Current!.Execution.CancellationToken);
 
-		stream.Should().NotBeNull();
-		using var reader = new StreamReader(stream);
+		fetch.Value.Should().BeOfType<Fetched<Stream>>();
+		using var reader = new StreamReader(((Fetched<Stream>)fetch.Value!).Value);
 		(await reader.ReadToEndAsync(TestContext.Current!.Execution.CancellationToken)).Should().Contain("openapi");
 		handler.RequestedPaths.Should().ContainSingle().Which.Should().Be("/elastic/elasticsearch/8.19/elasticsearch-openapi.json");
-		collector.Warnings.Should().Be(0);
 	}
 
 	[Test]
@@ -595,8 +589,8 @@ public class VersionIndexClientTests
 		for (var i = 0; i < 2; i++)
 		{
 			using var client = new VersionIndexClient(BaseUri, handler, sleep: (_, _) => Task.CompletedTask) { SpecBodies = cache };
-			var stream = await client.FetchSpecStreamAsync("elasticsearch", version, collector, ctx);
-			using var reader = new StreamReader(stream!);
+			var fetch = await client.FetchSpecStreamAsync("elasticsearch", version, ctx);
+			using var reader = new StreamReader(((Fetched<Stream>)fetch.Value!).Value);
 			bodies.Add(await reader.ReadToEndAsync(ctx));
 		}
 
@@ -605,7 +599,7 @@ public class VersionIndexClientTests
 	}
 
 	[Test]
-	public async Task FetchSpecStreamAsync_PersistentFailure_EmitsWarningAndReturnsNull()
+	public async Task FetchSpecStreamAsync_MissingSpec_IsNotFoundAndNotRetried()
 	{
 		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
 		using var client = CreateClient(handler);
@@ -618,16 +612,60 @@ public class VersionIndexClientTests
 			ObjectKey = "elastic/elasticsearch/8.19/elasticsearch-openapi.json"
 		};
 
-		var stream = await client.FetchSpecStreamAsync(
-			"elasticsearch",
-			version,
-			collector,
-			TestContext.Current!.Execution.CancellationToken
-		);
+		var fetch = await client.FetchSpecStreamAsync("elasticsearch", version, TestContext.Current!.Execution.CancellationToken);
 
-		stream.Should().BeNull();
-		collector.WarningMessages.Should().ContainSingle(m => m.Contains('8') && m.Contains("Skipping this version"));
+		fetch
+			.Value
+			.Should()
+			.BeOfType<NotFound>("the CDN answered 404, which says nothing is there")
+			.Which
+			.Description
+			.Should()
+			.Contain("version '8'")
+			.And
+			.Contain("elasticsearch-openapi.json");
 		handler.RequestedPaths.Should().ContainSingle("a missing spec is not a transient failure");
+	}
+
+	private static ResolvedApiVersion RemoteVersion() =>
+		new() { Moniker = "8", Version = "8.19", IsLocal = false, ObjectKey = "elastic/elasticsearch/8.19/elasticsearch-openapi.json" };
+
+	[Test]
+	public async Task FetchSpecStreamAsync_ServerError_IsFailedAfterTheRetries()
+	{
+		var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+		using var client = CreateClient(handler);
+
+		var fetch = await client.FetchSpecStreamAsync("elasticsearch", RemoteVersion(), TestContext.Current!.Execution.CancellationToken);
+
+		fetch.Value.Should().BeOfType<Failed>().Which.Reason.Should().Contain("after 3 attempt(s)").And.Contain("500");
+		handler.RequestedPaths.Should().HaveCount(3);
+	}
+
+	[Test]
+	public async Task FetchSpecStreamAsync_Timeout_IsFailedNotAnException()
+	{
+		var handler = new StubHandler(
+			_ =>
+				throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout of 30 seconds elapsing.")
+		);
+		using var client = CreateClient(handler);
+
+		var fetch = await client.FetchSpecStreamAsync("elasticsearch", RemoteVersion(), TestContext.Current!.Execution.CancellationToken);
+
+		fetch.Value.Should().BeOfType<Failed>().Which.Reason.Should().Contain("Timeout");
+	}
+
+	[Test]
+	public async Task FetchSpecStreamAsync_CancelledCaller_Throws()
+	{
+		using var client = CreateClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)));
+		using var cts = new CancellationTokenSource();
+		await cts.CancelAsync();
+
+		var act = async () => await client.FetchSpecStreamAsync("elasticsearch", RemoteVersion(), cts.Token);
+
+		await act.Should().ThrowAsync<OperationCanceledException>();
 	}
 
 	[Test]

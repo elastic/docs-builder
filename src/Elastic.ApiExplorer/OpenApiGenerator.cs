@@ -672,9 +672,19 @@ public class OpenApiGenerator(
 			};
 		}
 
-		var stream = await _versionIndexClient.FetchSpecStreamAsync(apiKey, version, context.Collector, ctx).ConfigureAwait(false);
-		if (stream is null)
-			return null;
+		var fetch = await _versionIndexClient.FetchSpecStreamAsync(apiKey, version, ctx).ConfigureAwait(false);
+		switch (fetch)
+		{
+			case NotFound notFound:
+				context.Collector.EmitGlobalWarning($"{notFound.Description} Skipping this version.");
+				return null;
+			case Failed failed:
+				context.Collector.EmitGlobalWarning($"{failed.Reason} Skipping this version.");
+				return null;
+		}
+
+		if (fetch is not Fetched<Stream> { Value: var stream })
+			throw new InvalidOperationException("FetchResult has no value");
 
 		var document = await _openApiReader.ReadAsync(stream, apiConfig.SpecFileName, context.Collector).ConfigureAwait(false) switch
 		{
