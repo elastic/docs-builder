@@ -89,7 +89,11 @@ internal sealed class WorldGenerator(int seed, WorldShape shape)
 		{
 			pages[$"{folder}/index.md"] = $"# {folder}\n\nPages of {folder}.\n";
 			for (var page = 1; page <= count; page++)
-				pages[$"{folder}/page-{page:00}.md"] = $"# {folder} page {page}\n\n## Section 1\n\nText.\n";
+			{
+				var place = repository + "/" + folder;
+				pages[$"{folder}/page-{page:00}.md"] =
+					$"# {FakeText.PageTitle(seed, place, page)}\n\n## {FakeText.SectionHeadings(seed, place, page, 1)[0]}\n\n{FakeText.SectionBody(seed, place, page, 1)}\n";
+			}
 		}
 		foreach (var (path, markdown) in spec.Pages)
 			pages[path] = markdown;
@@ -124,9 +128,10 @@ internal sealed class WorldGenerator(int seed, WorldShape shape)
 		var lines = new List<string>();
 		if (spec.AppliesTo is { } appliesTo)
 			lines.AddRange(["---", "applies_to:", $"  {appliesTo}", "---"]);
-		lines.AddRange([$"# Page {page}", ""]);
+		lines.AddRange([$"# {FakeText.PageTitle(seed, spec.Id, page)}", ""]);
+		var headings = FakeText.SectionHeadings(seed, spec.Id, page, shape.SectionsPerPage);
 		for (var section = 1; section <= shape.SectionsPerPage; section++)
-			lines.AddRange([$"## Section {section}", "", $"Text of section {section} of page {page}.", ""]);
+			lines.AddRange([$"## {headings[section - 1]}", "", FakeText.SectionBody(seed, spec.Id, page, section), ""]);
 		if (page > 1)
 			lines.AddRange([$"Back to [the previous page](page-{page - 1:00}.md).", ""]);
 		var others = repositories.Where(r => r != spec.Id).ToArray();
@@ -136,7 +141,14 @@ internal sealed class WorldGenerator(int seed, WorldShape shape)
 			if (GeneratedPagesOf(target, counts[target]) is not { Length: > 0 } candidates)
 				continue;
 			var targetPage = candidates[random.Next(candidates.Length)];
-			var anchor = $"section-{random.Next(1, shape.SectionsPerPage + 1)}";
+			var targetNumber = int.Parse(targetPage.AsSpan()[5..^3], System.Globalization.CultureInfo.InvariantCulture);
+			var anchor = FakeText.SectionAnchor(
+				seed,
+				target,
+				targetNumber,
+				random.Next(1, shape.SectionsPerPage + 1),
+				shape.SectionsPerPage
+			);
 			crossLinks.Add(new FakeCrossLink(spec.Id, path, target, targetPage, anchor));
 			lines.AddRange([$"See [{target} {targetPage}]({target}://{targetPage}#{anchor}).", ""]);
 		}

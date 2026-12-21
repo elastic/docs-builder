@@ -112,7 +112,7 @@ public sealed class FakeWorldBuilder
 		{
 			var id = $"{WorldGenerator.Words[i % WorldGenerator.Words.Length]}-{i:000}";
 			if (known.Add(id))
-				specs.Add(new ProductSpec(id) { Display = $"Product {id}" });
+				specs.Add(new ProductSpec(id) { Display = FakeText.ProductName(i) });
 		}
 		return specs;
 	}
