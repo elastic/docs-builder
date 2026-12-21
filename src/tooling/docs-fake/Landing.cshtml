@@ -42,6 +42,7 @@
 		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "broken", Name = "broken", Label = "broken", Options = Options<BrokenChoice>(Model.Options.Broken) }))
 		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "syntax", Name = "syntax", Label = "syntax", Options = Options<Elastic.Documentation.Fakes.SyntaxMode>(Model.Options.Syntax) }))
 		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "versioned", Name = "versioned", Label = "versioned", On = Model.Options.Versioned }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "randomVersions", Name = "randomVersions", Label = "random versions", On = Model.Options.RandomVersions }))
 		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "api", Name = "api", Label = "OpenAPI", On = Model.Options.Api }))
 		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "preview", Name = "preview", Label = "navigation preview", On = Model.Options.NavigationPreview }))
 		<button class="btn btn--primary" type="submit" id="rebuild">Rebuild</button>

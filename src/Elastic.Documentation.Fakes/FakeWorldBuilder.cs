@@ -24,6 +24,7 @@ public sealed class FakeWorldBuilder
 	private bool _navigationPreview;
 	private SyntaxMode _syntax;
 	private bool _api;
+	private bool _randomVersions;
 	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
@@ -64,6 +65,13 @@ public sealed class FakeWorldBuilder
 	public FakeWorldBuilder NavigationPreview()
 	{
 		_navigationPreview = true;
+		return this;
+	}
+
+	/// <summary>Chooses where each versioning system is now, and which one each product follows, from the seed, so some <c>applies_to</c> badges say released and some planned.</summary>
+	public FakeWorldBuilder RandomVersions()
+	{
+		_randomVersions = true;
 		return this;
 	}
 
@@ -132,6 +140,8 @@ public sealed class FakeWorldBuilder
 			_api ? FakeOpenApi.For(_seed, _size, [.. specs.Select(x => x.Id)]) : []
 		);
 		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
+		var versions = _randomVersions ? FakeVersions.For(_seed) : null;
+		plan.Content.Versions = versions;
 
 		return new FakeWorld
 		{
@@ -145,7 +155,7 @@ public sealed class FakeWorldBuilder
 						Id = p.Id,
 						DisplayName = p.Display,
 						Repository = p.Id,
-						VersioningSystem = VersioningSystem.None,
+						VersioningSystem = versions?.GetVersioningSystem(FakeVersions.SystemOf(_seed, p.Id)) ?? VersioningSystem.None,
 						Features = new ProductFeatures()
 					}
 				).ToFrozenDictionary(p => p.Id, StringComparer.Ordinal)

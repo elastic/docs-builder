@@ -6,6 +6,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.LinkIndex;
@@ -33,6 +34,9 @@ public sealed partial class FakeSiteContent
 	public string NavigationPreviewYaml { get; set; } = string.Empty;
 
 	/// <summary>Where each repository is in the assembled site, below the site prefix: its section, then the repositories it is nested in.</summary>
+	/// <summary>The versioning systems the build reads, with where each one is now. Null builds with every system at 9.0.0.</summary>
+	public VersioningSystemCatalog? Versions { get; set; }
+
 	/// <summary>The APIs the narrative docset declares, with their documents; empty when the world has none. An assembler build reads them through <see cref="FakeOpenApiHandler"/>.</summary>
 	public IReadOnlyList<FakeApi> Apis { get; set; } = [];
 

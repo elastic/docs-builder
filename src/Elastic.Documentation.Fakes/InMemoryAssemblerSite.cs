@@ -109,19 +109,7 @@ public static class InMemoryAssemblerSite
 			ConfigurationSource.Remote
 		);
 		// BuildAll reports the catalog's findings, so every well-known system is defined; the narrative only uses stack and serverless
-		var systems = VersioningSystemId
-			.GetWellKnown()
-			.Where(id => id != VersioningSystemId.None)
-			.ToDictionary(
-				id => id,
-				id => new VersioningSystem
-				{
-					Id = id,
-					Current = id == VersioningSystemId.Serverless ? new SemVersion(1, 0, 0) : new SemVersion(9, 0, 0),
-					Base = id == VersioningSystemId.Serverless ? new SemVersion(1, 0, 0) : new SemVersion(9, 0, 0)
-				}
-			);
-		var versions = new VersioningSystemCatalog { VersioningSystems = systems };
+		var versions = content.Versions ?? FakeVersions.Fixed;
 		var basis = FakeConfiguration.CreateContext(fileSystem, versions);
 		return new ConfigurationContext
 		{
