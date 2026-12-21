@@ -8,22 +8,32 @@ A fake world is a whole documentation site, generated from a seed and a size, th
 
 Use one to try a change on a site of any size, to give a test a lawful site without writing one by hand, or to give browser journeys a site to run against.
 
-## Spin up a fake site
+## Spin up fake sites
+
+`docs-fake` is a separate tool in `src/tooling/docs-fake`. It is built with the solution and never published or released, so the production `docs-builder` has no fake commands. Run it with no command to serve every fake with a landing page, or name one:
 
 ```shell
-docs-builder fake assembler --small --serve
-docs-builder fake codex --large --groups 4 --output .artifacts/fake/codex
-docs-builder fake isolated --extra-large --seed 7 --serve --port 4100
+mise run fake                                    # the landing page at http://localhost:4000
+dotnet run --project src/tooling/docs-fake -- --small --links chain --navigation deep
+dotnet run --project src/tooling/docs-fake -- assembler --small --serve
+dotnet run --project src/tooling/docs-fake -- codex --large --output .artifacts/fake/codex
+dotnet run --project src/tooling/docs-fake -- isolated --extra-large --seed 7 --serve --port 4100
 ```
 
-Each command generates the world, builds it with the real build (the assembler, the codex or the isolated build), writes the site to `.artifacts/fake/<kind>` and prints a summary. `--serve` then serves it. The command exits with 1 when the build reports an error.
+With no command the landing page is at the port, and the assembler, codex, isolated site and release notes CDN are on the ports after it (4001 to 4004). The form on the page rebuilds all of them with a different size, seed, link topology, navigation shape, `applies_to` or fault. The codex, the isolated site and the CDN use the same world without links between products, which they cannot resolve.
+
+Each named command generates the world, builds it with the real build (the assembler, the codex or the isolated build), serves it from memory with `--serve`, and writes it to a folder with `--output`. It exits with 1 when the build reports an error.
 
 | Option | Meaning |
 |---|---|
 | `--small`, `--large`, `--extra-large` | Size of the world. The default is medium. |
 | `--seed` | The same seed always gives the same site. |
-| `--output` | Where to write the site. |
-| `--serve`, `--port` | Serve the written site. |
+| `--links` | `mesh` (default), `chain`, `hub`, `clusters`, `islands`. Assembler only. |
+| `--navigation` | `flat` (default), `wide`, `foldered`, `deep`, `realistic`. |
+| `--versioned` | `applies_to` that changes from page to page. |
+| `--broken` | `danglingcrosslink`, `missinganchor` or `badredirect`. Assembler only. |
+| `--output` | Also write the site to this folder. |
+| `--serve`, `--port` | Serve the site from memory. |
 
 | Size | Products | Pages per repository |
 |---|---|---|
@@ -32,14 +42,14 @@ Each command generates the world, builds it with the real build (the assembler, 
 | large | 40 | 40 |
 | extra-large | 150 | 120 |
 
-`fake assembler` runs the real clone step first: the fake link index names the commits and a fake git writes the files of every repository, as `InMemoryAssemblerSite.BuildViaCloneAsync` does in a test. `fake codex` and `fake isolated` leave out the links between repositories, which neither build resolves.
+`assembler` runs the real clone step first: the fake link index names the commits and a fake git writes the files of every repository, as `InMemoryAssemblerSite.BuildViaCloneAsync` does in a test. `codex` and `isolated` leave out the links between repositories, which neither build resolves.
 
 ## Fake release notes
 
-`docs-builder fake changelog` serves a release notes CDN for the products of a world: `/bundle/{product}/registry.json` and `/bundle/{product}/{version}.yaml`, as the real CDN does. Each product has `--releases` releases (`9.1.0` and on) of `--entries` entries. `--products elasticsearch,kibana` adds products by id, for a build that checks them against `products.yml`.
+`docs-fake changelog` serves a release notes CDN for the products of a world: `/bundle/{product}/registry.json` and `/bundle/{product}/{version}.yaml`, as the real CDN does. Each product has `--releases` releases (`9.1.0` and on) of `--entries` entries. `--products elasticsearch,kibana` adds products by id, for a build that checks them against `products.yml`.
 
 ```shell
-docs-builder fake changelog --small --products elasticsearch --serve
+dotnet run --project src/tooling/docs-fake -- changelog --small --products elasticsearch --serve
 DOCS_BUILDER_CHANGELOG_CDN=http://localhost:4200 docs-builder
 ```
 

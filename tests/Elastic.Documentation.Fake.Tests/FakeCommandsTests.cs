@@ -3,10 +3,10 @@
 // See the LICENSE file in the project root for more information
 
 using AwesomeAssertions;
-using Documentation.Builder.Commands;
+using Documentation.Fake;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Documentation.Builder.Tests;
+namespace Elastic.Documentation.Fake.Tests;
 
 public class FakeCommandsTests
 {
@@ -35,7 +35,7 @@ public class FakeCommandsTests
 		var output = Directory.CreateTempSubdirectory("fake-codex-");
 		try
 		{
-			var exit = await new FakeCommands(NullLoggerFactory.Instance).Codex(small: true, seed: 2, groups: 2, output: output, ct: ct);
+			var exit = await new FakeCommands(NullLoggerFactory.Instance).Codex(small: true, seed: 2, output: output, ct: ct);
 
 			exit.Should().Be(0);
 			File.Exists(Path.Join(output.FullName, "docs", "r", "alpha-000", "page-01", "index.html")).Should().BeTrue();

@@ -87,8 +87,6 @@ _ = builder.Services.AddArgh(args, app =>
 	});
 	_ = app.MapNamespace<InboundLinkCommands>("inbound-links");
 
-	_ = app.MapNamespace<FakeCommands>("fake");
-
 	_ = app.Map<AssembleOneShotCommand>();
 
 	// assembler commands (assemble merged into assembler default)

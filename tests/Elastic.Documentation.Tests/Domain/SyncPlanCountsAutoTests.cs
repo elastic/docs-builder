@@ -120,28 +120,32 @@ public class SyncPlanCountsAutoTests
 	[Test]
 	public void HostileCounts_BreakEveryRuleAndSomeBreakNone()
 	{
-		var broken = new HashSet<string?>();
+		// Hostile.Sample may run the predicate on several threads, so the collectors must be thread-safe
+		var broken = new System.Collections.Concurrent.ConcurrentDictionary<string, byte>();
 		var legal = 0;
 		Hostile.Sample(
 			c =>
 			{
 				var violations = SyncPlanCounts.Constraints.Report(c).Violations;
 				foreach (var v in violations)
-					_ = broken.Add(v.ConstraintId);
+					_ = broken.TryAdd(v.ConstraintId!, 0);
 				if (violations.Count == 0)
-					legal++;
+					_ = Interlocked.Increment(ref legal);
 				return true;
 			},
 			seed: RunSeed.Value,
 			iter: 20_000
 		);
 
-		broken.Should().BeEquivalentTo([
-			"remote-listing-complete",
-			"source-files-present",
-			"source-file-count-not-negative",
-			"delete-ratio-within-threshold"
-		]);
+		broken
+			.Keys
+			.Should()
+			.BeEquivalentTo([
+				"remote-listing-complete",
+				"source-files-present",
+				"source-file-count-not-negative",
+				"delete-ratio-within-threshold"
+			]);
 		legal.Should().BeGreaterThan(0);
 	}
 

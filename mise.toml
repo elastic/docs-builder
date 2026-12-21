@@ -53,8 +53,15 @@ description = "TUnit journey tests against the output of `docs-builder codex bui
 env = { JOURNEY_TARGET = "codex" }
 run = "dotnet test --project tests/Elastic.Documentation.Journeys.Tests"
 
+[tasks.fake]
+description = "docs-fake: fake documentation worlds built in memory. With no arguments it serves every fake with a landing page at http://localhost:4000; pass a command (assembler, codex, isolated, changelog) and options to run one."
+usage = '''
+arg "[args]..." var=#true help="Passed to docs-fake"
+'''
+run = "dotnet run --project src/tooling/docs-fake -- ${usage_args}"
+
 [tasks."journeys:test:fake"]
-description = "TUnit journey tests against a small generated world that `docs-builder fake` builds in memory and serves: the journeys under journeys/fake, for the assembler, codex or isolated build (default assembler)."
+description = "TUnit journey tests against a small generated world that `docs-fake` builds in memory and serves: the journeys under journeys/fake, for the assembler, codex or isolated build (default assembler)."
 usage = '''
 arg "[kind]" default="assembler" help="assembler, codex or isolated"
 '''

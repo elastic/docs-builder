@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Fake documentation worlds for local development and tests. Built with the solution, never published or released. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>docs-fake</AssemblyName>
+    <RootNamespace>Documentation.Fake</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsPublishable>false</IsPublishable>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <NoWarn>$(NoWarn);SYSLIB1100;SYSLIB1101</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nullean.Argh.Hosting" />
+    <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Elastic.Documentation.Fake.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Elastic.Documentation.Fakes\Elastic.Documentation.Fakes.csproj" />
+    <ProjectReference Include="..\..\Elastic.Documentation.Configuration\Elastic.Documentation.Configuration.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,128 @@
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
+using System.Net;
+using System.Net.Sockets;
+using AwesomeAssertions;
+using Documentation.Fake;
+using Elastic.Documentation.Fakes;
+
+namespace Elastic.Documentation.Fake.Tests;
+
+/// <summary>The landing page, its form and the hosts of the fake sites, against sites built in memory.</summary>
+public class FakeSessionTests
+{
+	private static readonly FakeOptions Small = FakeOptions.Default with { Size = WorldSize.Small };
+
+	private static int FreePort()
+	{
+		using var listener = new TcpListener(IPAddress.Loopback, 0);
+		listener.Start();
+		return ((IPEndPoint)listener.LocalEndpoint).Port;
+	}
+
+	[Test]
+	public void FromQuery_OfAForm_ReadsEveryChoiceAndTakesTheFallbackForWhatIsMissing()
+	{
+		var form = new Dictionary<string, string>
+		{
+			["size"] = "Large",
+			["seed"] = "9",
+			["links"] = "Hub",
+			["navigation"] = "Deep",
+			["versioned"] = "on",
+			["broken"] = "MissingAnchor"
+		};
+
+		FakeOptions
+			.FromQuery(name => form.GetValueOrDefault(name), FakeOptions.Default)
+			.Should()
+			.Be(new FakeOptions(WorldSize.Large, 9, LinksChoice.Hub, NavigationChoice.Deep, true, BrokenChoice.MissingAnchor));
+		FakeOptions.FromQuery(_ => null, Small).Should().Be(Small with { Versioned = false });
+		FakeOptions.FromQuery(name => name == "links" ? "nonsense" : null, Small).Links.Should().Be(Small.Links);
+	}
+
+	[Test]
+	public async Task Build_OfEachKind_GivesASiteWithFilesAndItsStartPage()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		foreach (var kind in FakeSites.Kinds)
+		{
+			var site = await FakeSites.BuildAsync(kind, Small, ct);
+
+			site.Errors.Should().BeEmpty(kind);
+			site.Files.Should().NotBeEmpty(kind);
+			var start = site.StartPath == "/" ? "index.html" : site.StartPath.Trim('/');
+			(site.Read(start) ?? site.Read($"{start}/index.html")).Should().NotBeNull($"{kind} {site.StartPath}");
+		}
+	}
+
+	[Test]
+	public async Task Rebuild_WithAFault_ShowsItsErrorOnTheLandingPageAndWithoutOneShowsNone()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		using var session = new FakeSession(4000);
+
+		await session.RebuildAsync(Small with { Broken = BrokenChoice.BadRedirect }, ct);
+		var broken = LandingPage.Render(session);
+		await session.RebuildAsync(Small, ct);
+		var clean = LandingPage.Render(session);
+
+		broken.Should().Contain("nowhere.md").And.Contain("class=\"error\"");
+		clean.Should().NotContain("class=\"error\"");
+		clean
+			.Should()
+			.Contain("http://localhost:4001/docs/")
+			.And
+			.Contain("http://localhost:4002/docs/")
+			.And
+			.Contain("http://localhost:4003/");
+		session.PortOf("changelog").Should().Be(4004);
+	}
+
+	[Test]
+	public async Task MemorySiteHost_ServesFilesFolderIndexesAndTheStartPageFromMemory()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var site = await FakeSites.BuildAsync("isolated", Small, ct);
+		var port = FreePort();
+		var app = new MemorySiteHost(port, () => site).Build();
+		await app.StartAsync(ct);
+		try
+		{
+			using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}") };
+
+			(await http.GetAsync("/", ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+			var page = await http.GetAsync("/page-01/", ct);
+			page.StatusCode.Should().Be(HttpStatusCode.OK);
+			page.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+			(await http.GetAsync("/no-such-page/", ct)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+		}
+		finally
+		{
+			await app.StopAsync(ct);
+			await app.DisposeAsync();
+		}
+	}
+
+	[Test]
+	public async Task MemorySiteHost_BeforeASiteIsBuilt_AnswersServiceUnavailable()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var port = FreePort();
+		var app = new MemorySiteHost(port, () => null).Build();
+		await app.StartAsync(ct);
+		try
+		{
+			using var http = new HttpClient();
+
+			(await http.GetAsync($"http://localhost:{port}/", ct)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+		}
+		finally
+		{
+			await app.StopAsync(ct);
+			await app.DisposeAsync();
+		}
+	}
+}

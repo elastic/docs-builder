@@ -9,7 +9,7 @@ using Nullean.Snapshots.TUnit;
 
 namespace Elastic.Documentation.Journeys.Tests.Areas;
 
-/// <summary>Journeys of the generated world that <c>docs-builder fake</c> serves: run them with <c>JOURNEY_TARGET=fake-assembler</c>, <c>fake-codex</c> or <c>fake-isolated</c>.</summary>
+/// <summary>Journeys of the generated world that <c>docs-fake</c> serves: run them with <c>JOURNEY_TARGET=fake-assembler</c>, <c>fake-codex</c> or <c>fake-isolated</c>.</summary>
 [ClassDataSource<JourneyTarget>(Shared = SharedType.PerTestSession)]
 public class FakeWorldJourneys(JourneyTarget target)
 {
