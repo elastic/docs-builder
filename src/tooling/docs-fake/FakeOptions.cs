@@ -20,6 +20,7 @@ public enum LinksChoice
 /// <summary>How pages sit in the table of contents.</summary>
 public enum NavigationChoice
 {
+	Nested,
 	Flat,
 	Wide,
 	Foldered,
@@ -51,7 +52,7 @@ public sealed record FakeOptions(
 		WorldSize.Medium,
 		1,
 		LinksChoice.Mesh,
-		NavigationChoice.Flat,
+		NavigationChoice.Nested,
 		false,
 		BrokenChoice.None
 	);
@@ -84,7 +85,7 @@ public sealed record FakeOptions(
 			.Size(Size)
 			.Seed(Seed)
 			.Links(crossLinks ? LinksOf(Links) : LinkTopology.Islands)
-			.Navigation(NavigationOf(Navigation));
+			.Navigation(NavigationOf(Navigation, Size));
 		if (Versioned)
 			_ = builder.Versioned();
 		if (NavigationPreview)
@@ -103,8 +104,15 @@ public sealed record FakeOptions(
 		_ => LinkTopology.Mesh
 	};
 
-	private static NavigationShape NavigationOf(NavigationChoice navigation) => navigation switch
+	private static NavigationShape NavigationOf(NavigationChoice navigation, WorldSize size) => navigation switch
 	{
+		NavigationChoice.Nested =>
+			NavigationShape.Nested(size switch
+			{
+				WorldSize.Small => 3,
+				WorldSize.Medium => 4,
+				_ => 6
+			}),
 		NavigationChoice.Wide => NavigationShape.Wide(40),
 		NavigationChoice.Foldered => NavigationShape.Foldered(3),
 		NavigationChoice.Deep => NavigationShape.Deep(3),

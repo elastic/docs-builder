@@ -299,7 +299,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		for (var index = 0; index < repositories.Count; index++)
 		{
 			var repository = repositories[index];
-			parents[repository] = (index > 0 && random.Next(3) == 0) ? repositories[random.Next(index)] : null;
+			parents[repository] = (index > 0 && random.Next(3) > 0) ? repositories[random.Next(Math.Max(0, index - 3), index)] : null;
 			if (random.Next(2) == 0)
 				_ = islands.Add(repository);
 		}

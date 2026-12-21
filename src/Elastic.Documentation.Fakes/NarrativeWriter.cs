@@ -26,6 +26,7 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 
 	// a toc inside a toc is mounted in the navigation like any other, below the toc it is in
 	private readonly Dictionary<string, List<string>> _nested = [];
+	private static readonly string[] GetStarted = ["get-started"];
 	private static readonly string[] LeadingTocs = ["file: index.md", "toc: get-started"];
 	private static readonly string[] TrailingTocs = ["toc: reference", "toc: troubleshoot", "toc: release-notes"];
 	private static readonly string[] GuideNames = ["solutions", "manage-data", "explore-analyze", "deploy-manage", "extend"];
@@ -36,11 +37,7 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 			.OrderBy(name => FakeText.RandomFor(seed, name, 0, -2).Next())
 			.Take(Math.Clamp(sectionCount, 1, GuideNames.Length))
 			.ToArray();
-		_ = content.File(
-			Narrative,
-			"index.md",
-			$"# Welcome\n\nStart with [get started](get-started/index.md).\n\n{string.Concat(products.Select(p => $"- [{p.Display}]({p.Id}://index.md)\n"))}"
-		);
+		_ = content.File(Narrative, "index.md", Home(products, sections));
 		WriteSection("get-started", Math.Min(2, maxDepth));
 		foreach (var section in sections)
 			WriteSection(section, maxDepth);
@@ -50,6 +47,27 @@ internal sealed class NarrativeWriter(int seed, FakeSiteContent content, int max
 		var toc = string.Concat(LeadingTocs.Concat(sections.Select(s => $"toc: {s}")).Concat(TrailingTocs).Select(e => $"  - {e}\n"));
 		return new NarrativePlan(toc, sections, _nested);
 	}
+
+	/// <summary>The home page, in the landing layout: a card for each guide section and for the first products, as the real site's is.</summary>
+	private string Home(IReadOnlyList<ProductSpec> products, string[] sections)
+	{
+		var guides = string.Concat(
+			GetStarted.Concat(sections).Select(
+				s =>
+					$"\n:::{{link-card}}\ntitle: {Title(s)}\nlink: /{s}/index.md\ndescription: {FakeText.PageTitle(seed, s, 0)}.\nlinks:\n  - label: {FakeText.PageTitle(seed, s + "/page-01.md", 1)}\n    url: /{s}/page-01.md\n:::\n"
+			)
+		);
+		var references = string.Concat(
+			products.Take(6).Select(
+				p =>
+					$"\n:::{{link-card}}\ntitle: {p.Display}\nlink: {p.Id}://index.md\ndescription: The reference of {p.Display}.\nlinks:\n  - label: Release notes\n    url: /release-notes/{p.Id}/index.md\n:::\n"
+			)
+		);
+		return $"---\nlayout: landing-page\n---\n\n# Welcome\n\nThe documentation of every product, from one place.\n\n::::{{card-group}}\n:title: Guides\n:id: guides\n{guides}::::\n\n::::{{card-group}}\n:title: Reference\n:id: reference\n{references}::::\n";
+	}
+
+	private static string Title(string name) =>
+		string.Join(' ', name.Split('-').Select((w, i) => i == 0 ? char.ToUpperInvariant(w[0]) + w[1..] : w));
 
 	private void WriteSection(string name, int depth)
 	{

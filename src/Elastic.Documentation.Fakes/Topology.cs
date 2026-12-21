@@ -107,6 +107,32 @@ public sealed class NavigationShape
 		{ Levels = levels };
 	}
 
+	/// <summary>
+	/// A tree of folders up to <paramref name="levels"/> deep that branches three ways at each level, with named folders: pages are
+	/// dealt over the levels in turn, and over the branches as the pages go on, so a product with many pages has many folders.
+	/// </summary>
+	public static NavigationShape Nested(int levels)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(levels, 1);
+		return new(
+			"nested",
+			page =>
+			{
+				var depth = (page - 1) % (levels + 1);
+				var branch = (page - 1) / (levels + 1);
+				var segments = new List<string>();
+				for (var level = 0; level < depth; level++)
+				{
+					segments.Add(WorldGenerator.Words[((level * 3) + (branch % 3)) % WorldGenerator.Words.Length] + "-guides");
+					branch /= 3;
+				}
+				return string.Join('/', segments);
+			},
+			_ => false,
+			_ => false
+		);
+	}
+
 	/// <summary>Three folders, some top-level pages hidden from the navigation and some pages redirected from a moved path.</summary>
 	public static NavigationShape Realistic { get; } = new(
 		"realistic",
