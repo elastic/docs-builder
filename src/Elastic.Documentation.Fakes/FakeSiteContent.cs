@@ -33,6 +33,9 @@ public sealed partial class FakeSiteContent
 	public string NavigationPreviewYaml { get; set; } = string.Empty;
 
 	/// <summary>Where each repository is in the assembled site, below the site prefix: its section, then the repositories it is nested in.</summary>
+	/// <summary>The APIs the narrative docset declares, with their documents; empty when the world has none. An assembler build reads them through <see cref="FakeOpenApiHandler"/>.</summary>
+	public IReadOnlyList<FakeApi> Apis { get; set; } = [];
+
 	public IReadOnlyDictionary<string, string> UrlPaths { get; set; } = new Dictionary<string, string>();
 
 	public IReadOnlyCollection<string> Repositories => _repositories.Keys.Order(StringComparer.Ordinal).ToArray();

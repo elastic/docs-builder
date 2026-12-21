@@ -9,6 +9,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Isolated;
 using Elastic.Documentation.Search;
@@ -89,7 +90,8 @@ public class SearchTuningReportingTests
 			new TestLoggerFactory(),
 			Context(fs),
 			new NullCoreService(),
-			MockEnvironmentVariables.CreateLocal()
+			MockEnvironmentVariables.CreateLocal(),
+			new IsolatedBuildSeams { ReleaseNotesHandler = new ReleaseNotesNotPublishedHandler() }
 		);
 		var collector = new DiagnosticsCollector([]);
 

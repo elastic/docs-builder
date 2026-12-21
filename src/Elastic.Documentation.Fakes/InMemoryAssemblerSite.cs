@@ -7,6 +7,7 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Net;
 using System.Text;
+using Elastic.ApiExplorer.Model;
 using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Assembler.Navigation;
@@ -215,8 +216,17 @@ public static class InMemoryAssemblerSite
 		SiteNavigation? navigation = null;
 		var linkIndex = new FakeLinkIndexReader(content);
 		var releaseNotes = new ReleaseNotesNotPublishedHandler();
+		// the specs come from memory too, or the build would fetch them from the public distribution
+		using var specs = content.Apis.Count > 0
+			? new VersionIndexClient(
+				new Uri("https://specs.example.test/"),
+				new FakeOpenApiHandler(content.Apis),
+				sleep: (_, _) => Task.CompletedTask
+			)
+			: null;
 		var seams = new AssemblerBuildSeams
 		{
+			VersionIndexClient = specs,
 			LinkIndexReader = linkIndex,
 			ApplicationData = new ApplicationDataFileSystem(fileSystem),
 			ReleaseNotesHandler = releaseNotes,
