@@ -55,12 +55,14 @@ public static class FakeIsolatedSite
 		_ = await service.BuildFrom(collector, new IsolatedBuildOptions { SkipApi = true }, docFs, ctx);
 		await collector.StopAsync(ctx);
 
-		var files = fileSystem
-			.Directory
-			.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
-			.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
-			.Order(StringComparer.Ordinal)
-			.ToArray();
+		var files = !fileSystem.Directory.Exists(OutputRoot)
+			? []
+			: fileSystem
+				.Directory
+				.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
+				.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
+				.Order(StringComparer.Ordinal)
+				.ToArray();
 		return new FakeIsolatedSiteResult(fileSystem, OutputRoot, output.Diagnostics, files);
 	}
 }

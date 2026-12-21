@@ -259,12 +259,14 @@ public static class InMemoryAssemblerSite
 			await CloneAsync(content, configurationContext, assemblyConfiguration, collector, checkoutsFileSystem, linkIndex, ctx);
 		_ = await service.BuildAll(collector, options, checkoutsFileSystem, ctx);
 
-		var files = fileSystem
-			.Directory
-			.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
-			.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
-			.Order(StringComparer.Ordinal)
-			.ToArray();
+		var files = !fileSystem.Directory.Exists(OutputRoot)
+			? []
+			: fileSystem
+				.Directory
+				.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
+				.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
+				.Order(StringComparer.Ordinal)
+				.ToArray();
 		return new InMemoryAssemblerSiteResult(
 			fileSystem,
 			OutputRoot,

@@ -26,6 +26,9 @@ public sealed class FakeWorld
 
 	public required IReadOnlyList<FakeCrossLink> CrossLinks { get; init; }
 
+	/// <summary>The mistakes the world was asked to hold: empty unless <see cref="FakeWorldBuilder.Broken"/> was used.</summary>
+	public required IReadOnlyList<FakeFault> Faults { get; init; }
+
 	/// <summary>The number of Markdown pages over all repositories.</summary>
 	public int PageCount => Content.Repositories.Sum(r => Content.FilesOf(r).Keys.Count(k => k.EndsWith(".md", StringComparison.Ordinal)));
 }
