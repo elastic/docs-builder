@@ -45,6 +45,9 @@ public static class LandingPage
 		_ = page.Append(
 			$"<label>versioned<input name=\"versioned\" type=\"checkbox\"{(options.Versioned ? " checked" : string.Empty)}></label>"
 		);
+		_ = page.Append(
+			$"<label>navigation preview<input name=\"preview\" type=\"checkbox\"{(options.NavigationPreview ? " checked" : string.Empty)}></label>"
+		);
 		_ = page.Append("<button type=\"submit\">Rebuild</button></form><div class=\"cards\">");
 		foreach (var kind in FakeSites.Kinds)
 			_ = page.Append(Card(session, kind));

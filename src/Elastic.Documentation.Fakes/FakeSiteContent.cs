@@ -27,15 +27,23 @@ public sealed partial class FakeSiteContent
 	private readonly Dictionary<string, Dictionary<string, string>> _repositories = [];
 
 	public required string AssemblerYaml { get; init; }
-	public required string NavigationYaml { get; init; }
+	public required string NavigationYaml { get; set; }
+
+	/// <summary>The navigation the <c>navigation-preview</c> feature flag reads: the same pages, grouped in the sections of the top bar.</summary>
+	public string NavigationPreviewYaml { get; set; } = string.Empty;
 
 	/// <summary>Where each repository is in the assembled site, below the site prefix: its section, then the repositories it is nested in.</summary>
-	public IReadOnlyDictionary<string, string> UrlPaths { get; init; } = new Dictionary<string, string>();
+	public IReadOnlyDictionary<string, string> UrlPaths { get; set; } = new Dictionary<string, string>();
 
 	public IReadOnlyCollection<string> Repositories => _repositories.Keys.Order(StringComparer.Ordinal).ToArray();
 
 	public IReadOnlyDictionary<string, string> ConfigFiles =>
-		new Dictionary<string, string> { ["assembler.yml"] = AssemblerYaml, ["navigation.yml"] = NavigationYaml };
+		new Dictionary<string, string>
+		{
+			["assembler.yml"] = AssemblerYaml,
+			["navigation.yml"] = NavigationYaml,
+			["navigation_preview.yml"] = NavigationPreviewYaml.Length > 0 ? NavigationPreviewYaml : NavigationYaml
+		};
 
 	/// <summary>Adds a file below the <c>docs</c> folder of <paramref name="repository"/>.</summary>
 	public FakeSiteContent File(string repository, string path, string content)

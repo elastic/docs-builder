@@ -72,6 +72,9 @@ public sealed class NavigationShape
 	/// <summary>The number of generated pages per product this shape asks for, or none to take the world's size.</summary>
 	public int? Pages { get; }
 
+	/// <summary>How many levels of folders the shape nests, for <see cref="Deep"/>.</summary>
+	public int? Levels { get; private init; }
+
 	/// <summary>Every page at the top level: the default.</summary>
 	public static NavigationShape Flat { get; } = new("flat", _ => string.Empty, _ => false, _ => false);
 
@@ -100,7 +103,8 @@ public sealed class NavigationShape
 			),
 			_ => false,
 			_ => false
-		);
+		)
+		{ Levels = levels };
 	}
 
 	/// <summary>Three folders, some top-level pages hidden from the navigation and some pages redirected from a moved path.</summary>

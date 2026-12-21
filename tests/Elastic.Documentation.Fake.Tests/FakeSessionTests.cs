@@ -149,4 +149,15 @@ public class FakeSessionTests
 			await codexApp.DisposeAsync();
 		}
 	}
+
+	[Test]
+	public void Options_WithThePreviewChosen_PutTheFlagInTheAssemblerConfigurationAndOnTheForm()
+	{
+		var options = FakeOptions.FromQuery(name => name == "preview" ? "on" : null, Small);
+
+		options.NavigationPreview.Should().BeTrue();
+		options.Build(crossLinks: true).Content.AssemblerYaml.Should().Contain("navigation-preview: true");
+		Small.Build(crossLinks: true).Content.AssemblerYaml.Should().NotContain("navigation-preview");
+		LandingPage.Render(new FakeSession(4100)).Should().NotContain("name=\"preview\" type=\"checkbox\" checked");
+	}
 }

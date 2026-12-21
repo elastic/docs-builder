@@ -21,6 +21,7 @@ public sealed class FakeWorldBuilder
 	private LinkTopology _links = LinkTopology.Mesh;
 	private NavigationShape _navigation = NavigationShape.Flat;
 	private bool _versioned;
+	private bool _navigationPreview;
 	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
@@ -54,6 +55,13 @@ public sealed class FakeWorldBuilder
 	public FakeWorldBuilder Navigation(NavigationShape shape)
 	{
 		_navigation = shape;
+		return this;
+	}
+
+	/// <summary>Turns the <c>navigation-preview</c> feature flag on in the assembler configuration: the site is built with the new navigation and its design system.</summary>
+	public FakeWorldBuilder NavigationPreview()
+	{
+		_navigationPreview = true;
 		return this;
 	}
 
@@ -98,7 +106,7 @@ public sealed class FakeWorldBuilder
 	public FakeWorld Build()
 	{
 		var specs = SpecsOf();
-		var options = new WorldOptions(_links, _navigation, _versioned, _faults);
+		var options = new WorldOptions(_links, _navigation, _versioned, _faults, _navigationPreview);
 		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
 
 		return new FakeWorld
