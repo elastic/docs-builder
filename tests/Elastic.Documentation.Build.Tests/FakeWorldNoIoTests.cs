@@ -28,8 +28,25 @@ public class FakeWorldNoIoTests
 			await File.WriteAllTextAsync(Path.Join(Path.GetTempPath(), "leak.txt"), "x");
 		});
 
-		report.Connections.Should().ContainSingle().Which.Should().Contain("docs-builder-no-io.invalid");
+		report.Connections.Should().Equal("docs-builder-no-io.invalid");
 		report.NewFiles.Should().Equal("temp/leak.txt");
+	}
+
+	[Test]
+	public async Task Guard_SeesARequestFromAClientThatWasInUseBeforeItStarted()
+	{
+		using var early = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+		// The client sends once before the guard, so it holds a connection pool that no later change of the default proxy reaches.
+		await FluentActions.Awaiting(() => early.GetAsync("http://127.0.0.1:1/")).Should().ThrowAsync<HttpRequestException>();
+
+		var report = await NoIoGuard.RunAsync(
+			async () => await FluentActions
+				.Awaiting(() => early.GetAsync("http://docs-builder-late.invalid/"))
+				.Should()
+				.ThrowAsync<HttpRequestException>()
+		);
+
+		report.Connections.Should().Equal("docs-builder-late.invalid");
 	}
 
 	[Test]
