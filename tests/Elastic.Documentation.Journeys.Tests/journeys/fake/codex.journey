@@ -1,7 +1,7 @@
 # @requires build-type:codex
 # @requires env:fake
 set viewport 1280 800
-open /docs/r/alpha-000/
+open /r/alpha-000/
 expect title "alpha-000 reference"
 find role link click --name "the first page" --exact
 expect title "Query node roles | alpha-000 reference"

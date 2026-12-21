@@ -71,13 +71,7 @@ public class FakeSessionTests
 
 		broken.Should().Contain("nowhere.md").And.Contain("class=\"error\"");
 		clean.Should().NotContain("class=\"error\"");
-		clean
-			.Should()
-			.Contain("http://localhost:4001/docs/")
-			.And
-			.Contain("http://localhost:4002/docs/")
-			.And
-			.Contain("http://localhost:4003/");
+		clean.Should().Contain("http://localhost:4001/docs/").And.Contain("http://localhost:4002/").And.Contain("http://localhost:4003/");
 		session.PortOf("changelog").Should().Be(4004);
 	}
 
@@ -123,6 +117,36 @@ public class FakeSessionTests
 		{
 			await app.StopAsync(ct);
 			await app.DisposeAsync();
+		}
+	}
+
+	[Test]
+	public async Task MemorySiteHost_ServingTheAssembler_KeepsItsLinksOnThePortAndStylesTheCodexFromTheRoot()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var assembler = await FakeSites.BuildAsync("assembler", Small, ct);
+		var codex = await FakeSites.BuildAsync("codex", Small, ct);
+		var assemblerHost = new MemorySiteHost(FreePort(), () => assembler);
+		var codexHost = new MemorySiteHost(FreePort(), () => codex);
+		var assemblerApp = assemblerHost.Build();
+		var codexApp = codexHost.Build();
+		await assemblerApp.StartAsync(ct);
+		await codexApp.StartAsync(ct);
+		try
+		{
+			using var http = new HttpClient();
+			var home = await http.GetStringAsync(assemblerApp.Urls.First() + "/docs/", ct);
+			home.Should().Contain("<a href=\"/docs/get-started\"").And.NotContain("<a href=\"https://www.elastic.co/docs");
+			var codexHome = await http.GetStringAsync(codexApp.Urls.First() + "/", ct);
+			codexHome.Should().Contain("/_static/codex.css");
+			(await http.GetAsync(codexApp.Urls.First() + "/_static/codex.css", ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+		}
+		finally
+		{
+			await assemblerApp.StopAsync(ct);
+			await codexApp.StopAsync(ct);
+			await assemblerApp.DisposeAsync();
+			await codexApp.DisposeAsync();
 		}
 	}
 }

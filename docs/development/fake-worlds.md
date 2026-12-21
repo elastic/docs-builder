@@ -20,7 +20,7 @@ dotnet run --project src/tooling/docs-fake -- codex --large --output .artifacts/
 dotnet run --project src/tooling/docs-fake -- isolated --extra-large --seed 7 --serve --port 4100
 ```
 
-With no command the landing page is at the port, and the assembler, codex, isolated site and release notes CDN are on the ports after it (4001 to 4004). The form on the page rebuilds all of them with a different size, seed, link topology, navigation shape, `applies_to` or fault. The codex, the isolated site and the CDN use the same world without links between products, which they cannot resolve.
+With no command the landing page is at the port, and the assembler, codex, isolated site and release notes CDN are on the ports after it (4001 to 4004). The assembled site composes the products over a few narrative sections (`solutions`, `manage-data` and so on) in its `navigation.yml`: each product is a child of a section or nested in an earlier product of that section, chosen from the seed, and every product is linked once. Its links stay on the local port instead of going to elastic.co, and the codex is served at the root, as its `site_prefix: /` puts it. The form on the page rebuilds all of them with a different size, seed, link topology, navigation shape, `applies_to` or fault. The codex, the isolated site and the CDN use the same world without links between products, which they cannot resolve.
 
 Each named command generates the world, builds it with the real build (the assembler, the codex or the isolated build), serves it from memory with `--serve`, and writes it to a folder with `--output`. It exits with 1 when the build reports an error.
 

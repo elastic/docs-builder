@@ -46,8 +46,15 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			s => s.PageCount ?? options.Navigation.Pages ?? shape.PagesPerRepository,
 			StringComparer.Ordinal
 		);
-		var content = new FakeSiteContent { AssemblerYaml = AssemblerYaml(repositories), NavigationYaml = NavigationYaml(repositories) };
-		WriteNarrative(content, repositories);
+		var sections = Sections(repositories.Length);
+		var (navigationYaml, urlPaths) = Compose(repositories, sections);
+		var content = new FakeSiteContent
+		{
+			AssemblerYaml = AssemblerYaml(repositories),
+			NavigationYaml = navigationYaml,
+			UrlPaths = urlPaths
+		};
+		WriteNarrative(content, repositories, sections);
 		foreach (var (repository, path, markdown) in loosePages)
 			AddLoosePage(content, specs, repository, path, markdown);
 
@@ -234,9 +241,21 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		return entries;
 	}
 
-	private static void WriteNarrative(FakeSiteContent content, IReadOnlyList<string> repositories) =>
+	private static readonly string[] SectionNames = ["solutions", "deploy-manage", "manage-data", "explore-analyze", "troubleshoot"];
+
+	/// <summary>The narrative folders the repositories are composed under: more repositories, more sections.</summary>
+	private string[] Sections(int repositories) =>
+		[
+			.. SectionNames.OrderBy(name => FakeText.RandomFor(seed, name, 0, -2).Next()).Take(
+				Math.Clamp(1 + (repositories / 3), 2, SectionNames.Length)
+			)
+		];
+
+	private static void WriteNarrative(FakeSiteContent content, IReadOnlyList<string> repositories, string[] sections)
+	{
+		var toc = "  - file: index.md\n  - toc: get-started\n" + string.Concat(sections.Select(s => $"  - toc: {s}\n"));
 		_ = content
-			.File(Narrative, "docset.yml", $"project: {Narrative}\ntoc:\n  - file: index.md\n  - toc: get-started\n")
+			.File(Narrative, "docset.yml", $"project: {Narrative}\ntoc:\n{toc}")
 			.File(
 				Narrative,
 				"index.md",
@@ -244,6 +263,13 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			)
 			.File(Narrative, "get-started/toc.yml", "toc:\n  - file: index.md\n")
 			.File(Narrative, "get-started/index.md", "# Get started\n\nPick a product from the [welcome page](../index.md).\n");
+		foreach (var section in sections)
+			_ = content.File(Narrative, $"{section}/toc.yml", "toc:\n  - file: index.md\n").File(
+				Narrative,
+				$"{section}/index.md",
+				$"# {section}\n\nThe products of this section are below it.\n"
+			);
+	}
 
 	private static string AssemblerYaml(IReadOnlyList<string> repositories) =>
 		// language=yaml
@@ -266,7 +292,51 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ string.Concat(repositories.Select(r => $"\n  {r}:"))
 			+ "\n";
 
-	private static string NavigationYaml(IReadOnlyList<string> repositories) =>
-		"phantoms:\n  - toc: docs-content://\ntoc:\n  - toc: get-started\n"
-			+ string.Concat(repositories.Select(r => $"  - toc: {r}://\n    path_prefix: reference/{r}\n"));
+	/// <summary>
+	/// Composes the repositories over the sections: each is a child of a section, a child of an earlier repository of its section,
+	/// or stands alone, chosen from the seed. Every repository is linked once.
+	/// </summary>
+	private (string Yaml, IReadOnlyDictionary<string, string> Paths) Compose(IReadOnlyList<string> repositories, string[] sections)
+	{
+		var random = FakeText.RandomFor(seed, "navigation", 0, -3);
+		var parents = new Dictionary<string, string?>();
+		var sectionOf = new Dictionary<string, string>();
+		for (var index = 0; index < repositories.Count; index++)
+		{
+			var repository = repositories[index];
+			var section = index < sections.Length ? sections[index] : sections[random.Next(sections.Length)];
+			sectionOf[repository] = section;
+			var siblings = repositories.Take(index).Where(r => sectionOf[r] == section).ToArray();
+			parents[repository] = (siblings.Length > 0 && random.Next(3) == 0) ? siblings[random.Next(siblings.Length)] : null;
+		}
+		var yaml = "phantoms:\n  - toc: docs-content://\ntoc:\n  - toc: get-started\n";
+		foreach (var section in sections)
+		{
+			yaml += $"  - toc: {section}\n";
+			var roots = repositories.Where(r => sectionOf[r] == section && parents[r] is null).ToArray();
+			if (roots.Length > 0)
+				yaml += "    children:\n" + string.Concat(roots.Select(r => Node(r, section, repositories, parents, 6)));
+		}
+		return (yaml, repositories.ToDictionary(r => r, r => UrlPath(r, sectionOf, parents)));
+	}
+
+	private static string UrlPath(string repository, Dictionary<string, string> sectionOf, Dictionary<string, string?> parents) =>
+		parents[repository] is { } parent ? $"{UrlPath(parent, sectionOf, parents)}/{repository}" : $"{sectionOf[repository]}/{repository}";
+
+	private static string Node(
+		string repository,
+		string prefix,
+		IReadOnlyList<string> repositories,
+		Dictionary<string, string?> parents,
+		int indent
+	)
+	{
+		var pad = new string(' ', indent);
+		var path = $"{prefix}/{repository}";
+		var children = repositories.Where(r => parents[r] == repository).ToArray();
+		var yaml = $"{pad}- toc: {repository}://\n{pad}  path_prefix: {path}\n";
+		if (children.Length > 0)
+			yaml += $"{pad}  children:\n" + string.Concat(children.Select(c => Node(c, path, repositories, parents, indent + 4)));
+		return yaml;
+	}
 }

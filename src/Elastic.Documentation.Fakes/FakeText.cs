@@ -218,7 +218,7 @@ public static class FakeText
 	private static string Pick(Random random, string[] words) => words[random.Next(words.Length)];
 
 	/// <summary>A generator for one place in a world, from an FNV-1a hash of what identifies it: <see cref="string.GetHashCode()"/> differs between runs.</summary>
-	private static Random RandomFor(int seed, string product, int page, int part)
+	internal static Random RandomFor(int seed, string product, int page, int part)
 	{
 		var hash = 2166136261u;
 		foreach (var c in string.Create(CultureInfo.InvariantCulture, $"{seed}/{product}/{page}/{part}"))

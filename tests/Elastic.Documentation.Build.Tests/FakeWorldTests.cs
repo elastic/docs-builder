@@ -107,7 +107,7 @@ public class FakeWorldTests
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
 		foreach (var repository in world.Products.Products.Keys)
-			site.Files.Should().Contain($"docs/reference/{repository}/page-01/index.html");
+			site.Files.Should().Contain($"docs/{world.Content.UrlPaths[repository]}/page-01/index.html");
 	}
 
 	[Test]
@@ -120,8 +120,8 @@ public class FakeWorldTests
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
 		foreach (var repository in world.Products.Products.Keys)
-			site.Files.Should().Contain($"docs/r/{repository}/page-01/index.html");
-		site.Files.Should().Contain(["docs/g/group-1/index.html", "docs/g/group-2/index.html"]);
+			site.Files.Should().Contain($"r/{repository}/page-01/index.html");
+		site.Files.Should().Contain(["g/group-1/index.html", "g/group-2/index.html"]);
 	}
 
 	[Test]

@@ -29,6 +29,9 @@ public sealed partial class FakeSiteContent
 	public required string AssemblerYaml { get; init; }
 	public required string NavigationYaml { get; init; }
 
+	/// <summary>Where each repository is in the assembled site, below the site prefix: its section, then the repositories it is nested in.</summary>
+	public IReadOnlyDictionary<string, string> UrlPaths { get; init; } = new Dictionary<string, string>();
+
 	public IReadOnlyCollection<string> Repositories => _repositories.Keys.Order(StringComparer.Ordinal).ToArray();
 
 	public IReadOnlyDictionary<string, string> ConfigFiles =>
