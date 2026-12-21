@@ -1,0 +1,105 @@
+{
+  "size": "Small",
+  "seed": 4,
+  "sites": [
+    {
+      "kind": "assembler",
+      "startPath": "/docs/",
+      "files": 0,
+      "assets": 0,
+      "errors": [],
+      "folders": {
+        ".": 1,
+        "config": 5,
+        "docs": 16,
+        "docs/404": 1,
+        "docs/api": 62,
+        "docs/extend": 25,
+        "docs/get-started": 20,
+        "docs/manage-data": 31,
+        "docs/page-01": 1,
+        "docs/reference": 49,
+        "docs/release-notes": 35,
+        "docs/troubleshoot": 21
+      },
+      "extensions": {
+        "html": 123,
+        "json": 5,
+        "md": 122,
+        "svg": 4,
+        "txt": 2,
+        "xml": 3,
+        "yaml": 2,
+        "yml": 5,
+        "zip": 1
+      }
+    },
+    {
+      "kind": "codex",
+      "startPath": "/",
+      "files": 0,
+      "assets": 0,
+      "errors": [],
+      "folders": {
+        ".": 2,
+        "g/group-1": 1,
+        "g/group-2": 1,
+        "r": 3,
+        "r/alpha-000": 25,
+        "r/bravo-001": 24,
+        "r/charlie-002": 24
+      },
+      "extensions": {
+        "html": 27,
+        "json": 4,
+        "md": 24,
+        "state": 3,
+        "svg": 1,
+        "txt": 3,
+        "yml": 15,
+        "zip": 3
+      }
+    },
+    {
+      "kind": "isolated",
+      "startPath": "/",
+      "files": 0,
+      "assets": 0,
+      "errors": [],
+      "folders": {
+        ".": 8,
+        "alpha-guides": 3,
+        "alpha-guides/delta-guides": 7,
+        "alpha-guides/page-02": 1,
+        "config": 5,
+        "page-01": 2
+      },
+      "extensions": {
+        "html": 8,
+        "json": 2,
+        "md": 7,
+        "state": 1,
+        "svg": 1,
+        "txt": 1,
+        "yml": 5,
+        "zip": 1
+      }
+    },
+    {
+      "kind": "changelog",
+      "startPath": "/bundle/alpha-000/registry.json",
+      "files": 0,
+      "assets": 0,
+      "errors": [],
+      "folders": {
+        "bundle/alpha-000": 3,
+        "bundle/bravo-001": 3,
+        "bundle/charlie-002": 3
+      },
+      "extensions": {
+        "json": 3,
+        "yaml": 6
+      }
+    }
+  ]
+}

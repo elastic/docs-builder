@@ -25,7 +25,7 @@ public sealed class LandingHost(FakeSession session)
 		await Task.WhenAll([landing.RunAsync(ct), .. sites.Select(s => s.RunAsync(ct))]);
 	}
 
-	private WebApplication BuildLanding()
+	public WebApplication BuildLanding()
 	{
 		var builder = WebApplication.CreateSlimBuilder();
 		_ = builder.WebHost.UseUrls($"http://localhost:{session.BasePort}");

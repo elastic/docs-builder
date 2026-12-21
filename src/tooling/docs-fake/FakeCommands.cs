@@ -33,6 +33,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="noRandomVersions">Build every versioning system at 9.0.0, and give products no versioning system, instead of versions from the seed.</param>
 	/// <param name="noLayouts">Leave out the hub pages, the not-found page and the redirects that move anchors.</param>
 	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer of the assembled site.</param>
+	/// <param name="output">Also write every site, and a manifest of them, to this folder.</param>
 	/// <param name="port">Port of the landing page. Default: 4000.</param>
 	[CommandIntent(Intent.Idempotent)]
 	[MutationScope(MutationScope.Directory)]
@@ -53,6 +54,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool noApi = false,
 		bool noLayouts = false,
 		bool noRandomVersions = false,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		int port = 4000,
 		CancellationToken ct = default
 	)
@@ -72,6 +74,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		);
 		using var session = new FakeSession(port);
 		await session.RebuildAsync(options, ct);
+		if (output is not null)
+			_ = WriteAll(options, [.. FakeSites.Kinds.Select(kind => session.SiteOf(kind)).OfType<FakeSite>()], output.FullName);
 		await new LandingHost(session).RunAsync(_logger, ct);
 		return 0;
 	}
@@ -302,6 +306,80 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		return 0;
 	}
 
+	/// <summary>Build every fake site and write them, with a manifest, to a folder.</summary>
+	/// <remarks>
+	/// The assembler, the codex, the isolated site and the release notes CDN go to <c>{output}/{kind}</c>, and <c>manifest.json</c> says
+	/// what each holds. The same options always write the same files, so a CI job can keep the folder or diff it against another build.
+	/// The exit code is 1 when a build reported an error.
+	/// </remarks>
+	/// <param name="small">A small world: 3 products of 4 pages each.</param>
+	/// <param name="large">A large world: 40 products of 40 pages each.</param>
+	/// <param name="extraLarge">An extra-large world: 150 products of 120 pages each. The default is medium: 10 products of 12 pages each.</param>
+	/// <param name="seed">Seed of the generated world. Default: 1.</param>
+	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
+	/// <param name="links">Which products link to which.</param>
+	/// <param name="navigation">How pages sit in the table of contents.</param>
+	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
+	/// <param name="navigationPreview">Build the assembled site with the <c>NAVIGATION_PREVIEW</c> feature flag on.</param>
+	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer of the assembled site.</param>
+	/// <param name="noLayouts">Leave out the hub pages, the not-found page and the redirects that move anchors.</param>
+	/// <param name="noRandomVersions">Build every versioning system at 9.0.0 instead of versions from the seed.</param>
+	/// <param name="output">The folder to write to, required. It is emptied first.</param>
+	[CommandIntent(Intent.Idempotent)]
+	[MutationScope(MutationScope.Directory)]
+	[CommandName("snapshot")]
+	[NoOptionsInjection]
+	public async Task<int> Snapshot(
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		bool small = false,
+		bool large = false,
+		bool extraLarge = false,
+		int seed = 1,
+		SyntaxMode syntax = SyntaxMode.Some,
+		LinksChoice links = LinksChoice.Mesh,
+		NavigationChoice navigation = NavigationChoice.Nested,
+		bool versioned = false,
+		bool navigationPreview = false,
+		bool noApi = false,
+		bool noLayouts = false,
+		bool noRandomVersions = false,
+		CancellationToken ct = default
+	)
+	{
+		if (output is null)
+		{
+			_logger.LogError("Say where to write the sites with --output <folder>.");
+			return 2;
+		}
+		var options = new FakeOptions(
+			FakeOptions.SizeOf(small, large, extraLarge),
+			seed,
+			links,
+			navigation,
+			versioned,
+			BrokenChoice.None,
+			navigationPreview,
+			syntax,
+			!noApi,
+			!noRandomVersions,
+			!noLayouts
+		);
+		var sites = new List<FakeSite>();
+		foreach (var kind in FakeSites.Kinds)
+			sites.Add(await FakeSites.BuildAsync(kind, options, ct));
+		var manifest = WriteAll(options, sites, output.FullName);
+		foreach (var error in manifest.Sites.SelectMany(s => s.Errors.Select(e => $"{s.Kind}: {e}")))
+			_logger.LogError("{Message}", error);
+		return manifest.Sites.Any(s => s.Errors.Count > 0) ? 1 : 0;
+	}
+
+	private SnapshotManifest WriteAll(FakeOptions options, IReadOnlyList<FakeSite> sites, string target)
+	{
+		var manifest = SiteSnapshot.Write(new FileSystem(), target, options, sites);
+		_logger.LogInformation("Wrote {Sites} sites and {Manifest} to {Target}", sites.Count, SiteSnapshot.ManifestFile, target);
+		return manifest;
+	}
+
 	private async Task<int> RunAsync(string kind, FakeOptions options, DirectoryInfo? output, bool serve, int port, Cancel ct)
 	{
 		var world = FakeSites.WorldOf(kind, options);
@@ -335,12 +413,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		IFileSystem disk = new FileSystem();
 		if (disk.Directory.Exists(target))
 			disk.Directory.Delete(target, true);
-		foreach (var file in site.Files)
-		{
-			var destination = disk.Path.Join(target, file);
-			_ = disk.Directory.CreateDirectory(disk.Path.GetDirectoryName(destination)!);
-			disk.File.WriteAllBytes(destination, site.Read(file)!);
-		}
+		SiteSnapshot.WriteSite(disk, target, site);
 		_logger.LogInformation("Wrote the site to {Target}", target);
 	}
 }
