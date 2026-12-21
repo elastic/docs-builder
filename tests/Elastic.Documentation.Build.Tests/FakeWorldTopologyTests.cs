@@ -94,7 +94,7 @@ public class FakeWorldTopologyTests
 		]);
 		var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Should().BeEmpty();
-		site.Files.Should().Contain("docs/reference/alpha-000/level-1/level-2/level-3/page-04/index.html");
+		site.Files.Should().Contain($"docs/{world.Content.UrlPaths["alpha-000"]}/level-1/level-2/level-3/page-04/index.html");
 	}
 
 	[Test]
@@ -212,4 +212,40 @@ public class FakeWorldTopologyTests
 			iter: 10,
 			seed: Gen.Seed.Single()
 		);
+
+	[Test]
+	public async Task Assemble_ComposesEveryProductOverTheNarrativeSectionsAndLinksItOnce()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Medium).Seed(5).Build();
+
+		var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
+
+		site.Diagnostics.Where(d => d.Severity == Severity.Error).Should().BeEmpty();
+		world.Content.UrlPaths.Keys.Should().BeEquivalentTo(world.Products.Products.Keys);
+		world.Content.UrlPaths.Values.Should().OnlyHaveUniqueItems();
+		world.Content.UrlPaths.Values.Should().Contain(p => p.Count(c => c == '/') >= 2, "some product is nested in another");
+		foreach (var path in world.Content.UrlPaths.Values)
+			site.Files.Should().Contain($"docs/{path}/index.html");
+		foreach (var section in world.Content.UrlPaths.Values.Select(p => p[..p.IndexOf('/')]).Distinct())
+			site.Files.Should().Contain($"docs/{section}/index.html");
+	}
+
+	[Test]
+	public void Build_PlacesProductsTheSameWayInEveryRun() =>
+		// pinned: a hash that differs between processes would put the products in other sections each run, and break the journeys
+		FakeWorldBuilder
+			.Create()
+			.Size(WorldSize.Small)
+			.Seed(1)
+			.Build()
+			.Content
+			.UrlPaths
+			.Should()
+			.Equal(new Dictionary<string, string>
+			{
+				["alpha-000"] = "manage-data/alpha-000",
+				["bravo-001"] = "explore-analyze/bravo-001",
+				["charlie-002"] = "explore-analyze/charlie-002"
+			});
 }

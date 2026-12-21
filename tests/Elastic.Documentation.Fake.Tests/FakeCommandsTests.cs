@@ -20,7 +20,10 @@ public class FakeCommandsTests
 			var exit = await new FakeCommands(NullLoggerFactory.Instance).Assembler(small: true, seed: 2, output: output, ct: ct);
 
 			exit.Should().Be(0);
-			File.Exists(Path.Join(output.FullName, "docs", "reference", "alpha-000", "page-01", "index.html")).Should().BeTrue();
+			Directory
+				.EnumerateDirectories(Path.Join(output.FullName, "docs"), "alpha-000", SearchOption.AllDirectories)
+				.Should()
+				.ContainSingle(d => File.Exists(Path.Join(d, "page-01", "index.html")));
 		}
 		finally
 		{
@@ -38,8 +41,8 @@ public class FakeCommandsTests
 			var exit = await new FakeCommands(NullLoggerFactory.Instance).Codex(small: true, seed: 2, output: output, ct: ct);
 
 			exit.Should().Be(0);
-			File.Exists(Path.Join(output.FullName, "docs", "r", "alpha-000", "page-01", "index.html")).Should().BeTrue();
-			File.Exists(Path.Join(output.FullName, "docs", "g", "group-2", "index.html")).Should().BeTrue();
+			File.Exists(Path.Join(output.FullName, "r", "alpha-000", "page-01", "index.html")).Should().BeTrue();
+			File.Exists(Path.Join(output.FullName, "g", "group-2", "index.html")).Should().BeTrue();
 		}
 		finally
 		{

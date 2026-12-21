@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
@@ -34,8 +35,17 @@ public sealed class MemorySiteHost(int port, Func<FakeSite?> site)
 		var trimmed = path.Trim('/');
 		foreach (var candidate in Candidates(trimmed))
 			if (current.Read(candidate) is { } bytes)
-				return Results.Bytes(bytes, ContentTypeOf(candidate));
+				return Results.Bytes(Localize(current, candidate, bytes), ContentTypeOf(candidate));
 		return trimmed.Length == 0 && current.StartPath != "/" ? Results.Redirect(current.StartPath) : Results.NotFound();
+	}
+
+	// The assembled site links its pages by the production address, so a click would leave for elastic.co.
+	private static byte[] Localize(FakeSite site, string file, byte[] bytes)
+	{
+		if (site.Kind != "assembler" || !file.EndsWith(".html", StringComparison.Ordinal))
+			return bytes;
+		var html = Encoding.UTF8.GetString(bytes);
+		return Encoding.UTF8.GetBytes(html.Replace("href=\"https://www.elastic.co/docs", "href=\"/docs", StringComparison.Ordinal));
 	}
 
 	private static IEnumerable<string> Candidates(string path)

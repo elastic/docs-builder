@@ -103,7 +103,7 @@ public static class FakeCodexSite
 	}
 
 	private static string CodexYaml(IEnumerable<string> groupIds) =>
-		"title: Fake Codex\nsite_prefix: /docs\nenvironment: dev\ngroups:\n"
+		"title: Fake Codex\nsite_prefix: /\nenvironment: dev\ngroups:\n"
 			+ string.Concat(groupIds.Select(id => $"  - id: {id}\n    name: {id}\n"));
 }
 

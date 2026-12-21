@@ -40,14 +40,15 @@ public class FakeWorldDslTests
 		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message).Should().BeEmpty();
+		var root = world.Content.UrlPaths["search"];
 		site
 			.Files
 			.Should()
 			.Contain([
-				"docs/reference/search/page-03/index.html",
-				"docs/reference/search/query-dsl/index.html",
-				"docs/reference/search/query-dsl/terms/index.html",
-				"docs/reference/search/internal/index.html"
+				$"docs/{root}/page-03/index.html",
+				$"docs/{root}/query-dsl/index.html",
+				$"docs/{root}/query-dsl/terms/index.html",
+				$"docs/{root}/internal/index.html"
 			]);
 		world.Products.Products["search"].DisplayName.Should().Be("Search");
 	}

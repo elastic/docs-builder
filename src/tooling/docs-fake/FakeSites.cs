@@ -64,7 +64,7 @@ public static class FakeSites
 		return FromFiles(
 			"codex",
 			"A codex of the repositories in two groups.",
-			"/docs/",
+			"/",
 			site.FileSystem,
 			site.OutputRoot,
 			site.Files,
