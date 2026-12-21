@@ -42,17 +42,20 @@ public static class NoIoGuard
 		var accepting = AcceptAsync(listener, connections, stop.Token);
 
 		var previousProxy = HttpClient.DefaultProxy;
-		var tempVariable = OperatingSystem.IsWindows() ? "TEMP" : "TMPDIR";
-		var previousTemp = Environment.GetEnvironmentVariable(tempVariable);
+		// Windows resolves the temp folder from TMP before TEMP, so both move together
+		string[] tempVariables = OperatingSystem.IsWindows() ? ["TMP", "TEMP"] : ["TMPDIR"];
+		var previousTemp = tempVariables.Select(Environment.GetEnvironmentVariable).ToArray();
 		try
 		{
 			HttpClient.DefaultProxy = new WebProxy($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
-			Environment.SetEnvironmentVariable(tempVariable, temp);
+			foreach (var variable in tempVariables)
+				Environment.SetEnvironmentVariable(variable, temp);
 			await work();
 		}
 		finally
 		{
-			Environment.SetEnvironmentVariable(tempVariable, previousTemp);
+			for (var i = 0; i < tempVariables.Length; i++)
+				Environment.SetEnvironmentVariable(tempVariables[i], previousTemp[i]);
 			HttpClient.DefaultProxy = previousProxy;
 			await stop.CancelAsync();
 			listener.Stop();
