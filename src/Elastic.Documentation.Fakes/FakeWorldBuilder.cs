@@ -25,6 +25,7 @@ public sealed class FakeWorldBuilder
 	private SyntaxMode _syntax;
 	private bool _api;
 	private bool _randomVersions;
+	private bool _layouts;
 	private Fault _faults = Fault.None;
 	private WorldShape _shape = WorldShape.For(WorldSize.Medium);
 	private WorldSize _size = WorldSize.Medium;
@@ -65,6 +66,13 @@ public sealed class FakeWorldBuilder
 	public FakeWorldBuilder NavigationPreview()
 	{
 		_navigationPreview = true;
+		return this;
+	}
+
+	/// <summary>Adds pages with their own layouts and redirects: hub pages for a third of the products, a not-found page, and redirects that move anchors.</summary>
+	public FakeWorldBuilder Layouts()
+	{
+		_layouts = true;
 		return this;
 	}
 
@@ -137,7 +145,8 @@ public sealed class FakeWorldBuilder
 			_faults,
 			_navigationPreview,
 			_syntax,
-			_api ? FakeOpenApi.For(_seed, _size, [.. specs.Select(x => x.Id)]) : []
+			_api ? FakeOpenApi.For(_seed, _size, [.. specs.Select(x => x.Id)]) : [],
+			_layouts
 		);
 		var plan = new WorldGenerator(_seed, _shape, options).Generate(specs, _loosePages);
 		var versions = _randomVersions ? FakeVersions.For(_seed) : null;
