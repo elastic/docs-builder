@@ -214,7 +214,7 @@ public class FakeWorldTopologyTests
 		);
 
 	[Test]
-	public async Task Assemble_ComposesEveryProductOverTheNarrativeSectionsAndLinksItOnce()
+	public async Task Assemble_MountsEveryProductUnderTheReferenceAndBuildsTheNarrativeTree()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var world = FakeWorldBuilder.Create().Size(WorldSize.Medium).Seed(5).Build();
@@ -223,29 +223,104 @@ public class FakeWorldTopologyTests
 
 		site.Diagnostics.Where(d => d.Severity == Severity.Error).Should().BeEmpty();
 		world.Content.UrlPaths.Keys.Should().BeEquivalentTo(world.Products.Products.Keys);
-		world.Content.UrlPaths.Values.Should().OnlyHaveUniqueItems();
+		world
+			.Content
+			.UrlPaths
+			.Values
+			.Should()
+			.OnlyHaveUniqueItems()
+			.And
+			.OnlyContain(p => p.StartsWith("reference/", StringComparison.Ordinal));
 		world.Content.UrlPaths.Values.Should().Contain(p => p.Count(c => c == '/') >= 2, "some product is nested in another");
 		foreach (var path in world.Content.UrlPaths.Values)
 			site.Files.Should().Contain($"docs/{path}/index.html");
-		foreach (var section in world.Content.UrlPaths.Values.Select(p => p[..p.IndexOf('/')]).Distinct())
-			site.Files.Should().Contain($"docs/{section}/index.html");
+		site
+			.Files
+			.Should()
+			.Contain([
+				"docs/reference/index.html",
+				"docs/troubleshoot/index.html",
+				"docs/release-notes/index.html",
+				"docs/get-started/index.html"
+			]);
+		foreach (var product in world.Products.Products.Keys)
+			site.Files.Should().Contain($"docs/release-notes/{product}/index.html");
+		world.Content.NavigationYaml.Should().Contain("island: true");
+	}
+
+	[Test]
+	[Arguments(WorldSize.Small, 3)]
+	[Arguments(WorldSize.Medium, 5)]
+	[Arguments(WorldSize.Large, 8)]
+	public void Build_NestsTheNarrativeAsDeepAsTheSizeAsksFor(WorldSize size, int depth)
+	{
+		var world = FakeWorldBuilder.Create().Size(size).Seed(2).Build();
+
+		var deepest = world
+			.Content
+			.FilesOf("docs-content")
+			.Keys
+			.Where(
+				k => k.EndsWith("/index.md", StringComparison.Ordinal) && !k.StartsWith("reference/", StringComparison.Ordinal) &&
+					!k.StartsWith("release-notes/", StringComparison.Ordinal)
+			)
+			.Max(k => k.Count(c => c == '/'));
+		deepest.Should().Be(depth);
+	}
+
+	[Test]
+	public void Build_WritesListingPagesAndNestedTocFiles()
+	{
+		var files = FakeWorldBuilder.Create().Size(WorldSize.Large).Seed(2).Build().Content.FilesOf("docs-content");
+
+		files.Values.Should().Contain(v => v.Contains(":::{list-sub-pages}", StringComparison.Ordinal));
+		files
+			.Keys
+			.Should()
+			.Contain(k => k.EndsWith("/toc.yml", StringComparison.Ordinal) && k.Count(c => c == '/') >= 2, "a toc nested in a toc");
+	}
+
+	[Test]
+	public void NavigationPreview_SetsTheFeatureFlagAndGroupsTheSectionsOfTheTopBar()
+	{
+		var plain = FakeWorldBuilder.Create().Size(WorldSize.Small).Build();
+		var preview = FakeWorldBuilder.Create().Size(WorldSize.Small).NavigationPreview().Build();
+
+		plain.Content.AssemblerYaml.Should().NotContain("navigation-preview");
+		preview.Content.AssemblerYaml.Should().Contain("navigation-preview: true");
+		preview
+			.Content
+			.NavigationPreviewYaml
+			.Should()
+			.Contain("- section: Guides")
+			.And
+			.Contain("- section: Reference")
+			.And
+			.Contain("- section: Release notes");
 	}
 
 	[Test]
 	public void Build_PlacesProductsTheSameWayInEveryRun() =>
-		// pinned: a hash that differs between processes would put the products in other sections each run, and break the journeys
+		// pinned: a hash that differs between processes would put the products in other places each run, and break the journeys
 		FakeWorldBuilder
 			.Create()
-			.Size(WorldSize.Small)
-			.Seed(1)
+			.Size(WorldSize.Medium)
+			.Seed(5)
 			.Build()
 			.Content
 			.UrlPaths
 			.Should()
 			.Equal(new Dictionary<string, string>
 			{
-				["alpha-000"] = "manage-data/alpha-000",
-				["bravo-001"] = "explore-analyze/bravo-001",
-				["charlie-002"] = "explore-analyze/charlie-002"
+				["alpha-000"] = "reference/alpha-000",
+				["bravo-001"] = "reference/alpha-000/bravo-001",
+				["charlie-002"] = "reference/alpha-000/charlie-002",
+				["delta-003"] = "reference/delta-003",
+				["echo-004"] = "reference/echo-004",
+				["foxtrot-005"] = "reference/foxtrot-005",
+				["golf-006"] = "reference/foxtrot-005/golf-006",
+				["hotel-007"] = "reference/hotel-007",
+				["india-008"] = "reference/hotel-007/india-008",
+				["juliet-009"] = "reference/juliet-009"
 			});
 }

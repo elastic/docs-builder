@@ -43,7 +43,8 @@ public sealed record FakeOptions(
 	LinksChoice Links,
 	NavigationChoice Navigation,
 	bool Versioned,
-	BrokenChoice Broken
+	BrokenChoice Broken,
+	bool NavigationPreview = false
 )
 {
 	public static FakeOptions Default { get; } = new(
@@ -71,7 +72,8 @@ public sealed record FakeOptions(
 			Enum.TryParse<LinksChoice>(query("links"), true, out var links) ? links : fallback.Links,
 			Enum.TryParse<NavigationChoice>(query("navigation"), true, out var navigation) ? navigation : fallback.Navigation,
 			query("versioned") is "on" or "true",
-			Enum.TryParse<BrokenChoice>(query("broken"), true, out var broken) ? broken : fallback.Broken
+			Enum.TryParse<BrokenChoice>(query("broken"), true, out var broken) ? broken : fallback.Broken,
+			query("preview") is "on" or "true"
 		);
 
 	/// <summary>The world these options describe. A build that cannot resolve links between products takes <paramref name="crossLinks"/> false.</summary>
@@ -85,6 +87,8 @@ public sealed record FakeOptions(
 			.Navigation(NavigationOf(Navigation));
 		if (Versioned)
 			_ = builder.Versioned();
+		if (NavigationPreview)
+			_ = builder.NavigationPreview();
 		if (crossLinks && Broken != BrokenChoice.None)
 			_ = builder.Broken(FaultOf(Broken));
 		return builder.Build();

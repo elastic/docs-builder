@@ -94,15 +94,7 @@ public static class InMemoryAssemblerSite
 	{
 		foreach (var (name, yaml) in content.ConfigFiles)
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, name), new MockFileData(yaml));
-		foreach (var name in new[]
-		{
-			"versions.yml",
-			"products.yml",
-			"legacy-url-mappings.yml",
-			"search.yml",
-			"related-learning.yml",
-			"navigation_preview.yml"
-		})
+		foreach (var name in new[] { "versions.yml", "products.yml", "legacy-url-mappings.yml", "search.yml", "related-learning.yml" })
 			fileSystem.AddFile(Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, name), new MockFileData(string.Empty));
 		fileSystem.AddFile(
 			Path.Join(ConfigurationFileProvider.AppDataConfigurationDirectory, "related-learning.yml"),
