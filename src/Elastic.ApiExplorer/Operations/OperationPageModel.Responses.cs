@@ -70,7 +70,7 @@ public partial record OperationPageModel
 			return [];
 
 		var responses = new List<ApiResponse>(operation.Responses.Count);
-		foreach (var (statusCode, response) in operation.Responses)
+		foreach (var (statusCode, response) in InStatusCodeOrder(operation.Responses))
 		{
 			if (response is null)
 				continue;
@@ -104,6 +104,18 @@ public partial record OperationPageModel
 
 		return responses;
 	}
+
+	/// <summary>
+	/// Lists numeric status codes in ascending order, so a spec that writes 201 before 200 still reads 200, 201, 202.
+	/// Codes that are not numbers, such as <c>default</c> and <c>2XX</c>, follow in the order the spec wrote them.
+	/// </summary>
+	internal static IEnumerable<KeyValuePair<string, T>> InStatusCodeOrder<T>(IEnumerable<KeyValuePair<string, T>> responses) =>
+		responses
+			.Select(static (pair, index) => (Pair: pair, Index: index, IsNumeric: int.TryParse(pair.Key, out var code), Code: code))
+			.OrderBy(static r => r.IsNumeric ? 0 : 1)
+			.ThenBy(static r => r.IsNumeric ? r.Code : 0)
+			.ThenBy(static r => r.Index)
+			.Select(static r => r.Pair);
 
 	/// <summary>The status chip's CSS modifier: success for 2xx, error for 4xx and 5xx, info for everything else.</summary>
 	internal static string StatusClassFor(string statusCode) => statusCode switch
