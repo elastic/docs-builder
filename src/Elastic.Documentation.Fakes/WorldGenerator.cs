@@ -112,7 +112,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		foreach (var (path, markdown) in spec.Pages)
 			pages[path] = markdown;
 		foreach (var folder in pages.Keys.SelectMany(FoldersOf).Distinct().ToArray())
-			_ = pages.TryAdd($"{folder}/index.md", $"# {folder}\n\nPages of {folder}.\n");
+			_ = pages.TryAdd($"{folder}/index.md", $"# {folder[(folder.LastIndexOf('/') + 1)..]}\n\nPages of {folder}.\n");
 		foreach (var (product, page, anchor) in spec.Links)
 			pages["index.md"] += $"\nSee [{product} {page}]({product}://{page}#{anchor}).\n";
 

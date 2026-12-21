@@ -91,6 +91,7 @@
     <Project Path="src/tooling/essc/essc.csproj" />
     <Project Path="src/tooling/docs-migrate/docs-migrate.csproj" />
     <Project Path="src/tooling/docs-journeys/docs-journeys.csproj" />
+    <Project Path="src/tooling/docs-fake/docs-fake.csproj" />
     <Project Path="src/tooling/adoc-compare/adoc-compare.csproj" />
   </Folder>
   <Folder Name="/tests-shared/">
@@ -119,6 +120,7 @@
     <Project Path="tests/Elastic.Documentation.Journeys.Tests/Elastic.Documentation.Journeys.Tests.csproj" />
     <Project Path="tests/Navigation.Tests/Navigation.Tests.csproj" />
     <Project Path="tests/Documentation.Builder.Tests/Documentation.Builder.Tests.csproj" />
+    <Project Path="tests/Elastic.Documentation.Fake.Tests/Elastic.Documentation.Fake.Tests.csproj" />
     <Project Path="tests/Elastic.Changelog.Tests/Elastic.Changelog.Tests.csproj" />
     <Project Path="tests/Elastic.Documentation.Integrations.Tests/Elastic.Documentation.Integrations.Tests.csproj" />
     <Project Path="tests/Elastic.Documentation.Deploying.Tests/Elastic.Documentation.Deploying.Tests.csproj" />

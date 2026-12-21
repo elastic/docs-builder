@@ -60,7 +60,6 @@
     <ProjectReference Include="..\..\services\Elastic.Changelog\Elastic.Changelog.csproj" />
     <ProjectReference Include="..\..\services\Elastic.Documentation.Services\Elastic.Documentation.Services.csproj" />
     <ProjectReference Include="..\..\authoring\Elastic.Documentation.Refactor\Elastic.Documentation.Refactor.csproj" />
-    <ProjectReference Include="..\..\Elastic.Documentation.Fakes\Elastic.Documentation.Fakes.csproj" />
     <ProjectReference Include="..\..\Elastic.Markdown\Elastic.Markdown.csproj" />
   </ItemGroup>
   
