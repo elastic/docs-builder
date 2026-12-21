@@ -11,7 +11,7 @@
       "folders": {
         ".": 1,
         "config": 5,
-        "docs": 16,
+        "docs": 15,
         "docs/404": 1,
         "docs/api": 62,
         "docs/extend": 25,
@@ -30,8 +30,7 @@
         "txt": 2,
         "xml": 3,
         "yaml": 2,
-        "yml": 5,
-        "zip": 1
+        "yml": 5
       }
     },
     {
@@ -45,19 +44,17 @@
         "g/group-1": 1,
         "g/group-2": 1,
         "r": 3,
-        "r/alpha-000": 25,
-        "r/bravo-001": 24,
-        "r/charlie-002": 24
+        "r/alpha-000": 23,
+        "r/bravo-001": 22,
+        "r/charlie-002": 22
       },
       "extensions": {
         "html": 27,
         "json": 4,
         "md": 24,
-        "state": 3,
         "svg": 1,
         "txt": 3,
-        "yml": 15,
-        "zip": 3
+        "yml": 15
       }
     },
     {
@@ -67,7 +64,7 @@
       "assets": 0,
       "errors": [],
       "folders": {
-        ".": 8,
+        ".": 6,
         "alpha-guides": 3,
         "alpha-guides/delta-guides": 7,
         "alpha-guides/page-02": 1,
@@ -78,11 +75,9 @@
         "html": 8,
         "json": 2,
         "md": 7,
-        "state": 1,
         "svg": 1,
         "txt": 1,
-        "yml": 5,
-        "zip": 1
+        "yml": 5
       }
     },
     {

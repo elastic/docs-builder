@@ -70,11 +70,52 @@ public class FakeSnapshotTests
 		var manifest = SiteSnapshot.Write(fileSystem, "/out", Options, sites);
 
 		foreach (var site in sites)
-			fileSystem.File.Exists($"/out/{site.Kind}/{site.Files[0]}").Should().BeTrue(site.Kind);
+			fileSystem
+				.File
+				.Exists(
+					$"/out/{site.Kind}/{site.Files.First(f => (f.EndsWith(".json", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal)) && !f.Contains("_static", StringComparison.Ordinal))}"
+				)
+				.Should()
+				.BeTrue(site.Kind);
 		fileSystem.File.ReadAllText("/out/manifest.json").Should().Be(SiteSnapshot.ToJson(manifest) + "\n");
 		// the frontend bundle is not part of the world: its files change with the bundle and not with the seed
 		var world = manifest with { Sites = [.. manifest.Sites.Select(s => s with { Files = 0, Assets = 0 })] };
 		SiteSnapshot.ToJson(world).Should().MatchSnapshot("json");
+	}
+
+	[Test]
+	public async Task Write_OfTheSameWorldBuiltTwice_GivesTheSameFiles()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var written = new List<IReadOnlyDictionary<string, string>>();
+		for (var run = 0; run < 2; run++)
+		{
+			var sites = new List<FakeSite>();
+			foreach (var kind in new[] { "assembler", "isolated" })
+				sites.Add(await FakeSites.BuildAsync(kind, Options, ct));
+			var fileSystem = new MockFileSystem();
+			_ = SiteSnapshot.Write(fileSystem, "/out", Options, sites);
+			written.Add(
+				fileSystem
+					.AllFiles
+					.Where(f => !f.Contains("/_static/", StringComparison.Ordinal))
+					.ToDictionary(
+						f => f,
+						f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(fileSystem.File.ReadAllBytes(f)))
+					)
+			);
+		}
+
+		written[0]
+			.Where(f => written[1].GetValueOrDefault(f.Key) != f.Value)
+			.Select(f => f.Key)
+			.Should()
+			.BeEmpty("a build's time and search index hashes stay out of the folder");
+		written[0].Keys.Should().BeEquivalentTo(written[1].Keys);
+		written[0]
+			.Keys
+			.Should()
+			.NotContain(k => k.EndsWith(".doc.state", StringComparison.Ordinal) || k.EndsWith("llm.zip", StringComparison.Ordinal));
 	}
 
 	[Test]
