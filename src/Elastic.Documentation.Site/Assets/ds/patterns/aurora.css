@@ -383,6 +383,69 @@
 	opacity: 1;
 }
 
+/* Pager: quiet at rest (muted label, plain title, an outlined arrow chip), and the whole tile wakes up on hover:
+   the spotlight and edge above, the chip fills with the accent and its arrow leans the way the link goes. */
+[data-family='aurora'] .pager {
+	margin-top: var(--space-8);
+}
+
+[data-family='aurora'] .pager__link {
+	background: transparent;
+	box-shadow: none;
+	color: var(--color-text-muted);
+}
+
+[data-family='aurora'] .pager__title {
+	font-family: var(--font-display);
+	font-size: var(--text-base);
+	font-weight: var(--weight-medium);
+	letter-spacing: -0.02em;
+	transition: color var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] .pager__link > .icon {
+	flex: none;
+	box-sizing: border-box;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0.6rem;
+	border: var(--border-width) solid var(--surface-edge);
+	border-radius: 50%;
+	background: var(--aurora-glass);
+	color: var(--color-heading);
+	transition:
+		background-color var(--duration-base) var(--ease-standard),
+		border-color var(--duration-base) var(--ease-standard),
+		color var(--duration-base) var(--ease-standard),
+		translate var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] .pager__link:hover .pager__title {
+	color: var(--color-accent);
+}
+
+[data-family='aurora'] .pager__link:hover > .icon {
+	border-color: var(--color-accent);
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+}
+
+:root[data-motion='full'][data-family='aurora'] .pager__link:hover {
+	transform: none;
+}
+
+:root[data-motion='full'][data-family='aurora']
+	.pager__link:hover
+	> .icon:first-child {
+	translate: -0.2rem 0;
+}
+
+:root[data-motion='full'][data-family='aurora']
+	.pager__link--next:hover
+	> .icon {
+	translate: 0.2rem 0;
+}
+
 [data-family='aurora'] .toast {
 	--tone: var(--toast-accent);
 }
