@@ -1349,13 +1349,16 @@
 }
 
 /* In the phone sheet the tabs keep a full outline, which the family's bar styling above removes from the bar's tabs. */
-[data-family='aurora'] .layout__nav > .docs-bar__list .docs-bar__link {
+[data-family='aurora']
+	:is(.layout__nav, .docs-bar__sheet)
+	> .docs-bar__list
+	.docs-bar__link {
 	margin-block: 0;
 	border: var(--border-width) solid var(--aurora-glass-edge);
 }
 
 [data-family='aurora']
-	.layout__nav
+	:is(.layout__nav, .docs-bar__sheet)
 	> .docs-bar__list
 	.docs-bar__link[aria-current='page'] {
 	border-color: transparent;

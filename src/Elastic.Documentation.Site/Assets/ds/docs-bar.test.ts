@@ -82,4 +82,22 @@ describe('docs bar on a phone', () => {
             document.querySelector('.docs-bar__inner > .docs-bar__actions')
         ).not.toBeNull()
     })
+
+    it('uses a sheet of its own on a page without a sidebar', () => {
+        document.body.innerHTML = `<nav class="docs-bar" id="docs-bar"><div class="docs-bar__inner"><label class="docs-bar__toggle"></label><ul class="docs-bar__list"></ul><div class="docs-bar__actions"></div></div></nav>
+            <div class="layout layout--bands"><input class="layout__drawer-toggle" type="checkbox"></div>`
+        width(true)
+        placeDocsBar()
+
+        const sheet = document.getElementById('docs-bar-sheet')!
+        expect([...sheet.children].map((c) => c.className)).toEqual([
+            'docs-bar__list',
+            'docs-bar__actions',
+        ])
+        expect(
+            document.querySelector<HTMLLabelElement>('.docs-bar__toggle')!
+                .htmlFor
+        ).toBe('docs-bar-sheet-toggle')
+        expect(document.getElementById('docs-bar')!.dataset.sheet).toBe('own')
+    })
 })

@@ -171,7 +171,7 @@ button.docs-bar__link {
  * takes the place of the "Docs" label.
  */
 @media (max-width: 860px) {
-	:root:has(.layout:not(.layout--bands) > .layout__drawer-toggle) {
+	.docs-bar[data-sheet] {
 		.docs-bar__inner {
 			flex-wrap: nowrap;
 			gap: var(--space-2);
@@ -201,10 +201,8 @@ button.docs-bar__link {
 		}
 
 		/* The whole bar opens the sheet: the label's hit area spreads over it, and the site mark stays a link above it. */
-		.docs-bar {
-			user-select: none;
-			-webkit-user-select: none;
-		}
+		user-select: none;
+		-webkit-user-select: none;
 
 		.docs-bar__toggle::after {
 			content: '';
@@ -215,21 +213,6 @@ button.docs-bar__link {
 		.docs-bar__logo {
 			position: relative;
 			z-index: 1;
-		}
-
-		&:has(.layout__drawer-toggle:checked) {
-			.docs-bar__toggle-open {
-				display: none;
-			}
-
-			.docs-bar__toggle-close {
-				display: inline-flex;
-			}
-		}
-
-		&:has(.layout__drawer-toggle:focus-visible) .docs-bar__toggle {
-			outline: 3px solid var(--color-focus-ring);
-			outline-offset: -3px;
 		}
 
 		.docs-bar__inner > .docs-bar__home {
@@ -280,7 +263,7 @@ button.docs-bar__link {
 			white-space: nowrap;
 		}
 
-		.docs-bar[data-past-title] {
+		&[data-past-title] {
 			.docs-bar__home {
 				display: none;
 			}
@@ -292,8 +275,84 @@ button.docs-bar__link {
 	}
 }
 
+@media (max-width: 860px) {
+	:root:has(:is(.layout__drawer-toggle, .docs-bar__sheet-toggle):checked)
+		.docs-bar[data-sheet] {
+		.docs-bar__toggle-open {
+			display: none;
+		}
+
+		.docs-bar__toggle-close {
+			display: inline-flex;
+		}
+	}
+
+	:root:has(
+			:is(.layout__drawer-toggle, .docs-bar__sheet-toggle):focus-visible
+		)
+		.docs-bar[data-sheet]
+		.docs-bar__toggle {
+		outline: 3px solid var(--color-focus-ring);
+		outline-offset: -3px;
+	}
+
+	/* A page with no sidebar of its own (the landing page, a hub, search) gets a sheet that holds only the tabs and actions. */
+	.docs-bar__sheet-toggle {
+		position: fixed;
+		top: 0;
+		left: 0;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.docs-bar__sheet-scrim {
+		display: none;
+	}
+
+	.docs-bar__sheet-toggle:checked ~ .docs-bar__sheet-scrim {
+		position: fixed;
+		inset: 0;
+		z-index: calc(var(--z-overlay) - 1);
+		display: block;
+		background: var(--color-scrim);
+	}
+
+	.docs-bar__sheet {
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: var(--z-overlay);
+		display: flex;
+		flex-direction: column;
+		max-height: min(80dvh, 44rem);
+		overflow-y: auto;
+		padding: var(--space-4);
+		border-top: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		background: var(--color-surface);
+		translate: 0 100%;
+		visibility: hidden;
+	}
+
+	.docs-bar__sheet::before {
+		content: '';
+		flex: none;
+		align-self: center;
+		width: 2.5rem;
+		height: 0.25rem;
+		margin-bottom: var(--space-3);
+		border-radius: var(--radius-pill);
+		background: var(--color-border-strong);
+	}
+
+	.docs-bar__sheet-toggle:checked ~ .docs-bar__sheet {
+		box-shadow: var(--shadow-overlay);
+		translate: 0 0;
+		visibility: visible;
+	}
+}
+
 /* In the sheet. */
-.layout__nav > .docs-bar__list {
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__list {
 	flex: none;
 	flex-wrap: wrap;
 	gap: var(--space-2);
@@ -301,20 +360,22 @@ button.docs-bar__link {
 	overflow: visible;
 }
 
-.layout__nav > .docs-bar__actions {
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__actions {
 	flex: none;
 	justify-content: space-between;
 	padding-top: var(--space-3);
 	border-top: var(--border-width) solid var(--color-border);
 }
 
-.layout__nav > .docs-bar__list .docs-bar__link {
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__list .docs-bar__link {
 	border: var(--border-width) solid var(--color-border);
 	border-radius: var(--radius-pill);
 	padding: var(--space-1) var(--space-3);
 }
 
-.layout__nav > .docs-bar__list .docs-bar__link[aria-current='page'] {
+:is(.layout__nav, .docs-bar__sheet)
+	> .docs-bar__list
+	.docs-bar__link[aria-current='page'] {
 	border-color: transparent;
 	background: var(--color-accent-surface);
 }
