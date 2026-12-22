@@ -1228,6 +1228,59 @@
 	animation: none;
 }
 
+/* Hover is drawn behind the row, starting at its indent like the selected pill, so the two line up. */
+[data-family='aurora']
+	:is(
+		.nav-tree__row,
+		.nav-tree__item > .nav-tree__link:not(.nav-tree__link--island)
+	):hover {
+	background: none;
+}
+
+[data-family='aurora']
+	:is(
+		.nav-tree__row:not(:has(> .nav-tree__link[aria-current='page'])),
+		.nav-tree__item
+			> .nav-tree__link:not(
+				.nav-tree__link--island,
+				[aria-current='page']
+			)
+	) {
+	position: relative;
+	isolation: isolate;
+}
+
+[data-family='aurora']
+	:is(
+		.nav-tree__row:not(:has(> .nav-tree__link[aria-current='page'])),
+		.nav-tree__item
+			> .nav-tree__link:not(
+				.nav-tree__link--island,
+				[aria-current='page']
+			)
+	)::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 0 0 0 calc(var(--nav-pad) - var(--space-3));
+	border-radius: var(--radius-lg);
+	background: var(--color-accent-surface);
+	opacity: 0;
+	transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+[data-family='aurora']
+	:is(
+		.nav-tree__row:not(:has(> .nav-tree__link[aria-current='page'])),
+		.nav-tree__item
+			> .nav-tree__link:not(
+				.nav-tree__link--island,
+				[aria-current='page']
+			)
+	):hover::before {
+	opacity: 1;
+}
+
 /* The current page: a filled pill that starts at its own indent. The pill is drawn behind the row so hover can keep
    filling the whole row. */
 [data-family='aurora'] .nav-tree__link[aria-current='page'],
