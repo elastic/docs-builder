@@ -76,7 +76,11 @@
 
 	-webkit-backdrop-filter: blur(0.6rem);
 	backdrop-filter: blur(0.6rem);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		inset 0 -0.5rem 0.75rem -0.5rem
+			color-mix(in oklab, var(--color-accent) 14%, transparent),
+		0 0.25rem 0.75rem -0.4rem var(--aurora-shadow);
 }
 
 [data-family='aurora'] .btn--secondary:hover {
@@ -284,6 +288,7 @@
 }
 
 [data-family='aurora'] .table-wrapper table {
+	margin: 0;
 	border: 0;
 }
 
@@ -292,8 +297,107 @@
 	border-left: 0;
 }
 
+[data-family='aurora'] .table-wrapper {
+	box-shadow: 0 0.75rem 1.5rem -1.25rem var(--aurora-shadow);
+}
+
+[data-family='aurora'] .table-wrapper thead {
+	border-bottom-color: color-mix(
+		in oklab,
+		var(--color-accent) 22%,
+		var(--color-border)
+	);
+	background: linear-gradient(
+		180deg,
+		color-mix(
+			in oklab,
+			var(--color-accent) 7%,
+			var(--color-surface-sunken)
+		),
+		var(--color-surface-sunken)
+	);
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
 [data-family='aurora'] .table-wrapper th {
 	padding-block: var(--space-3);
+}
+
+[data-family='aurora'] .table-wrapper td {
+	padding-block: var(--space-3);
+}
+
+[data-family='aurora'] .table-wrapper tbody td:first-child {
+	color: var(--color-heading);
+	font-weight: var(--weight-semibold);
+}
+
+[data-family='aurora'] .table-wrapper tbody tr {
+	transition: background var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] .table-wrapper tbody tr:hover {
+	background: color-mix(in oklab, var(--color-accent) 8%, transparent);
+	box-shadow: inset 0.1875rem 0 0 var(--color-accent);
+}
+
+/* The matrix keeps its crosshair, drawn as an accent tint instead of a multiply blend that turns dark mode black. */
+[data-family='aurora'] .table-matrix {
+	--crosshair-tint: color-mix(in oklab, var(--color-accent) 12%, transparent);
+	--row-heading-tint: color-mix(
+		in oklab,
+		var(--color-accent) 7%,
+		transparent
+	);
+}
+
+[data-family='aurora'] .table-matrix tbody tr:hover {
+	box-shadow: none;
+	mix-blend-mode: normal;
+}
+
+[data-family='aurora'] .table-matrix tbody td:first-child,
+[data-family='aurora'] .table-matrix tbody td:not(:first-child):hover::after,
+[data-family='aurora'] .table-matrix thead th:not(:first-child):hover::after {
+	mix-blend-mode: normal;
+}
+
+[data-family='aurora'] .table-container .table-expand-btn {
+	border-radius: var(--radius-md) var(--radius-md) 0 0;
+	background: var(--aurora-glass);
+}
+
+/* Filter controls: a glass pill search, pill facets and a quiet count. */
+[data-family='aurora'] .filterable-table-search,
+[data-family='aurora'] .filterable-table-facet select {
+	border-radius: var(--radius-pill);
+	background: var(--aurora-glass);
+	-webkit-backdrop-filter: blur(0.5rem);
+	backdrop-filter: blur(0.5rem);
+	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+}
+
+[data-family='aurora'] .filterable-table-search {
+	padding-inline: var(--space-4);
+}
+
+[data-family='aurora'] .filterable-table-search:focus-visible,
+[data-family='aurora'] .filterable-table-facet select:focus-visible {
+	border-color: var(--color-accent);
+	outline: none;
+	box-shadow: 0 0 0 3px
+		color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+
+[data-family='aurora'] .filterable-table-status {
+	padding: var(--space-1) var(--space-3);
+	border-radius: var(--radius-pill);
+	background: var(--color-accent-surface);
+	color: var(--color-accent);
+	font-weight: var(--weight-semibold);
 }
 
 /* Dropdowns and tabs keep one width whether open, closed or on another tab, so the page does not jump. */
