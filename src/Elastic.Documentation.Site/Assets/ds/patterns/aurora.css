@@ -487,18 +487,42 @@
 	stroke-linejoin: round;
 }
 
+/* The double chevrons are a little shorter and further apart than the icon draws them; the step moves them by
+   the translate property so it does not fight this transform. */
+[data-family='aurora']
+	:is(.nav-side__back, .nav-tree__link--island)
+	> .icon
+	path {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+[data-family='aurora']
+	:is(.nav-side__back, .nav-tree__link--island)
+	> .icon
+	path:nth-child(1) {
+	transform: translateX(calc(var(--chevron-dx) * 0.9px)) scale(1, 0.78);
+}
+
+[data-family='aurora']
+	:is(.nav-side__back, .nav-tree__link--island)
+	> .icon
+	path:nth-child(2) {
+	transform: translateX(calc(var(--chevron-dx) * -0.9px)) scale(1, 0.78);
+}
+
 @keyframes aurora-chevron-step {
 	0%,
 	100% {
-		transform: none;
+		translate: 0;
 	}
 
 	30% {
-		transform: translateX(calc(var(--chevron-dx) * 0.3rem));
+		translate: calc(var(--chevron-dx) * 0.3rem) 0;
 	}
 
 	58% {
-		transform: translateX(calc(var(--chevron-dx) * -0.06rem));
+		translate: calc(var(--chevron-dx) * -0.06rem) 0;
 	}
 }
 
