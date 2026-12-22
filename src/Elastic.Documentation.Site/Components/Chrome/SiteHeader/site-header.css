@@ -54,6 +54,13 @@
 	transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
+.site-header__link--icon {
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+}
+
 .site-header__link:hover {
 	border-color: var(--color-accent);
 }

@@ -82,12 +82,33 @@ function followSystem() {
     })
 }
 
+// Every theme control on the page shows the same choice, so the radios follow a change made elsewhere.
+function syncRadios(pref: Pref, choice: string) {
+    document
+        .querySelectorAll<HTMLInputElement>(
+            `.theme-switch input[data-pref="${pref}"]`
+        )
+        .forEach((radio) => {
+            radio.checked = radio.value === choice
+        })
+}
+
 export function initPreferences(scope: ParentNode = document) {
     followSystem()
     scope
         .querySelectorAll<HTMLElement>('.theme-switch:not([data-pref-bound])')
         .forEach((control) => {
             control.dataset.prefBound = ''
+            control
+                .querySelector<HTMLElement>('[data-theme-toggle]')
+                ?.addEventListener('click', () => {
+                    const next =
+                        document.documentElement.dataset.theme === 'light'
+                            ? 'dark'
+                            : 'light'
+                    applyPref('theme', next)
+                    syncRadios('theme', next)
+                })
             control
                 .querySelectorAll<HTMLInputElement>('input[data-pref]')
                 .forEach((radio) => {

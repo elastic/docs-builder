@@ -19,13 +19,26 @@
 			}
 		</div>
 		<nav class="site-header__nav" aria-label="Site">
+			@{
+				// With a deployment, the GitHub link and the git details are one control: the GitHub button opens the details, which link to the repository.
+				var foldGitHub = Model.Deployment is not null;
+			}
 			@foreach (var link in Model.Links)
 			{
+				if (foldGitHub && link.Icon == "logo_github")
+				{
+					continue;
+				}
+				if (link.Icon == "logo_github")
+				{
+					<a class="site-header__link site-header__link--icon" href="@link.Href" aria-label="@link.Label" title="@link.Label">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_github", Size = IconSize.Medium }))</a>
+					continue;
+				}
 				<a class="site-header__link" href="@link.Href">@if (link.Icon is { } icon){@await RenderPartialAsync(_Icon.Create(new IconModel { Name = icon, Size = IconSize.Small }))}<span>@link.Label</span></a>
 			}
 			@if (Model.Deployment is { } deployment)
 			{
-				@await RenderPartialAsync(_DeploymentInfo.Create(deployment))
+				@await RenderPartialAsync(_DeploymentInfo.Create(foldGitHub ? deployment with { IconOnly = true } : deployment))
 			}
 			@if (Model.AskAi)
 			{

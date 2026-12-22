@@ -93,4 +93,28 @@ describe('preferences', () => {
 
         expect(document.documentElement.dataset.theme).toBe('black')
     })
+    it('flips between light and dark from the toggle and keeps the radios in step', () => {
+        document.body.innerHTML = control.replace(
+            '<div class="theme-switch">',
+            '<div class="theme-switch"><button type="button" data-theme-toggle></button>'
+        )
+        document.documentElement.dataset.theme = 'light'
+        initPreferences()
+        const toggle = document.querySelector<HTMLElement>(
+            '[data-theme-toggle]'
+        )!
+
+        toggle.click()
+
+        expect(document.documentElement.dataset.theme).toBe('dark')
+        expect(localStorage.getItem('docs-theme')).toBe('dark')
+
+        toggle.click()
+
+        expect(document.documentElement.dataset.theme).toBe('light')
+        expect(
+            document.querySelector<HTMLInputElement>('input[value="light"]')!
+                .checked
+        ).toBe(true)
+    })
 })

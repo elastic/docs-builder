@@ -10,83 +10,78 @@
 	pointer-events: none;
 }
 
+/* A toggle that flips light and dark, joined to a chevron that opens the display options. The toggle shows the theme it switches to. */
 .theme-group {
 	display: inline-flex;
-	align-items: stretch;
-	gap: 2px;
-	padding: 3px;
-	border: var(--border-width) solid var(--color-border);
-	border-radius: 10px;
-	background: linear-gradient(
-		180deg,
-		var(--color-surface-sunken),
-		var(--color-surface) 60%
-	);
-	box-shadow:
-		inset 0 1px 2px
-			color-mix(in oklab, var(--color-heading) 8%, transparent),
-		0 1px 0 var(--color-border);
 }
 
-.theme-group__opt {
-	position: relative;
+.theme-group__toggle,
+.theme-group__more {
 	display: grid;
-	width: 2.125rem;
-	height: 1.875rem;
+	height: 2.25rem;
 	padding: 0;
 	place-items: center;
-	border: 0;
-	border-radius: 7px;
-	background: none;
+	border: var(--border-width) solid var(--color-border-control);
+	background: var(--color-surface);
 	color: var(--color-text-muted);
 	cursor: pointer;
 	transition:
 		color var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
 		background-color var(--duration-fast) var(--ease-standard);
 }
 
-.theme-group__opt:hover {
-	background: var(--color-accent-surface);
-	color: var(--color-heading);
+.theme-group__toggle {
+	width: 2.25rem;
+	border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 
-.theme-group__opt .icon {
-	width: 1rem;
-	height: 1rem;
+.theme-group__more {
+	width: 1.75rem;
+	border-left: 0;
+	border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
-.theme-group__sep {
-	width: 1px;
-	margin: 5px 3px;
-	background: var(--color-border);
+.theme-group__toggle:hover,
+.theme-group__more:hover,
+.theme-group__more[aria-expanded='true'] {
+	border-color: var(--color-accent);
+	color: var(--color-accent);
 }
 
-/* The selected quick pick is the blue pill; true black counts as dark. */
-.theme-switch:has(input[data-v='light']:checked)
-	.theme-group__opt[data-v='light'],
-.theme-switch:has(input[data-v='dark']:checked)
-	.theme-group__opt[data-v='dark'],
-.theme-switch:has(input[data-v='black']:checked)
-	.theme-group__opt[data-v='dark'],
-.theme-group__opt--cog[aria-expanded='true'] {
-	background: linear-gradient(
-		180deg,
-		var(--color-action),
-		var(--color-action-deep)
-	);
-	box-shadow:
-		inset 0 1px 0
-			color-mix(in oklab, var(--color-on-action) 12%, transparent),
-		0 1px 0 var(--color-action-edge);
-	color: var(--color-on-action);
-}
-
-.theme-group__opt--cog:focus-visible {
+.theme-group__toggle:focus-visible,
+.theme-group__more:focus-visible {
 	outline: 3px solid var(--color-focus-ring);
 	outline-offset: 2px;
 }
 
-/* A popover placed under the cog by floating.ts. */
+.theme-group .icon {
+	width: 1rem;
+	height: 1rem;
+	fill: none;
+}
+
+.theme-group__toggle > span {
+	display: grid;
+}
+
+/* In light the toggle offers the moon, in dark the sun; true black counts as dark. */
+:root[data-theme='light'] .theme-group__sun,
+:root:not([data-theme='light']) .theme-group__moon {
+	display: none;
+}
+
+/* Without script the toggle does nothing, so it stays hidden until the controls are bound. */
+.theme-switch:not([data-pref-bound]) .theme-group__toggle {
+	display: none;
+}
+
+.theme-switch:not([data-pref-bound]) .theme-group__more {
+	border-left: var(--border-width) solid var(--color-border-control);
+	border-radius: var(--radius-md);
+}
+
+/* A popover placed under the chevron by floating.ts. */
 .theme-menu {
 	width: 18rem;
 	max-height: var(--floating-available-height, none);

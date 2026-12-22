@@ -69,36 +69,6 @@
 		color-mix(in oklab, var(--color-heading) 35%, transparent);
 }
 
-[data-family='aurora'] .btn--secondary {
-	--btn-top: var(--aurora-glass);
-	--btn-bottom: var(--aurora-glass);
-	--btn-border: var(--color-border-control);
-
-	-webkit-backdrop-filter: blur(0.6rem);
-	backdrop-filter: blur(0.6rem);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		inset 0 -0.5rem 0.75rem -0.5rem
-			color-mix(in oklab, var(--color-accent) 14%, transparent),
-		0 0.25rem 0.75rem -0.4rem var(--aurora-shadow);
-}
-
-[data-family='aurora'] .btn--secondary:hover {
-	--btn-fg: var(--color-accent-hover);
-	--btn-top: var(--color-accent-surface);
-	--btn-bottom: var(--color-accent-surface);
-	--btn-border: var(--color-accent);
-
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0 0 3px color-mix(in oklab, var(--color-accent) 18%, transparent);
-}
-
-[data-family='aurora'] .btn--secondary:active {
-	--btn-top: var(--color-accent-border);
-	--btn-bottom: var(--color-accent-border);
-}
-
 [data-family='aurora'] .btn--tertiary,
 [data-family='aurora'] .btn--tertiary:hover {
 	--btn-border: transparent;
@@ -111,15 +81,200 @@
 	box-shadow: none;
 }
 
-/* Inputs: a glass field. The focus halo is the component's own. */
-[data-family='aurora'] .input {
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
+/*
+ * Control: the building block every clickable or typeable control shares, so a button, a select, a search field, a menu trigger and
+ * a chat input read as one family. Tokens first, then two groups. Actions (buttons, triggers, split, chips) lift and tint on hover;
+ * fields (inputs, selects, search) keep still and only light their edge. Shape rule: rounded rectangle for what you press or type
+ * in, pill for state and choice (chips, badges, tabs, switches).
+ */
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme] {
+	--control-radius: var(--radius-md);
+	--control-top: color-mix(in oklab, var(--color-surface) 96%, transparent);
+	--control-bottom: color-mix(
+		in oklab,
+		var(--color-surface) 70%,
+		var(--color-accent-surface)
+	);
+	--control-border: var(--color-border-control);
+	--control-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.25rem 0.75rem -0.45rem var(--aurora-shadow);
+	--control-top-hover: color-mix(
+		in oklab,
+		var(--color-surface) 85%,
+		var(--color-accent-surface)
+	);
+	--control-bottom-hover: color-mix(
+		in oklab,
+		var(--color-accent) 18%,
+		var(--color-surface)
+	);
+	--control-border-hover: var(--color-accent);
+	--control-fg-hover: var(--color-accent-hover);
+	--control-shadow-hover:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0 0 3px color-mix(in oklab, var(--color-accent) 14%, transparent),
+		0 0.5rem 1rem -0.6rem var(--color-accent);
 }
 
+[data-family='aurora'] .btn--secondary {
+	--btn-top: var(--control-top);
+	--btn-bottom: var(--control-bottom);
+	--btn-border: var(--control-border);
+
+	box-shadow: var(--control-shadow);
+}
+
+[data-family='aurora'] .btn--secondary:hover {
+	--btn-top: var(--control-top-hover);
+	--btn-bottom: var(--control-bottom-hover);
+	--btn-border: var(--control-border-hover);
+	--btn-fg: var(--control-fg-hover);
+
+	box-shadow: var(--control-shadow-hover);
+	translate: 0 -1px;
+}
+
+[data-family='aurora'] .btn--secondary:active {
+	--btn-top: var(--control-bottom-hover);
+	--btn-bottom: var(--control-bottom-hover);
+
+	translate: 0;
+}
+
+[data-family='aurora']
+	:is(
+		.input,
+		.select__control,
+		.search-field,
+		.page-jumper__field,
+		.ask-ai__input,
+		.filterable-table-search,
+		.filterable-table-facet select,
+		.link-menu__trigger,
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group__toggle,
+		.theme-group__more,
+		.split-button__main,
+		.split-button__toggle,
+		.ask-ai__new,
+		.ask-ai__send,
+		.chip__label
+	) {
+	border-color: var(--control-border);
+	border-radius: var(--control-radius);
+	background: linear-gradient(
+		180deg,
+		var(--control-top),
+		var(--control-bottom)
+	);
+	-webkit-backdrop-filter: blur(0.5rem);
+	backdrop-filter: blur(0.5rem);
+	box-shadow: var(--control-shadow);
+	transition:
+		background var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		box-shadow var(--duration-fast) var(--ease-standard),
+		translate var(--duration-fast) var(--ease-standard);
+}
+
+[data-family='aurora']
+	:is(
+		.link-menu__trigger,
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group__toggle,
+		.theme-group__more,
+		.split-button__main,
+		.split-button__toggle,
+		.ask-ai__new,
+		.ask-ai__send
+	):hover:not(:disabled),
+[data-family='aurora'] .chip:hover .chip__label {
+	border-color: var(--control-border-hover);
+	background: linear-gradient(
+		180deg,
+		var(--control-top-hover),
+		var(--control-bottom-hover)
+	);
+	box-shadow: var(--control-shadow-hover);
+	color: var(--control-fg-hover);
+	translate: 0 -1px;
+}
+
+[data-family='aurora']
+	:is(
+		.input,
+		.select__control,
+		.search-field,
+		.page-jumper__field,
+		.ask-ai__input,
+		.filterable-table-search,
+		.filterable-table-facet select
+	):hover:not(:disabled, :focus-visible) {
+	border-color: var(--control-border-hover);
+}
+
+[data-family='aurora']
+	:is(.input, .select__control, .search-field, .ask-ai__input):disabled,
 [data-family='aurora'] .input:disabled {
 	background: var(--color-surface-sunken);
+	box-shadow: none;
+}
+
+[data-family='aurora']
+	:is(
+		.search-field,
+		.page-jumper__field,
+		.filterable-table-search
+	):focus-within,
+[data-family='aurora']
+	:is(
+		.filterable-table-search,
+		.filterable-table-facet select
+	):focus-visible {
+	border-color: var(--color-accent);
+	box-shadow: 0 0 0 3px
+		color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+
+[data-family='aurora'] .search-field {
+	padding-inline: var(--space-4);
+}
+
+[data-family='aurora'] .filterable-table-search {
+	padding-inline: var(--space-4);
+}
+
+/* Select: the browser's own arrow becomes a chevron, and the open list is a glass panel. */
+@supports (appearance: base-select) {
+	[data-family='aurora'] .select__control {
+		font-size: var(--text-sm);
+		font-weight: var(--weight-medium);
+	}
+
+	[data-family='aurora'] .select__control::picker-icon {
+		content: '';
+		width: 1rem;
+		height: 1rem;
+		background: currentcolor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+	}
+
+	[data-family='aurora'] .select__control::picker(select) {
+		border-color: var(--aurora-glass-edge);
+		background: color-mix(in oklab, var(--color-surface) 90%, transparent);
+		-webkit-backdrop-filter: blur(1rem) saturate(1.5);
+		backdrop-filter: blur(1rem) saturate(1.5);
+		box-shadow: var(--shadow-overlay);
+	}
+
+	[data-family='aurora'] .select__control option {
+		border-radius: var(--radius-md);
+	}
 }
 
 /* Admonitions: a tinted glass panel with a glow in the tone's colour, a soft mesh inside and a light top edge. The title is plain text. */
@@ -388,20 +543,7 @@
 	background: var(--aurora-glass);
 }
 
-/* Filter controls: a glass pill search, pill facets and a quiet count. */
-[data-family='aurora'] .filterable-table-search,
-[data-family='aurora'] .filterable-table-facet select {
-	border-radius: var(--radius-pill);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .filterable-table-search {
-	padding-inline: var(--space-4);
-}
-
+/* Filter controls: the shared control look, and a quiet count. */
 [data-family='aurora'] .filterable-table-search:focus-visible,
 [data-family='aurora'] .filterable-table-facet select:focus-visible {
 	border-color: var(--color-accent);
@@ -551,21 +693,7 @@
 	font-family: var(--font-body);
 }
 
-/* Search: a glass pill field, a glass dialog and a soft pill for the selected result. */
-[data-family='aurora'] .search-field,
-[data-family='aurora'] .page-jumper__field,
-[data-family='aurora'] .select__control {
-	border-radius: var(--radius-pill);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .search-field {
-	padding-inline: var(--space-4);
-}
-
+/* Search: a glass dialog and a soft pill for the selected result. */
 [data-family='aurora'] .search-dialog {
 	border-color: var(--aurora-glass-edge);
 	border-radius: var(--radius-xl, 1rem);
@@ -614,18 +742,6 @@
 	-webkit-backdrop-filter: blur(1rem);
 	backdrop-filter: blur(1rem);
 	box-shadow: var(--shadow-overlay);
-}
-
-/* Triggers that open a menu or panel share the secondary button's glass. */
-[data-family='aurora'] .link-menu__trigger,
-[data-family='aurora'] .deployment__trigger {
-	border-radius: var(--radius-pill);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0.25rem 0.75rem -0.4rem var(--aurora-shadow);
 }
 
 [data-family='aurora'] .link-menu__list,
@@ -736,11 +852,6 @@
 	border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg)
 		var(--radius-sm);
 	background: var(--aurora-glass);
-}
-
-[data-family='aurora'] .ask-ai__field,
-[data-family='aurora'] .ask-ai__input {
-	border-radius: var(--radius-lg);
 }
 
 [data-family='aurora'] .flyout {
@@ -880,18 +991,6 @@
 		0 0 0 3px color-mix(in oklab, var(--color-action) 20%, transparent);
 }
 
-[data-family='aurora'] .chip__label {
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .chip:hover .chip__label {
-	box-shadow: 0 0 0 3px
-		color-mix(in oklab, var(--color-accent) 16%, transparent);
-}
-
 [data-family='aurora'] .chip__input:checked + .chip__label {
 	border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
 	background: linear-gradient(
@@ -933,24 +1032,6 @@
 	-webkit-backdrop-filter: blur(0.8rem);
 	backdrop-filter: blur(0.8rem);
 	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .split-button {
-	--split-radius: var(--radius-pill);
-}
-
-[data-family='aurora'] .split-button__main,
-[data-family='aurora'] .split-button__toggle {
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0.25rem 0.75rem -0.4rem var(--aurora-shadow);
-}
-
-[data-family='aurora'] .split-button__main {
-	padding-inline: var(--space-5) var(--space-4);
 }
 
 [data-family='aurora'] .split-button__list {
