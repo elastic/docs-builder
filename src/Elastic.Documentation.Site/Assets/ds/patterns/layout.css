@@ -134,7 +134,7 @@
 	align-self: start;
 	display: flex;
 	max-height: calc(100vh - var(--layout-offset));
-	padding-top: var(--space-5);
+	padding-top: var(--layout-lead, var(--space-5));
 }
 
 .layout__nav > .nav-side {
@@ -182,9 +182,21 @@
 	flex-direction: column;
 	gap: var(--space-5);
 	max-height: calc(100vh - var(--layout-offset));
-	padding-top: var(--space-5);
+	padding-top: var(--layout-lead, var(--space-5));
 	padding-bottom: var(--space-5);
 	overflow-y: auto;
+}
+
+/* The sidebar and the rail start level with the top of the page title: the content's top padding,
+   one breadcrumb line when the page has one, and the title's own top margin. */
+.layout:not(.api-page-shell) {
+	--layout-lead: calc(var(--space-5) + var(--space-1) + var(--space-5));
+}
+
+.layout:not(.api-page-shell):has(.breadcrumb) {
+	--layout-lead: calc(
+		var(--space-5) + var(--space-1) + 1.4rem + var(--space-5)
+	);
 }
 
 /* Everything keeps its size except the outline, which gives way and scrolls inside its own box. */
