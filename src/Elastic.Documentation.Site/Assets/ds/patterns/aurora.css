@@ -425,7 +425,7 @@
 }
 
 [data-family='aurora'] .pager__title {
-	font-family: var(--font-display);
+	font-family: var(--font-heading);
 	font-size: var(--text-base);
 	font-weight: var(--weight-medium);
 	letter-spacing: -0.02em;
@@ -1877,10 +1877,4 @@
 	> .docs-bar__list
 	.docs-bar__link[aria-current='page'] {
 	border-color: transparent;
-}
-
-/* Headings in the mono display face, to match the breadcrumb above the title. */
-[data-family='aurora'] .prose :is(h1, h2, h3, h4, h5, h6) {
-	font-family: var(--font-display);
-	letter-spacing: -0.03em;
 }

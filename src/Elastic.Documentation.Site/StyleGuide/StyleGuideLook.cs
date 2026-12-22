@@ -10,7 +10,7 @@ namespace Elastic.Documentation.Site.StyleGuide;
 /// </summary>
 public static class StyleGuideLook
 {
-	public static readonly IReadOnlyList<string> Families = ["aurora", "labs", "bold", "calm"];
+	public static readonly IReadOnlyList<string> Families = ["aurora", "aurora-mono", "labs", "bold", "calm"];
 	public static readonly IReadOnlyList<string> Themes = ["light", "dark", "black"];
 
 	/// <summary>Controls a page can be shown with already open, so their states have an address too.</summary>
@@ -26,13 +26,17 @@ public static class StyleGuideLook
 			return html;
 
 		var script = "<script>(function(d){"
-			+ (f is null ? string.Empty : $"d.dataset.family=\"{f}\";")
+			+ (f is null ? string.Empty : $"d.dataset.family=\"{FamilyAttribute(f)}\";" + TypeScript(f))
 			+ (t is null ? string.Empty : $"d.dataset.theme=\"{t}\";")
 			+ "})(document.documentElement)</script>"
 			+ (o is null ? string.Empty : OpenScript(o));
 		var head = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
 		return head < 0 ? html : html.Insert(head, script);
 	}
+
+	private static string FamilyAttribute(string family) => family == "aurora-mono" ? "aurora" : family;
+
+	private static string TypeScript(string family) => family == "aurora-mono" ? "d.dataset.type=\"mono\";" : "delete d.dataset.type;";
 
 	private static string OpenScript(string open) => open switch
 	{

@@ -20,6 +20,7 @@
 @import './ds/themes/labs.css' layer(ds.theme);
 @import './ds/themes/calm.css' layer(ds.theme);
 @import './ds/themes/aurora.css' layer(ds.theme);
+@import './ds/themes/aurora-mono.css' layer(ds.theme);
 @import './ds/reset.css' layer(ds.reset);
 @import './ds/base.css' layer(ds.base);
 

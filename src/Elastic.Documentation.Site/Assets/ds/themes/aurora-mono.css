@@ -1,0 +1,15 @@
+/* Aurora Mono: Aurora with everything set in the monospace face. Chosen as its own style, so it is Aurora plus a type attribute. */
+@layer ds.theme {
+	:root[data-family='aurora'][data-type='mono'] {
+		--font-body: var(--font-mono);
+		--font-heading: var(--font-mono);
+		--font-display: var(--font-mono);
+		letter-spacing: -0.01em;
+	}
+
+	:root[data-family='aurora'][data-type='mono']
+		.prose
+		:is(h1, h2, h3, h4, h5, h6) {
+		letter-spacing: -0.03em;
+	}
+}

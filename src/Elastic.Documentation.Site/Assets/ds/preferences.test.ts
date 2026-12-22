@@ -118,3 +118,16 @@ describe('preferences', () => {
         ).toBe(true)
     })
 })
+
+describe('Aurora Mono', () => {
+    it('is Aurora with a mono type attribute, and the attribute goes away for any other look', () => {
+        applyPref('family', 'aurora-mono')
+        expect(document.documentElement.dataset.family).toBe('aurora')
+        expect(document.documentElement.dataset.type).toBe('mono')
+        expect(localStorage.getItem('docs-family')).toBe('aurora-mono')
+
+        applyPref('family', 'calm')
+        expect(document.documentElement.dataset.family).toBe('calm')
+        expect(document.documentElement.dataset.type).toBeUndefined()
+    })
+})

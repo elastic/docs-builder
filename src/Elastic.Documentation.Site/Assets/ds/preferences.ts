@@ -12,7 +12,7 @@ const storageKeys: Record<Pref, string> = {
 }
 
 const choices: Record<Pref, readonly string[]> = {
-    family: ['aurora', 'labs', 'bold', 'calm'],
+    family: ['aurora', 'aurora-mono', 'labs', 'bold', 'calm'],
     theme: ['light', 'dark', 'black'],
     contrast: ['normal', 'more'],
     motion: ['full', 'reduce'],
@@ -52,7 +52,14 @@ export function applyPref(
     choice: string,
     root: HTMLElement = document.documentElement
 ) {
-    root.dataset[pref] = resolve(pref, choice)
+    const resolved = resolve(pref, choice)
+    if (pref === 'family') {
+        // Aurora Mono is Aurora with a monospace type face: same family, one more attribute.
+        const [family, type] = resolved.split('-')
+        root.dataset.family = family
+        if (type) root.dataset.type = type
+        else delete root.dataset.type
+    } else root.dataset[pref] = resolved
     try {
         if (choice === defaultChoice(pref))
             localStorage.removeItem(storageKeys[pref])
