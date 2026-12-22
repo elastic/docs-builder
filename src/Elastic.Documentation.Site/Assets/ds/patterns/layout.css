@@ -339,7 +339,7 @@
 		inset: 0;
 		z-index: calc(var(--z-overlay) - 1);
 		display: block;
-		background: color-mix(in oklab, var(--color-heading) 45%, transparent);
+		background: var(--color-scrim);
 	}
 
 	.layout__drawer-toggle:focus-visible

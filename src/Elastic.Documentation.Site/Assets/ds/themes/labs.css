@@ -54,6 +54,8 @@
 	--shadow-slab: 5px 5px 0 var(--color-border-strong);
 	--shadow-slab-sm: 3px 3px 0 var(--color-border-strong);
 	--shadow-slab-rest: none;
+	--color-scrim: var(--ds-l, rgb(16 28 63 / 45%))
+		var(--ds-d, rgb(0 0 0 / 62%));
 	--shadow-overlay: 5px 5px 0 var(--color-border-strong);
 	--radius-sm: 2px;
 	--radius-md: 4px;
