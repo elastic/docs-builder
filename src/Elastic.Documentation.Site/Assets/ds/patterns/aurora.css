@@ -512,75 +512,93 @@
 }
 
 /*
- * Header search: a roomy glass field. The icon sits in a soft well, a light follows the pointer's side on hover, the label
- * firms up, and the shortcut keys lift as if pressed, so it is clear that a click or Ctrl+K opens search.
+ * Header search: a compact glass pill at rest, ink-coloured on hover, and it opens to a wide field when the pointer is near or it
+ * has focus. The hit area reaches a little past the pill (::before), so it opens before the pointer arrives. There is no colour
+ * and no ring: hover brightens the glass and turns the label, icon and keys to ink.
  */
 [data-family='aurora'] .site-header .search-field {
 	position: relative;
-	isolation: isolate;
-	height: 2.5rem;
-	min-width: 24rem;
-	padding-inline: var(--space-2) var(--space-3);
-	overflow: hidden;
-	gap: var(--space-3);
+	height: 2.25rem;
+	width: 11.5rem;
+	min-width: 0;
+	padding-inline: var(--space-3);
+	gap: var(--space-2);
+	transition:
+		width var(--duration-slow) var(--ease-standard),
+		background var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		box-shadow var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
 }
 
 [data-family='aurora'] .site-header .search-field::before {
 	content: '';
 	position: absolute;
-	inset: 0;
-	z-index: -1;
-	background:
-		radial-gradient(
-			14rem 6rem at 0% 50%,
-			color-mix(in oklab, var(--color-accent) 18%, transparent),
-			transparent 70%
-		),
-		radial-gradient(
-			10rem 5rem at 100% 50%,
-			color-mix(in oklab, var(--aurora-teal) 14%, transparent),
-			transparent 70%
-		);
-	opacity: 0;
-	transition: opacity var(--duration-base, 200ms) var(--ease-standard);
+	inset: -0.75rem;
 }
 
-[data-family='aurora'] .site-header .search-field > .icon {
-	box-sizing: content-box;
-	width: 1rem;
-	height: 1rem;
-	padding: 0.375rem;
-	border-radius: var(--radius-sm);
-	background: color-mix(in oklab, var(--color-text) 7%, transparent);
-	transition:
-		background var(--duration-fast) var(--ease-standard),
-		color var(--duration-fast) var(--ease-standard),
-		scale var(--duration-fast) var(--ease-standard);
-}
-
-[data-family='aurora'] .site-header .search-field__placeholder,
-[data-family='aurora'] .site-header .search-field__input {
-	transition: color var(--duration-fast) var(--ease-standard);
+[data-family='aurora']
+	.site-header
+	.search-field:is(:hover, :focus-within):not(:disabled) {
+	width: min(24rem, 100%);
+	border-color: color-mix(in oklab, var(--color-text) 38%, transparent);
+	background: var(--aurora-pill);
+	box-shadow: 0 0.5rem 1rem -0.75rem var(--aurora-shadow);
+	color: var(--color-heading);
 }
 
 [data-family='aurora'] .site-header .search-field .kbd {
 	transition:
 		translate var(--duration-fast) var(--ease-standard),
-		border-color var(--duration-fast) var(--ease-standard),
-		box-shadow var(--duration-fast) var(--ease-standard);
+		border-color var(--duration-fast) var(--ease-standard);
 }
 
-[data-family='aurora'] .site-header .search-field::after {
+[data-family='aurora'] .site-header .search-field:hover .kbd {
+	border-color: color-mix(in oklab, var(--color-text) 30%, transparent);
+	translate: 0 -1px;
+}
+
+[data-family='aurora'] .site-header .search-field--trigger:active {
+	translate: 0 1px;
+}
+
+/*
+ * Compact header controls (GitHub, theme switch): bare glyphs at rest. On hover or focus a hairline edge fades in, running from the
+ * accent to teal, over a brighter glass fill, and the glyph takes the accent. Focus also draws a crisp ring set off by a small gap.
+ */
+[data-family='aurora']
+	:is(
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group__toggle,
+		.theme-group__more
+	) {
+	color: var(--color-heading);
+}
+
+[data-family='aurora']
+	:is(.deployment__trigger, .site-header__link, .theme-group):not(:disabled) {
+	position: relative;
+	border-color: transparent;
+	background: transparent;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+[data-family='aurora']
+	:is(.deployment__trigger, .site-header__link, .theme-group)::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	padding: 1px;
 	border-radius: inherit;
-	background: linear-gradient(
-		115deg,
+	background: conic-gradient(
+		from 210deg,
 		var(--color-accent),
-		var(--aurora-teal) 55%,
-		color-mix(in oklab, var(--color-accent) 40%, var(--color-text))
+		var(--aurora-teal),
+		color-mix(in oklab, var(--color-accent) 30%, var(--color-text)),
+		var(--color-accent)
 	);
 	mask:
 		linear-gradient(currentcolor 0 0) content-box,
@@ -591,57 +609,30 @@
 	transition: opacity var(--duration-base) var(--ease-standard);
 }
 
-[data-family='aurora'] .site-header .search-field:hover,
-[data-family='aurora'] .site-header .search-field:focus-within {
-	box-shadow:
-		var(--control-shadow-hover),
-		0 0.5rem 1.5rem -0.75rem
-			color-mix(in oklab, var(--aurora-teal) 45%, transparent);
-}
-
-[data-family='aurora'] .site-header .search-field:hover::after,
-[data-family='aurora'] .site-header .search-field:focus-within::after {
-	opacity: 1;
-}
-
-[data-family='aurora'] .site-header .search-field:hover::before,
-[data-family='aurora'] .site-header .search-field:focus-within::before {
-	opacity: 1;
-}
-
-[data-family='aurora'] .site-header .search-field:hover > .icon,
-[data-family='aurora'] .site-header .search-field:focus-within > .icon {
-	background: color-mix(in oklab, var(--color-accent) 18%, transparent);
-	color: var(--color-accent);
-	scale: 1.08;
+[data-family='aurora']
+	:is(.deployment__trigger, .site-header__link, .theme-group):is(
+		:hover,
+		:focus-within
+	)::after,
+[data-family='aurora']
+	:is(.deployment__trigger, .theme-group__more)[aria-expanded='true']::after,
+[data-family='aurora']
+	.theme-group:has(.theme-group__more[aria-expanded='true'])::after {
+	opacity: 0.9;
 }
 
 [data-family='aurora']
-	.site-header
-	.search-field:hover
-	.search-field__placeholder {
-	color: var(--color-heading);
+	:is(.deployment__trigger, .site-header__link, .theme-group):is(
+		:hover,
+		:focus-within
+	):not(:disabled),
+[data-family='aurora']
+	.theme-group:has(.theme-group__more[aria-expanded='true']):not(:disabled) {
+	background: var(--aurora-pill);
+	box-shadow: 0 0.5rem 1rem -0.75rem var(--aurora-shadow);
+	translate: 0;
 }
 
-[data-family='aurora'] .site-header .search-field:hover .kbd {
-	border-color: color-mix(
-		in oklab,
-		var(--color-accent) 45%,
-		var(--color-border-control)
-	);
-	box-shadow: 0 0.125rem 0
-		color-mix(in oklab, var(--color-accent) 30%, transparent);
-	translate: 0 -1px;
-}
-
-[data-family='aurora'] .site-header .search-field--trigger:active {
-	translate: 0 1px;
-}
-
-/*
- * Focus and hover for compact header controls: no blue tint and no fuzzy halo. Hover brightens the glass and lights the glyph;
- * focus is a crisp ring set off from the control by a small gap.
- */
 [data-family='aurora']
 	:is(
 		.deployment__trigger,
@@ -651,17 +642,9 @@
 	):hover:not(:disabled),
 [data-family='aurora']
 	:is(.deployment__trigger, .theme-group__more)[aria-expanded='true'] {
-	border-color: color-mix(
-		in oklab,
-		var(--color-accent) 40%,
-		var(--control-border)
-	);
-	background: linear-gradient(
-		180deg,
-		color-mix(in oklab, var(--color-text) 10%, var(--control-top-hover)),
-		var(--control-bottom-hover)
-	);
-	box-shadow: var(--control-shadow);
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
 	color: var(--color-accent);
 	translate: 0;
 }
@@ -677,19 +660,9 @@
 	outline-offset: 2px;
 }
 
-/* Theme switch: one segmented control. The toggle and the chevron share a single outline, split by a hairline. */
+/* Theme switch: one segmented control. The toggle and the chevron share one edge; the divider shows only while the group is hovered. */
 [data-family='aurora'] .theme-group {
-	border: var(--border-width) solid var(--control-border);
 	border-radius: var(--control-radius);
-	background: linear-gradient(
-		180deg,
-		var(--control-top),
-		var(--control-bottom)
-	);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow: var(--control-shadow);
-	overflow: clip;
 }
 
 [data-family='aurora']
@@ -706,16 +679,17 @@
 
 [data-family='aurora'] .theme-group > .theme-group__more {
 	width: 1.75rem;
-	border-left: var(--border-width) solid var(--control-border);
+	border-left: var(--border-width) solid transparent;
+	transition:
+		border-color var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
 }
 
+[data-family='aurora'] .theme-group:hover > .theme-group__more,
 [data-family='aurora']
-	.theme-group
-	> :is(.theme-group__toggle, .theme-group__more):hover:not(:disabled),
-[data-family='aurora'] .theme-group > .theme-group__more[aria-expanded='true'] {
-	border-color: var(--control-border);
-	background: color-mix(in oklab, var(--color-accent) 9%, transparent);
-	box-shadow: none;
+	.theme-group:has(.theme-group__more[aria-expanded='true'])
+	> .theme-group__more {
+	border-left-color: var(--control-border);
 }
 
 [data-family='aurora']
