@@ -6,8 +6,8 @@
 
 /* Wide: one split button. The first half copies the page; the chevron opens the other actions. */
 .page-actions__split {
-	display: inline-flex;
-	align-self: flex-start;
+	display: flex;
+	align-self: stretch;
 	border: var(--border-width) solid var(--color-border-control);
 	border-radius: var(--radius-md);
 	background: var(--color-surface);
@@ -31,6 +31,8 @@
 }
 
 .page-actions__copy {
+	flex: 1;
+	justify-content: center;
 	border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 

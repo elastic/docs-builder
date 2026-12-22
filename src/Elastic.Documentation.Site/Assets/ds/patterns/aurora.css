@@ -630,7 +630,7 @@
 		.theme-group,
 		.page-actions__tool,
 		.layout__rail .feedback__choices .btn
-	):is(:hover, :focus-within)::after,
+	):is(:hover, :has(:focus-visible))::after,
 [data-family='aurora']
 	:is(.deployment__trigger, .theme-group__more)[aria-expanded='true']::after,
 [data-family='aurora']
@@ -645,7 +645,7 @@
 		.theme-group,
 		.page-actions__tool,
 		.layout__rail .feedback__choices .btn
-	):is(:hover, :focus-within):not(:disabled),
+	):is(:hover, :has(:focus-visible)):not(:disabled),
 [data-family='aurora']
 	.theme-group:has(.theme-group__more[aria-expanded='true']):not(:disabled) {
 	background: var(--aurora-pill);
@@ -663,7 +663,7 @@
 [data-family='aurora']
 	:is(.deployment__trigger, .theme-group__more)[aria-expanded='true'] {
 	border-color: transparent;
-	background: transparent;
+	background: color-mix(in oklab, var(--color-accent) 16%, transparent);
 	box-shadow: none;
 	color: var(--color-accent);
 	translate: 0;
@@ -682,6 +682,7 @@
 
 /* Theme switch: one segmented control. The toggle and the chevron share one edge; the divider shows only while the group is hovered. */
 [data-family='aurora'] .theme-group {
+	overflow: hidden;
 	border-radius: var(--control-radius);
 }
 
