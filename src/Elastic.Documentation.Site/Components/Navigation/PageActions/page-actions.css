@@ -172,14 +172,14 @@
 	font-weight: var(--weight-semibold);
 	white-space: nowrap;
 	translate: -50% 0;
-	opacity: 0;
+	display: none;
 	pointer-events: none;
-	transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
+/* Not drawn at all until shown: an invisible tooltip at the right edge of a narrow page would still widen it. */
 .page-actions__tool[data-tip]:hover::before,
 .page-actions__tool[data-tip]:focus-visible::before {
-	opacity: 1;
+	display: block;
 }
 
 @media (max-width: 1100px) {

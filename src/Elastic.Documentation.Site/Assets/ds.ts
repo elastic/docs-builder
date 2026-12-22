@@ -9,7 +9,12 @@ import { initAskAi } from './ds/ask-ai'
 import { initCarousels } from './ds/carousel'
 import { initCopyButtons, initCopyPage, initCopyText } from './ds/copy'
 import { initDiagnostics } from './ds/diagnostics'
-import { initDocsBarSync } from './ds/docs-bar'
+import {
+    initDocsBarScrolled,
+    initDocsBarSync,
+    initDocsBarTitle,
+    placeDocsBar,
+} from './ds/docs-bar'
 import { initElasticNavTheme } from './ds/elastic-nav'
 import { initFeedback } from './ds/feedback'
 import { initLightboxes } from './ds/lightbox'
@@ -49,6 +54,9 @@ function init(scope: ParentNode = document) {
     initCopyText(scope)
     initCopyPage(scope)
     placePageActions(scope)
+    placeDocsBar()
+    initDocsBarTitle()
+    initDocsBarScrolled()
     initAppliesPopovers(scope)
     initFeedback(scope)
     initSearch(scope)

@@ -107,3 +107,28 @@
 		border-bottom-color: var(--aurora-glass-edge);
 	}
 }
+
+/*
+ * The masthead's announcement ticker fades its ends with two overlays painted in --gradient-color, which the masthead sets to white
+ * inline. On a dark page that is two white blocks. A transparent mask does the same fade on any background.
+ */
+#elastic-nav .rfm-overlay {
+	display: none;
+}
+
+#elastic-nav .rfm-marquee-container {
+	-webkit-mask-image: linear-gradient(
+		90deg,
+		transparent,
+		currentcolor 1.25rem,
+		currentcolor calc(100% - 1.25rem),
+		transparent
+	);
+	mask-image: linear-gradient(
+		90deg,
+		transparent,
+		currentcolor 1.25rem,
+		currentcolor calc(100% - 1.25rem),
+		transparent
+	);
+}

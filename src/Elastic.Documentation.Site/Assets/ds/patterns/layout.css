@@ -228,8 +228,11 @@
 	display: none;
 }
 
+/* Fixed in the viewport: a label far from the checkbox, such as the docs bar's, focuses it on click, and focusing scrolls it into view. */
 .layout__drawer-toggle {
-	position: absolute;
+	position: fixed;
+	top: 0;
+	left: 0;
 	opacity: 0;
 	pointer-events: none;
 }
@@ -287,21 +290,42 @@
 		margin-top: var(--space-3);
 	}
 
-	/* The sidebar becomes a drawer that opens from a checkbox, so it needs no JavaScript. */
+	/* The docs bar carries the menu button on a page that has one, so the row in the content goes. */
+	:root:has(.docs-bar__toggle) .layout__menu-button {
+		display: none;
+	}
+
+	/* The sidebar becomes a sheet from the bottom that opens from a checkbox, so it needs no JavaScript. */
 	.layout__nav {
 		position: fixed;
-		inset: var(--layout-offset) auto 0 0;
+		inset: auto 0 0 0;
 		margin-left: 0;
 		z-index: var(--z-overlay);
-		width: min(80vw, 20rem);
-		height: calc(100dvh - var(--layout-offset));
-		max-height: none;
+		width: auto;
+		height: auto;
+		max-height: min(80dvh, 44rem);
 		overflow-y: auto;
 		padding: var(--space-4);
-		border-right: var(--border-width) solid var(--color-border);
+		border-top: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 		background: var(--color-surface);
-		translate: -100% 0;
+		translate: 0 100%;
 		visibility: hidden;
+	}
+
+	.layout__nav::before {
+		content: '';
+		flex: none;
+		align-self: center;
+		width: 2.5rem;
+		height: 0.25rem;
+		margin-bottom: var(--space-3);
+		border-radius: var(--radius-pill);
+		background: var(--color-border-strong);
+	}
+
+	.layout__nav > .nav-side {
+		overflow-y: auto;
 	}
 
 	.layout__drawer-toggle:checked ~ .layout__nav {

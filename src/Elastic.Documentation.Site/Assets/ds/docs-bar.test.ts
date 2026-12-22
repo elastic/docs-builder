@@ -1,4 +1,4 @@
-import { syncDocsBar } from './docs-bar'
+import { placeDocsBar, syncDocsBar } from './docs-bar'
 
 const bar = (current: string) =>
     `<nav id="docs-bar"><a href="/a" ${current === 'a' ? 'aria-current="page"' : ''}>A</a><a href="/b" ${current === 'b' ? 'aria-current="page"' : ''}>B</a></nav>`
@@ -42,5 +42,44 @@ describe('docs bar sync', () => {
         expect(
             document.querySelector('[aria-current="page"]')?.textContent
         ).toBe('A')
+    })
+})
+
+describe('docs bar on a phone', () => {
+    const page = `<nav class="docs-bar" id="docs-bar"><div class="docs-bar__inner"><ul class="docs-bar__list"></ul><div class="docs-bar__actions"></div></div></nav>
+        <div class="layout"><input class="layout__drawer-toggle" type="checkbox"><aside id="pages-nav"><div class="nav-side"></div></aside></div>`
+
+    const width = (narrow: boolean) => {
+        window.matchMedia = vi.fn().mockImplementation(() => ({
+            matches: narrow,
+            addEventListener: vi.fn(),
+        })) as unknown as typeof window.matchMedia
+    }
+
+    it('moves the tabs and actions into the sheet, tabs first and actions last', () => {
+        document.body.innerHTML = page
+        width(true)
+        placeDocsBar()
+
+        expect(
+            [...document.getElementById('pages-nav')!.children].map(
+                (c) => c.className
+            )
+        ).toEqual(['docs-bar__list', 'nav-side', 'docs-bar__actions'])
+    })
+
+    it('puts them back into the bar when the window widens', () => {
+        document.body.innerHTML = page
+        width(true)
+        placeDocsBar()
+        width(false)
+        placeDocsBar()
+
+        expect(
+            document.querySelector('.docs-bar__inner > .docs-bar__list')
+        ).not.toBeNull()
+        expect(
+            document.querySelector('.docs-bar__inner > .docs-bar__actions')
+        ).not.toBeNull()
     })
 })

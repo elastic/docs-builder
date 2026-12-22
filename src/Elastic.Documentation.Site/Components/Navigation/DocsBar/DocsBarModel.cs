@@ -29,8 +29,19 @@ public sealed record DocsBarItem
 
 public sealed record DocsBarModel
 {
+	/// <summary>The element id. The page's own bar keeps the default; a second bar on a style guide page needs its own.</summary>
+	public string Id { get; init; } = "docs-bar";
+
 	public required string HomeLabel { get; init; }
 	public required string HomeHref { get; init; }
+
+	/// <summary>An icon that stands for the site, with where it links. It shows once the page has scrolled past the masthead above the bar.</summary>
+	public string? LogoIcon { get; init; }
+	public string? LogoHref { get; init; }
+	public string LogoLabel { get; init; } = "Elastic";
+
+	/// <summary>Draws the bar as if the page had scrolled past the masthead. Script sets this on a real page; a static example sets it here.</summary>
+	public bool Scrolled { get; init; }
 	public IReadOnlyList<DocsBarItem> Items { get; init; } = [];
 
 	/// <summary>The version picker, when the page has several versions.</summary>
