@@ -159,6 +159,7 @@ public partial class DesignSystemCssTests
 	[Test]
 	[Arguments("labs")]
 	[Arguments("calm")]
+	[Arguments("aurora")]
 	public void Family_RedeclaresEveryCoreRoleAndPinsTrueBlack(string family)
 	{
 		var css = File.ReadAllText(
@@ -189,6 +190,7 @@ public partial class DesignSystemCssTests
 		bold.Should().BeGreaterThan(-1);
 		css.IndexOf("themes/labs.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 		css.IndexOf("themes/calm.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
+		css.IndexOf("themes/aurora.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 	}
 
 	[GeneratedRegex(@"(?<![\w&-])#[0-9a-fA-F]{3,8}\b", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]

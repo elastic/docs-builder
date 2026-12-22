@@ -19,6 +19,7 @@
 @import './ds/themes/surfaces.css' layer(ds.theme);
 @import './ds/themes/labs.css' layer(ds.theme);
 @import './ds/themes/calm.css' layer(ds.theme);
+@import './ds/themes/aurora.css' layer(ds.theme);
 @import './ds/reset.css' layer(ds.reset);
 @import './ds/base.css' layer(ds.base);
 
@@ -71,6 +72,7 @@
 @import './ds/patterns/layout.css' layer(ds.patterns);
 @import './ds/patterns/pages.css' layer(ds.pages);
 @import './ds/patterns/codex.css' layer(ds.pages);
+@import './ds/patterns/aurora.css' layer(ds.pages);
 @import './ds/patterns/elastic-nav.css';
 @import '../Components/Markdown/Prose/prose.css' layer(ds.components);
 @import '../Components/Primitives/AppliesPopover/applies-popover.css'

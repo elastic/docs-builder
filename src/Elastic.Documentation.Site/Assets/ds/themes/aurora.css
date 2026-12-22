@@ -1,0 +1,169 @@
+/*
+ * Aurora: a reading look in the elastic.co palette.
+ *
+ * A faint tinted page instead of white, white raised surfaces, hairline edges and the elastic blue for links and actions. A soft
+ * blue, teal and pink wash sits behind the top of the page and stays there while you scroll, so the docs bar is glass over it.
+ * The columns, the 90ch measure and every component are unchanged: this file only redeclares the roles of bold-minimal.css under
+ * [data-family='aurora'], so a component never knows which family it is in.
+ */
+
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme],
+[data-family='aurora'] .hero-block:not(.hero-block--paper),
+[data-family='aurora'] .band--ink,
+[data-family='aurora'] .band--blue,
+[data-family='aurora'] .band--dusk,
+[data-family='aurora'] .band--aurora,
+[data-family='aurora'] .cta-band:not(.cta-band--teal),
+[data-family='aurora'] .band--lagoon,
+[data-family='aurora'] .cta-band--teal {
+	--color-page: var(--ds-l, #f7f9fc) var(--ds-d, #0f1218);
+	--color-surface: var(--ds-l, #ffffff) var(--ds-d, #171b24);
+	--color-surface-sunken: var(--ds-l, #eef2f8) var(--ds-d, #0b0d12);
+	--color-heading: var(--ds-l, #1c1e23) var(--ds-d, #f5f7fa);
+	--color-text: var(--ds-l, #343741) var(--ds-d, #d4dae5);
+	--color-text-muted: var(--ds-l, #535966) var(--ds-d, #9aa4b6);
+	--color-border: var(--ds-l, #dfe5ee) var(--ds-d, #272d3a);
+	--color-border-strong: var(--ds-l, #7b8494) var(--ds-d, #5d6677);
+	--color-border-control: var(--ds-l, #7b8494) var(--ds-d, #6b7385);
+	--color-accent: var(--ds-l, #0b64dd) var(--ds-d, #61a2ff);
+	--color-accent-hover: var(--ds-l, #094dab) var(--ds-d, #85b7ff);
+	--color-on-accent: var(--ds-l, #ffffff) var(--ds-d, #0a0d14);
+	--color-accent-surface: var(--ds-l, #e8f1fd) var(--ds-d, #14284d);
+	--color-accent-border: var(--ds-l, #b7d3fa) var(--ds-d, #25477f);
+	--color-action: #0b64dd;
+	--color-action-hover: var(--ds-l, #1a73e8) var(--ds-d, #2476f0);
+	--color-action-hover-deep: var(--ds-l, #094dab) var(--ds-d, #1750ba);
+	--color-action-deep: var(--ds-l, #094dab) var(--ds-d, #094dab);
+	--color-action-edge: var(--ds-l, #0d3a82) var(--ds-d, #0d3a82);
+	--color-action-border: var(--ds-l, #094dab) var(--ds-d, #094dab);
+	--color-brand-deep: var(--ds-l, #094dab) var(--ds-d, #61a2ff);
+	--color-highlight: var(--ds-l, #dd0b6a) var(--ds-d, #f04e98);
+	--color-highlight-surface: var(--ds-l, #fce5f1)
+		var(--ds-d, rgb(240 78 152 / 12%));
+	--color-emphasis: var(--ds-l, #1c1e23) var(--ds-d, #2a2f3a);
+	--gradient-wash: var(
+			--ds-l,
+			linear-gradient(180deg, #eef3fb 0%, #f7f9fc 100%)
+		)
+		var(--ds-d, linear-gradient(180deg, #131826 0%, #0f1218 100%));
+	--color-hatch: var(--ds-l, rgb(28 30 35 / 3%))
+		var(--ds-d, rgb(255 255 255 / 3%));
+	--color-code-bg: var(--ds-l, #101c3f) var(--ds-d, #0a0d14);
+	--color-focus-ring: var(--ds-l, #0b64dd) var(--ds-d, #85b7ff);
+	--color-success: var(--ds-l, #007a76) var(--ds-d, #48efcf);
+	--color-slab-plate: var(--ds-l, #eef2f8) var(--ds-d, #0b0d12);
+	--shadow-slab:
+		0 1px 3px rgb(16 28 63 / 12%), 0 1px 2px -1px rgb(16 28 63 / 12%);
+	--shadow-slab-sm: 0 1px 2px rgb(16 28 63 / 10%);
+	--shadow-slab-rest: 0 1px 2px rgb(16 28 63 / 6%);
+	--shadow-overlay:
+		0 10px 15px -3px rgb(16 28 63 / 18%), 0 4px 6px -4px rgb(16 28 63 / 18%);
+	--radius-sm: 4px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--label-transform: none;
+}
+
+:root[data-family='aurora'][data-theme='black'],
+[data-family='aurora'] [data-theme='black'] {
+	--color-page: #000;
+	--color-surface: #0a0c10;
+	--color-surface-sunken: #000;
+	--color-border: #1f2430;
+	--color-accent-surface: #0d1c3a;
+	--gradient-wash: #000;
+	--color-code-bg: #0a0c10;
+	--color-slab-plate: #000;
+}
+
+:root[data-family='aurora'][data-contrast='more'],
+:root[data-family='aurora'][data-contrast='more'] [data-theme] {
+	--color-heading: var(--ds-l, #000000) var(--ds-d, #ffffff);
+	--color-text: var(--ds-l, #1c1e23) var(--ds-d, #ffffff);
+	--color-text-muted: var(--ds-l, #343741) var(--ds-d, #e5e9f0);
+	--color-border: var(--ds-l, #6b7385) var(--ds-d, #8f98aa);
+	--color-border-control: var(--ds-l, #4a4d55) var(--ds-d, #b3bccd);
+	--color-accent: var(--ds-l, #094dab) var(--ds-d, #a3cbff);
+}
+
+/*
+ * The wash and the glass. Both live in this family only; the roles above carry the colour.
+ * The wash is fixed to the window and fades out under its own mask, so it stays behind the docs bar as the page scrolls and never
+ * ends in a hard edge. body paints no background of its own in this family: the canvas does, and the wash sits on it.
+ */
+:root[data-family='aurora'] {
+	--aurora-wash:
+		radial-gradient(
+			ellipse 60% 55% at 12% 18%,
+			var(--ds-l, rgb(11 100 221 / 32%))
+				var(--ds-d, rgb(36 118 240 / 34%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 50% at 88% 12%,
+			var(--ds-l, rgb(2 188 183 / 28%)) var(--ds-d, rgb(2 188 183 / 26%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 40% 40% at 58% 34%,
+			var(--ds-l, rgb(221 11 106 / 13%))
+				var(--ds-d, rgb(240 36 128 / 14%)),
+			transparent 70%
+		);
+	--aurora-glow:
+		radial-gradient(
+			ellipse 55% 75% at 20% 105%,
+			var(--ds-l, rgb(2 188 183 / 26%)) var(--ds-d, rgb(2 188 183 / 26%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 70% at 78% 108%,
+			var(--ds-l, rgb(11 100 221 / 26%))
+				var(--ds-d, rgb(36 118 240 / 38%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 35% 50% at 52% 100%,
+			var(--ds-l, rgb(221 11 106 / 14%))
+				var(--ds-d, rgb(240 36 128 / 20%)),
+			transparent 70%
+		);
+	--aurora-glass: var(--ds-l, rgb(255 255 255 / 42%))
+		var(--ds-d, rgb(15 18 24 / 45%));
+	--aurora-glass-edge: var(--ds-l, rgb(28 30 35 / 9%))
+		var(--ds-d, rgb(255 255 255 / 9%));
+	--aurora-glass-light: var(--ds-l, rgb(255 255 255 / 70%))
+		var(--ds-d, rgb(255 255 255 / 8%));
+	--aurora-pill: var(--ds-l, rgb(255 255 255 / 80%))
+		var(--ds-d, rgb(255 255 255 / 12%));
+	--aurora-shadow: var(--ds-l, rgb(16 28 63 / 28%))
+		var(--ds-d, rgb(0 0 0 / 60%));
+	--aurora-pill-shadow: var(--ds-l, rgb(16 28 63 / 18%))
+		var(--ds-d, rgb(0 0 0 / 50%));
+	--swatch-aurora: linear-gradient(
+		135deg,
+		#f7f9fc 40%,
+		#0b64dd 40% 70%,
+		#02bcb7 70%
+	);
+}
+
+:root[data-family='aurora'] body {
+	background: transparent;
+}
+
+:root[data-family='aurora'] body::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	height: 46rem;
+	background: var(--aurora-wash);
+	mask-image: linear-gradient(#000 55%, transparent);
+	pointer-events: none;
+	z-index: -1;
+}
+
+:root[data-family='aurora'][data-theme='black'] body::before {
+	display: none;
+}

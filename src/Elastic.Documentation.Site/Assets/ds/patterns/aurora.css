@@ -1,0 +1,41 @@
+/*
+ * Aurora's chrome: the docs bar as glass with pill tabs, and the footer glow. These override component rules, so they sit in a later
+ * layer than the theme (ds.pages), and they read only the roles and aurora properties that themes/aurora.css declares.
+ */
+[data-family='aurora'] .site-footer {
+	background: var(--aurora-glow), var(--color-page);
+}
+
+[data-family='aurora'] .docs-bar {
+	border-bottom-color: var(--aurora-glass-edge);
+	background: var(--aurora-glass);
+	-webkit-backdrop-filter: blur(0.9rem) saturate(1.7);
+	backdrop-filter: blur(0.9rem) saturate(1.7);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.75rem 1.5rem -1rem var(--aurora-shadow);
+}
+
+[data-family='aurora'] .docs-bar__list {
+	gap: var(--space-1);
+	align-items: center;
+}
+
+[data-family='aurora'] .docs-bar__home,
+[data-family='aurora'] .docs-bar__link {
+	border-bottom: 0;
+}
+
+[data-family='aurora'] .docs-bar__link {
+	margin-block: var(--space-2);
+	padding: var(--space-1) var(--space-3);
+	border-radius: var(--radius-pill);
+}
+
+[data-family='aurora'] .docs-bar__link[aria-current='page'] {
+	background: var(--aurora-pill);
+	box-shadow:
+		0 1px 3px var(--aurora-pill-shadow),
+		inset 0 0 0 1px var(--aurora-glass-edge);
+	color: var(--color-heading);
+}

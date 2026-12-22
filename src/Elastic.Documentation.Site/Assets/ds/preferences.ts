@@ -12,7 +12,7 @@ const storageKeys: Record<Pref, string> = {
 }
 
 const choices: Record<Pref, readonly string[]> = {
-    family: ['labs', 'bold', 'calm'],
+    family: ['aurora', 'labs', 'bold', 'calm'],
     theme: ['light', 'dark', 'black'],
     contrast: ['normal', 'more'],
     motion: ['full', 'reduce'],

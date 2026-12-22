@@ -168,6 +168,10 @@
 	background: var(--swatch-bold);
 }
 
+.theme-menu__option[data-v='aurora'] .theme-menu__swatch {
+	background: var(--swatch-aurora);
+}
+
 .theme-menu__option[data-v='calm'] .theme-menu__swatch {
 	background: var(--swatch-calm);
 }
