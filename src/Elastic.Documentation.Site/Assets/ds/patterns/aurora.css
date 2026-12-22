@@ -583,8 +583,8 @@
 		color-mix(in oklab, var(--color-accent) 40%, var(--color-text))
 	);
 	mask:
-		linear-gradient(#000 0 0) content-box,
-		linear-gradient(#000 0 0);
+		linear-gradient(currentcolor 0 0) content-box,
+		linear-gradient(currentcolor 0 0);
 	mask-composite: exclude;
 	opacity: 0;
 	pointer-events: none;
