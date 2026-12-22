@@ -1167,8 +1167,14 @@
 	.nav-tree__group:has(.nav-tree__link[aria-current='page'])
 	> .nav-tree__row
 	> .nav-tree__link {
-	color: var(--color-heading);
 	font-weight: var(--weight-semibold);
+}
+
+[data-family='aurora']
+	.nav-tree__group:has(.nav-tree__link[aria-current='page'])
+	> .nav-tree__row
+	> .nav-tree__link:not([aria-current='page']) {
+	color: var(--color-heading);
 }
 
 :root[data-motion='full'][data-family='aurora']
@@ -1317,8 +1323,12 @@
 	translate: -0.125rem 0;
 }
 
-[data-family='aurora'] .nav-side__heading--island {
+/* A section's title reads like an island's: the roots of the tree are not a special case. */
+[data-family='aurora'] .nav-side__heading {
+	color: var(--color-heading);
 	font-size: var(--text-lg);
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 /* A hairline closes the header, so the tree starts below it. */
