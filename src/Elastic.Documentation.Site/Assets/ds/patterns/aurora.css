@@ -1365,7 +1365,7 @@
 }
 
 /* Headings in the mono display face, to match the breadcrumb above the title. */
-[data-family='aurora'] :is(.prose, .hub-content) :is(h1, h2, h3, h4, h5, h6) {
+[data-family='aurora'] .prose :is(h1, h2, h3, h4, h5, h6) {
 	font-family: var(--font-display);
 	letter-spacing: -0.03em;
 }
