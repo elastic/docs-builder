@@ -383,16 +383,28 @@
 	opacity: 1;
 }
 
-/* Pager: quiet at rest (muted label, plain title, an outlined arrow chip), and the whole tile wakes up on hover:
+/* Pager: no card at rest (muted label, plain title, an outlined arrow chip), and the whole tile wakes up on hover:
    the spotlight and edge above, the chip fills with the accent and its arrow leans the way the link goes. */
 [data-family='aurora'] .pager {
 	margin-top: var(--space-8);
 }
 
 [data-family='aurora'] .pager__link {
+	border-color: transparent;
 	background: transparent;
 	box-shadow: none;
 	color: var(--color-text-muted);
+}
+
+/* The card is only there on hover, so the resting text lines up with the article and the card grows outward. */
+@media (min-width: 861px) {
+	[data-family='aurora'] .pager__link:first-child:not(.pager__link--next) {
+		margin-left: calc(var(--space-5) * -1);
+	}
+
+	[data-family='aurora'] .pager__link--next {
+		margin-right: calc(var(--space-5) * -1);
+	}
 }
 
 [data-family='aurora'] .pager__title {
