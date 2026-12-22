@@ -385,8 +385,25 @@
 
 /* Pager: no card at rest (muted label, plain title, an outlined arrow chip), and the whole tile wakes up on hover:
    the spotlight and edge above, the chip fills with the accent and its arrow leans the way the link goes. */
+/* A fading hairline marks where the article ends. */
 [data-family='aurora'] .pager {
+	position: relative;
 	margin-top: var(--space-8);
+	padding-top: var(--space-5);
+}
+
+[data-family='aurora'] .pager::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--border-width);
+	background: linear-gradient(
+		90deg,
+		transparent,
+		var(--surface-edge) 12%,
+		var(--surface-edge) 88%,
+		transparent
+	);
 }
 
 [data-family='aurora'] .pager__link {
