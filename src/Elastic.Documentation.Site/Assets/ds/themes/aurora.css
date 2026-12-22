@@ -144,6 +144,12 @@
 		var(--ds-d, rgb(0 0 0 / 60%));
 	--aurora-pill-shadow: var(--ds-l, rgb(16 28 63 / 18%))
 		var(--ds-d, rgb(0 0 0 / 50%));
+	--aurora-select-surface: var(--ds-l, rgb(255 255 255 / 85%))
+		var(--ds-d, rgb(97 162 255 / 16%));
+	--aurora-select-edge: var(--ds-l, rgb(28 30 35 / 9%))
+		var(--ds-d, rgb(97 162 255 / 50%));
+	--aurora-select-shadow: var(--ds-l, 0 1px 3px rgb(16 28 63 / 18%))
+		var(--ds-d, 0 0 1rem rgb(97 162 255 / 28%));
 	--aurora-select-glow: var(--ds-l, rgb(11 100 221 / 55%))
 		var(--ds-d, rgb(97 162 255 / 35%));
 	--aurora-teal: #02bcb7;
