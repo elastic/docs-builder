@@ -199,3 +199,8 @@
 	padding: 0 var(--space-1);
 	font-size: 0.625rem;
 }
+
+/* The path to the current page is drawn by a family that wants it; elsewhere the lane stays out of the layout. */
+.nav-gutter {
+	display: none;
+}

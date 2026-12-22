@@ -144,6 +144,15 @@
 		var(--ds-d, rgb(0 0 0 / 60%));
 	--aurora-pill-shadow: var(--ds-l, rgb(16 28 63 / 18%))
 		var(--ds-d, rgb(0 0 0 / 50%));
+	--aurora-select: linear-gradient(
+		105deg,
+		var(--color-accent-hover),
+		var(--color-accent)
+	);
+	--aurora-select-glow: var(--ds-l, rgb(11 100 221 / 55%))
+		var(--ds-d, rgb(97 162 255 / 35%));
+	--aurora-on-select-chip: rgb(255 255 255 / 16%);
+	--aurora-on-select-edge: rgb(255 255 255 / 65%);
 	--aurora-teal: #02bcb7;
 	--aurora-hairline: linear-gradient(
 		135deg,
