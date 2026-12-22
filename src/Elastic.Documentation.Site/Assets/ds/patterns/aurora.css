@@ -1318,15 +1318,29 @@
 }
 
 [data-family='aurora'] .nav-side__heading--island {
-	margin-top: var(--space-2);
 	font-size: var(--text-lg);
+}
+
+/* A hairline closes the header, so the tree starts below it. */
+[data-family='aurora'] .nav-side__heading::after {
+	content: '';
+	display: block;
+	height: 1px;
+	margin-top: var(--space-3);
+	background: linear-gradient(
+		90deg,
+		color-mix(in oklab, var(--color-border-strong) 45%, transparent),
+		transparent
+	);
 }
 
 /* The island title links to its index, and on the index it is selected like any row in the tree. */
 [data-family='aurora'] .nav-side__heading-link {
-	display: block;
+	display: flex;
+	align-items: center;
+	min-height: 2.5rem;
 	margin-inline: calc(var(--space-3) * -1);
-	padding: var(--space-1) var(--space-3);
+	padding: 0 var(--space-3);
 	border-radius: var(--radius-lg);
 	text-decoration: none;
 	transition: background-color var(--duration-fast) var(--ease-standard);
