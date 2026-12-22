@@ -75,6 +75,59 @@
 	}
 }
 
+.site-header__menu {
+	display: none;
+}
+
+.site-header__sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Phones: a page with a sidebar opens it as a sheet from this button, and the "Menu" row in the content goes. */
+@media (max-width: 860px) {
+	:root:has(.layout:not(.layout--bands) > .layout__drawer-toggle)
+		.site-header__menu {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-left: calc(var(--space-3) * -1);
+		border-radius: var(--radius-md);
+		color: var(--color-heading);
+		cursor: pointer;
+	}
+
+	.site-header__menu .icon {
+		display: block;
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.site-header__menu-close {
+		display: none;
+	}
+
+	:root:has(.layout__drawer-toggle:checked) .site-header__menu-open {
+		display: none;
+	}
+
+	:root:has(.layout__drawer-toggle:checked) .site-header__menu-close {
+		display: inline-flex;
+	}
+
+	:root:has(.layout__drawer-toggle:focus-visible) .site-header__menu {
+		outline: 3px solid var(--color-focus-ring);
+		outline-offset: -3px;
+	}
+}
+
 .site-header--dark {
 	border-bottom-color: var(--palette-developer-blue);
 	background: var(--palette-developer-blue);

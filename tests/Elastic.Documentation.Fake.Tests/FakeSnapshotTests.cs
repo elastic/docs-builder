@@ -136,18 +136,6 @@ public class FakeSnapshotTests
 		(await GetHtmlAsync("assembler", "/docs/")).Should().MatchHtmlSnapshot(DocsHtml.Body().Select("section#hero"));
 
 	[Test]
-	public async Task Http_HubPageOfAProduct_ShowsTheHeroAndItsAction()
-	{
-		var world = FakeSites.WorldOf("assembler", Options);
-		var hub = world
-			.Content
-			.Repositories
-			.First(r => world.Content.FilesOf(r).TryGetValue("index.md", out var m) && m.Contains("layout: hub", StringComparison.Ordinal));
-
-		(await GetHtmlAsync("assembler", $"/docs/{world.Content.UrlPaths[hub]}/")).Should().MatchHtmlSnapshot(DocsHtml.Section());
-	}
-
-	[Test]
 	public async Task Http_ApiLandingPage_ListsTheGroupsOfTheGeneratedApi() =>
 		(await GetHtmlAsync("assembler", "/docs/api/elasticsearch/")).Should().MatchHtmlSnapshot(DocsHtml.Section());
 

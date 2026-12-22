@@ -294,7 +294,8 @@
 	}
 
 	/* The docs bar carries the menu button on a page that has one, so the row in the content goes. */
-	:root:has(.docs-bar[data-sheet='layout']) .layout__menu-button {
+	:root:has(.docs-bar[data-sheet='layout'], .site-header__menu)
+		.layout__menu-button {
 		display: none;
 	}
 

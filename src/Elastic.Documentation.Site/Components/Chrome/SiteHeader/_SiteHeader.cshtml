@@ -1,6 +1,14 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Chrome.SiteHeader.SiteHeaderModel>
 <header class="@Model.CssClass" id="site-header" hx-preserve>
 	<div class="site-header__inner">
+		@if (Model.PagesMenu)
+		{
+			<label class="site-header__menu" for="pages-nav-hamburger">
+				<span class="site-header__menu-open">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "menu", Size = IconSize.Small }))</span>
+				<span class="site-header__menu-close">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cross", Size = IconSize.Small }))</span>
+				<span class="site-header__sr">Navigation menu</span>
+			</label>
+		}
 		<a class="site-header__brand" href="@Model.HomeHref">
 			@if (Model.LogoSrc is { } logo)
 			{

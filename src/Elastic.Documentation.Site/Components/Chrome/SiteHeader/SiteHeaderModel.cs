@@ -28,6 +28,9 @@ public sealed record SiteHeaderModel
 	/// <summary>Adds the Ask AI button and panel to the header.</summary>
 	public bool AskAi { get; init; }
 
+	/// <summary>Adds a phone-only button that opens the page's navigation sheet, as the docs bar does on an assembled site. It shows only on a page whose layout has a sidebar.</summary>
+	public bool PagesMenu { get; init; }
+
 	public string? LogoSrc { get; init; }
 	public IReadOnlyList<SiteHeaderLink> Links { get; init; } = [];
 
