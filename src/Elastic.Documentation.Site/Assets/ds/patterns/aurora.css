@@ -190,42 +190,60 @@
 		0 1rem 2rem -1.25rem var(--aurora-shadow);
 }
 
-/* Cards: glass tiles. The hairline is a gradient drawn as a masked border on ::before, since ::after carries the stretched link. */
+/* Cards: a solid tile with a spotlight. At rest it is quiet; on hover an accent light fades in from the top and the arrow slides. The icon has no box, only a glow. ::after on the card is free: the stretched link uses .card__link::after. */
 [data-family='aurora'] .card {
+	overflow: hidden;
 	border-color: var(--aurora-glass-edge);
 	border-radius: var(--radius-lg);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.8rem);
-	backdrop-filter: blur(0.8rem);
+	background: var(--color-surface);
 	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
 }
 
-[data-family='aurora'] .card::before {
+[data-family='aurora'] .card::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	padding: 1px;
-	border-radius: inherit;
-	background: var(--aurora-hairline);
-	mask:
-		linear-gradient(#000 0 0) content-box,
-		linear-gradient(#000 0 0);
-	mask-composite: exclude;
-	-webkit-mask-composite: xor;
-	opacity: 0.55;
+	background: radial-gradient(
+		18rem 12rem at 30% 0%,
+		color-mix(in oklab, var(--color-accent) 22%, transparent),
+		transparent 70%
+	);
+	opacity: 0;
 	pointer-events: none;
 	transition: opacity var(--duration-base) var(--ease-standard);
 }
 
 [data-family='aurora'] .card:hover {
-	border-color: var(--aurora-glass-edge);
+	border-color: color-mix(
+		in oklab,
+		var(--color-accent) 45%,
+		var(--color-border)
+	);
 	box-shadow:
 		inset 0 1px 0 var(--aurora-glass-light),
 		0 0.75rem 1.5rem -1rem var(--aurora-shadow);
 }
 
-[data-family='aurora'] .card:hover::before {
+[data-family='aurora'] .card:hover::after {
 	opacity: 1;
+}
+
+[data-family='aurora'] .card .icon-box,
+[data-family='aurora'] .card--primary .icon-box {
+	border: 0;
+	background: none;
+	color: var(--color-accent);
+	filter: drop-shadow(
+		0 0 0.6rem color-mix(in oklab, var(--color-accent) 55%, transparent)
+	);
+}
+
+[data-family='aurora'] .card__cta svg {
+	transition: transform var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] .card:hover .card__cta svg {
+	transform: translateX(0.35rem);
 }
 
 /* Tabs: segmented. The tabs sit in a sunken track and the current one is raised; the panel is a card under it. */
