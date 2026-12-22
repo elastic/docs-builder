@@ -55,3 +55,21 @@
 	scrollbar-width: thin;
 	padding-bottom: var(--space-7);
 }
+
+.nav-side__heading-link {
+	color: inherit;
+}
+
+.nav-side__heading-link:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+
+.nav-side__heading-link:focus-visible {
+	outline: 3px solid var(--color-focus-ring);
+	outline-offset: 2px;
+}
+
+.nav-side__heading-link[aria-current='page'] {
+	color: var(--color-accent);
+}

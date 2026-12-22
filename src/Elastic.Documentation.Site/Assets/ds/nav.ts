@@ -96,7 +96,7 @@ export function gutterPath(tree: Element): GutterStop[] {
         const link = node.querySelector<HTMLAnchorElement>(
             ':scope > .nav-tree__row > a.nav-tree__link'
         )
-        if (!link) continue
+        if (!link || link === current) continue
         ancestors.unshift(link)
         if (toggleOf(node)?.checked === false) folded.add(link)
     }
@@ -175,12 +175,23 @@ export function markCurrent(side: ParentNode = document) {
         (a) =>
             normalize(new URL(a.href, window.location.href).pathname) === path
     )
+    const title = side.querySelector<HTMLAnchorElement>(
+        'a.nav-side__heading-link'
+    )
+    const titleIsCurrent =
+        !link &&
+        title !== null &&
+        normalize(new URL(title.href, window.location.href).pathname) === path
     // A page shown under another address, such as a preview, keeps the mark the server put on its own link.
-    if (!link) return
+    if (!link && !titleIsCurrent) return
 
-    tree.querySelectorAll('[aria-current="page"]').forEach((current) =>
+    side.querySelectorAll('[aria-current="page"]').forEach((current) =>
         current.removeAttribute('aria-current')
     )
+    if (!link) {
+        title?.setAttribute('aria-current', 'page')
+        return
+    }
     link.setAttribute('aria-current', 'page')
     openAncestors(link, tree)
 

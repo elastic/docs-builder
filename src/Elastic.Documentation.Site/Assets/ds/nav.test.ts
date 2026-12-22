@@ -293,4 +293,49 @@ describe('gutter path', () => {
         drawGutter(side)
         expect(side.querySelector('.nav-gutter')).toBeNull()
     })
+
+    it('has no path when the current page is a top-level folder', () => {
+        window.history.pushState({}, '', '/docs/guide')
+        initNav()
+
+        expect(stops()).toEqual([])
+    })
+})
+
+describe('island title', () => {
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = `
+<div data-nav-side>
+  <p class="nav-side__heading"><a class="nav-side__heading-link" href="/docs/es/">Elasticsearch</a></p>
+  <nav class="nav-side__scroll"><ul class="nav-tree">
+    <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/es/start">Start</a></li>
+  </ul></nav>
+</div>`
+    })
+
+    it('marks the title as current on the island index and nothing in the tree', () => {
+        window.history.pushState({}, '', '/docs/es')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Elasticsearch')
+        expect(
+            document.querySelector('.nav-tree [aria-current="page"]')
+        ).toBeNull()
+    })
+
+    it('moves the mark to the tree when another page is current', () => {
+        window.history.pushState({}, '', '/docs/es/start')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Start')
+        expect(
+            document.querySelector('.nav-side__heading-link[aria-current]')
+        ).toBeNull()
+    })
 })
