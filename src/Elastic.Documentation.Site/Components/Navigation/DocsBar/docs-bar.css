@@ -200,6 +200,23 @@ button.docs-bar__link {
 			display: none;
 		}
 
+		/* The whole bar opens the sheet: the label's hit area spreads over it, and the site mark stays a link above it. */
+		.docs-bar {
+			user-select: none;
+			-webkit-user-select: none;
+		}
+
+		.docs-bar__toggle::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+
+		.docs-bar__logo {
+			position: relative;
+			z-index: 1;
+		}
+
 		&:has(.layout__drawer-toggle:checked) {
 			.docs-bar__toggle-open {
 				display: none;
