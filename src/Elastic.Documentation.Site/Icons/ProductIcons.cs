@@ -124,6 +124,8 @@ public static class ProductIcons
 	/// </summary>
 	private static readonly FrozenDictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 	{
+		["elasticsearch-serverless"] = "elasticsearch",
+		["kibana-serverless"] = "kibana",
 		["serverless-elasticsearch"] = "elasticsearch",
 		["serverless-kibana"] = "kibana",
 		["serverless-observability"] = "observability",
