@@ -1161,6 +1161,19 @@
 	border-radius: var(--radius-lg);
 }
 
+/* Folders that hold pages read as headings of what is under them, so the path to the current page stands out. The tree
+   does not animate open: a page load would replay it for every open folder. */
+[data-family='aurora'] .nav-tree__group > .nav-tree__row > .nav-tree__link {
+	color: var(--color-heading);
+	font-weight: var(--weight-semibold);
+}
+
+:root[data-motion='full'][data-family='aurora']
+	.nav-tree__toggle:checked
+	~ .nav-tree__children {
+	animation: none;
+}
+
 /* The current page: a filled pill that starts at its own indent. The pill is drawn behind the row so hover can keep
    filling the whole row. */
 [data-family='aurora'] .nav-tree__link[aria-current='page'],
