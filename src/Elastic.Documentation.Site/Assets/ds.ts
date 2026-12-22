@@ -17,6 +17,7 @@ import { initListings } from './ds/listing'
 import { bindDrawerFocus, initNav } from './ds/nav'
 import { initNavFilter } from './ds/nav-filter'
 import { initFlyoutResize, initFlyouts, initToasts } from './ds/overlays'
+import { placePageActions } from './ds/page-actions'
 import { initPageJumpers } from './ds/page-jumper'
 import { initPreferences } from './ds/preferences'
 import './ds/runtime'
@@ -47,6 +48,7 @@ function init(scope: ParentNode = document) {
     initCopyButtons(scope)
     initCopyText(scope)
     initCopyPage(scope)
+    placePageActions(scope)
     initAppliesPopovers(scope)
     initFeedback(scope)
     initSearch(scope)

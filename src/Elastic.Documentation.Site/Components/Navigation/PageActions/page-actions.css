@@ -206,3 +206,23 @@
 .page-actions__label {
 	white-space: nowrap;
 }
+
+/* The article's list and link styles must not reach the actions once they sit inside it. */
+.prose > .page-actions ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.prose > .page-actions li {
+	margin: 0;
+}
+
+.prose > .page-actions li::marker {
+	content: none;
+}
+
+.prose > .page-actions :is(a, button) {
+	color: var(--color-heading);
+	text-decoration: none;
+}

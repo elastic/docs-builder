@@ -79,12 +79,12 @@
 		minmax(var(--layout-gap), 1fr) minmax(0, var(--layout-measure))
 		var(--layout-gap) var(--layout-rail-width) minmax(0, 1fr);
 	--layout-areas-full: 'nav . content . rail .';
-	/* Below 1100px the rail sits above the content. */
-	--layout-areas-contained-tablet: 'nav . rail' 'nav . content';
-	--layout-areas-full-tablet: 'nav . rail .' 'nav . content .';
+	/* Below 1100px the rail sits under the content. */
+	--layout-areas-contained-tablet: 'nav . content' 'nav . rail';
+	--layout-areas-full-tablet: 'nav . content .' 'nav . rail .';
 }
 
-/* The tablet and phone columns have no rail column: the rail is a row above the content. */
+/* The tablet and phone columns have no rail column: the rail is a row under the content. */
 .layout--two,
 .layout--three {
 	--layout-columns-tablet: var(--layout-nav-track) var(--layout-gap)
@@ -130,10 +130,10 @@
 	grid-area: nav;
 	margin-left: calc(var(--layout-nav-bleed) * -1);
 	position: sticky;
-	top: var(--layout-offset);
+	top: var(--layout-stick, var(--layout-offset));
 	align-self: start;
 	display: flex;
-	max-height: calc(100vh - var(--layout-offset));
+	max-height: calc(100vh - var(--layout-stick, var(--layout-offset)));
 	padding-top: var(--layout-lead, var(--space-5));
 }
 
@@ -176,15 +176,23 @@
 .layout__rail {
 	grid-area: rail;
 	position: sticky;
-	top: var(--layout-offset);
+	top: var(--layout-stick, var(--layout-offset));
 	align-self: start;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-5);
-	max-height: calc(100vh - var(--layout-offset));
+	max-height: calc(100vh - var(--layout-stick, var(--layout-offset)));
 	padding-top: var(--layout-lead, var(--space-5));
 	padding-bottom: var(--space-5);
 	overflow-y: auto;
+}
+
+/* They scroll up with the title and then hold: sticking higher by the lead leaves one gap under the header. */
+.layout {
+	--layout-stick: calc(
+		var(--layout-offset) + var(--space-5) -
+			var(--layout-lead, var(--space-5))
+	);
 }
 
 /* The sidebar and the rail start level with the top of the page title: the content's top padding,
@@ -252,7 +260,6 @@
 
 	.layout__rail {
 		position: static;
-		order: -1;
 		max-height: none;
 		flex-flow: row wrap;
 		gap: var(--space-2) var(--space-5);
@@ -272,7 +279,7 @@
 	.layout-full .layout--two,
 	.layout-full .layout--three {
 		--layout-columns: minmax(0, 1fr);
-		--layout-areas: 'rail' 'content';
+		--layout-areas: 'content' 'rail';
 	}
 
 	.layout__menu-button {
@@ -316,12 +323,6 @@
 		.layout__menu-button {
 		outline: 3px solid var(--color-focus-ring);
 		outline-offset: 2px;
-	}
-}
-
-@media (max-width: 860px) {
-	.layout__rail {
-		display: none;
 	}
 }
 
