@@ -453,26 +453,56 @@
 	color: var(--color-accent);
 }
 
-[data-family='aurora'] .pager__link:hover > .icon {
-	border-color: var(--color-accent);
-	background: var(--color-accent);
-	color: var(--color-on-accent);
+/* A chevron or arrow button keeps its glass on hover: its edge and glyph turn blue and the glyph steps once in its
+   direction. A double chevron steps stroke by stroke. */
+[data-family='aurora']
+	:is(.pager__link, .nav-side__back, .nav-tree__link--island) {
+	--chevron-dx: 1;
+}
+
+[data-family='aurora']
+	:is(.nav-side__back, .pager__link:first-child:not(.pager__link--next)) {
+	--chevron-dx: -1;
+}
+
+[data-family='aurora'] .pager__link:hover > .icon,
+[data-family='aurora'] .nav-side__back:hover > .icon,
+[data-family='aurora'] .nav-tree__link--island:hover > .icon {
+	border-color: color-mix(
+		in oklab,
+		var(--color-accent) 55%,
+		var(--color-border)
+	);
+	color: var(--color-accent);
+}
+
+@keyframes aurora-chevron-step {
+	0%,
+	100% {
+		transform: none;
+	}
+
+	35% {
+		transform: translateX(calc(var(--chevron-dx) * 0.25rem));
+	}
+}
+
+:root[data-motion='full'][data-family='aurora']
+	:is(.pager__link, .nav-side__back, .nav-tree__link--island):hover
+	> .icon
+	path {
+	animation: aurora-chevron-step 0.6s ease-in-out;
+}
+
+:root[data-motion='full'][data-family='aurora']
+	:is(.pager__link, .nav-side__back, .nav-tree__link--island):hover
+	> .icon
+	path:nth-child(2) {
+	animation-delay: 0.09s;
 }
 
 :root[data-motion='full'][data-family='aurora'] .pager__link:hover {
 	transform: none;
-}
-
-:root[data-motion='full'][data-family='aurora']
-	.pager__link:hover
-	> .icon:first-child {
-	translate: -0.2rem 0;
-}
-
-:root[data-motion='full'][data-family='aurora']
-	.pager__link--next:hover
-	> .icon {
-	translate: 0.2rem 0;
 }
 
 [data-family='aurora'] .toast {
@@ -1284,17 +1314,6 @@
 	color: var(--color-heading);
 }
 
-[data-family='aurora'] .nav-tree__link--island:hover > .icon,
-[data-family='aurora'] .nav-side__back:hover > .icon {
-	border-color: var(--color-accent);
-	background: var(--color-accent);
-	color: var(--color-on-accent);
-}
-
-[data-family='aurora'] .nav-tree__link--island:hover > .icon {
-	translate: 0.125rem 0;
-}
-
 /* The links back out of an island, one equal row each, then the island's own title. */
 [data-family='aurora'] .nav-side__back {
 	gap: var(--space-3);
@@ -1317,10 +1336,6 @@
 	background: var(--aurora-pill);
 	box-shadow: 0 1px 3px var(--aurora-pill-shadow);
 	color: var(--color-heading);
-}
-
-[data-family='aurora'] .nav-side__back:hover > .icon {
-	translate: -0.125rem 0;
 }
 
 /* A section's title reads like an island's: the roots of the tree are not a special case. */
