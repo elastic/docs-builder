@@ -5,6 +5,17 @@
 		--font-heading: var(--font-mono);
 		--font-display: var(--font-mono);
 		letter-spacing: -0.01em;
+
+		/* The mono face is wide and tall for its size, so the whole text scale steps down about 12%. */
+		--text-xs: 0.65rem;
+		--text-sm: 0.76rem;
+		--text-base: 0.88rem;
+		--text-lg: 0.98rem;
+		--text-xl: 1.1rem;
+		--text-2xl: 1.32rem;
+		--text-3xl: 1.54rem;
+		--text-4xl: 2.2rem;
+		--text-5xl: 3.5rem;
 	}
 
 	:root[data-family='aurora'][data-type='mono']
