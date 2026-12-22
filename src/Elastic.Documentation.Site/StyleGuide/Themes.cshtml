@@ -7,8 +7,8 @@
 	private static readonly (string Key, string Label)[] Modes = [("light", "Light"), ("dark", "Dark"), ("black", "True black")];
 }
 <section class="sg-section">
-	<h2>Three families, each in light, dark and true black</h2>
-	<p>The look is a <strong>family</strong> (<code>data-family</code>: Labs, Bold or Calm) and a <strong>mode</strong> (<code>data-theme</code>). Labs is the default; Bold is the original Bold Minimal. The theme switch's menu picks the family. Each panel below pins its own mode with <code>data-theme</code>, so every theme is visible at once regardless of your system setting. True black is the dark roles on black, for OLED screens: surfaces step up in grey, and the accent and borders are re-tuned to hold their contrast. The theme switch, top right, picks light or dark, and its menu adds true black, contrast and motion, each with a match-system choice.</p>
+	<h2>Aurora, in light, dark and true black</h2>
+	<p>The look is a <strong>family</strong> (<code>data-family</code>) and a <strong>mode</strong> (<code>data-theme</code>). Aurora is the family; Aurora Mono is Aurora with every font role set to the monospace face (<code>data-type="mono"</code>). The theme switch's menu picks the family. Each panel below pins its own mode with <code>data-theme</code>, so every theme is visible at once regardless of your system setting. True black is the dark roles on black, for OLED screens: surfaces step up in grey, and the accent and borders are re-tuned to hold their contrast. The theme switch, top right, picks light or dark, and its menu adds true black, contrast and motion, each with a match-system choice.</p>
 	@foreach (var family in StyleGuideLook.Families)
 	{
 	<h3>@family</h3>
@@ -34,7 +34,7 @@
 </section>
 <section class="sg-section">
 	<h2>How the themes work</h2>
-	<p>Bold Minimal (<code>bold-minimal.css</code>) is the base, and Labs and Calm (<code>labs.css</code>, <code>calm.css</code>) redeclare its roles under <code>[data-family]</code>. The Bold Minimal theme is one file, <code>Assets/ds/themes/bold-minimal.css</code>. Each colour role is declared once as a light and a dark value side by side, written as <code>var(--ds-l, light) var(--ds-d, dark)</code>, so the two modes can't drift apart and no browser needs <code>light-dark()</code>. The mode follows the system by default; setting <code>data-theme="light"</code>, <code>"dark"</code> or <code>"black"</code> on any element, usually <code>&lt;html&gt;</code>, overrides it for that subtree. Without JavaScript the page simply follows the system.</p>
+	<p>Bold Minimal (<code>bold-minimal.css</code>) is the base, and Aurora (<code>aurora.css</code>) redeclares its roles under <code>[data-family]</code>. The Bold Minimal theme is one file, <code>Assets/ds/themes/bold-minimal.css</code>. Each colour role is declared once as a light and a dark value side by side, written as <code>var(--ds-l, light) var(--ds-d, dark)</code>, so the two modes can't drift apart and no browser needs <code>light-dark()</code>. The mode follows the system by default; setting <code>data-theme="light"</code>, <code>"dark"</code> or <code>"black"</code> on any element, usually <code>&lt;html&gt;</code>, overrides it for that subtree. Without JavaScript the page simply follows the system.</p>
 </section>
 <section class="sg-section">
 	<h2>Writing your own theme</h2>

@@ -44,21 +44,20 @@ describe('preferences', () => {
     })
 
     it('stores a pinned family and forgets the default one', () => {
-        applyPref('family', 'calm')
+        applyPref('family', 'aurora-mono')
 
-        expect(document.documentElement.dataset.family).toBe('calm')
-        expect(localStorage.getItem('docs-family')).toBe('calm')
+        expect(localStorage.getItem('docs-family')).toBe('aurora-mono')
 
-        applyPref('family', 'labs')
+        applyPref('family', 'aurora')
 
-        expect(document.documentElement.dataset.family).toBe('labs')
+        expect(document.documentElement.dataset.family).toBe('aurora')
         expect(localStorage.getItem('docs-family')).toBeNull()
     })
 
     it('falls back to the default family for a stored value that is not one', () => {
         localStorage.setItem('docs-family', 'neon')
 
-        expect(readPref('family')).toBe('labs')
+        expect(readPref('family')).toBe('aurora')
     })
 
     it('resolves contrast and motion from the device for system', () => {
@@ -126,8 +125,8 @@ describe('Aurora Mono', () => {
         expect(document.documentElement.dataset.type).toBe('mono')
         expect(localStorage.getItem('docs-family')).toBe('aurora-mono')
 
-        applyPref('family', 'calm')
-        expect(document.documentElement.dataset.family).toBe('calm')
+        applyPref('family', 'aurora')
+        expect(document.documentElement.dataset.family).toBe('aurora')
         expect(document.documentElement.dataset.type).toBeUndefined()
     })
 })

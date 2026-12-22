@@ -112,9 +112,9 @@ public class UiStateCatalogTests
 	[Test]
 	public void StyleGuideLook_PinsKnownChoicesAfterTheHeadScripts()
 	{
-		var html = StyleGuideLook.Apply("<html><head><script>saved()</script></head><body></body></html>", "calm", "black");
+		var html = StyleGuideLook.Apply("<html><head><script>saved()</script></head><body></body></html>", "aurora", "black");
 
-		html.Should().Contain("d.dataset.family=\"calm\";delete d.dataset.type;d.dataset.theme=\"black\";");
+		html.Should().Contain("d.dataset.family=\"aurora\";delete d.dataset.type;d.dataset.theme=\"black\";");
 		html.IndexOf("saved()", StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("d.dataset.family", StringComparison.Ordinal));
 	}
 

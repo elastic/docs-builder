@@ -12,7 +12,7 @@ const storageKeys: Record<Pref, string> = {
 }
 
 const choices: Record<Pref, readonly string[]> = {
-    family: ['aurora', 'aurora-mono', 'labs', 'bold', 'calm'],
+    family: ['aurora', 'aurora-mono'],
     theme: ['light', 'dark', 'black'],
     contrast: ['normal', 'more'],
     motion: ['full', 'reduce'],
@@ -23,7 +23,7 @@ function matches(query: string): boolean {
 }
 
 // The look has no "system": it is a choice of design, so it falls back to the default family.
-const defaultChoice = (pref: Pref) => (pref === 'family' ? 'labs' : 'system')
+const defaultChoice = (pref: Pref) => (pref === 'family' ? 'aurora' : 'system')
 
 export function readPref(pref: Pref): string {
     try {
@@ -39,7 +39,7 @@ export function readPref(pref: Pref): string {
 // "System" is resolved from the device here, as the head script does, because the surface art keys off the resolved value.
 function resolve(pref: Pref, choice: string): string {
     if (choice !== 'system') return choice
-    if (pref === 'family') return 'labs'
+    if (pref === 'family') return 'aurora'
     if (pref === 'theme')
         return matches('(prefers-color-scheme: dark)') ? 'dark' : 'light'
     if (pref === 'contrast')

@@ -157,8 +157,6 @@ public partial class DesignSystemCssTests
 	];
 
 	[Test]
-	[Arguments("labs")]
-	[Arguments("calm")]
 	[Arguments("aurora")]
 	public void Family_RedeclaresEveryCoreRoleAndPinsTrueBlack(string family)
 	{
@@ -188,8 +186,6 @@ public partial class DesignSystemCssTests
 
 		var bold = css.IndexOf("themes/bold-minimal.css", StringComparison.Ordinal);
 		bold.Should().BeGreaterThan(-1);
-		css.IndexOf("themes/labs.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
-		css.IndexOf("themes/calm.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 		css.IndexOf("themes/aurora.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 	}
 

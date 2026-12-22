@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs'
 // nothing in the nav or the content may poke out of its column. OVERFLOW_FULL=1 runs the whole matrix; the default is a sample that
 // still covers each family, both light and dark, and a phone, a tablet and a laptop.
 const full = process.env.OVERFLOW_FULL === '1'
-const families = ['labs', 'bold', 'calm']
+const families = ['aurora', 'aurora-mono']
 const modes = full ? ['light', 'dark', 'black'] : ['light', 'dark']
 const widths = full ? [360, 390, 760, 861, 1100, 1440, 1920] : [360, 760, 1440]
 const shots = process.env.OVERFLOW_SHOTS

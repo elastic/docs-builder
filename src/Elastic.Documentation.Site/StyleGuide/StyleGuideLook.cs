@@ -10,7 +10,7 @@ namespace Elastic.Documentation.Site.StyleGuide;
 /// </summary>
 public static class StyleGuideLook
 {
-	public static readonly IReadOnlyList<string> Families = ["aurora", "aurora-mono", "labs", "bold", "calm"];
+	public static readonly IReadOnlyList<string> Families = ["aurora", "aurora-mono"];
 	public static readonly IReadOnlyList<string> Themes = ["light", "dark", "black"];
 
 	/// <summary>Controls a page can be shown with already open, so their states have an address too.</summary>
