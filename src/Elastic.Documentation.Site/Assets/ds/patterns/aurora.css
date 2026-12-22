@@ -415,6 +415,91 @@
 		var(--shadow-overlay);
 }
 
+/* Validation: an invalid field keeps the control shape and swaps the accent for the danger tone, focused or not. */
+[data-family='aurora'] .input[aria-invalid='true'],
+[data-family='aurora'] .input[aria-invalid='true']:hover:not(:disabled) {
+	border-color: var(--color-danger);
+	box-shadow: 0 0 0 3px
+		color-mix(in oklab, var(--color-danger) 16%, transparent);
+}
+
+[data-family='aurora'] .input[aria-invalid='true']:focus-visible {
+	box-shadow: 0 0 0 3px
+		color-mix(in oklab, var(--color-danger) 28%, transparent);
+}
+
+[data-family='aurora'] .field__error,
+[data-family='aurora'] .field__warning,
+[data-family='aurora'] .field__success {
+	--tone: var(--color-danger);
+
+	align-self: flex-start;
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-sm);
+	background: color-mix(in oklab, var(--tone) 10%, transparent);
+}
+
+[data-family='aurora'] .field__warning {
+	--tone: var(--color-warning);
+}
+
+[data-family='aurora'] .field__success {
+	--tone: var(--color-success);
+}
+
+/* Prose links keep their underline, but quiet: a faint line that firms up on hover. Heading links stay plain. */
+[data-family='aurora']
+	.prose
+	:where(p, li, td, th, dd, blockquote)
+	a:not(.image-reference) {
+	text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	transition:
+		color var(--duration-fast) var(--ease-standard),
+		text-decoration-color var(--duration-fast) var(--ease-standard),
+		text-decoration-thickness var(--duration-fast) var(--ease-standard);
+}
+
+[data-family='aurora']
+	.prose
+	:where(p, li, td, th, dd, blockquote)
+	a:not(.image-reference):hover {
+	text-decoration-color: currentcolor;
+	text-decoration-thickness: 2px;
+}
+
+[data-family='aurora'] .link:not(.link--arrow) {
+	text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+[data-family='aurora'] .link:not(.link--arrow):hover {
+	text-decoration-color: currentcolor;
+	text-decoration-thickness: 2px;
+}
+
+/* Inline code: a faint accent tint with a hairline, so it reads as code and stays quiet inside a sentence. */
+[data-family='aurora'] .prose :not(pre) > code {
+	padding: 0.1em 0.35em;
+	border-color: color-mix(
+		in oklab,
+		var(--color-accent) 16%,
+		var(--color-border)
+	);
+	border-radius: var(--radius-sm);
+	background: color-mix(
+		in oklab,
+		var(--color-accent) 7%,
+		var(--color-surface)
+	);
+}
+
+[data-family='aurora'] .prose a > code {
+	color: inherit;
+}
+
 /* Admonitions: a tinted glass panel with a glow in the tone's colour, a soft mesh inside and a light top edge. The title is plain text. */
 [data-family='aurora'] .admonition {
 	margin-block: var(--space-5);
