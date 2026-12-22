@@ -61,11 +61,12 @@ public static class ApiPropertyMarkdown
 		_ = markdown.Append(Indent(depth));
 		// Empty backticks are not a code span, so an empty name (Arrow allows one) reads as an empty string.
 		_ = markdown.Append($"- {(property.Name.Length == 0 ? "`\"\"`" : ApiCommonMark.CodeSpan(property.Name))}");
-		if (!string.IsNullOrEmpty(property.Type.Text))
+		var summary = FormatTypeSummary(property);
+		if (!string.IsNullOrEmpty(summary))
 		{
 			_ = markdown.Append(" (");
 			// A backtick in a type (an unfamiliar Arrow type keeps its parameters) would open a code span that swallows the lines after it.
-			_ = markdown.Append(property.Type.Text.Trim().Replace("`", "\\`", StringComparison.Ordinal));
+			_ = markdown.Append(summary.Replace("`", "\\`", StringComparison.Ordinal));
 			_ = markdown.Append(')');
 		}
 
@@ -175,6 +176,19 @@ public static class ApiPropertyMarkdown
 	/// <summary>A "Requires at least one of: `a` or `b`" line, for a property row or the root of a body.</summary>
 	public static string Format(RequiredAlternatives requires) =>
 		$"{requires.Label} " + string.Join(" or ", requires.Options.Select(ApiCommonMark.CodeSpan));
+
+	private static string FormatTypeSummary(ApiProperty property)
+	{
+		var type = property.Type.Text.Trim();
+		if (property.Metadata.Count == 0)
+			return type;
+
+		var metadata = string.Join(
+			" · ",
+			property.Metadata.Select(entry => $"{entry.Key}: {(entry.Value.Length == 0 ? "\"\"" : entry.Value)}")
+		);
+		return string.IsNullOrEmpty(type) ? metadata : $"{type} · {metadata}";
+	}
 
 	private static void WriteNestedLine(StringBuilder markdown, int depth, string? text)
 	{

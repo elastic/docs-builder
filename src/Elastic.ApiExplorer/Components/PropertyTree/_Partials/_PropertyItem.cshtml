@@ -40,6 +40,20 @@
 			<span class="applies applies-inline">@await RenderPartialAsync(ApplicableToComponent.Create(Model.Availability))</span>
 		}
 	</dt>
+	@if (Model.Metadata.Count > 0)
+	{
+		<dd class="property-metadata">
+			@for (var i = 0; i < Model.Metadata.Count; i++)
+			{
+				var entry = Model.Metadata[i];
+				if (i > 0)
+				{
+					<span class="schema-type-sep"> · </span>
+				}
+				<span class="property-metadata-entry">@entry.Key: @(entry.Value.Length == 0 ? "\"\"" : entry.Value)</span>
+			}
+		</dd>
+	}
 	@if (Model.HasDescription || Model.OptionalRoute is not null)
 	{
 		<dd>

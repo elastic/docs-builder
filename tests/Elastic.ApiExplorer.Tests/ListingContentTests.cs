@@ -24,6 +24,7 @@ public class ListingContentTests
 		"IsRecursive",
 		"ShowDeprecatedBadge",
 		"DescriptionMarkdown",
+		"Metadata",
 		"EnumValues",
 		"DefaultValue"
 	];
@@ -111,6 +112,7 @@ public class ListingContentTests
 		bool flag => !flag,
 		string text => text + "x",
 		IReadOnlyList<string> list => (IReadOnlyList<string>)[.. list, "extra"],
+		IReadOnlyList<KeyValuePair<string, string>> metadata => (IReadOnlyList<KeyValuePair<string, string>>)[.. metadata, new("k", "v")],
 		null when type == typeof(string) => "x",
 		_ => throw new NotSupportedException($"Add a change for {type.Name} to this test.")
 	};
