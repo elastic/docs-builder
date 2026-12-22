@@ -90,3 +90,20 @@
 		color: var(--nav-accent);
 	}
 }
+
+/*
+ * Aurora only, in both modes. The masthead paints three opaque white or surface bars and a light rule under them, which cuts the wash
+ * and the docs bar off from the page. Making the bars transparent lets the page's wash run behind the whole header, and the rules take
+ * the same faint edge as the docs bar. Colours only, so the masthead keeps its own layout. Placed after the dark rules so it wins.
+ */
+:root[data-family='aurora'] #elastic-nav {
+	& header.primary > div,
+	& header.primary > div > div {
+		background-color: transparent;
+	}
+
+	& header.primary > div,
+	& header.primary > div > div {
+		border-bottom-color: var(--aurora-glass-edge);
+	}
+}
