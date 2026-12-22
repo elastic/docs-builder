@@ -132,3 +132,16 @@
 		transparent
 	);
 }
+
+/*
+ * The masthead is built for a page that resets element margins and sets a line height of 1.5, as elastic.co does. Without that its
+ * unordered lists take the browser's margin, which pushed the main bar's links down by 8px, and its text takes the page's line height.
+ * The list rule is :where, so the masthead's own rules still win.
+ */
+#elastic-nav {
+	line-height: 1.5;
+}
+
+#elastic-nav :where(ul, ol) {
+	margin: 0;
+}

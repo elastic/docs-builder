@@ -341,13 +341,18 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 	// the flags go into the environment the builds use, as the environment's own feature_flags do
 	private static string WithFlags(string yaml, bool navigationPreview, bool api)
 	{
+		// website-search loads the elastic.co search the masthead's Search button opens. The script is a module and elastic.co sends no CORS
+		// headers, so the fake host serves it from its own origin (MemorySiteHost proxies /search/).
 		var flags = string.Concat(
+			"      website-search: true\n",
 			navigationPreview ? "      navigation-preview: true\n" : string.Empty,
 			api ? "      assembler-api-explorer: true\n" : string.Empty
 		);
-		return flags.Length == 0
-			? yaml
-			: yaml.Replace("    allow_indexing: true\n", "    allow_indexing: true\n    feature_flags:\n" + flags, StringComparison.Ordinal);
+		return yaml.Replace(
+			"    allow_indexing: true\n",
+			"    allow_indexing: true\n    website_search_url: /search/elastic-website-search.js\n    feature_flags:\n" + flags,
+			StringComparison.Ordinal
+		);
 	}
 
 	/// <summary>
