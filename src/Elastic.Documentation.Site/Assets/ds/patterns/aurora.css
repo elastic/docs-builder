@@ -265,11 +265,11 @@
 	}
 
 	[data-family='aurora'] .select__control::picker(select) {
-		border-color: var(--aurora-glass-edge);
-		background: color-mix(in oklab, var(--color-surface) 90%, transparent);
-		-webkit-backdrop-filter: blur(1rem) saturate(1.5);
-		backdrop-filter: blur(1rem) saturate(1.5);
-		box-shadow: var(--shadow-overlay);
+		border-color: var(--surface-edge);
+		background: var(--surface-glass);
+		-webkit-backdrop-filter: var(--surface-blur);
+		backdrop-filter: var(--surface-blur);
+		box-shadow: var(--surface-overlay-shadow);
 	}
 
 	[data-family='aurora'] .select__control option {
@@ -277,29 +277,159 @@
 	}
 }
 
+/*
+ * Surface: the building block for everything that holds content. Three kinds, one set of tokens.
+ * Overlay: floating glass (menus, popovers, dialogs, side panels) that sits on top of the page.
+ * Tile: a resting solid surface that lights up under the pointer (cards, pager links, boxed empty states, filter bars).
+ * Tone: a status-tinted surface (toasts, banners, admonitions) whose colour comes from one --tone property.
+ */
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme] {
+	--surface-radius: var(--radius-lg);
+	--surface-radius-large: var(--radius-xl, 1rem);
+	--surface-edge: var(--aurora-glass-edge);
+	--surface-glass: color-mix(in oklab, var(--color-surface) 90%, transparent);
+	--surface-blur: blur(1rem) saturate(1.5);
+	--surface-light: inset 0 1px 0 var(--aurora-glass-light);
+	--surface-overlay-shadow: var(--surface-light), var(--shadow-overlay);
+	--surface-lift: 0 0.75rem 1.5rem -1rem var(--aurora-shadow);
+	--surface-hover-edge: color-mix(
+		in oklab,
+		var(--color-accent) 45%,
+		var(--color-border)
+	);
+	--surface-spot: radial-gradient(
+		18rem 12rem at 30% 0%,
+		color-mix(in oklab, var(--color-accent) 22%, transparent),
+		transparent 70%
+	);
+}
+
+[data-family='aurora']
+	:is(
+		.applies-popover__panel,
+		.link-menu__list,
+		.deployment__panel,
+		.split-button__list,
+		.page-jumper__panel,
+		.theme-menu,
+		.search-dialog
+	) {
+	border-color: var(--surface-edge);
+	border-radius: var(--surface-radius);
+	background: var(--surface-glass);
+	-webkit-backdrop-filter: var(--surface-blur);
+	backdrop-filter: var(--surface-blur);
+	box-shadow: var(--surface-overlay-shadow);
+}
+
+[data-family='aurora'] .search-dialog {
+	border-radius: var(--surface-radius-large);
+}
+
+[data-family='aurora'] :is(.ask-ai, .flyout) {
+	border-left: var(--border-width) solid var(--surface-edge);
+	background: var(--surface-glass);
+	-webkit-backdrop-filter: var(--surface-blur);
+	backdrop-filter: var(--surface-blur);
+}
+
+[data-family='aurora'] .flyout {
+	border-radius: var(--surface-radius-large) 0 0 var(--surface-radius-large);
+}
+
+[data-family='aurora']
+	:is(.card, .pager__link, .empty-state--boxed, .filter-bar) {
+	border-color: var(--surface-edge);
+	border-radius: var(--surface-radius);
+	box-shadow: var(--surface-light);
+}
+
+[data-family='aurora'] :is(.card, .pager__link) {
+	position: relative;
+	overflow: hidden;
+	background: var(--color-surface);
+}
+
+[data-family='aurora'] :is(.empty-state--boxed, .filter-bar) {
+	border-radius: var(--surface-radius-large);
+	background: var(--aurora-glass);
+}
+
+[data-family='aurora'] .filter-bar {
+	-webkit-backdrop-filter: blur(0.8rem);
+	backdrop-filter: blur(0.8rem);
+}
+
+/* ::after on a card is free: its stretched link uses .card__link::after. */
+[data-family='aurora'] :is(.card, .pager__link)::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--surface-spot);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] :is(.card, .pager__link):hover {
+	border-color: var(--surface-hover-edge);
+	box-shadow: var(--surface-light), var(--surface-lift);
+}
+
+[data-family='aurora'] :is(.card, .pager__link):hover::after {
+	opacity: 1;
+}
+
+[data-family='aurora'] .toast {
+	--tone: var(--toast-accent);
+}
+
+[data-family='aurora'] :is(.banner--info, .banner--warning, .banner--danger) {
+	--tone: var(--banner-accent);
+}
+
+[data-family='aurora'] .admonition {
+	--tone: var(--admonition-tone);
+}
+
+[data-family='aurora']
+	:is(.toast, .banner--info, .banner--warning, .banner--danger, .admonition) {
+	border: var(--border-width) solid
+		color-mix(in oklab, var(--tone) 40%, transparent);
+	border-radius: var(--surface-radius);
+	box-shadow:
+		var(--surface-light),
+		0 0 1.5rem -0.5rem color-mix(in oklab, var(--tone) 45%, transparent);
+}
+
+[data-family='aurora']
+	:is(.toast, .banner--info, .banner--warning, .banner--danger) {
+	background: color-mix(in oklab, var(--tone) 9%, var(--color-surface));
+}
+
+[data-family='aurora'] .toast {
+	box-shadow:
+		var(--surface-light),
+		0 0.75rem 1.5rem -1rem var(--tone),
+		var(--shadow-overlay);
+}
+
 /* Admonitions: a tinted glass panel with a glow in the tone's colour, a soft mesh inside and a light top edge. The title is plain text. */
 [data-family='aurora'] .admonition {
 	margin-block: var(--space-5);
-	border-color: color-mix(in oklab, var(--admonition-tone) 35%, transparent);
-	border-radius: var(--radius-lg);
 	background:
 		radial-gradient(
 			120% 150% at 0% 0%,
-			color-mix(in oklab, var(--admonition-tone) 20%, transparent),
+			color-mix(in oklab, var(--tone) 20%, transparent),
 			transparent 60%
 		),
 		radial-gradient(
 			90% 120% at 100% 100%,
-			color-mix(in oklab, var(--admonition-tone) 9%, transparent),
+			color-mix(in oklab, var(--tone) 9%, transparent),
 			transparent 70%
 		),
 		color-mix(in oklab, var(--admonition-surface) 68%, transparent);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0 1.5rem -0.5rem
-			color-mix(in oklab, var(--admonition-tone) 45%, transparent);
 }
 
 [data-family='aurora'] .admonition__header {
@@ -345,44 +475,7 @@
 		0 1rem 2rem -1.25rem var(--aurora-shadow);
 }
 
-/* Cards: a solid tile with a spotlight. At rest it is quiet; on hover an accent light fades in from the top and the arrow slides. The icon has no box, only a glow. ::after on the card is free: the stretched link uses .card__link::after. */
-[data-family='aurora'] .card {
-	overflow: hidden;
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-lg);
-	background: var(--color-surface);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .card::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	background: radial-gradient(
-		18rem 12rem at 30% 0%,
-		color-mix(in oklab, var(--color-accent) 22%, transparent),
-		transparent 70%
-	);
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--duration-base) var(--ease-standard);
-}
-
-[data-family='aurora'] .card:hover {
-	border-color: color-mix(
-		in oklab,
-		var(--color-accent) 45%,
-		var(--color-border)
-	);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0.75rem 1.5rem -1rem var(--aurora-shadow);
-}
-
-[data-family='aurora'] .card:hover::after {
-	opacity: 1;
-}
-
+/* Cards: the tile surface (see Surface), an icon with no box but a glow, and an arrow that slides on hover. */
 [data-family='aurora'] .card .icon-box,
 [data-family='aurora'] .card--primary .icon-box {
 	border: 0;
@@ -566,13 +659,9 @@
 	width: 100%;
 }
 
-/* Applies-to: a glass chip. The product is plain bold text, the status has a glowing dot, and the popover is a glass panel. */
+/* Applies-to: a pill whose product is plain bold text; the status tint follows. The popover is an overlay surface. */
 [data-family='aurora'] .applies-badge {
-	border-color: var(--aurora-glass-edge);
 	border-radius: var(--radius-pill);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.5rem);
-	backdrop-filter: blur(0.5rem);
 	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
 }
 
@@ -596,17 +685,6 @@
 
 [data-family='aurora'] .applies-badge__status::before {
 	box-shadow: 0 0 0.5rem var(--applies-dot);
-}
-
-[data-family='aurora'] .applies-popover__panel {
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-lg);
-	background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-	-webkit-backdrop-filter: blur(1rem) saturate(1.5);
-	backdrop-filter: blur(1rem) saturate(1.5);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		var(--shadow-overlay);
 }
 
 /* Side navigation: pill rows like the docs bar, a taller hit area, and the ancestors of the current page marked. */
@@ -694,17 +772,6 @@
 }
 
 /* Search: a glass dialog and a soft pill for the selected result. */
-[data-family='aurora'] .search-dialog {
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-xl, 1rem);
-	background: color-mix(in oklab, var(--color-surface) 90%, transparent);
-	-webkit-backdrop-filter: blur(1.25rem) saturate(1.5);
-	backdrop-filter: blur(1.25rem) saturate(1.5);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		var(--shadow-overlay);
-}
-
 [data-family='aurora'] .search-dialog::backdrop {
 	background: color-mix(in oklab, var(--color-heading) 30%, transparent);
 	-webkit-backdrop-filter: blur(0.25rem);
@@ -736,62 +803,14 @@
 	background: color-mix(in oklab, var(--color-accent) 20%, transparent);
 }
 
-[data-family='aurora'] .page-jumper__panel {
-	border-radius: var(--radius-lg);
-	background: color-mix(in oklab, var(--color-surface) 90%, transparent);
-	-webkit-backdrop-filter: blur(1rem);
-	backdrop-filter: blur(1rem);
-	box-shadow: var(--shadow-overlay);
-}
-
-[data-family='aurora'] .link-menu__list,
-[data-family='aurora'] .deployment__panel {
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-lg);
-	background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-	-webkit-backdrop-filter: blur(1rem) saturate(1.5);
-	backdrop-filter: blur(1rem) saturate(1.5);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		var(--shadow-overlay);
-}
-
 [data-family='aurora'] .link-menu__item {
 	border-radius: var(--radius-md);
 }
 
 /* Feedback: soft glass with a tinted glow instead of a hard coloured edge. */
-[data-family='aurora'] .toast {
-	border: var(--border-width) solid
-		color-mix(in oklab, var(--toast-accent) 40%, transparent);
-	border-radius: var(--radius-lg);
-	background: color-mix(
-		in oklab,
-		var(--toast-accent) 8%,
-		var(--color-surface)
-	);
-	box-shadow:
-		inset 0 1px 0 var(--aurora-glass-light),
-		0 0.75rem 1.5rem -1rem var(--toast-accent),
-		var(--shadow-overlay);
-}
-
 [data-family='aurora'] .toast__icon {
 	border-radius: 50%;
 	box-shadow: 0 0 0.75rem -0.1rem var(--toast-accent);
-}
-
-[data-family='aurora'] .banner--info,
-[data-family='aurora'] .banner--warning,
-[data-family='aurora'] .banner--danger {
-	border: var(--border-width) solid
-		color-mix(in oklab, var(--banner-accent) 40%, transparent);
-	border-radius: var(--radius-lg);
-	background: color-mix(
-		in oklab,
-		var(--banner-accent) 9%,
-		var(--color-surface)
-	);
 }
 
 [data-family='aurora']
@@ -814,12 +833,6 @@
 	color: var(--color-on-emphasis);
 }
 
-[data-family='aurora'] .empty-state--boxed {
-	border-radius: var(--radius-xl, 1rem);
-	background: var(--aurora-glass);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
 [data-family='aurora'] .empty-state__icon {
 	color: var(--color-accent);
 	filter: drop-shadow(
@@ -828,13 +841,6 @@
 }
 
 /* Ask AI: a glass side panel, a gradient question bubble and soft answers. */
-[data-family='aurora'] .ask-ai {
-	border-left: var(--border-width) solid var(--aurora-glass-edge);
-	background: color-mix(in oklab, var(--color-surface) 92%, transparent);
-	-webkit-backdrop-filter: blur(1.25rem);
-	backdrop-filter: blur(1.25rem);
-}
-
 [data-family='aurora'] .ask-ai__message[data-role='user'] .ask-ai__text {
 	border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm)
 		var(--radius-lg);
@@ -854,53 +860,10 @@
 	background: var(--aurora-glass);
 }
 
-[data-family='aurora'] .flyout {
-	border-radius: var(--radius-xl, 1rem) 0 0 var(--radius-xl, 1rem);
-	background: color-mix(in oklab, var(--color-surface) 92%, transparent);
-	-webkit-backdrop-filter: blur(1.25rem);
-	backdrop-filter: blur(1.25rem);
-}
-
 /* Navigation parts: breadcrumbs with a quiet current page, and pager links in the card's spotlight style. */
 [data-family='aurora'] .breadcrumb__item [aria-current='page'] {
 	color: var(--color-heading);
 	font-weight: var(--weight-semibold);
-}
-
-[data-family='aurora'] .pager__link {
-	position: relative;
-	overflow: hidden;
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-lg);
-	background: var(--color-surface);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .pager__link::after {
-	content: '';
-	position: absolute;
-	inset: 0;
-	background: radial-gradient(
-		16rem 8rem at 50% 0%,
-		color-mix(in oklab, var(--color-accent) 20%, transparent),
-		transparent 70%
-	);
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity var(--duration-base) var(--ease-standard);
-}
-
-[data-family='aurora'] .pager__link:hover {
-	border-color: color-mix(
-		in oklab,
-		var(--color-accent) 45%,
-		var(--color-border)
-	);
-	box-shadow: 0 0.75rem 1.5rem -1rem var(--aurora-shadow);
-}
-
-[data-family='aurora'] .pager__link:hover::after {
-	opacity: 1;
 }
 
 /* Labels: soft inner light so a badge sits in the same glass as the rest. */
@@ -1023,24 +986,6 @@
 
 [data-family='aurora'] .segmented__count {
 	border-radius: var(--radius-pill);
-}
-
-[data-family='aurora'] .filter-bar {
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-xl, 1rem);
-	background: var(--aurora-glass);
-	-webkit-backdrop-filter: blur(0.8rem);
-	backdrop-filter: blur(0.8rem);
-	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
-}
-
-[data-family='aurora'] .split-button__list {
-	border-color: var(--aurora-glass-edge);
-	border-radius: var(--radius-lg);
-	background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-	-webkit-backdrop-filter: blur(1rem) saturate(1.5);
-	backdrop-filter: blur(1rem) saturate(1.5);
-	box-shadow: var(--shadow-overlay);
 }
 
 [data-family='aurora'] .split-button__item {
