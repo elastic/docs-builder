@@ -141,6 +141,22 @@
 		var(--ds-d, rgb(0 0 0 / 60%));
 	--aurora-pill-shadow: var(--ds-l, rgb(16 28 63 / 18%))
 		var(--ds-d, rgb(0 0 0 / 50%));
+	--aurora-teal: #02bcb7;
+	--aurora-hairline: linear-gradient(
+		135deg,
+		rgb(11 100 221 / 60%),
+		rgb(2 188 183 / 50%),
+		rgb(221 11 106 / 40%)
+	);
+	--aurora-code-glass: var(
+			--ds-l,
+			linear-gradient(160deg, rgb(16 28 63 / 82%), rgb(10 13 20 / 90%))
+		)
+		var(
+			--ds-d,
+			linear-gradient(160deg, rgb(16 28 63 / 70%), rgb(5 7 12 / 92%))
+		);
+	--aurora-code-ring: rgb(97 162 255 / 35%);
 	--swatch-aurora: linear-gradient(
 		135deg,
 		#f7f9fc 40%,
