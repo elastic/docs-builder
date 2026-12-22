@@ -42,6 +42,7 @@
 	--color-highlight-surface: var(--ds-l, #fce5f1)
 		var(--ds-d, rgb(240 78 152 / 12%));
 	--color-emphasis: var(--ds-l, #1c1e23) var(--ds-d, #2a2f3a);
+	--color-on-emphasis: var(--ds-l, #fff) var(--ds-d, #f2f5fa);
 	--gradient-wash: var(
 			--ds-l,
 			linear-gradient(180deg, #eef3fb 0%, #f7f9fc 100%)

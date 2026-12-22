@@ -521,3 +521,289 @@
 [data-family='aurora'] .toc__link[aria-current='location'] {
 	color: var(--color-heading);
 }
+
+/* Applies-to, status-tinted: the whole pill takes the status colour, so a page can be scanned for what is preview or deprecated. */
+[data-family='aurora'] .applies-badge {
+	border-color: color-mix(in oklab, var(--applies-dot) 45%, transparent);
+	background: color-mix(
+		in oklab,
+		var(--applies-dot) 12%,
+		var(--color-surface)
+	);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+[data-family='aurora'] .applies-badge__status::before {
+	display: none;
+}
+
+[data-family='aurora'] .applies-badge__status {
+	color: color-mix(in oklab, var(--applies-dot) 70%, var(--color-heading));
+	font-weight: var(--weight-semibold);
+}
+
+/* Labels in components read in the body font. Heroes keep the display font until their direction is chosen. */
+[data-family='aurora'] .search-dialog__group,
+[data-family='aurora'] .page-jumper__group,
+[data-family='aurora'] .empty-state__eyebrow,
+[data-family='aurora'] .card__eyebrow {
+	font-family: var(--font-body);
+}
+
+/* Search: a glass pill field, a glass dialog and a soft pill for the selected result. */
+[data-family='aurora'] .search-field,
+[data-family='aurora'] .page-jumper__field,
+[data-family='aurora'] .select__control {
+	border-radius: var(--radius-pill);
+	background: var(--aurora-glass);
+	-webkit-backdrop-filter: blur(0.5rem);
+	backdrop-filter: blur(0.5rem);
+	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+}
+
+[data-family='aurora'] .search-field {
+	padding-inline: var(--space-4);
+}
+
+[data-family='aurora'] .search-dialog {
+	border-color: var(--aurora-glass-edge);
+	border-radius: var(--radius-xl, 1rem);
+	background: color-mix(in oklab, var(--color-surface) 90%, transparent);
+	-webkit-backdrop-filter: blur(1.25rem) saturate(1.5);
+	backdrop-filter: blur(1.25rem) saturate(1.5);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		var(--shadow-overlay);
+}
+
+[data-family='aurora'] .search-dialog::backdrop {
+	background: color-mix(in oklab, var(--color-heading) 30%, transparent);
+	-webkit-backdrop-filter: blur(0.25rem);
+	backdrop-filter: blur(0.25rem);
+}
+
+[data-family='aurora'] .search-dialog__footer {
+	background: transparent;
+}
+
+[data-family='aurora'] .search-result__link {
+	border-radius: var(--radius-lg);
+}
+
+[data-family='aurora']
+	.search-result[aria-selected='true']
+	.search-result__link {
+	background: linear-gradient(
+		100deg,
+		color-mix(in oklab, var(--color-accent) 14%, transparent),
+		color-mix(in oklab, var(--aurora-teal) 10%, transparent)
+	);
+	box-shadow: inset 0 0 0 1px
+		color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+[data-family='aurora'] .search-result__excerpt mark {
+	border-radius: var(--radius-sm);
+	background: color-mix(in oklab, var(--color-accent) 20%, transparent);
+}
+
+[data-family='aurora'] .page-jumper__panel {
+	border-radius: var(--radius-lg);
+	background: color-mix(in oklab, var(--color-surface) 90%, transparent);
+	-webkit-backdrop-filter: blur(1rem);
+	backdrop-filter: blur(1rem);
+	box-shadow: var(--shadow-overlay);
+}
+
+/* Triggers that open a menu or panel share the secondary button's glass. */
+[data-family='aurora'] .link-menu__trigger,
+[data-family='aurora'] .deployment__trigger {
+	border-radius: var(--radius-pill);
+	background: var(--aurora-glass);
+	-webkit-backdrop-filter: blur(0.5rem);
+	backdrop-filter: blur(0.5rem);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.25rem 0.75rem -0.4rem var(--aurora-shadow);
+}
+
+[data-family='aurora'] .link-menu__list,
+[data-family='aurora'] .deployment__panel {
+	border-color: var(--aurora-glass-edge);
+	border-radius: var(--radius-lg);
+	background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+	-webkit-backdrop-filter: blur(1rem) saturate(1.5);
+	backdrop-filter: blur(1rem) saturate(1.5);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		var(--shadow-overlay);
+}
+
+[data-family='aurora'] .link-menu__item {
+	border-radius: var(--radius-md);
+}
+
+/* Feedback: soft glass with a tinted glow instead of a hard coloured edge. */
+[data-family='aurora'] .toast {
+	border: var(--border-width) solid
+		color-mix(in oklab, var(--toast-accent) 40%, transparent);
+	border-radius: var(--radius-lg);
+	background: color-mix(
+		in oklab,
+		var(--toast-accent) 8%,
+		var(--color-surface)
+	);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.75rem 1.5rem -1rem var(--toast-accent),
+		var(--shadow-overlay);
+}
+
+[data-family='aurora'] .toast__icon {
+	border-radius: 50%;
+	box-shadow: 0 0 0.75rem -0.1rem var(--toast-accent);
+}
+
+[data-family='aurora'] .banner--info,
+[data-family='aurora'] .banner--warning,
+[data-family='aurora'] .banner--danger {
+	border: var(--border-width) solid
+		color-mix(in oklab, var(--banner-accent) 40%, transparent);
+	border-radius: var(--radius-lg);
+	background: color-mix(
+		in oklab,
+		var(--banner-accent) 9%,
+		var(--color-surface)
+	);
+}
+
+[data-family='aurora']
+	.banner:not(.banner--info, .banner--warning, .banner--danger) {
+	background: linear-gradient(
+		100deg,
+		var(--color-emphasis),
+		color-mix(in oklab, var(--color-emphasis) 55%, var(--color-action))
+	);
+	color: var(--color-on-emphasis);
+}
+
+[data-family='aurora'] .tooltip {
+	border: var(--border-width) solid var(--aurora-glass-edge);
+	border-radius: var(--radius-md);
+	background: color-mix(in oklab, var(--color-emphasis) 92%, transparent);
+	-webkit-backdrop-filter: blur(0.5rem);
+	backdrop-filter: blur(0.5rem);
+	box-shadow: var(--shadow-overlay);
+	color: var(--color-on-emphasis);
+}
+
+[data-family='aurora'] .empty-state--boxed {
+	border-radius: var(--radius-xl, 1rem);
+	background: var(--aurora-glass);
+	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+}
+
+[data-family='aurora'] .empty-state__icon {
+	color: var(--color-accent);
+	filter: drop-shadow(
+		0 0 0.6rem color-mix(in oklab, var(--color-accent) 50%, transparent)
+	);
+}
+
+/* Ask AI: a glass side panel, a gradient question bubble and soft answers. */
+[data-family='aurora'] .ask-ai {
+	border-left: var(--border-width) solid var(--aurora-glass-edge);
+	background: color-mix(in oklab, var(--color-surface) 92%, transparent);
+	-webkit-backdrop-filter: blur(1.25rem);
+	backdrop-filter: blur(1.25rem);
+}
+
+[data-family='aurora'] .ask-ai__message[data-role='user'] .ask-ai__text {
+	border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm)
+		var(--radius-lg);
+	background: linear-gradient(
+		135deg,
+		var(--color-action),
+		color-mix(in oklab, var(--color-action) 60%, var(--aurora-teal))
+	);
+	color: var(--color-on-action);
+	box-shadow: 0 0.5rem 1rem -0.6rem var(--color-accent);
+}
+
+[data-family='aurora'] .ask-ai__message[data-role='assistant'] .ask-ai__text {
+	border-color: var(--aurora-glass-edge);
+	border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg)
+		var(--radius-sm);
+	background: var(--aurora-glass);
+}
+
+[data-family='aurora'] .ask-ai__field,
+[data-family='aurora'] .ask-ai__input {
+	border-radius: var(--radius-lg);
+}
+
+[data-family='aurora'] .flyout {
+	border-radius: var(--radius-xl, 1rem) 0 0 var(--radius-xl, 1rem);
+	background: color-mix(in oklab, var(--color-surface) 92%, transparent);
+	-webkit-backdrop-filter: blur(1.25rem);
+	backdrop-filter: blur(1.25rem);
+}
+
+/* Navigation parts: breadcrumbs with a quiet current page, and pager links in the card's spotlight style. */
+[data-family='aurora'] .breadcrumb__item [aria-current='page'] {
+	color: var(--color-heading);
+	font-weight: var(--weight-semibold);
+}
+
+[data-family='aurora'] .pager__link {
+	position: relative;
+	overflow: hidden;
+	border-color: var(--aurora-glass-edge);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+}
+
+[data-family='aurora'] .pager__link::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		16rem 8rem at 50% 0%,
+		color-mix(in oklab, var(--color-accent) 20%, transparent),
+		transparent 70%
+	);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+[data-family='aurora'] .pager__link:hover {
+	border-color: color-mix(
+		in oklab,
+		var(--color-accent) 45%,
+		var(--color-border)
+	);
+	box-shadow: 0 0.75rem 1.5rem -1rem var(--aurora-shadow);
+}
+
+[data-family='aurora'] .pager__link:hover::after {
+	opacity: 1;
+}
+
+/* Labels: soft inner light so a badge sits in the same glass as the rest. */
+[data-family='aurora'] .badge {
+	box-shadow: inset 0 1px 0 var(--aurora-glass-light);
+}
+
+[data-family='aurora'] .badge:not(.badge--tag) {
+	border-radius: var(--radius-md);
+}
+
+[data-family='aurora'] .kbd {
+	border-radius: var(--radius-md);
+	box-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.125rem 0.25rem -0.125rem var(--aurora-shadow);
+}
