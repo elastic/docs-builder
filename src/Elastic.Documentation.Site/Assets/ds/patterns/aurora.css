@@ -313,6 +313,8 @@
 		.split-button__list,
 		.page-jumper__panel,
 		.theme-menu,
+		.page-actions__menu,
+		.feedback__form[popover],
 		.search-dialog
 	) {
 	border-color: var(--surface-edge);
@@ -577,7 +579,13 @@
 }
 
 [data-family='aurora']
-	:is(.deployment__trigger, .site-header__link, .theme-group):not(:disabled) {
+	:is(
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group,
+		.page-actions__tool,
+		.layout__rail .feedback__choices .btn
+	):not(:disabled) {
 	position: relative;
 	border-color: transparent;
 	background: transparent;
@@ -587,7 +595,13 @@
 }
 
 [data-family='aurora']
-	:is(.deployment__trigger, .site-header__link, .theme-group)::after {
+	:is(
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group,
+		.page-actions__tool,
+		.layout__rail .feedback__choices .btn
+	)::after {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -610,10 +624,13 @@
 }
 
 [data-family='aurora']
-	:is(.deployment__trigger, .site-header__link, .theme-group):is(
-		:hover,
-		:focus-within
-	)::after,
+	:is(
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group,
+		.page-actions__tool,
+		.layout__rail .feedback__choices .btn
+	):is(:hover, :focus-within)::after,
 [data-family='aurora']
 	:is(.deployment__trigger, .theme-group__more)[aria-expanded='true']::after,
 [data-family='aurora']
@@ -622,10 +639,13 @@
 }
 
 [data-family='aurora']
-	:is(.deployment__trigger, .site-header__link, .theme-group):is(
-		:hover,
-		:focus-within
-	):not(:disabled),
+	:is(
+		.deployment__trigger,
+		.site-header__link,
+		.theme-group,
+		.page-actions__tool,
+		.layout__rail .feedback__choices .btn
+	):is(:hover, :focus-within):not(:disabled),
 [data-family='aurora']
 	.theme-group:has(.theme-group__more[aria-expanded='true']):not(:disabled) {
 	background: var(--aurora-pill);
@@ -1278,4 +1298,51 @@
 
 [data-family='aurora'] .split-button__item {
 	border-radius: var(--radius-md);
+}
+
+/* Page actions: the split button is a glass control; the icon row is bare until hovered, like the header's controls. */
+[data-family='aurora'] .page-actions__split {
+	border-color: var(--control-border);
+	border-radius: var(--control-radius);
+	background: linear-gradient(
+		180deg,
+		var(--control-top),
+		var(--control-bottom)
+	);
+	box-shadow: var(--control-shadow);
+}
+
+[data-family='aurora']
+	:is(.page-actions__copy, .page-actions__more):hover:not(:disabled) {
+	background: color-mix(in oklab, var(--color-accent) 9%, transparent);
+}
+
+[data-family='aurora'] .page-actions__item {
+	border-radius: var(--radius-md);
+}
+
+[data-family='aurora']
+	.layout__rail
+	.feedback__choices
+	.btn[aria-pressed='true']::after {
+	opacity: 0.9;
+}
+
+[data-family='aurora']
+	.layout__rail
+	.feedback__choices
+	.btn[aria-pressed='true'] {
+	color: var(--color-accent);
+}
+
+/* The contents marker: one gradient bar that slides to the current entry. */
+[data-family='aurora'] .toc__list[data-marked]::after {
+	background: linear-gradient(var(--color-accent), var(--aurora-teal));
+	border-radius: 1px;
+}
+
+[data-family='aurora']
+	.toc__list[data-marked]
+	> .toc__item:has(.toc__link[aria-current='location']) {
+	border-left-color: var(--color-border);
 }

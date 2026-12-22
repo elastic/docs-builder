@@ -1,4 +1,4 @@
-import { initCopyButtons, initCopyText } from './copy'
+import { initCopyButtons, initCopyPage, initCopyText } from './copy'
 
 const block = `
 <figure class="code-block">
@@ -90,5 +90,58 @@ describe('initCopyText', () => {
         vi.advanceTimersByTime(1500)
         expect(button.textContent).toBe('Copy install command')
         expect(button.hasAttribute('data-copied')).toBe(false)
+    })
+})
+
+describe('initCopyPage', () => {
+    let written: string[]
+
+    beforeEach(() => {
+        written = []
+        Object.assign(navigator, {
+            clipboard: {
+                writeText: vi.fn(
+                    async (text: string) => void written.push(text)
+                ),
+            },
+        })
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('# Title\n\nBody'))
+        )
+        document.body.innerHTML = `<div class="page-actions">
+            <button hidden type="button" data-copy-page="/page.md"><span class="page-actions__label">Copy page</span></button>
+        </div>`
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('reveals the button, copies the Markdown and says so', async () => {
+        initCopyPage()
+        const button =
+            document.querySelector<HTMLButtonElement>('[data-copy-page]')!
+        const label = button.querySelector('.page-actions__label')!
+
+        expect(button.hidden).toBe(false)
+        button.click()
+        await vi.waitFor(() => expect(written).toEqual(['# Title\n\nBody']))
+
+        expect(label.textContent).toBe('Copied')
+        expect(fetch).toHaveBeenCalledWith('/page.md')
+    })
+
+    it('copies nothing when the Markdown cannot be fetched', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('', { status: 404 }))
+        )
+        initCopyPage()
+        document.querySelector<HTMLButtonElement>('[data-copy-page]')!.click()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+
+        expect(fetch).toHaveBeenCalled()
+        expect(written).toEqual([])
     })
 })

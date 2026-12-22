@@ -22,6 +22,32 @@ export function fragmentId(hash: string): string {
 }
 
 // `selector` narrows which outlines to bind: the production bundle owns only the operation page's section links.
+// A long outline scrolls inside its own box. The marker slides to the current entry through two custom properties, and the
+// current entry is kept in view inside the box only (the page itself never moves). `data-more-*` says which edge has more.
+function markOutline(
+    list: HTMLElement,
+    marker: { y: number; h: number } | null
+) {
+    if (marker) {
+        list.style.setProperty('--toc-y', `${marker.y}px`)
+        list.style.setProperty('--toc-h', `${marker.h}px`)
+        list.dataset.marked = ''
+        const top = list.scrollTop
+        const bottom = top + list.clientHeight
+        if (marker.y < top) list.scrollTop = marker.y
+        else if (marker.y + marker.h > bottom)
+            list.scrollTop = marker.y + marker.h - list.clientHeight
+    } else {
+        delete list.dataset.marked
+    }
+    const overflows = list.scrollHeight > list.clientHeight + 1
+    list.toggleAttribute('data-more-above', overflows && list.scrollTop > 0)
+    list.toggleAttribute(
+        'data-more-below',
+        overflows && list.scrollTop + list.clientHeight < list.scrollHeight - 1
+    )
+}
+
 export function initToc(scope: ParentNode = document, selector = '[data-toc]') {
     scope
         .querySelectorAll<HTMLElement>(`:is(${selector}):not([data-toc-bound])`)
@@ -80,8 +106,14 @@ export function initToc(scope: ParentNode = document, selector = '[data-toc]') {
                 }
                 // A sticky bar can be on screen above every section, so until one reaches the line none is current.
                 if (!sticky) active ??= targets[0]?.link ?? null
-                // Written after every read, so the frame lays the page out once.
+                // Measured before anything is written, so the frame lays the page out once.
+                const current = active?.closest<HTMLElement>('.toc__item')
+                const list = toc.querySelector<HTMLElement>('.toc__list')
+                const marker = current
+                    ? { y: current.offsetTop, h: current.offsetHeight }
+                    : null
                 if (sticky) toc.toggleAttribute('data-pinned', pinned)
+                if (list) markOutline(list, marker)
                 for (const { link } of targets) {
                     if (link === active) {
                         link.setAttribute('aria-current', 'location')
@@ -114,6 +146,14 @@ export function initToc(scope: ParentNode = document, selector = '[data-toc]') {
             window.addEventListener('popstate', schedule, {
                 signal: listeners.signal,
             })
+            toc.querySelector('.toc__list')?.addEventListener(
+                'scroll',
+                schedule,
+                {
+                    passive: true,
+                    signal: listeners.signal,
+                }
+            )
             update()
         })
 }

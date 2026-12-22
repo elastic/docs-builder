@@ -1,18 +1,59 @@
-<ul class="page-actions">
-	<li>
-		<a class="page-actions__link" href="/api/elasticsearch.md" target="_blank" rel="noopener">
+<div class="page-actions">
+	<div class="page-actions__split">
+		<button class="page-actions__copy" type="button" data-copy-page="/api/elasticsearch.md" hidden="">
 			<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-				<path fill-rule="evenodd" d="M3 2a1 1 0 0 1 1-1h4.707L13 5.293V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2Zm5 0H4v12h8V6H9a1 1 0 0 1-1-1V2Zm1 .707L11.293 5H9V2.707Z" clip-rule="evenodd"></path>
+				<path fill-rule="evenodd" d="M6 1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H6Zm0 1h8v8H6V2Z" clip-rule="evenodd"></path>
+				<path d="M2 5h2v1H2v8h8v-2h1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path>
 			</svg>
-			<span>View as Markdown</span>
-		</a>
-	</li>
-	<li>
-		<a class="page-actions__link" href="/api/elasticsearch.json" download="" hx-boost="false">
+			<span class="page-actions__label">Copy page</span>
+		</button>
+		<button class="page-actions__more" type="button" popovertarget="page-actions-menu" aria-label="More page actions">
+			<span class="page-actions__more-label">Page actions</span>
 			<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-				<path d="M3 13h10v-2h1v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2h1v2ZM8.5 1v7.793l3.146-3.147.707.708L8 10.707 3.646 6.354l.708-.708L7.5 8.793V1h1Z"></path>
+				<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
 			</svg>
-			<span>Download OpenAPI spec (JSON)</span>
-		</a>
-	</li>
-</ul>
+		</button>
+		<ul class="page-actions__menu" id="page-actions-menu" popover="" data-placement="bottom-start" aria-label="Page actions">
+			<li>
+				<a class="page-actions__item" href="/api/elasticsearch.md" target="_blank" rel="noopener">
+					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+						<path fill-rule="evenodd" d="M3 2a1 1 0 0 1 1-1h4.707L13 5.293V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2Zm5 0H4v12h8V6H9a1 1 0 0 1-1-1V2Zm1 .707L11.293 5H9V2.707Z" clip-rule="evenodd"></path>
+					</svg>
+					<span>View as Markdown</span>
+				</a>
+			</li>
+			<li>
+				<a class="page-actions__item" href="/api/elasticsearch.json" download="" hx-boost="false">
+					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+						<path d="M3 13h10v-2h1v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2h1v2ZM8.5 1v7.793l3.146-3.147.707.708L8 10.707 3.646 6.354l.708-.708L7.5 8.793V1h1Z"></path>
+					</svg>
+					<span>Download OpenAPI spec (JSON)</span>
+				</a>
+			</li>
+		</ul>
+	</div>
+	<ul class="page-actions__row">
+		<li>
+			<button class="page-actions__tool" type="button" data-copy-page="/api/elasticsearch.md" data-tip="Copy page" aria-label="Copy page" hidden="">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path fill-rule="evenodd" d="M6 1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H6Zm0 1h8v8H6V2Z" clip-rule="evenodd"></path>
+					<path d="M2 5h2v1H2v8h8v-2h1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path>
+				</svg>
+			</button>
+		</li>
+		<li>
+			<a class="page-actions__tool" href="/api/elasticsearch.md" target="_blank" rel="noopener" data-tip="View as Markdown" aria-label="View as Markdown">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path fill-rule="evenodd" d="M3 2a1 1 0 0 1 1-1h4.707L13 5.293V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2Zm5 0H4v12h8V6H9a1 1 0 0 1-1-1V2Zm1 .707L11.293 5H9V2.707Z" clip-rule="evenodd"></path>
+				</svg>
+			</a>
+		</li>
+		<li>
+			<a class="page-actions__tool" href="/api/elasticsearch.json" download="" hx-boost="false" data-tip="Download OpenAPI spec (JSON)" aria-label="Download OpenAPI spec (JSON)">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path d="M3 13h10v-2h1v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2h1v2ZM8.5 1v7.793l3.146-3.147.707.708L8 10.707 3.646 6.354l.708-.708L7.5 8.793V1h1Z"></path>
+				</svg>
+			</a>
+		</li>
+	</ul>
+</div>

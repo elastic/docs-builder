@@ -36,7 +36,6 @@
 			</article>
 			@if (!hub)
 			{
-				@await RenderPartialAsync(_DesignSystemPageFeedback.Create(Layout))
 				@await RenderPartialAsync(_Pager.Create(new PagerModel
 				{
 					Previous = Layout.Previous is { } previous ? new PagerLink(StripBadge(previous.NavigationTitle), previous.Url) : null,
@@ -63,6 +62,7 @@
 					@await RenderPartialAsync(_CtaCard.Create(new CtaCardModel { Label = Layout.Cta.Label, Url = Layout.Cta.Url, Name = Layout.Cta.Name, Benefits = [.. Layout.Cta.Benefits] }))
 				}
 				@await RenderPartialAsync(_Toc.Create(new TocModel { Items = [.. Layout.PageTocItems.Select(i => new HeadingItem(i.Heading, i.Slug, i.Level))] }))
+				@await RenderPartialAsync(_DesignSystemPageFeedback.Create(Layout))
 			</aside>
 		}
 	</div>

@@ -121,7 +121,7 @@ public class KibanaApiMarkdownNavigationTests
 		var html = await RenderIntroAsync(navigationPreview: true);
 
 		html.Should().Contain(
-			"""<a class="page-actions__link" href="/api/kibana/kibana-api-overview.md" target="_blank" rel="noopener">"""
+			"""<a class="page-actions__item" href="/api/kibana/kibana-api-overview.md" target="_blank" rel="noopener">"""
 		);
 	}
 

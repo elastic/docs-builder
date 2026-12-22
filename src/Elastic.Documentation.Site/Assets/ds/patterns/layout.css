@@ -183,7 +183,25 @@
 	gap: var(--space-5);
 	max-height: calc(100vh - var(--layout-offset));
 	padding-top: var(--space-5);
+	padding-bottom: var(--space-5);
 	overflow-y: auto;
+}
+
+/* Everything keeps its size except the outline, which gives way and scrolls inside its own box. */
+.layout__rail > * {
+	flex: none;
+}
+
+.layout__rail > .toc {
+	flex: 0 1 auto;
+	min-height: 7rem;
+}
+
+/* A short window cannot hold the card's list as well as the outline: the card keeps its button. */
+@media (max-height: 52rem) {
+	.layout__rail .cta-card__list {
+		display: none;
+	}
 }
 
 .layout__scrim {

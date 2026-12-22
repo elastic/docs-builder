@@ -68,3 +68,42 @@ export function initCopyText(scope: ParentNode = document) {
             })
         })
 }
+
+// "Copy page" in the page actions: [data-copy-page] holds the address of the page's Markdown. It stays hidden without script
+// or a clipboard, because it cannot work then; the "View as Markdown" link beside it still does.
+export function initCopyPage(scope: ParentNode = document) {
+    scope
+        .querySelectorAll<HTMLButtonElement>(
+            '.page-actions button[data-copy-page]:not([data-copy-page-bound])'
+        )
+        .forEach((button) => {
+            if (!navigator.clipboard) return
+            button.dataset.copyPageBound = ''
+            button.hidden = false
+            button.addEventListener('click', async () => {
+                const url = button.dataset.copyPage
+                if (!url || button.dataset.copied !== undefined) return
+                try {
+                    const response = await fetch(url)
+                    if (!response.ok) return
+                    await navigator.clipboard.writeText(await response.text())
+                } catch {
+                    return
+                }
+                // The wide button has a label; the icon in the narrow row has a tooltip.
+                const label = button.querySelector<HTMLElement>(
+                    '.page-actions__label'
+                )
+                const tip = button.dataset.tip
+                const original = label?.textContent ?? null
+                button.dataset.copied = ''
+                if (label) label.textContent = 'Copied'
+                if (tip) button.dataset.tip = 'Copied'
+                window.setTimeout(() => {
+                    delete button.dataset.copied
+                    if (label && original !== null) label.textContent = original
+                    if (tip) button.dataset.tip = tip
+                }, 1500)
+            })
+        })
+}

@@ -7,7 +7,7 @@ import { initApiColumnResize } from './api-column-resize'
 import { initAppliesPopovers } from './ds/applies-popover'
 import { initAskAi } from './ds/ask-ai'
 import { initCarousels } from './ds/carousel'
-import { initCopyButtons, initCopyText } from './ds/copy'
+import { initCopyButtons, initCopyPage, initCopyText } from './ds/copy'
 import { initDiagnostics } from './ds/diagnostics'
 import { initDocsBarSync } from './ds/docs-bar'
 import { initElasticNavTheme } from './ds/elastic-nav'
@@ -46,6 +46,7 @@ function init(scope: ParentNode = document) {
     initTabSync(scope)
     initCopyButtons(scope)
     initCopyText(scope)
+    initCopyPage(scope)
     initAppliesPopovers(scope)
     initFeedback(scope)
     initSearch(scope)
