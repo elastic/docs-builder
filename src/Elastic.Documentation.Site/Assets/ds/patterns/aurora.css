@@ -476,14 +476,29 @@
 	color: var(--color-accent);
 }
 
+/* The icons are hairline shapes; stroking them thickens and rounds them so a step reads as motion, not as shimmer. */
+[data-family='aurora']
+	:is(.pager__link, .nav-side__back, .nav-tree__link--island)
+	> .icon
+	path {
+	stroke: currentcolor;
+	stroke-width: 0.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
 @keyframes aurora-chevron-step {
 	0%,
 	100% {
 		transform: none;
 	}
 
-	35% {
-		transform: translateX(calc(var(--chevron-dx) * 0.25rem));
+	30% {
+		transform: translateX(calc(var(--chevron-dx) * 0.3rem));
+	}
+
+	58% {
+		transform: translateX(calc(var(--chevron-dx) * -0.06rem));
 	}
 }
 
@@ -491,14 +506,14 @@
 	:is(.pager__link, .nav-side__back, .nav-tree__link--island):hover
 	> .icon
 	path {
-	animation: aurora-chevron-step 0.6s ease-in-out;
+	animation: aurora-chevron-step 0.7s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 
 :root[data-motion='full'][data-family='aurora']
 	:is(.pager__link, .nav-side__back, .nav-tree__link--island):hover
 	> .icon
 	path:nth-child(2) {
-	animation-delay: 0.09s;
+	animation-delay: 0.1s;
 }
 
 :root[data-motion='full'][data-family='aurora'] .pager__link:hover {
@@ -1328,7 +1343,7 @@
 [data-family='aurora'] .nav-side__back > .icon {
 	width: 1.875rem;
 	height: 1.875rem;
-	padding: 0.45rem;
+	padding: 0.4rem;
 }
 
 [data-family='aurora'] .nav-side__back:hover {
