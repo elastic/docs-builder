@@ -197,7 +197,7 @@
 
 /* The sidebar and the rail start level with the top of the page title: the content's top padding,
    one breadcrumb line when the page has one, and the title's own top margin. */
-.layout:not(.api-page-shell, .layout--bands) {
+.layout:not(.layout--bands) {
 	--layout-lead: calc(
 		var(--space-5) + var(--space-1) + 1.4rem + var(--space-5)
 	);
@@ -205,8 +205,7 @@
 
 /* A page without a breadcrumb keeps the breadcrumb's line empty, so the title sits the same distance
    below the docs bar either way. */
-.layout:not(.api-page-shell, .layout--bands)
-	.layout__content:not(:has(.breadcrumb)) {
+.layout:not(.layout--bands) .layout__content:not(:has(.breadcrumb)) {
 	padding-top: calc(var(--space-5) + var(--space-1) + 1.4rem);
 }
 

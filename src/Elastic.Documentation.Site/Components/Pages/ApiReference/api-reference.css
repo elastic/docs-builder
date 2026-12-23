@@ -131,17 +131,11 @@
 	gap: var(--space-4);
 }
 
-/* Operation / group page title — Figma APIs 10079:2802 */
+/* The page title is the docs page title (prose.css): same face, size and margin, so a page moves between docs and API without the title jumping. */
 .api-page-intro h1,
 #elastic-api-v3 h1 {
-	margin: 0;
+	margin-bottom: 0;
 	padding-top: 0;
-	color: var(--color-heading);
-	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 1.875rem;
-	font-weight: var(--weight-semibold);
-	line-height: 2.25rem;
-	letter-spacing: 0;
 }
 
 .api-page-heading {
@@ -165,9 +159,6 @@
 
 .api-page-toolbar {
 	min-width: 0;
-	margin-bottom: calc(
-		var(--spacing) * 6
-	); /* docs h1 mt-6; API headings set margin: 0 */
 }
 
 .api-pages-nav-toggle {
@@ -197,11 +188,6 @@
 .api-group .api-page-heading {
 	flex-wrap: wrap;
 	align-items: flex-start;
-}
-
-.api-group .api-page-heading > h1 {
-	font-size: var(--text-2xl);
-	line-height: 2rem;
 }
 
 /* The group's intro is the page's lead: a step up from body text, a step quieter in color. */
@@ -508,11 +494,6 @@
 }
 
 @container api-group (min-width: 40rem) {
-	.api-group .api-page-heading > h1 {
-		font-size: 1.875rem;
-		line-height: 2.25rem;
-	}
-
 	.api-group-row {
 		grid-template-columns:
 			var(--api-group-method-column) minmax(12rem, 1fr)
@@ -2977,13 +2958,6 @@ button.example-response-tab:focus-visible {
 	.api-page-columns > * {
 		flex: 1 1 0;
 		min-width: 0;
-	}
-
-	/* The examples are normal page flow: no sticky, no scrolling box. Long examples make the page long. */
-	.layout__rail.api-page-rail {
-		position: static;
-		max-height: none;
-		overflow: visible;
 	}
 
 	#api-examples-panel .api-examples-panel-nav {
