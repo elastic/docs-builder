@@ -23,7 +23,10 @@ public sealed record SiteHeaderModel
 	/// <summary>A dark band, as the Codex header on the boards.</summary>
 	public bool Dark { get; init; }
 
-	public string CssClass => Dark ? "site-header site-header--dark" : "site-header";
+	/// <summary>Leaves the bar out and keeps only the search and Ask AI panels, for a page that brings its own header and opens them from its own buttons.</summary>
+	public bool Bare { get; init; }
+
+	public string CssClass => Bare ? "site-header site-header--bare" : Dark ? "site-header site-header--dark" : "site-header";
 
 	/// <summary>Adds the Ask AI button and panel to the header.</summary>
 	public bool AskAi { get; init; }

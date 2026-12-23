@@ -202,6 +202,77 @@
 	);
 }
 
+/*
+ * Codex wears the same glass and the same roles, with its own light: violet and indigo with a touch of teal where the docs are blue,
+ * teal and pink. The wash and the glow swap on any page that holds the codex landing, so nothing else has to know.
+ */
+:root[data-family='aurora'] {
+	--codex-violet: var(--ds-l, #731dcf) var(--ds-d, #a979ff);
+	--codex-indigo: var(--ds-l, #1750ba) var(--ds-d, #6f8cff);
+	--aurora-codex-wash:
+		radial-gradient(
+			ellipse 60% 55% at 14% 16%,
+			var(--ds-l, rgb(115 29 207 / 26%))
+				var(--ds-d, rgb(138 92 255 / 32%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 50% at 86% 10%,
+			var(--ds-l, rgb(23 80 186 / 24%)) var(--ds-d, rgb(60 110 240 / 30%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 40% 40% at 60% 36%,
+			var(--ds-l, rgb(2 188 183 / 16%)) var(--ds-d, rgb(2 188 183 / 16%)),
+			transparent 70%
+		);
+	--aurora-codex-glow:
+		radial-gradient(
+			ellipse 55% 75% at 18% 105%,
+			var(--ds-l, rgb(115 29 207 / 28%))
+				var(--ds-d, rgb(138 92 255 / 34%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 70% at 80% 108%,
+			var(--ds-l, rgb(23 80 186 / 26%)) var(--ds-d, rgb(60 110 240 / 36%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 35% 50% at 50% 100%,
+			var(--ds-l, rgb(2 188 183 / 16%)) var(--ds-d, rgb(2 188 183 / 18%)),
+			transparent 70%
+		);
+}
+
+:root[data-family='aurora']:has(.codex-landing) {
+	--aurora-wash: var(--aurora-codex-wash);
+	--aurora-glow: var(--aurora-codex-glow);
+}
+
+/*
+ * Textures for the landing pages: a dot field and a fine grid, drawn from the text role so they follow the theme. The landing pages
+ * mask them to fade out at the edges and the bottom, so they sit under the aurora glows and never end in a hard line.
+ */
+:root[data-family='aurora'] {
+	--aurora-pattern-dots: radial-gradient(
+		circle at 1px 1px,
+		color-mix(in oklab, var(--color-text) 24%, transparent) 1px,
+		transparent 1.5px
+	);
+	--aurora-pattern-grid:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, var(--color-text) 10%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--color-text) 10%, transparent) 1px,
+			transparent 1px
+		);
+}
+
 :root[data-family='aurora'] body {
 	background: transparent;
 }

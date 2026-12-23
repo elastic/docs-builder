@@ -145,3 +145,12 @@
 .site-header--dark .site-header__link:hover {
 	border-color: color-mix(in oklab, var(--palette-white) 55%, transparent);
 }
+
+/* A page that brings its own header keeps the panels this one carries, and opens them from its own buttons. */
+.site-header--bare {
+	display: contents;
+}
+
+.site-header--bare .ask-ai__open.ask-ai__open {
+	display: none;
+}

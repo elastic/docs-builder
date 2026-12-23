@@ -70,6 +70,7 @@
 @import '../Components/Pages/Hero/hero.css' layer(ds.components);
 @import './ds/patterns/layout.css' layer(ds.patterns);
 @import './ds/patterns/pages.css' layer(ds.pages);
+@import './ds/patterns/home.css' layer(ds.pages);
 @import './ds/patterns/codex.css' layer(ds.pages);
 @import './ds/patterns/aurora.css' layer(ds.pages);
 @import './ds/patterns/elastic-nav.css';

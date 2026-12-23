@@ -1,4 +1,18 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Chrome.SiteHeader.SiteHeaderModel>
+@if (Model.Bare)
+{
+	<header class="@Model.CssClass" id="site-header" hx-preserve>
+		@if (Model.Search)
+		{
+			@await RenderPartialAsync(_SearchDialog.Create(new SearchDialogModel()))
+		}
+		@if (Model.AskAi)
+		{
+			@await RenderPartialAsync(_AskAi.Create(new AskAiModel { Floating = false, Placeholder = "Ask me anything..." }))
+		}
+	</header>
+	return;
+}
 <header class="@Model.CssClass" id="site-header" hx-preserve>
 	<div class="site-header__inner">
 		@if (Model.PagesMenu)

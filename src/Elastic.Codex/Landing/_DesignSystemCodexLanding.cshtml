@@ -1,34 +1,56 @@
 @inherits RazorSlice<Elastic.Codex.Landing.CodexLandingContent>
 @using Elastic.Codex.Landing
+@using Elastic.Documentation.Site.Components.Primitives.Icon
+@using Elastic.Documentation.Site.Components.Primitives.Kbd
 <section id="elastic-docs-v3" class="codex-landing codex-root-landing">
-	<div class="codex-hero hero-block hero-block--dusk">
-		<div class="band__content codex-hero__inner">
-			<div class="codex-hero__text">
-				<p class="codex-hero__eyebrow">Elastic internal docs</p>
-				<h1 class="codex-hero__title">@Model.Title</h1>
-				<p class="codex-hero__lead">Search, browse and cite documentation from every repository, built the same way and published together.</p>
-				<div class="codex-hero__actions">
-					<a class="btn btn--cta" href="/r/codex-environments/get-started">Add your docs</a>
-					<a class="btn btn--secondary" href="https://elastic.github.io/docs-builder/syntax" target="_blank" rel="noopener">Explore the syntax</a>
-				</div>
-				<dl class="codex-stats">
-					<div><dt>groups</dt><dd>@Model.Groups</dd></div>
-					<div><dt>documentation sets</dt><dd>@Model.DocumentationSets</dd></div>
-					<div><dt>pages</dt><dd>@Model.Pages.ToString("N0")</dd></div>
-				</dl>
+	<div class="codex-hero">
+		<div class="codex-hero__bar">
+			<a class="codex-hero__brand" href="/"><img src="@Model.LogoSrc" alt="Elastic" height="36"></a>
+			<span class="codex-hero__links">
+				<a href="https://github.com/elastic/docs-builder" target="_blank" rel="noopener" aria-label="elastic/docs-builder on GitHub" title="elastic/docs-builder">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_github", Size = IconSize.Medium }))</a>
+				<a href="https://elastic.slack.com/archives/C0JF80CJZ" target="_blank" rel="noopener" aria-label="#docs on Slack" title="#docs">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_slack", Size = IconSize.Medium }))</a>
+			</span>
+		</div>
+		<div class="codex-hero__inner">
+			<h1 class="codex-hero__title">@Model.Title</h1>
+			<p class="codex-hero__lead">Elastic's internal documentation platform. Discover docs, best practices, and resources across all teams and organizations.</p>
+			<div class="codex-ask">
+				<button class="codex-ask__search" type="button" data-search-open hidden>
+					@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
+					<span class="codex-ask__placeholder">Search</span>
+					@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = ["Ctrl", "K"] }))
+				</button>
+				<span class="codex-ask__or" aria-hidden="true">or</span>
+				<button class="btn btn--cta codex-ask__ai" type="button" data-ask-ai-open="ask-ai" hidden>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "sparkles", Size = IconSize.Small }))<span>Ask AI</span></button>
 			</div>
-			<aside class="codex-mcp">
-				<span class="landing__tag">New</span>
-				<h2 class="codex-mcp__title">Connect your agent to codex</h2>
-				<p class="codex-mcp__text">Give an agent search and page access over every docset with the MCP endpoint.</p>
-				<div class="get-started__code codex-mcp__code">
-					<span class="get-started__prompt" aria-hidden="true">$</span>
-					<pre><code class="language-shell">claude mcp add codex --transport http @Model.McpUrl</code></pre>
-					<button class="get-started__copy" type="button" data-copy-text="claude mcp add codex --transport http @Model.McpUrl" hidden>Copy</button>
-				</div>
-				<p class="codex-mcp__note"><a href="/r/codex-environments/how-to/internal-docs-mcp-server">Other agents and details</a></p>
-			</aside>
+			<p class="codex-hero__actions">
+				<a href="/r/codex-environments/get-started">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "plus", Size = IconSize.Small }))Add your docs</a>
+				<a href="https://elastic.github.io/docs-builder/syntax" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "code", Size = IconSize.Small }))Explore the syntax</a>
+			</p>
+			<div class="codex-mcp">
+				<a class="codex-mcp__pill" href="/r/codex-environments/how-to/internal-docs-mcp-server" title="Connect AI assistants to search internal docs">
+					<span class="codex-mcp__tag">New</span>
+					<span class="codex-mcp__url">@Model.McpUrl</span>
+				</a>
+			</div>
+			<dl class="codex-stats">
+				<div>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cluster", Size = IconSize.Small }))<dd>@Model.Groups</dd><dt>groups</dt></div>
+				<div>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "app_notebook", Size = IconSize.Small }))<dd>@Model.DocumentationSets</dd><dt>documentation sets</dt></div>
+				<div>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "documents", Size = IconSize.Small }))<dd>@Model.Pages.ToString("N0")</dd><dt>pages</dt></div>
+			</dl>
 		</div>
 	</div>
 	@await RenderPartialAsync(_DesignSystemCodexSections.Create(Model.Sections))
+	<div class="codex-end">
+		<div class="codex-end__inner">
+			<div>
+				<h2 class="codex-end__title">Have docs of your own?</h2>
+				<p class="codex-end__text">Publish a repository to codex in a few minutes, and give your agents the same access through the MCP endpoint.</p>
+			</div>
+			<div class="codex-end__actions">
+				<a class="btn btn--cta" href="/r/codex-environments/get-started">Add your docs</a>
+				<a class="btn btn--secondary" href="/r/codex-environments/how-to/internal-docs-mcp-server">Connect your agent</a>
+			</div>
+		</div>
+	</div>
 </section>
