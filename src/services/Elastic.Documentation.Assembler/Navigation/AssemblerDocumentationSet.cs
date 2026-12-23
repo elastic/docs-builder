@@ -76,6 +76,7 @@ public record AssemblerDocumentationSet
 		var buildContext = new BuildContext(context.Collector, docFs, configurationContext)
 		{
 			AvailableExporters = availableExporters,
+			StaticAssetExtraction = context.StaticAssetExtraction,
 			UrlPathPrefix = env.PathPrefix,
 			Force = true,
 			AllowIndexing = env.AllowIndexing,

@@ -322,6 +322,12 @@ public partial class DocumentationGenerator
 			return;
 		}
 
+		if (Context.StaticAssetExtraction is { } claim && !claim.TryClaim())
+		{
+			_logger.LogDebug("Skipping static asset extraction (another documentation set of the build copies them)");
+			return;
+		}
+
 		_logger.LogInformation($"Copying static files to output directory");
 		var assembly = typeof(EmbeddedOrPhysicalFileProvider).Assembly;
 		const string prefix = "Elastic.Documentation.Site._static.";
