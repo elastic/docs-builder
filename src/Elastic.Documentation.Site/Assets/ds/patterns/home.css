@@ -585,3 +585,82 @@
 		0 0 0.6rem color-mix(in oklab, var(--color-accent) 55%, transparent)
 	);
 }
+
+/* The API catalog: the title carries the section's docs-bar icon, the lede sits under it, and a request sample takes the slab's place. */
+.home__eyebrow--icon {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.home__lead {
+	max-width: 36rem;
+	margin: var(--space-4) 0 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-lg);
+	line-height: 1.55;
+}
+
+.home__code--sample {
+	padding: var(--space-5);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-overlay);
+}
+
+.api-home .api-catalog-finder {
+	margin-top: var(--space-6);
+}
+
+.home__api-icon {
+	display: inline-flex;
+	width: 2rem;
+	height: 2rem;
+	filter: drop-shadow(
+		0 0 0.6rem color-mix(in oklab, var(--color-accent) 40%, transparent)
+	);
+}
+
+.home__api-icon svg {
+	width: 100%;
+	height: 100%;
+}
+
+/* A Serverless variant hangs under its parent on a connector, with a smaller cloud and its own description. */
+.home__row--variant {
+	position: relative;
+	margin-left: calc(2rem + var(--space-4));
+}
+
+.home__row--variant::before {
+	content: '';
+	position: absolute;
+	left: calc(-1 * var(--space-5));
+	top: calc(-1 * var(--space-3));
+	width: var(--space-4);
+	height: calc(50% + var(--space-3));
+	border-bottom: 1.5px solid var(--color-border-strong);
+	border-left: 1.5px solid var(--color-border-strong);
+	border-bottom-left-radius: var(--radius-md);
+}
+
+.home__variant-icon {
+	display: inline-flex;
+	color: var(--color-success);
+	filter: drop-shadow(
+		0 0 0.5rem color-mix(in oklab, var(--color-success) 50%, transparent)
+	);
+}
+
+.home__row--variant .home__row-text strong {
+	font-size: var(--text-sm);
+}
+
+.api-home-body {
+	padding-bottom: var(--rhythm-section);
+}
+
+/* The close sits in the catalog's width-limited container, so it breaks out to the full width the band needs. */
+.api-home-body + .home__end {
+	width: 100vw;
+	margin-inline: calc(50% - 50vw);
+}

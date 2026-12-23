@@ -1,5 +1,7 @@
 @inherits RazorSlice<Elastic.ApiExplorer.Landing.ApiCatalogViewModel>
 @using Elastic.ApiExplorer.Landing;
+@using Elastic.Documentation.Site.Components.Primitives.Button
+@using Elastic.Documentation.Svg
 @implements IUsesLayout<Elastic.ApiExplorer._CatalogLayout, Elastic.ApiExplorer.Infrastructure.ApiLayoutViewModel>
 @functions {
 	public ApiLayoutViewModel LayoutModel => Model.CreateGlobalLayoutModel();
@@ -12,16 +14,33 @@
 		{
 			if (Model.Settings.Features.NavigationPreviewEnabled)
 			{
-				@* The same intro as the landing page: the eyebrow, the title in the display face and the lead, on the hero gradient. *@
-				<section class="landing__hero" id="hero">
-					<div class="band__content landing__inner landing__hero-text">
-						<p class="landing__eyebrow">Reference</p>
-						<h1 class="landing__title">@ApiCatalog.PageTitle</h1>
-						<p class="landing__lead">@ApiCatalog.PageLede</p>
-						@if (LayoutModel.ShowJumpToPage)
-						{
-							<div class="api-catalog-finder"><navigation-search type="api" variant="hero"></navigation-search></div>
-						}
+				@* The same intro as the landing page: the section's own icon and name, the title in the display face, the lede, the
+				   finder, and a sample of what a request looks like. The dot field and glow come from the .home block. *@
+				<section class="home api-home" id="hero">
+					<div class="home__inner home__hero">
+						<div class="home__hero-grid">
+							<div class="home__hero-text">
+								<p class="home__eyebrow home__eyebrow--icon">@(new HtmlString(EuiSvgIcons.GetIcon("code", "icon icon--sm") ?? ""))API reference</p>
+								<h1 class="home__title">@ApiCatalog.PageTitle</h1>
+								<p class="home__lead">@ApiCatalog.PageLede</p>
+								@if (LayoutModel.ShowJumpToPage)
+								{
+									<div class="api-catalog-finder"><navigation-search type="api" variant="hero"></navigation-search></div>
+								}
+							</div>
+							<div class="home__code home__code--sample" aria-hidden="true">
+								<pre><code><span class="home__c"># Each product has its own endpoint and its own key</span>
+<span class="home__c"># Elasticsearch</span>
+<span class="home__k">GET</span> https://&lt;cluster&gt;/_search
+Authorization: ApiKey $ES_API_KEY
+<span class="home__c"># Kibana</span>
+<span class="home__k">GET</span> https://&lt;kibana&gt;/api/status
+Authorization: ApiKey $KIBANA_API_KEY
+<span class="home__c"># Elastic Cloud</span>
+<span class="home__k">GET</span> https://api.elastic-cloud.com/api/v1/deployments
+Authorization: ApiKey $CLOUD_API_KEY</code></pre>
+							</div>
+						</div>
 					</div>
 				</section>
 				return Task.CompletedTask;
@@ -55,6 +74,65 @@
 	var cardHeadingLevel = Model.Groups.Any(g => g.Title is not null) ? 3 : 2;
 	var catalogClass = Model.Settings.Features.NavigationPreviewEnabled ? "api-catalog band band--soft band--wash-b" : "api-catalog";
 }
+@if (Model.Settings.Features.NavigationPreviewEnabled)
+{
+	var prefix = Model.Settings.UrlPathPrefix ?? "";
+	<section id="elastic-docs-v3" class="api-home-body">
+		@for (var i = 0; i < Model.Groups.Count; i++)
+		{
+			var group = Model.Groups[i];
+			var (label, blurb) = group.Title switch
+			{
+				"Elastic Stack" => ("Elastic Stack", "Query and configure the stack."),
+				"Orchestration" => ("Orchestration", "Deploy and operate Elastic."),
+				null => ("APIs", "Every API documented here."),
+				var other => (other, "")
+			};
+			<section class="home__section">
+				<div class="home__label">
+					<h2 class="home__heading" id="api-catalog-group-@i">@label</h2>
+					@if (blurb.Length > 0)
+					{
+						<p>@blurb</p>
+					}
+				</div>
+				<div class="home__body">
+					<div class="home__rows">
+						@foreach (var featured in group.Featured)
+						{
+							@(await RenderPartialAsync<_ApiCatalogRow, ApiCatalogRow>(new ApiCatalogRow(featured)))
+							@if (group.TryGetVariant(featured, out var variant))
+							{
+								@(await RenderPartialAsync<_ApiCatalogRow, ApiCatalogRow>(new ApiCatalogRow(variant, IsVariant: true)))
+							}
+						}
+						@foreach (var other in group.Unattached)
+						{
+							@(await RenderPartialAsync<_ApiCatalogRow, ApiCatalogRow>(new ApiCatalogRow(other)))
+						}
+					</div>
+				</div>
+			</section>
+		}
+	</section>
+	@if (Model.Settings.BuildType == BuildType.Assembler)
+	{
+		<section class="home__end">
+			<div class="home__inner home__end-inner">
+				<div>
+					<h2 class="home__end-title">Looking for guides instead?</h2>
+					<p class="home__end-text">Walk through a task step by step, or browse reference for settings and schemas.</p>
+				</div>
+				<div class="home__end-actions">
+					@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Open the guides", Href = prefix + "/", Variant = ButtonVariant.Cta }))
+					@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Browse reference", Href = prefix + "/reference/", Variant = ButtonVariant.Secondary }))
+				</div>
+			</div>
+		</section>
+	}
+}
+else
+{
 <section id="elastic-docs-v3" class="@catalogClass">
 	@for (var i = 0; i < Model.Groups.Count; i++)
 	{
@@ -98,3 +176,4 @@
 		</section>
 	}
 </section>
+}

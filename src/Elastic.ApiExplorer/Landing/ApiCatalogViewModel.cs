@@ -38,6 +38,9 @@ internal sealed record ApiCatalogEntryGroup(string? Title, bool Grouped, ApiCata
 	public ApiCatalogEntry[] Entries => [.. Featured, .. Others];
 }
 
+/// <summary>Input for a row on the navigation-preview catalog. A variant (Serverless) sits under its parent.</summary>
+public sealed record ApiCatalogRow(ApiCatalogItem Item, bool IsVariant = false);
+
 public enum ApiCatalogCardKind
 {
 	/// <summary>The full-size card.</summary>

@@ -1735,7 +1735,7 @@
 
 /* Search: a glass dialog and a soft pill for the selected result. */
 [data-family='aurora'] .search-dialog::backdrop {
-	background: color-mix(in oklab, var(--color-heading) 30%, transparent);
+	background: var(--color-scrim);
 	-webkit-backdrop-filter: blur(0.25rem);
 	backdrop-filter: blur(0.25rem);
 }
