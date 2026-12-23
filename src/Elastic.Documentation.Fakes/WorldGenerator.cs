@@ -375,10 +375,10 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		var guides = GetStarted.Concat(narrative.Sections).ToArray();
 		var phantoms = "phantoms:\n  - toc: docs-content://\n";
 
-		string Reference(int indent)
+		string Reference(int indent, string layout = "")
 		{
 			var pad = new string(' ', indent);
-			return $"{pad}- toc: reference\n{pad}  path_prefix: reference\n"
+			return $"{pad}- toc: reference\n{pad}  path_prefix: reference\n{layout}"
 				+ (roots.Length > 0
 					? $"{pad}  children:\n"
 						+ string.Concat(roots.Select(r => Node(r, "reference", repositories, parents, islands, indent + 4)))
@@ -396,7 +396,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ "toc:\n  - section: Guides\n    children:\n"
 			+ string.Concat(guides.Select(g => Guide(g, narrative, 6)))
 			+ "  - section: Reference\n    children:\n"
-			+ Reference(6)
+			+ Reference(6, "        layout: directory\n")
 			+ "  - section: Troubleshoot\n    children:\n"
 			+ Guide("troubleshoot", narrative, 6)
 			+ "  - section: Release notes\n    children:\n      - toc: release-notes\n"

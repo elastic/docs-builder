@@ -104,6 +104,14 @@ public interface IAssignableNavigationTitle
 	string? NavigationTitleOverride { get; set; }
 }
 
+/// <summary>
+/// Optional assembler-side layout for the index page of a node (<c>layout:</c> on a <c>navigation.yml</c> entry). It wins over the page's frontmatter.
+/// </summary>
+public interface IAssignablePageLayout
+{
+	string? PageLayoutOverride { get; set; }
+}
+
 public interface IRootNavigationItem<out TIndex, out TChildNavigation> : INodeNavigationItem<TIndex, TChildNavigation>, IAssignableChildrenNavigation where TIndex : INavigationModel where TChildNavigation : INavigationItem
 {
 	bool IsUsingNavigationDropdown { get; }

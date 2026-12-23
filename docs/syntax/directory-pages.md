@@ -4,7 +4,9 @@ A directory page is the index of a section. It lists the entries of its own part
 
 ## Enable the layout
 
-Set `layout: directory` in the page frontmatter, and give the page a `description`:
+Give the page a `description`, then set the layout in one of two places.
+
+In the page frontmatter:
 
 ```yaml
 ---
@@ -12,6 +14,16 @@ layout: directory
 description: Explore the reference documentation for the Elastic Stack.
 ---
 ```
+
+Or on a `toc:` entry in `navigation_preview.yml`, so the site's navigation decides and the docset needs no change:
+
+```yaml
+- toc: reference
+  path_prefix: reference
+  layout: directory
+```
+
+The navigation file wins over the frontmatter. `directory` is the only value the navigation file accepts; anything else is an error.
 
 ## What the page shows
 

@@ -28,6 +28,22 @@ public static class DirectoryEntries
 		];
 	}
 
+	/// <summary>
+	/// The layout of the page: the one the navigation file names for the section the page indexes, otherwise the one in its frontmatter.
+	/// </summary>
+	public static MarkdownPageLayout? LayoutOf(MarkdownPageLayout? frontMatter, INavigationItem current)
+	{
+		var node = current as IAssignablePageLayout
+			?? (current.Parent is INodeNavigationItem<INavigationModel, INavigationItem> parent && ReferenceEquals(parent.Index, current)
+				? parent as IAssignablePageLayout
+				: null);
+		return node?.PageLayoutOverride switch
+		{
+			"directory" => MarkdownPageLayout.Directory,
+			_ => frontMatter
+		};
+	}
+
 	/// <summary>The link to the site's API section when the navigation declares one, so a site without APIs shows no callout.</summary>
 	public static string? ApiUrl(TopNavRenderModel? topNav) =>
 		topNav?.Items.OfType<TopNavLinkItem>().FirstOrDefault(link => link.Title == "APIs")?.Url;

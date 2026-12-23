@@ -22,7 +22,6 @@
 	{
 		@await RenderPartialAsync(_DesignSystemHeader.Create(Model))
 	}
-	@await RenderPartialAsync(_ApiBetaBanner.Create(Model))
 	<div id="main-container" class="api-catalog-shell">
 		@await RenderSectionAsync(ApiCatalog.HeroSection)
 		<main id="content-container" class="layout layout--single api-catalog">
