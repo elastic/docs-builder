@@ -159,8 +159,24 @@
 	cursor: pointer;
 }
 
-.nav-tree__chevron .icon {
+/* The chevron of a folder is drawn here and not as an inline icon: a sidebar repeats it for every folder in the island,
+   on every page of it. */
+.nav-tree__chevron::before,
+.nav-tree__row--heading::after {
+	content: '';
+	display: block;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	background: currentcolor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z' clip-rule='evenodd'/%3E%3C/svg%3E")
+		center / contain no-repeat;
 	rotate: -90deg;
+}
+
+.nav-tree__row--heading::after {
+	margin-left: auto;
+	color: var(--color-text-muted);
 }
 
 .nav-tree__row:hover {
@@ -190,15 +206,9 @@
 	}
 }
 
-.nav-tree__toggle:checked ~ .nav-tree__row .nav-tree__chevron .icon,
-.nav-tree__toggle:checked ~ .nav-tree__row--heading .icon {
+.nav-tree__toggle:checked ~ .nav-tree__row .nav-tree__chevron::before,
+.nav-tree__toggle:checked ~ .nav-tree__row--heading::after {
 	rotate: 0deg;
-}
-
-.nav-tree__row--heading > .icon {
-	margin-left: auto;
-	rotate: -90deg;
-	color: var(--color-text-muted);
 }
 
 .nav-tree__link--external > .icon,

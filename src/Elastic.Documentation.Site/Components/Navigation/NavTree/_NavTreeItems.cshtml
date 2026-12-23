@@ -40,7 +40,6 @@
 					<input class="nav-tree__toggle" type="checkbox" id="@item.Id" data-nav-toggle>
 					<label class="nav-tree__row nav-tree__row--heading" for="@item.Id">
 						@await RenderPartialAsync(_NavTreeLabel.Create(item))
-						@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_down", Size = IconSize.Small }))
 					</label>
 				}
 				else
@@ -62,9 +61,7 @@
 					<a class="nav-tree__link" href="@item.Url">@await RenderPartialAsync(_NavTreeLabel.Create(item))</a>
 					@if (item.ShowToggle)
 					{
-						<label class="nav-tree__chevron" for="@item.Id" aria-hidden="true">
-							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_down", Size = IconSize.Small }))
-						</label>
+						<label class="nav-tree__chevron" for="@item.Id" aria-hidden="true"></label>
 					}
 				</div>
 				<ul class="nav-tree__children">
