@@ -45,6 +45,23 @@ public class CodeBlockArgumentsClassTests
 	}
 
 	[Test]
+	public void TryParse_FocusRanges_ReadsRangesSeparatedBySpaces()
+	{
+		var outcome = CodeBlockArguments.TryParse("callouts=false, focus=12-20 1-3 7", out var parsedArgs);
+
+		outcome.Should().BeTrue();
+		parsedArgs!.UseCallouts.Should().BeFalse();
+		string.Join(' ', parsedArgs.Focus).Should().Be("1-3 7 12-20");
+	}
+
+	[Test]
+	[Arguments("focus=")]
+	[Arguments("focus=0-3")]
+	[Arguments("focus=5-2")]
+	[Arguments("focus=a-b")]
+	public void TryParse_InvalidFocus_Fails(string arguments) => CodeBlockArguments.TryParse(arguments, out _).Should().BeFalse();
+
+	[Test]
 	public void ParsesPartiallyAndUsesDefaultOtherwise()
 	{
 		const string codeBlockArguments = "callouts=false";
@@ -231,4 +248,50 @@ public class MultipleArguments() : CodeBlockArgumentsTests(
 
 	[Test]
 	public void HasNoErrors() => Collector.Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
+}
+
+[InheritsTests]
+public class FocusPastTheLastLine() : CodeBlockArgumentsTests("python", "focus=2-9", """
+	import os
+	print(os.name)
+	""")
+{
+	[Test]
+	public void ReportsTheLineCount() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error {repo}/docs/index.md:3 focus=2-9 points past the last line: the code block has 2 lines.");
+}
+
+[InheritsTests]
+public class FocusOnEveryLine() : CodeBlockArgumentsTests("python", "focus=1-2", """
+	import os
+	print(os.name)
+	""")
+{
+	[Test]
+	public void WarnsThatNothingIsHidden() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("warning {repo}/docs/index.md:3 focus=1-2 covers every line, so no line is hidden. Remove the argument.");
+
+	// Flag off, the legacy view ignores the focus, so existing output cannot change.
+	[Test]
+	public void LegacyViewShowsEveryLine() =>
+		Html.Should().MatchInlineHtmlSnapshot(
+			"""
+		<div class="highlight-python notranslate">
+			<div class="highlight">
+				<pre><code class="language-python">import os
+		print(os.name)
+		</code>		</pre>
+			</div>
+		</div>
+		""",
+			DocsHtml.Body()
+		);
 }

@@ -115,9 +115,24 @@ public class EnhancedCodeBlockParser : FencedBlockParserBase<EnhancedCodeBlock>
 			ProcessContributorsDirective(contributorsBlock, lines, context);
 		// A schema's fenced JSON is data; substitutions and callouts must not change its contents.
 		else if (codeBlock.Parent is not SchemaTreeBlock)
+		{
 			ProcessCodeBlock(lines, language, codeBlock, context);
+			ValidateFocus(codeBlock);
+		}
 
 		return base.Close(processor, block);
+	}
+
+	private static void ValidateFocus(EnhancedCodeBlock codeBlock)
+	{
+		if (codeBlock.Focus.Count == 0)
+			return;
+		var lineCount = codeBlock.RenderedLineCount();
+		var last = codeBlock.Focus.Max(r => r.To);
+		if (last > lineCount)
+			codeBlock.EmitError($"focus={codeBlock.FocusAttribute} points past the last line: the code block has {lineCount} lines.");
+		else if (codeBlock.Focus.Sum(r => r.To - r.From + 1) >= lineCount)
+			codeBlock.EmitWarning($"focus={codeBlock.FocusAttribute} covers every line, so no line is hidden. Remove the argument.");
 	}
 
 	private static void ProcessAppliesToDirective(AppliesToDirective appliesToDirective, StringLineGroup lines)
@@ -180,6 +195,8 @@ public class EnhancedCodeBlockParser : FencedBlockParserBase<EnhancedCodeBlock>
 			);
 		else
 			codeBlockArgs = codeArgs;
+
+		codeBlock.Focus = codeBlockArgs.Focus;
 
 		// Process console blocks with multiple API segments
 		if (language == "console")

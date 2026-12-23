@@ -35,7 +35,7 @@ url: {origin}/syntax/code
 >   - input#312FCD6F
 >   - input#3B0B6DC9
 >   - input#2FF53299
-> [serious] color-contrast: Text contrast meets WCAG AA (4.5:1, or 3:1 for large text) (28 nodes)
+> [serious] color-contrast: Text contrast meets WCAG AA (4.5:1, or 3:1 for large text) (34 nodes)
 >   - span.css-16juuyo (3.15:1)
 >   - span.css-n4hum7 (3.15:1)
 >   - span.hljs-keyword (4.38:1)
@@ -46,6 +46,12 @@ url: {origin}/syntax/code
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-keyword (4.38:1)
+>   - span.hljs-built_in (4.38:1)
 >   - span.hljs-section (4.38:1)
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
@@ -64,7 +70,8 @@ url: {origin}/syntax/code
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
 >   - span.hljs-keyword (4.38:1)
-> [critical] image-alt: Images need alternative text (alt), or alt="" when decorative (33 nodes)
+> [critical] image-alt: Images need alternative text (alt), or alt="" when decorative (34 nodes)
+>   - svg.size-6
 >   - svg.size-6
 >   - svg.size-6
 >   - svg.size-6

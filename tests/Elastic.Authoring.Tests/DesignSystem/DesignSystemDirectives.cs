@@ -279,8 +279,15 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-json">{ "size": 10 }
@@ -290,8 +297,15 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">YAML</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-yaml">cluster.name: docs<span style="display: inline-block; width: 1ch"></span><span class="code-callout" data-index="1"></span>
@@ -388,6 +402,77 @@ public class PageShellComponents : DesignSystemDirectiveTest
 	public async Task NoLegacyHeader() => await Docs.DoesNotConvertToContainingHtml("<elastic-docs-header");
 }
 
+public class FocusedCodeBlock : DesignSystemDirectiveTest
+{
+	protected override string Markdown =>
+		"""
+		```python focus=3
+		import os
+		client = connect()
+		print(client.info())
+		```
+		""";
+
+	[Test, DisplayName("renders the focus ranges and a copy menu")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+			<figure class="code-block notranslate" data-language="python" data-focus="3">
+				<figcaption class="code-block__header">
+					<span class="code-block__language">Python</span>
+					<div class="code-block__view" role="group" aria-label="Lines to show" data-focus-view="" hidden="">
+						<button class="code-block__view-option" type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
+						<button class="code-block__view-option" type="button" aria-pressed="false" data-focus-view-option="full">All lines</button>
+					</div>
+					<div class="code-block__copy-group" data-copy-group="">
+						<button class="code-block__copy" type="button" data-copy="shown" hidden="">
+							<span class="code-block__copy-label">
+								<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+									<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+								</svg>Copy</span>
+							<span class="code-block__copied-label" aria-live="polite">
+								<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M20 6 9 17l-5-5"></path>
+								</svg>Copied</span>
+						</button>
+						<button class="code-block__copy-more" type="button" data-copy-menu="" aria-expanded="false" aria-label="More copy options" hidden="">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="m6 9 6 6 6-6"></path>
+							</svg>
+						</button>
+						<div class="code-block__copy-menu" data-copy-menu-list="" hidden="">
+							<button class="code-block__copy-option" type="button" data-copy="shown">
+								<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+									<circle cx="12" cy="12" r="3"></circle>
+								</svg>
+								<span class="code-block__copy-option-text">
+									<span class="code-block__copy-option-label">Copy shown lines</span>
+									<span class="code-block__copy-option-hint">The lines on screen</span>
+								</span>
+							</button>
+							<button class="code-block__copy-option" type="button" data-copy="full">
+								<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="m5 3 14 9-14 9V3Z"></path>
+								</svg>
+								<span class="code-block__copy-option-text">
+									<span class="code-block__copy-option-label">Copy full example</span>
+									<span class="code-block__copy-option-hint">Every line, ready to run</span>
+								</span>
+							</button>
+						</div>
+					</div>
+				</figcaption>
+				<pre class="code-block__pre"><code class="language-python">import os
+			client = connect()
+			print(client.info())
+			</code></pre>
+			</figure>
+			"""
+		);
+}
+
 public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 {
 	protected override string Markdown =>
@@ -409,8 +494,15 @@ public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-apiheader">GET /_search</code>
