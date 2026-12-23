@@ -152,6 +152,11 @@
 	min-width: 0;
 }
 
+/* The rail is a docs rail (layout.css: sticky, level with the title); its cards shrink to the width the column handle sets. */
+.layout__rail.api-page-rail > * {
+	min-width: 0;
+}
+
 /* Docs reading measure (--max-text-width): group-page intros and the product landing text. */
 .docs-measure {
 	max-width: var(--max-text-width);
