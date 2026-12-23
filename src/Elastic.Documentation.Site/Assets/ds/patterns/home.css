@@ -493,12 +493,21 @@
 	font-weight: var(--weight-semibold);
 }
 
-/* The close: the aurora glow that lights the footer rises behind the call to action, so the page ends on colour. */
+/* The close: a full-width band of teal line work and glow runs behind the call to action, apart from the page glow. */
 .home__end {
+	position: relative;
+	isolation: isolate;
 	margin-top: var(--rhythm-section);
 	padding-block: var(--rhythm-band);
-	background: var(--aurora-glow);
-	mask-image: linear-gradient(transparent, black 40%, black 70%, transparent);
+}
+
+.home__end::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: var(--aurora-cta-lines), var(--aurora-cta-glow);
+	mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
 }
 
 .home__end-inner {
@@ -565,4 +574,14 @@
 	margin: 0 0 var(--space-2);
 	color: var(--color-text-muted);
 	font-size: var(--text-sm);
+}
+
+/* Icons sit bare with a soft glow, as on the cards: no tile behind them. */
+.home .icon-box {
+	border: 0;
+	background: none;
+	color: var(--color-accent);
+	filter: drop-shadow(
+		0 0 0.6rem color-mix(in oklab, var(--color-accent) 55%, transparent)
+	);
 }
