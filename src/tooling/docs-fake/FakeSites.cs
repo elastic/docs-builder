@@ -134,8 +134,11 @@ public static class FakeSites
 		IReadOnlyList<string> files,
 		IEnumerable<Diagnostic> diagnostics,
 		IDisposable? resources = null
-	) =>
-		new()
+	)
+	{
+		// the host passes the request path on: only what the build wrote is served, never a path that climbs out of the folder
+		var known = files.ToHashSet(StringComparer.Ordinal);
+		return new FakeSite
 		{
 			Resources = resources,
 			Kind = kind,
@@ -143,6 +146,7 @@ public static class FakeSites
 			StartPath = startPath,
 			Files = files,
 			Errors = [.. diagnostics.Where(d => d.Severity == Severity.Error).Select(d => d.Message)],
-			Read = path => fileSystem.File.Exists($"{root}/{path}") ? fileSystem.File.ReadAllBytes($"{root}/{path}") : null
+			Read = path => known.Contains(path) ? fileSystem.File.ReadAllBytes($"{root}/{path}") : null
 		};
+	}
 }
