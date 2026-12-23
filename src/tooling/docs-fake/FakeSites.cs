@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using Elastic.Documentation.Diagnostics;
@@ -10,7 +11,7 @@ using Elastic.Documentation.Fakes;
 namespace Documentation.Fake;
 
 /// <summary>A fake site that lives in memory: what it contains, where to start, and what its build reported.</summary>
-public sealed class FakeSite
+public sealed class FakeSite : IDisposable
 {
 	public required string Kind { get; init; }
 	public required string Description { get; init; }
@@ -24,6 +25,11 @@ public sealed class FakeSite
 	public required IReadOnlyList<string> Errors { get; init; }
 
 	public required Func<string, byte[]?> Read { get; init; }
+
+	/// <summary>What to release with the site: the scratch folder of a build that wrote to disk.</summary>
+	public IDisposable? Resources { get; init; }
+
+	public void Dispose() => Resources?.Dispose();
 }
 
 /// <summary>Builds the fake sites of one set of options, in memory, with the real builds.</summary>
@@ -31,9 +37,16 @@ public static class FakeSites
 {
 	public static readonly string[] Kinds = ["assembler", "codex", "isolated", "changelog"];
 
-	public static async Task<FakeSite> BuildAsync(string kind, FakeOptions options, Cancel ct) => kind switch
+	/// <summary>The store a build writes to unless told otherwise: an extra-large world is too big to keep its pages in memory.</summary>
+	public static OutputStore StoreFor(FakeOptions options, bool scratch) =>
+		scratch || options.Size == WorldSize.ExtraLarge ? OutputStore.Scratch : OutputStore.Memory;
+
+	public static async Task<FakeSite> BuildAsync(string kind, FakeOptions options, Cancel ct) =>
+		await BuildAsync(kind, options, OutputStore.Memory, ct);
+
+	public static async Task<FakeSite> BuildAsync(string kind, FakeOptions options, OutputStore store, Cancel ct) => kind switch
 	{
-		"assembler" => await AssemblerAsync(options, ct),
+		"assembler" => await AssemblerAsync(options, store, ct),
 		"codex" => await CodexAsync(options, ct),
 		"isolated" => await IsolatedAsync(options, ct),
 		"changelog" => Changelog(options),
@@ -42,18 +55,19 @@ public static class FakeSites
 
 	public static FakeWorld WorldOf(string kind, FakeOptions options) => options.Build(crossLinks: kind == "assembler");
 
-	private static async Task<FakeSite> AssemblerAsync(FakeOptions options, Cancel ct)
+	private static async Task<FakeSite> AssemblerAsync(FakeOptions options, OutputStore store, Cancel ct)
 	{
 		var world = options.Build(crossLinks: true);
-		var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
+		var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products, store);
 		return FromFiles(
 			"assembler",
 			"The assembled site: every product is a repository, and cross links resolve through a fake link index.",
 			"/docs/",
-			site.FileSystem,
+			site.Output,
 			site.OutputRoot,
 			site.Files,
-			site.Diagnostics
+			site.Diagnostics,
+			site.Scratch
 		);
 	}
 
@@ -115,13 +129,15 @@ public static class FakeSites
 		string kind,
 		string description,
 		string startPath,
-		MockFileSystem fileSystem,
+		IFileSystem fileSystem,
 		string root,
 		IReadOnlyList<string> files,
-		IEnumerable<Diagnostic> diagnostics
+		IEnumerable<Diagnostic> diagnostics,
+		IDisposable? resources = null
 	) =>
 		new()
 		{
+			Resources = resources,
 			Kind = kind,
 			Description = description,
 			StartPath = startPath,

@@ -35,6 +35,7 @@ Each named command generates the world, builds it with the real build (the assem
 | `--syntax` | `none`, `some` (default) or `all`: pieces of the syntax guide on the pages. |
 | `--no-api`, `--no-layouts`, `--no-random-versions` | Leave out the OpenAPI documents, the hub, not-found and redirect pages, or the versions from the seed. |
 | `--output` | Also write the site to this folder. With no command, `all` writes every site and a manifest. |
+| `--scratch` | `assembler` only: write the pages to a temporary folder that is deleted at the end, instead of keeping them in memory. Always on with `--extra-large`, whose pages are too big to keep. |
 | `--serve`, `--port` | Serve the site from memory. |
 
 | Size | Products | Pages per repository |

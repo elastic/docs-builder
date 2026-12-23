@@ -99,6 +99,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="noLayouts">Leave out the hub pages, the not-found page and the redirects that move anchors.</param>
 	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer.</param>
 	/// <param name="output">Also write the site to this folder.</param>
+	/// <param name="scratch">Write the pages to a temporary folder that is deleted at the end, not to memory. Always on for an extra-large world.</param>
 	/// <param name="serve">Serve the site at <c>http://localhost:4000</c> until stopped.</param>
 	/// <param name="port">Port to serve on. Default: 4000.</param>
 	[CommandIntent(Intent.Idempotent)]
@@ -120,6 +121,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool noLayouts = false,
 		bool noRandomVersions = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		bool scratch = false,
 		bool serve = false,
 		int port = 4000,
 		CancellationToken ct = default
@@ -142,6 +144,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			output,
 			serve,
 			port,
+			scratch,
 			ct
 		);
 
@@ -191,6 +194,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			output,
 			serve,
 			port,
+			false,
 			ct
 		);
 
@@ -240,6 +244,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			output,
 			serve,
 			port,
+			false,
 			ct
 		);
 
@@ -365,9 +370,21 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			!noLayouts
 		);
 		var sites = new List<FakeSite>();
-		foreach (var kind in FakeSites.Kinds)
-			sites.Add(await FakeSites.BuildAsync(kind, options, ct));
-		var manifest = WriteAll(options, sites, output.FullName);
+		try
+		{
+			foreach (var kind in FakeSites.Kinds)
+				sites.Add(await FakeSites.BuildAsync(kind, options, FakeSites.StoreFor(options, false), ct));
+			return Report(WriteAll(options, sites, output.FullName));
+		}
+		finally
+		{
+			foreach (var site in sites)
+				site.Dispose();
+		}
+	}
+
+	private int Report(SnapshotManifest manifest)
+	{
 		foreach (var error in manifest.Sites.SelectMany(s => s.Errors.Select(e => $"{s.Kind}: {e}")))
 			_logger.LogError("{Message}", error);
 		return manifest.Sites.Any(s => s.Errors.Count > 0) ? 1 : 0;
@@ -380,10 +397,10 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		return manifest;
 	}
 
-	private async Task<int> RunAsync(string kind, FakeOptions options, DirectoryInfo? output, bool serve, int port, Cancel ct)
+	private async Task<int> RunAsync(string kind, FakeOptions options, DirectoryInfo? output, bool serve, int port, bool scratch, Cancel ct)
 	{
 		var world = FakeSites.WorldOf(kind, options);
-		var site = await FakeSites.BuildAsync(kind, options, ct);
+		using var site = await FakeSites.BuildAsync(kind, options, FakeSites.StoreFor(options, scratch), ct);
 		_logger.LogInformation(
 			"Built a {Size} fake {Kind} (seed {Seed}): {Products} products, {Pages} pages, {Links} cross links, {Files} files",
 			world.Size,

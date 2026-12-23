@@ -249,12 +249,13 @@ public class AssemblerBuildService(
 	)
 	{
 		var pathPrefixedOutputFolder = context.OutputWithPathPrefixDirectory;
-		var llmsTxtPath = context.ReadFileSystem.Path.Join(pathPrefixedOutputFolder.FullName, "llms.txt");
+		// the file is the build's own output, so it is read back from where it was written
+		var llmsTxtPath = context.WriteFileSystem.Path.Join(pathPrefixedOutputFolder.FullName, "llms.txt");
 
-		if (!context.ReadFileSystem.File.Exists(llmsTxtPath))
+		if (!context.WriteFileSystem.File.Exists(llmsTxtPath))
 			return; // No llms.txt file to enhance
 
-		var existingContent = await context.ReadFileSystem.File.ReadAllTextAsync(llmsTxtPath, ctx);
+		var existingContent = await context.WriteFileSystem.File.ReadAllTextAsync(llmsTxtPath, ctx);
 		// Assembler always uses the production URL as canonical base URL
 		var canonicalBaseUrl = new Uri(context.Environment.Uri);
 		var navigationSections = enhancer.GenerateNavigationSections(navigation, canonicalBaseUrl);
