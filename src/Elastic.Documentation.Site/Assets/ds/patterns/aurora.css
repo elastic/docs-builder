@@ -88,7 +88,15 @@
  * in, pill for state and choice (chips, badges, tabs, switches).
  */
 :root[data-family='aurora'],
-[data-family='aurora'] [data-theme] {
+[data-family='aurora'] [data-theme],
+[data-family='aurora'] .hero-block:not(.hero-block--paper),
+[data-family='aurora'] .band--ink,
+[data-family='aurora'] .band--blue,
+[data-family='aurora'] .band--dusk,
+[data-family='aurora'] .band--aurora,
+[data-family='aurora'] .cta-band:not(.cta-band--teal),
+[data-family='aurora'] .band--lagoon,
+[data-family='aurora'] .cta-band--teal {
 	--control-radius: var(--radius-md);
 	--control-top: color-mix(in oklab, var(--color-surface) 96%, transparent);
 	--control-bottom: color-mix(
@@ -284,7 +292,15 @@
  * Tone: a status-tinted surface (toasts, banners, admonitions) whose colour comes from one --tone property.
  */
 :root[data-family='aurora'],
-[data-family='aurora'] [data-theme] {
+[data-family='aurora'] [data-theme],
+[data-family='aurora'] .hero-block:not(.hero-block--paper),
+[data-family='aurora'] .band--ink,
+[data-family='aurora'] .band--blue,
+[data-family='aurora'] .band--dusk,
+[data-family='aurora'] .band--aurora,
+[data-family='aurora'] .cta-band:not(.cta-band--teal),
+[data-family='aurora'] .band--lagoon,
+[data-family='aurora'] .cta-band--teal {
 	--surface-radius: var(--radius-lg);
 	--surface-radius-large: var(--radius-xl, 1rem);
 	--surface-edge: var(--aurora-glass-edge);
