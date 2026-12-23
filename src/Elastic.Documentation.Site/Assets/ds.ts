@@ -7,6 +7,7 @@ import { initApiColumnResize } from './api-column-resize'
 import { initAppliesPopovers } from './ds/applies-popover'
 import { initAskAi } from './ds/ask-ai'
 import { initCarousels } from './ds/carousel'
+import { initCodexFilter } from './ds/codex-filter'
 import { initCopyButtons, initCopyPage, initCopyText } from './ds/copy'
 import { initDiagnostics } from './ds/diagnostics'
 import {
@@ -63,6 +64,7 @@ function init(scope: ParentNode = document) {
     initSearchPage(scope)
     initNav(scope)
     initNavFilter(scope)
+    initCodexFilter(scope)
     initToc(scope)
     initApiColumnResize()
     initVectorSizing(scope)

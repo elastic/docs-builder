@@ -173,6 +173,7 @@
 
 .home__slab-head {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-3);
 }
@@ -208,6 +209,7 @@
 
 .home__duration {
 	margin-left: auto;
+	white-space: nowrap;
 	color: var(--color-text-muted);
 	font-size: var(--text-sm);
 }

@@ -19,6 +19,7 @@ public sealed record CodexLandingContent(
 	string Title,
 	string McpUrl,
 	string LogoSrc,
+	string LogoDarkSrc,
 	int Groups,
 	int DocumentationSets,
 	int Pages,

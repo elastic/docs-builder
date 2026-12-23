@@ -86,6 +86,8 @@ public partial class StyleGuidePreviewTests
 	[Arguments("isolated-search", "search-page")]
 	[Arguments("codex-landing", "codex-hero")]
 	[Arguments("codex-landing", "Lorem Ipsum")]
+	[Arguments("codex-landing", "data-codex-filter")]
+	[Arguments("codex-landing", "id=\"codex-theme-menu\"")]
 	[Arguments("codex-group", "codex-group__title")]
 	[Arguments("codex-docs-group", "layout layout--three")]
 	[Arguments("codex-docs-ungrouped", "layout layout--three")]

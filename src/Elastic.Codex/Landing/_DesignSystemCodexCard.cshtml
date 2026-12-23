@@ -4,9 +4,10 @@
 	var icon = EuiSvgIcons.GetIcon(Model.Icon ?? "question", "icon") ?? EuiSvgIcons.GetIcon("question", "icon")!;
 	var documents = EuiSvgIcons.GetIcon("documents", "icon")!;
 }
-<a class="codex-card" href="@Model.Url" preload="mousedown">
+<a class="codex-card" href="@Model.Url" preload="mousedown" data-codex-card>
 	<span class="icon-box codex-card__icon">@(new HtmlString(icon))</span>
 	<span class="codex-card__title">@Model.Title</span>
+	<span class="codex-card__go" aria-hidden="true">Open →</span>
 	<span class="codex-card__meta">
 		@if (!string.IsNullOrEmpty(Model.RepoPath))
 		{

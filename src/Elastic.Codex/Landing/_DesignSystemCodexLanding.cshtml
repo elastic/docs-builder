@@ -2,11 +2,13 @@
 @using Elastic.Codex.Landing
 @using Elastic.Documentation.Site.Components.Primitives.Icon
 @using Elastic.Documentation.Site.Components.Primitives.Kbd
+@using Elastic.Documentation.Site.Components.Chrome.ThemeSwitch
 <section id="elastic-docs-v3" class="codex-landing codex-root-landing">
 	<div class="codex-hero">
 		<div class="codex-hero__bar">
-			<a class="codex-hero__brand" href="/"><img src="@Model.LogoSrc" alt="Elastic" height="36"></a>
+			<a class="codex-hero__brand" href="/"><img class="codex-hero__logo codex-hero__logo--light" src="@Model.LogoSrc" alt="Elastic" height="36"><img class="codex-hero__logo codex-hero__logo--dark" src="@Model.LogoDarkSrc" alt="" height="36"></a>
 			<span class="codex-hero__links">
+				@await RenderPartialAsync(_ThemeSwitch.Create(new ThemeSwitchModel { Id = "codex-theme" }))
 				<a href="https://github.com/elastic/docs-builder" target="_blank" rel="noopener" aria-label="elastic/docs-builder on GitHub" title="elastic/docs-builder">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_github", Size = IconSize.Medium }))</a>
 				<a href="https://elastic.slack.com/archives/C0JF80CJZ" target="_blank" rel="noopener" aria-label="#docs on Slack" title="#docs">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_slack", Size = IconSize.Medium }))</a>
 			</span>
