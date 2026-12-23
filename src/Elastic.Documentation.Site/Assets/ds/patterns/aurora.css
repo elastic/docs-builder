@@ -942,7 +942,35 @@
 	backdrop-filter: blur(0.8rem);
 	box-shadow:
 		0 0 0 1px var(--aurora-code-ring),
-		0 1rem 2rem -1.25rem var(--aurora-shadow);
+		var(--aurora-code-shadow);
+}
+
+/* The light-code switch exists only where there is a light page to choose it on. It is quiet until hovered, like the docs bar. */
+[data-family='aurora'] .code-block__theme:not([hidden]) {
+	display: none;
+}
+
+:root[data-family='aurora'][data-theme='light']
+	.code-block__theme:not([hidden]) {
+	display: inline-flex;
+}
+
+[data-family='aurora'] .code-block__theme {
+	padding: 0.4rem;
+	border-color: transparent;
+	background: transparent;
+	color: color-mix(in oklab, var(--color-code-text) 55%, transparent);
+}
+
+[data-family='aurora'] .code-block__theme:hover,
+[data-family='aurora'] .code-block__theme:focus-visible {
+	border-color: color-mix(in oklab, var(--color-code-text) 45%, transparent);
+	background: color-mix(in oklab, var(--color-code-text) 12%, transparent);
+	color: var(--color-code-text);
+}
+
+[data-family='aurora'] .code-block__theme[aria-pressed='true'] {
+	color: var(--color-code-keyword);
 }
 
 /* A slimmer header with equal space above and below: the code block's tall line height does not reach the title or the button. */

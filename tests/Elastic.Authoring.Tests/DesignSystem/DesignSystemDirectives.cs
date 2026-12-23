@@ -278,6 +278,12 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="json">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
 						<span class="code-block__copy-icons" aria-hidden="true">
 							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
@@ -298,6 +304,12 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="yaml">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">YAML</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
 						<span class="code-block__copy-icons" aria-hidden="true">
 							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
@@ -426,6 +438,12 @@ public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="json">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
 						<span class="code-block__copy-icons" aria-hidden="true">
 							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">

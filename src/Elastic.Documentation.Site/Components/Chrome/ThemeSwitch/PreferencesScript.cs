@@ -18,7 +18,7 @@ public static class PreferencesScript
 			"d.dataset.theme=t===\"light\"||t===\"dark\"||t===\"black\"?t:(matchMedia(\"(prefers-color-scheme: dark)\").matches?\"dark\":\"light\");" +
 			"var f=s.getItem(\"docs-family\");d.dataset.family=f===\"aurora\"?f:\"aurora\";if(f===\"aurora-mono\")d.dataset.type=\"mono\";" +
 			"var c=s.getItem(\"docs-contrast\");d.dataset.contrast=c===\"more\"||c===\"normal\"?c:(matchMedia(\"(prefers-contrast: more)\").matches?\"more\":\"normal\");" +
-			"var m=s.getItem(\"docs-motion\");d.dataset.motion=m===\"full\"||m===\"reduce\"?m:(matchMedia(\"(prefers-reduced-motion: reduce)\").matches?\"reduce\":\"full\")" +
+			"d.dataset.code=s.getItem(\"docs-code\")===\"light\"?\"light\":\"dark\";var m=s.getItem(\"docs-motion\");d.dataset.motion=m===\"full\"||m===\"reduce\"?m:(matchMedia(\"(prefers-reduced-motion: reduce)\").matches?\"reduce\":\"full\")" +
 			"}catch(e){document.documentElement.dataset.motion=\"reduce\";document.documentElement.dataset.family=\"aurora\"}</script>"
 	);
 }

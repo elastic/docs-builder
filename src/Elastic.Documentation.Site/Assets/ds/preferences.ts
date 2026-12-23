@@ -2,13 +2,14 @@
 // The head script has already applied the saved choices before first paint; this module is the control that changes them.
 // The control is plain radios (data-pref names the preference, value the choice) inside .theme-switch, so it does nothing without script.
 // The menu that holds them is a popover: the browser opens and closes it.
-export type Pref = 'family' | 'theme' | 'contrast' | 'motion'
+export type Pref = 'family' | 'theme' | 'contrast' | 'motion' | 'code'
 
 const storageKeys: Record<Pref, string> = {
     family: 'docs-family',
     theme: 'docs-theme',
     contrast: 'docs-contrast',
     motion: 'docs-motion',
+    code: 'docs-code',
 }
 
 const choices: Record<Pref, readonly string[]> = {
@@ -16,6 +17,7 @@ const choices: Record<Pref, readonly string[]> = {
     theme: ['light', 'dark', 'black'],
     contrast: ['normal', 'more'],
     motion: ['full', 'reduce'],
+    code: ['dark', 'light'],
 }
 
 function matches(query: string): boolean {
@@ -23,7 +25,8 @@ function matches(query: string): boolean {
 }
 
 // The look has no "system": it is a choice of design, so it falls back to the default family.
-const defaultChoice = (pref: Pref) => (pref === 'family' ? 'aurora' : 'system')
+const defaultChoice = (pref: Pref) =>
+    pref === 'family' ? 'aurora' : pref === 'code' ? 'dark' : 'system'
 
 export function readPref(pref: Pref): string {
     try {
@@ -47,6 +50,15 @@ function resolve(pref: Pref, choice: string): string {
     return matches('(prefers-reduced-motion: reduce)') ? 'reduce' : 'full'
 }
 
+// The light-code switches in code block headers show the stored choice, on every block at once.
+function syncCodeButtons(choice: string) {
+    document
+        .querySelectorAll<HTMLElement>('[data-code-theme]')
+        .forEach((button) =>
+            button.setAttribute('aria-pressed', String(choice === 'light'))
+        )
+}
+
 export function applyPref(
     pref: Pref,
     choice: string,
@@ -60,6 +72,7 @@ export function applyPref(
         if (type) root.dataset.type = type
         else delete root.dataset.type
     } else root.dataset[pref] = resolved
+    if (pref === 'code') syncCodeButtons(resolved)
     try {
         if (choice === defaultChoice(pref))
             localStorage.removeItem(storageKeys[pref])
@@ -102,6 +115,24 @@ function syncRadios(pref: Pref, choice: string) {
 
 export function initPreferences(scope: ParentNode = document) {
     followSystem()
+    scope
+        .querySelectorAll<HTMLButtonElement>(
+            '[data-code-theme]:not([data-code-bound])'
+        )
+        .forEach((button) => {
+            button.dataset.codeBound = ''
+            button.hidden = false
+            button.setAttribute(
+                'aria-pressed',
+                String(readPref('code') === 'light')
+            )
+            button.addEventListener('click', () =>
+                applyPref(
+                    'code',
+                    readPref('code') === 'light' ? 'dark' : 'light'
+                )
+            )
+        })
     scope
         .querySelectorAll<HTMLElement>('.theme-switch:not([data-pref-bound])')
         .forEach((control) => {

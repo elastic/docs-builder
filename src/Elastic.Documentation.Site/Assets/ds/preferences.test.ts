@@ -130,3 +130,27 @@ describe('Aurora Mono', () => {
         expect(document.documentElement.dataset.type).toBeUndefined()
     })
 })
+
+describe('light code', () => {
+    it('is stored only when light, and the switches in the code blocks follow it', () => {
+        document.body.innerHTML =
+            '<figure><button data-code-theme hidden aria-pressed="false"></button></figure>'
+        initPreferences()
+        const button =
+            document.querySelector<HTMLButtonElement>('[data-code-theme]')!
+
+        expect(button.hidden).toBe(false)
+
+        button.click()
+
+        expect(document.documentElement.dataset.code).toBe('light')
+        expect(localStorage.getItem('docs-code')).toBe('light')
+        expect(button.getAttribute('aria-pressed')).toBe('true')
+
+        button.click()
+
+        expect(document.documentElement.dataset.code).toBe('dark')
+        expect(localStorage.getItem('docs-code')).toBeNull()
+        expect(button.getAttribute('aria-pressed')).toBe('false')
+    })
+})
