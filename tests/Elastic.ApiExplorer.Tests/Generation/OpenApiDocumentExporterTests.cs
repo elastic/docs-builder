@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -30,108 +29,6 @@ namespace Elastic.ApiExplorer.Tests.Generation;
 public class OpenApiDocumentExporterTests
 {
 	private static readonly HttpClient HttpClient = new();
-	private const string BaseUrl = "https://www.elastic.co";
-
-	[Test]
-	[Skip("This spams elastic.co, run this manually")]
-	public async Task ExportedDocumentUrlsShouldReturnSuccessStatusCode()
-	{
-		// Arrange
-		var versionsConfiguration = new VersioningSystemCatalog
-		{
-			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem>
-			{
-				{
-					VersioningSystemId.Stack,
-					new VersioningSystem
-					{
-						Id = VersioningSystemId.Stack,
-						Base = new SemVersion(8, 0, 0),
-						Current = new SemVersion(9, 2, 0)
-					}
-				}
-			}
-		};
-
-		var exporter = new OpenApiDocumentExporter(versionsConfiguration);
-		const int limitPerSource = 300;
-
-		// Act - Collect all documents, tracking source
-		var documents = new List<(string Url, string Source)>();
-		foreach (var doc in await FetchDocuments(exporter, limitPerSource, TestContext.Current!.Execution.CancellationToken))
-		{
-			if (!string.IsNullOrEmpty(doc.Path))
-			{
-				// Determine source from URL
-				var source = doc.Path.Contains("/elasticsearch/") ? "elasticsearch" : "kibana";
-				documents.Add((doc.Path, source));
-			}
-		}
-
-		// Assert we have documents from both sources
-		documents.Should().NotBeEmpty("the exporter should return at least some documents");
-		var elasticsearchDocs = documents.Where(d => d.Source == "elasticsearch").ToList();
-		var kibanaDocs = documents.Where(d => d.Source == "kibana").ToList();
-
-		elasticsearchDocs.Should().NotBeEmpty("should have Elasticsearch documents");
-		kibanaDocs.Should().NotBeEmpty("should have Kibana documents");
-
-		// Take all documents as sample (already limited)
-		var sample = documents.Select(d => d.Url).ToList();
-
-		// Test each URL in parallel
-		var failures = new ConcurrentBag<(string Url, int StatusCode)>();
-
-		await Parallel.ForEachAsync(sample, new ParallelOptions
-		{
-			MaxDegreeOfParallelism = 10,
-			CancellationToken = TestContext.Current!.Execution.CancellationToken
-		}, async (url, ct) =>
-		{
-			var fullUrl = $"{BaseUrl}{url}";
-
-			try
-			{
-				using var request = new HttpRequestMessage(HttpMethod.Head, fullUrl);
-
-				// Mimic browser headers
-				request.Headers.Add(
-					"User-Agent",
-					"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-				);
-				request.Headers.Add(
-					"Accept",
-					"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8"
-				);
-				request.Headers.Add("Accept-Language", "en-US,en;q=0.9");
-				request.Headers.Add("Accept-Encoding", "gzip, deflate, br");
-				request.Headers.Add("DNT", "1");
-				request.Headers.Add("Connection", "keep-alive");
-				request.Headers.Add("Upgrade-Insecure-Requests", "1");
-				request.Headers.Add("Sec-Fetch-Dest", "document");
-				request.Headers.Add("Sec-Fetch-Mode", "navigate");
-				request.Headers.Add("Sec-Fetch-Site", "none");
-				request.Headers.Add("Sec-Fetch-User", "?1");
-				request.Headers.Add("Cache-Control", "max-age=0");
-
-				var response = await HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-
-				if (!response.IsSuccessStatusCode)
-				{
-					failures.Add((url, (int)response.StatusCode));
-				}
-			}
-			catch
-			{
-				failures.Add((url, -1)); // Use -1 to indicate exception
-			}
-		});
-
-		// Assert all URLs returned 200
-		failures.Should().BeEmpty(
-			$"all sampled URLs should return 200 OK, but the following failed: {string.Join(", ", failures.Select(f => $"{f.Url} ({f.StatusCode})"))}"
-		);
-	}
 
 	[Test]
 	public async Task DescriptionWithHtmlShouldHaveTagsStrippedForSearchIndex()
