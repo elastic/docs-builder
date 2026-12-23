@@ -1,35 +1,39 @@
 @inherits RazorSlice<Elastic.ApiExplorer.Infrastructure.ApiLayoutViewModel>
-@using Elastic.Documentation.Site.Components.Navigation.LinkMenu
+@using Elastic.Documentation.Site.Components.Navigation.Finder
+@using Elastic.Documentation.Site.Components.Navigation.IdentityMenu
+@functions {
+	// One released version is not a choice, so it has no group, but the chip still names it. The menu label can carry a hint such as
+	// "(latest)"; the chip names just the version.
+	private static IdentityMenuModel IdentityOf(ApiIdentity api)
+	{
+		var current = api.Versions.FirstOrDefault(static v => v.Selected) ?? api.Versions.FirstOrDefault();
+		var groups = new List<IdentityMenuGroup>();
+		if (api.Versions.Count > 1)
+			groups.Add(new("Version", [.. api.Versions.Select(v => new IdentityMenuItem(v.Label, v.Value, v.Selected))], "api-version-switcher"));
+		groups.AddRange(api.ProductGroups.Select(g => new IdentityMenuGroup(g.Title, [.. g.Products.Select(p => new IdentityMenuItem(p.Label, p.Url, p.Selected, p.IconSvg))])));
+		return new IdentityMenuModel
+		{
+			Id = "api-identity-menu",
+			Title = api.Title,
+			IconSvg = api.IconSvg,
+			Chip = current is null ? null : current.ShortLabel ?? current.Label,
+			Groups = groups,
+			Footer = api.ProductGroups.Count > 0 && api.HubUrl is { } hub ? new IdentityMenuItem("All APIs", hub) : null
+		};
+	}
+}
 @{
 	var apiContext = Model.ApiContext;
 }
-@* The API sidebar: the switchers above the shared navigation tree. The jump field filters the tree and needs script, so it stays hidden until then. *@
+@* The API sidebar: the switchers above the shared navigation tree. The finder is the site's navigation search, scoped to the API pages. *@
 <div class="api-sidebar-chrome" data-nav-filter-scope>
-	@if (apiContext is not null && apiContext.Versions.Count > 1)
+	@if (apiContext is not null)
 	{
-		<div id="api-version-switcher">
-			@await RenderPartialAsync(_LinkMenu.Create(new LinkMenuModel
-			{
-				Id = "api-version-menu",
-				Label = "API version",
-				// The menu rows can carry a hint such as "(unreleased)"; the trigger names just the version.
-				Current = (apiContext.Versions.FirstOrDefault(static v => v.Selected) is { } selected) ? selected.ShortLabel ?? selected.Label : null,
-				Items = [.. apiContext.Versions.Select(item => new LinkMenuItem(item.Label, item.Value, item.Selected))]
-			}))
-		</div>
-	}
-	@if (apiContext is not null && apiContext.ProductGroups.Count > 0 && Model.BuildType != BuildType.Assembler)
-	{
-		@await RenderPartialAsync(_LinkMenu.Create(new LinkMenuModel
-		{
-			Id = "api-product-menu",
-			Label = "API product",
-			Items = [.. apiContext.ProductGroups.SelectMany(group => group.Products).Select(item => new LinkMenuItem(item.Label, item.Url, item.Selected))]
-		}))
+		@await RenderPartialAsync(_IdentityMenu.Create(IdentityOf(apiContext)))
 	}
 	@if (Model.ShowJumpToPage)
 	{
-		<input class="input api-sidebar-chrome__filter" type="search" placeholder="Jump to API" aria-label="Jump to API" autocomplete="off" data-nav-filter hidden>
+		@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = "api-sidebar-finder" }))
 	}
 	@(new HtmlString(Model.NavigationHtml))
 </div>

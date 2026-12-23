@@ -181,13 +181,9 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		}
 	}
 
-	/// <summary>The index of a product: a hub page for about a third of them in a world with layouts, a plain page otherwise.</summary>
-	private string IndexMarkdown(ProductSpec spec)
-	{
-		if (!options.Layouts || FakeText.RandomFor(seed, spec.Id, 0, -9).Next(3) != 0)
-			return $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
-		return $"---\nlayout: hub\n---\n\n:::{{hero}}\n:icon: {spec.Id}\n:title: {spec.Display} documentation hub\n:description: {FakeText.PageTitle(seed, spec.Id, 0)}.\n:primary-action: [Start here](#start)\n:::\n\n## Start\n\nStart with [the first page](page-01.md).\n";
-	}
+	/// <summary>The index of a product: a plain page. Hub pages are special and the world does not generate them yet.</summary>
+	private static string IndexMarkdown(ProductSpec spec) =>
+		$"---\ndescription: Settings, schemas and guides for {spec.Display}.\n---\n\n# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
 
 	/// <summary>A redirect that moves anchors with it: one remaps an anchor of the old page, the other drops them all.</summary>
 	private void AddRedirect(ProductSpec spec, int page, string target, Dictionary<string, string> entries)
@@ -341,13 +337,18 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 	// the flags go into the environment the builds use, as the environment's own feature_flags do
 	private static string WithFlags(string yaml, bool navigationPreview, bool api)
 	{
+		// website-search loads the elastic.co search the masthead's Search button opens. The script is a module and elastic.co sends no CORS
+		// headers, so the fake host serves it from its own origin (MemorySiteHost proxies /search/).
 		var flags = string.Concat(
-			navigationPreview ? "      navigation-preview: true\n" : string.Empty,
+			"      website-search: true\n",
+			navigationPreview ? "      navigation-preview: true\n      page-feedback: true\n" : string.Empty,
 			api ? "      assembler-api-explorer: true\n" : string.Empty
 		);
-		return flags.Length == 0
-			? yaml
-			: yaml.Replace("    allow_indexing: true\n", "    allow_indexing: true\n    feature_flags:\n" + flags, StringComparison.Ordinal);
+		return yaml.Replace(
+			"    allow_indexing: true\n",
+			"    allow_indexing: true\n    website_search_url: /search/elastic-website-search.js\n    feature_flags:\n" + flags,
+			StringComparison.Ordinal
+		);
 	}
 
 	/// <summary>
@@ -374,10 +375,10 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 		var guides = GetStarted.Concat(narrative.Sections).ToArray();
 		var phantoms = "phantoms:\n  - toc: docs-content://\n";
 
-		string Reference(int indent)
+		string Reference(int indent, string layout = "")
 		{
 			var pad = new string(' ', indent);
-			return $"{pad}- toc: reference\n{pad}  path_prefix: reference\n"
+			return $"{pad}- toc: reference\n{pad}  path_prefix: reference\n{layout}"
 				+ (roots.Length > 0
 					? $"{pad}  children:\n"
 						+ string.Concat(roots.Select(r => Node(r, "reference", repositories, parents, islands, indent + 4)))
@@ -395,7 +396,7 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 			+ "toc:\n  - section: Guides\n    children:\n"
 			+ string.Concat(guides.Select(g => Guide(g, narrative, 6)))
 			+ "  - section: Reference\n    children:\n"
-			+ Reference(6)
+			+ Reference(6, "        layout: directory\n")
 			+ "  - section: Troubleshoot\n    children:\n"
 			+ Guide("troubleshoot", narrative, 6)
 			+ "  - section: Release notes\n    children:\n      - toc: release-notes\n"

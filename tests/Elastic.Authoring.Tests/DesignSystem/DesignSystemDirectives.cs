@@ -278,7 +278,22 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="json">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
+						<span class="code-block__copy-icons" aria-hidden="true">
+							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+								<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+								<path d="M10.5 3.5v-.25A1.25 1.25 0 0 0 9.25 2h-6A1.25 1.25 0 0 0 2 3.25v6A1.25 1.25 0 0 0 3.25 10.5h.25" stroke-linecap="round"></path>
+							</svg>
+							<svg class="code-block__check-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path pathLength="1" d="M3.5 8.5l3 3 6-7"></path>
+							</svg>
+						</span>
 						<span class="code-block__copy-label">Copy</span>
 						<span class="code-block__copied-label" aria-live="polite">Copied</span>
 					</button>
@@ -289,7 +304,22 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="yaml">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">YAML</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
+						<span class="code-block__copy-icons" aria-hidden="true">
+							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+								<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+								<path d="M10.5 3.5v-.25A1.25 1.25 0 0 0 9.25 2h-6A1.25 1.25 0 0 0 2 3.25v6A1.25 1.25 0 0 0 3.25 10.5h.25" stroke-linecap="round"></path>
+							</svg>
+							<svg class="code-block__check-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path pathLength="1" d="M3.5 8.5l3 3 6-7"></path>
+							</svg>
+						</span>
 						<span class="code-block__copy-label">Copy</span>
 						<span class="code-block__copied-label" aria-live="polite">Copied</span>
 					</button>
@@ -408,7 +438,22 @@ public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 			<figure class="code-block notranslate" data-language="json">
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
+					<button class="code-block__theme" type="button" data-code-theme="" aria-pressed="false" aria-label="Light code" title="Light code" hidden="">
+						<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<circle cx="8" cy="8" r="2.8"></circle>
+							<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path>
+						</svg>
+					</button>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
+						<span class="code-block__copy-icons" aria-hidden="true">
+							<svg class="code-block__copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+								<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+								<path d="M10.5 3.5v-.25A1.25 1.25 0 0 0 9.25 2h-6A1.25 1.25 0 0 0 2 3.25v6A1.25 1.25 0 0 0 3.25 10.5h.25" stroke-linecap="round"></path>
+							</svg>
+							<svg class="code-block__check-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path pathLength="1" d="M3.5 8.5l3 3 6-7"></path>
+							</svg>
+						</span>
 						<span class="code-block__copy-label">Copy</span>
 						<span class="code-block__copied-label" aria-live="polite">Copied</span>
 					</button>
@@ -577,9 +622,9 @@ public class LandingLayout() : DesignSystemLayoutTest("landing-page")
 	[Test, DisplayName("renders the landing sections with design-system buttons")]
 	public async Task Renders()
 	{
-		await Docs.ConvertsToContainingRawHtml("class=\"landing layout layout--bands\"");
-		await Docs.ConvertsToContainingRawHtml("class=\"grid grid--4 landing__grid\"");
-		await Docs.ConvertsToContainingRawHtml("btn btn--primary");
+		await Docs.ConvertsToContainingRawHtml("class=\"landing home layout layout--bands\"");
+		await Docs.ConvertsToContainingRawHtml("class=\"home__rows\"");
+		await Docs.ConvertsToContainingRawHtml("btn btn--cta");
 		await Docs.DoesNotConvertToContainingHtml("min-[1024px]");
 	}
 }

@@ -335,20 +335,21 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			diagnostics:
-			model <SiteNavigationFile>:
-			  Phantoms: []
-			  TableOfContents:
-			    - <SiteTableOfContentsRef>:
-			      Source: docs-content://reference/elasticsearch
-			      PathPrefix: "reference/elasticsearch"
-			      Children: []
-			      Island: False
-			      NavigationTitle: null
-			      PathRelativeToDocumentationSet: "reference/elasticsearch"
-			      PathRelativeToContainer: "reference/elasticsearch"
-			      Context: ""
-			"""
+				diagnostics:
+				model <SiteNavigationFile>:
+				  Phantoms: []
+				  TableOfContents:
+				    - <SiteTableOfContentsRef>:
+				      Source: docs-content://reference/elasticsearch
+				      PathPrefix: "reference/elasticsearch"
+				      Children: []
+				      Island: False
+				      NavigationTitle: null
+				      PageLayout: null
+				      PathRelativeToDocumentationSet: "reference/elasticsearch"
+				      PathRelativeToContainer: "reference/elasticsearch"
+				      Context: ""
+				"""
 			);
 
 	[Test]
@@ -370,29 +371,31 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			diagnostics:
-			model <SiteNavigationFile>:
-			  Phantoms: []
-			  TableOfContents:
-			    - <SiteTableOfContentsRef>:
-			      Source: repo://a/
-			      PathPrefix: "p/a"
-			      Children:
-			        - <SiteTableOfContentsRef>:
-			          Source: repo://b/
-			          PathPrefix: "p/b"
-			          Children: []
-			          Island: False
-			          NavigationTitle: null
-			          PathRelativeToDocumentationSet: "p/b"
-			          PathRelativeToContainer: "p/b"
-			          Context: ""
-			      Island: True
-			      NavigationTitle: "Title A"
-			      PathRelativeToDocumentationSet: "p/a"
-			      PathRelativeToContainer: "p/a"
-			      Context: ""
-			"""
+				diagnostics:
+				model <SiteNavigationFile>:
+				  Phantoms: []
+				  TableOfContents:
+				    - <SiteTableOfContentsRef>:
+				      Source: repo://a/
+				      PathPrefix: "p/a"
+				      Children:
+				        - <SiteTableOfContentsRef>:
+				          Source: repo://b/
+				          PathPrefix: "p/b"
+				          Children: []
+				          Island: False
+				          NavigationTitle: null
+				          PageLayout: null
+				          PathRelativeToDocumentationSet: "p/b"
+				          PathRelativeToContainer: "p/b"
+				          Context: ""
+				      Island: True
+				      NavigationTitle: "Title A"
+				      PageLayout: null
+				      PathRelativeToDocumentationSet: "p/a"
+				      PathRelativeToContainer: "p/a"
+				      Context: ""
+				"""
 			);
 
 	[Test]
@@ -411,6 +414,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -433,6 +437,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: True
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -455,10 +460,34 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
 				"""
+			);
+
+	[Test]
+	public void TocWithALayout_Loaded_Outcome() =>
+		Load("toc:\n  - toc: repo://a\n    layout: directory\n")
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+		diagnostics:
+		model <SiteNavigationFile>:
+		  Phantoms: []
+		  TableOfContents:
+		    - <SiteTableOfContentsRef>:
+		      Source: repo://a/
+		      PathPrefix: ""
+		      Children: []
+		      Island: False
+		      NavigationTitle: null
+		      PageLayout: "directory"
+		      PathRelativeToDocumentationSet: ""
+		      PathRelativeToContainer: ""
+		      Context: ""
+		"""
 			);
 
 	[Test]
@@ -477,6 +506,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -489,20 +519,21 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-		diagnostics:
-		model <SiteNavigationFile>:
-		  Phantoms: []
-		  TableOfContents:
-		    - <SiteTableOfContentsRef>:
-		      Source: docs-content:///
-		      PathPrefix: ""
-		      Children: []
-		      Island: False
-		      NavigationTitle: null
-		      PathRelativeToDocumentationSet: ""
-		      PathRelativeToContainer: ""
-		      Context: ""
-		"""
+				diagnostics:
+				model <SiteNavigationFile>:
+				  Phantoms: []
+				  TableOfContents:
+				    - <SiteTableOfContentsRef>:
+				      Source: docs-content:///
+				      PathPrefix: ""
+				      Children: []
+				      Island: False
+				      NavigationTitle: null
+				      PageLayout: null
+				      PathRelativeToDocumentationSet: ""
+				      PathRelativeToContainer: ""
+				      Context: ""
+				"""
 			);
 
 	[Test]
@@ -535,20 +566,21 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-		diagnostics:
-		model <SiteNavigationFile>:
-		  Phantoms: []
-		  TableOfContents:
-		    - <SiteTableOfContentsRef>:
-		      Source: repo://path/To
-		      PathPrefix: ""
-		      Children: []
-		      Island: False
-		      NavigationTitle: null
-		      PathRelativeToDocumentationSet: ""
-		      PathRelativeToContainer: ""
-		      Context: ""
-		"""
+				diagnostics:
+				model <SiteNavigationFile>:
+				  Phantoms: []
+				  TableOfContents:
+				    - <SiteTableOfContentsRef>:
+				      Source: repo://path/To
+				      PathPrefix: ""
+				      Children: []
+				      Island: False
+				      NavigationTitle: null
+				      PageLayout: null
+				      PathRelativeToDocumentationSet: ""
+				      PathRelativeToContainer: ""
+				      Context: ""
+				"""
 			);
 
 	[Test]
@@ -589,6 +621,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -612,6 +645,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -625,7 +659,7 @@ public class NavigationGoldenTests
 			.MatchInlineSnapshot(
 				"""
 				diagnostics:
-				error /config/navigation.yml:5 Unknown key 'colour' in $.toc[0].children[0]. Valid keys: children, island, navigation_title, path_prefix, toc.
+				error /config/navigation.yml:5 Unknown key 'colour' in $.toc[0].children[0]. Valid keys: children, island, layout, navigation_title, path_prefix, toc.
 				model <SiteNavigationFile>:
 				  Phantoms: []
 				  TableOfContents:
@@ -639,11 +673,13 @@ public class NavigationGoldenTests
 				          Children: []
 				          Island: False
 				          NavigationTitle: null
+				          PageLayout: null
 				          PathRelativeToDocumentationSet: ""
 				          PathRelativeToContainer: ""
 				          Context: ""
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -677,6 +713,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -699,6 +736,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -711,10 +749,10 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			diagnostics:
-			error /config/navigation.yml:4 Unknown key 'section' in $.toc[0].children[0]. Valid keys: children, island, navigation_title, path_prefix, toc.
-			throws YamlException: toc entry has no 'toc:' key and will be ignored. Found keys: . Check for typos.
-			"""
+				diagnostics:
+				error /config/navigation.yml:4 Unknown key 'section' in $.toc[0].children[0]. Valid keys: children, island, layout, navigation_title, path_prefix, toc.
+				throws YamlException: toc entry has no 'toc:' key and will be ignored. Found keys: . Check for typos.
+				"""
 			);
 
 	[Test]
@@ -733,6 +771,7 @@ public class NavigationGoldenTests
 				      Children: []
 				      Island: False
 				      NavigationTitle: null
+				      PageLayout: null
 				      PathRelativeToDocumentationSet: ""
 				      PathRelativeToContainer: ""
 				      Context: ""
@@ -759,6 +798,7 @@ public class NavigationGoldenTests
 				          Children: []
 				          Island: False
 				          NavigationTitle: null
+				          PageLayout: null
 				          PathRelativeToDocumentationSet: "a"
 				          PathRelativeToContainer: "a"
 				          Context: ""
@@ -917,20 +957,20 @@ public class NavigationGoldenTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-		diagnostics:
-		error /config/navigation.yml:3 Unknown key 'icon' in $.toc[0]. Valid keys: children, dropdown, external, floating, island, navigation_title, path_prefix, section, toc.
-		model <SiteNavigationFile>:
-		  Phantoms: []
-		  TableOfContents:
-		    - <SiteSectionRef>:
-		      Title: "S"
-		      ExternalUrl: null
-		      Children: []
-		      DropdownLinks: []
-		      FloatingKind: null
-		      IsExternal: False
-		      IsDropdown: False
-		"""
+				diagnostics:
+				error /config/navigation.yml:3 Unknown key 'icon' in $.toc[0]. Valid keys: children, dropdown, external, floating, island, layout, navigation_title, path_prefix, section, toc.
+				model <SiteNavigationFile>:
+				  Phantoms: []
+				  TableOfContents:
+				    - <SiteSectionRef>:
+				      Title: "S"
+				      ExternalUrl: null
+				      Children: []
+				      DropdownLinks: []
+				      FloatingKind: null
+				      IsExternal: False
+				      IsDropdown: False
+				"""
 			);
 
 	[Test]
@@ -953,6 +993,7 @@ public class NavigationGoldenTests
 				          Children: []
 				          Island: True
 				          NavigationTitle: null
+				          PageLayout: null
 				          PathRelativeToDocumentationSet: ""
 				          PathRelativeToContainer: ""
 				          Context: ""

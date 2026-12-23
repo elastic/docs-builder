@@ -44,21 +44,20 @@ describe('preferences', () => {
     })
 
     it('stores a pinned family and forgets the default one', () => {
-        applyPref('family', 'calm')
+        applyPref('family', 'aurora-mono')
 
-        expect(document.documentElement.dataset.family).toBe('calm')
-        expect(localStorage.getItem('docs-family')).toBe('calm')
+        expect(localStorage.getItem('docs-family')).toBe('aurora-mono')
 
-        applyPref('family', 'labs')
+        applyPref('family', 'aurora')
 
-        expect(document.documentElement.dataset.family).toBe('labs')
+        expect(document.documentElement.dataset.family).toBe('aurora')
         expect(localStorage.getItem('docs-family')).toBeNull()
     })
 
     it('falls back to the default family for a stored value that is not one', () => {
         localStorage.setItem('docs-family', 'neon')
 
-        expect(readPref('family')).toBe('labs')
+        expect(readPref('family')).toBe('aurora')
     })
 
     it('resolves contrast and motion from the device for system', () => {
@@ -92,5 +91,66 @@ describe('preferences', () => {
         radios('black', 'theme').dispatchEvent(new Event('change'))
 
         expect(document.documentElement.dataset.theme).toBe('black')
+    })
+    it('flips between light and dark from the toggle and keeps the radios in step', () => {
+        document.body.innerHTML = control.replace(
+            '<div class="theme-switch">',
+            '<div class="theme-switch"><button type="button" data-theme-toggle></button>'
+        )
+        document.documentElement.dataset.theme = 'light'
+        initPreferences()
+        const toggle = document.querySelector<HTMLElement>(
+            '[data-theme-toggle]'
+        )!
+
+        toggle.click()
+
+        expect(document.documentElement.dataset.theme).toBe('dark')
+        expect(localStorage.getItem('docs-theme')).toBe('dark')
+
+        toggle.click()
+
+        expect(document.documentElement.dataset.theme).toBe('light')
+        expect(
+            document.querySelector<HTMLInputElement>('input[value="light"]')!
+                .checked
+        ).toBe(true)
+    })
+})
+
+describe('Aurora Mono', () => {
+    it('is Aurora with a mono type attribute, and the attribute goes away for any other look', () => {
+        applyPref('family', 'aurora-mono')
+        expect(document.documentElement.dataset.family).toBe('aurora')
+        expect(document.documentElement.dataset.type).toBe('mono')
+        expect(localStorage.getItem('docs-family')).toBe('aurora-mono')
+
+        applyPref('family', 'aurora')
+        expect(document.documentElement.dataset.family).toBe('aurora')
+        expect(document.documentElement.dataset.type).toBeUndefined()
+    })
+})
+
+describe('light code', () => {
+    it('is stored only when light, and the switches in the code blocks follow it', () => {
+        document.body.innerHTML =
+            '<figure><button data-code-theme hidden aria-pressed="false"></button></figure>'
+        initPreferences()
+        const button =
+            document.querySelector<HTMLButtonElement>('[data-code-theme]')!
+
+        expect(button.hidden).toBe(false)
+
+        button.click()
+
+        expect(document.documentElement.dataset.code).toBe('light')
+        expect(localStorage.getItem('docs-code')).toBe('light')
+        expect(button.getAttribute('aria-pressed')).toBe('true')
+
+        button.click()
+
+        expect(document.documentElement.dataset.code).toBe('dark')
+        expect(localStorage.getItem('docs-code')).toBeNull()
+        expect(button.getAttribute('aria-pressed')).toBe('false')
     })
 })

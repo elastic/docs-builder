@@ -1,20 +1,48 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.Breadcrumb.BreadcrumbModel>
-<nav class="breadcrumb" aria-label="Breadcrumb">
-	<ol class="breadcrumb__list">
-		@for (var i = 0; i < Model.Items.Count; i++)
-		{
-			var item = Model.Items[i];
-			var current = i == Model.Items.Count - 1;
-			<li class="breadcrumb__item">
-				@if (current || item.Href is null)
+@functions {
+	private const int MaxVisible = 4;
+}
+@if (Model.Items.Count > 1)
+{
+	var collapse = Model.Items.Count > MaxVisible;
+	var hiddenFrom = 1;
+	var hiddenTo = Model.Items.Count - 2; // exclusive: the last two items stay visible
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<ol class="breadcrumb__list">
+			@for (var i = 0; i < Model.Items.Count; i++)
+			{
+				if (collapse && i >= hiddenFrom && i < hiddenTo)
 				{
-					<span@(current ? new HtmlString(" aria-current=\"page\"") : HtmlString.Empty)>@item.Label</span>
+					if (i == hiddenFrom)
+					{
+						<li class="breadcrumb__item">
+							<details class="breadcrumb__more">
+								<summary aria-label="Show the full path">…</summary>
+								<ol class="breadcrumb__overflow">
+									@for (var j = hiddenFrom; j < hiddenTo; j++)
+									{
+										var hidden = Model.Items[j];
+										<li>@if (hidden.Href is null) { <span>@hidden.Label</span> } else { <a class="breadcrumb__link" href="@hidden.Href">@hidden.Label</a> }</li>
+									}
+								</ol>
+							</details>
+						</li>
+					}
+					continue;
 				}
-				else
-				{
-					<a class="breadcrumb__link" href="@item.Href">@item.Label</a>
-				}
-			</li>
-		}
-	</ol>
-</nav>
+				var item = Model.Items[i];
+				var current = i == Model.Items.Count - 1;
+				<li class="breadcrumb__item">
+					@if (current || item.Href is null)
+					{
+						<span@(current ? new HtmlString(" aria-current=\"page\"") : HtmlString.Empty)>@item.Label</span>
+					}
+					else
+					{
+						<a class="breadcrumb__link" href="@item.Href">@item.Label</a>
+					}
+				</li>
+			}
+		</ol>
+	</nav>
+}

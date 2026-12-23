@@ -12,7 +12,7 @@ public class FolderNavigation<TModel>(
 	string parentPath,
 	INodeNavigationItem<INavigationModel, INavigationItem>? parent,
 	INavigationHomeAccessor homeAccessor
-) : INodeNavigationItem<TModel, INavigationItem>, IAssignableChildrenNavigation, IAssignableIslandNavigation, IAssignableNavigationTitle where TModel : class, IDocumentationFile
+) : INodeNavigationItem<TModel, INavigationItem>, IAssignableChildrenNavigation, IAssignableIslandNavigation, IAssignableNavigationTitle, IAssignablePageLayout where TModel : class, IDocumentationFile
 {
 	// Will be set by SetNavigationItems
 
@@ -23,6 +23,7 @@ public class FolderNavigation<TModel>(
 
 	/// <inheritdoc />
 	public string? NavigationTitleOverride { get; set; }
+	public string? PageLayoutOverride { get; set; }
 
 	/// <inheritdoc />
 	public string NavigationTitle => NavigationTitleOverride ?? Index.NavigationTitle;

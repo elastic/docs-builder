@@ -658,12 +658,15 @@
 /* API reference pages share the documentation shell; the sidebar adds the switchers and the jump field above the tree. */
 .api-sidebar-chrome {
 	flex: 1;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2);
 }
 
+/* The tree scrolls inside the sidebar's height, as in the docs shell, so a long one does not run over the footer. */
 .api-sidebar-chrome .nav-side {
+	flex: 1;
 	margin-top: var(--space-2);
 }
 

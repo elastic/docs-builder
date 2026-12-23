@@ -46,6 +46,26 @@ public class FakeOpenApiTests
 	}
 
 	[Test]
+	public void Generate_OfAnApiWithManyTags_GivesCreateOperationsOneToFiveCodeSamples()
+	{
+		var api = FakeOpenApi.Generate(seed: 1, "elasticsearch", "elasticsearch", tags: 12);
+
+		using var document = JsonDocument.Parse(api.Json);
+		var counts = document
+			.RootElement
+			.GetProperty("paths")
+			.EnumerateObject()
+			.Where(p => p.Value.TryGetProperty("post", out _))
+			.Select(p => p.Value.GetProperty("post").TryGetProperty("x-codeSamples", out var samples) ? samples.GetArrayLength() : 0)
+			.Distinct()
+			.Order()
+			.ToArray();
+
+		// 0 is the operations left to the generated sample, 2 to 5 the ones that carry their own.
+		counts.Should().Equal(0, 2, 3, 4, 5);
+	}
+
+	[Test]
 	public async Task Build_OfAWorldWithoutApis_HasNoApiPages()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;

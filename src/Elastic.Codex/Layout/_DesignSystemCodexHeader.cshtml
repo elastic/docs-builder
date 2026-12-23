@@ -1,18 +1,24 @@
 @inherits RazorSlice<Elastic.Documentation.Site.GlobalLayoutViewModel>
 @using Elastic.Documentation.Site.Components.Chrome.SiteHeader
+@{
+	var layout = Model;
+	// The home brings its own header; the panels stay for its search and Ask AI buttons.
+	var bare = layout.CodexBreadcrumbs is not { Count: > 1 };
+}
 @* The search dialog replaces the React search bar, and the Ask AI panel replaces the React assistant. *@
 @await RenderPartialAsync(_SiteHeader.Create(new SiteHeaderModel
 {
-	Title = Model.HeaderTitle ?? Model.DocSetName,
-	HomeHref = Model.SiteLink("/"),
-	LogoSrc = Model.Static("logo-elastic-glyph-color.svg"),
+	Title = layout.HeaderTitle ?? layout.DocSetName,
+	HomeHref = layout.SiteLink("/"),
+	LogoSrc = layout.Static("logo-elastic-glyph-color.svg"),
 	Links =
 	[
-		new SiteHeaderLink("Groups", Model.SiteLink("/")),
+		new SiteHeaderLink("Groups", layout.SiteLink("/")),
 		new SiteHeaderLink("Add your docs", "/r/codex-environments/get-started"),
 		new SiteHeaderLink("Syntax", "https://elastic.github.io/docs-builder/syntax")
 	],
 	Search = true,
 	AskAi = true,
-	Dark = true
+	Dark = true,
+	Bare = bare
 }))

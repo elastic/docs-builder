@@ -17,7 +17,7 @@
 }
 
 .search-dialog::backdrop {
-	background: color-mix(in oklab, var(--color-heading) 45%, transparent);
+	background: var(--color-scrim);
 }
 
 .search-dialog__bar {

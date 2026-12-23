@@ -137,3 +137,51 @@
 	color: var(--color-success);
 	font-weight: var(--weight-semibold);
 }
+
+/* In the right rail the prompt is one line, thumbs only, and the form is a popover beside it (feedback.ts places it). */
+.layout__rail .feedback {
+	gap: var(--space-3);
+	margin-top: 0;
+}
+
+.layout__rail .feedback__prompt {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-2);
+}
+
+.layout__rail .feedback__choices .btn > span {
+	display: none;
+}
+
+.layout__rail .feedback__form[popover] {
+	width: 20rem;
+	max-width: calc(100vw - var(--space-6));
+	max-height: var(--floating-available-height, 80vh);
+	overflow-y: auto;
+	padding: var(--space-4);
+	border: var(--border-width) solid var(--color-border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-slab-sm);
+	color: var(--color-text);
+}
+
+.layout__rail .feedback__form[popover][hidden] {
+	display: none;
+}
+
+/* Narrow: the rail is a row above the article, so the prompt joins it. */
+@media (max-width: 1100px) {
+	.layout__rail .feedback {
+		align-self: center;
+		padding-top: 0;
+		border-top: 0;
+	}
+
+	.layout__rail .feedback__prompt {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-3);
+	}
+}

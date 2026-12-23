@@ -8,11 +8,11 @@ using Elastic.Documentation.Publishing;
 
 namespace Elastic.Documentation.Build.Tests;
 
-/// <summary>Pages with their own layouts and redirects that move anchors build clean and render as what they are.</summary>
+/// <summary>A not-found page and redirects that move anchors build clean and render as what they are.</summary>
 public class FakeLayoutsTests
 {
 	[Test]
-	public async Task Build_WithLayouts_HasNoDiagnosticsAndRendersHubsANotFoundPageAndRedirectsThatMoveAnchors()
+	public async Task Build_WithLayouts_HasNoDiagnosticsAndRendersANotFoundPageAndRedirectsThatMoveAnchors()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var world = FakeWorldBuilder.Create().Size(WorldSize.Medium).Seed(2).Layouts().Build();
@@ -20,21 +20,35 @@ public class FakeLayoutsTests
 		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
 
 		site.Diagnostics.Select(d => $"{d.Severity} {d.File}: {d.Message}").Should().BeEmpty();
-		var hubs = world
-			.Content
-			.Repositories
-			.Where(r => world.Content.FilesOf(r).TryGetValue("index.md", out var m) && m.Contains("layout: hub", StringComparison.Ordinal))
-			.ToArray();
-		hubs.Should().NotBeEmpty("a third of the products have a hub page");
-		hubs.Length.Should().BeLessThan(world.Products.Products.Count, "and the others a plain one");
-		foreach (var hub in hubs)
-		{
-			var html = site.Read($"{world.Content.UrlPaths[hub]}/index.html");
-			html.Should().Contain("class=\"hub-hero\"").And.Contain($"{world.Products.Products[hub].DisplayName} documentation hub");
-		}
 		site.Read("404/index.html").Should().Contain("<title>404 - Page not found");
 		var redirects = site.FileSystem.File.ReadAllText("/output/redirects.json");
 		redirects.Should().Contain("/docs/reference/alpha-000/moved-page-02\": \"/docs/reference/alpha-000/page-02\"");
+	}
+
+	[Test]
+	public async Task Build_OfTheReferenceIndexWithNavigationPreview_ListsTheEntriesOfTheNavigationAsTiles()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).NavigationPreview().Api().Build();
+
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+
+		site.Diagnostics.Select(d => $"{d.Severity} {d.File}: {d.Message}").Should().BeEmpty();
+		var html = site.Read("reference/index.html");
+		var direct = world.Content.UrlPaths.Values.Count(path => path.Count(c => c == '/') == 1);
+		html.Split("class=\"home__tile\"").Length.Should().Be(direct + 1, "one tile for each product mounted directly below reference");
+		html.Should().Contain("Elastic OpenAPI Explorer").And.Contain("Settings, schemas and guides for");
+	}
+
+	[Test]
+	public async Task Build_OfTheReferenceIndexWithoutNavigationPreview_StaysAPlainPage()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Build();
+
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+
+		site.Read("reference/index.html").Should().NotContain("home__tile").And.Contain("The reference of every product.");
 	}
 
 	[Test]

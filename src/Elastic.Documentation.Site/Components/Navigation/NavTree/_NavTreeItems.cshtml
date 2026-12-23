@@ -34,7 +34,7 @@
 			break;
 		case NavigationRenderNodeKind.Heading:
 		case NavigationRenderNodeKind.Group:
-			<li class="nav-tree__group">
+			<li class="@(item.Kind == NavigationRenderNodeKind.Group ? "nav-tree__group nav-tree__group--label" : "nav-tree__group")">
 				@if (item.ShowToggle)
 				{
 					<input class="nav-tree__toggle" type="checkbox" id="@item.Id" data-nav-toggle>

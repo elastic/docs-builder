@@ -19,25 +19,12 @@
 	var content = new CodexLandingContent(
 		layout.HeaderTitle ?? layout.DocSetName,
 		mcpUrl,
+		layout.Static("logo-elastic-horizontal-color.svg"),
+		layout.Static("logo-elastic-horizontal-white.svg"),
 		totalGroups,
 		totalDocSets,
 		totalPages,
-		[
-			.. Model.Groups.Select(group => new CodexSection(
-				group.DisplayTitle,
-				group.Url,
-				group.Description,
-				group.DocumentationSetInfos.Count,
-				[.. group.DocumentationSetInfos.OrderBy(ds => ds.Title).Select(CodexCardModel.FromDocumentationSet)])),
-			.. Model.UngroupedDocumentationSets.Any()
-				? [new CodexSection(
-					"Documentation sets",
-					null,
-					null,
-					Model.UngroupedDocumentationSets.Count(),
-					[.. Model.UngroupedDocumentationSets.OrderBy(ds => ds.Title).Select(CodexCardModel.FromDocumentationSet)],
-					"codex-grid")]
-				: Array.Empty<CodexSection>()
-		]);
+		CodexSections.InNameOrder(Model.Groups, Model.UngroupedDocumentationSets)
+);
 }
 @await RenderPartialAsync(_DesignSystemCodexLanding.Create(content))

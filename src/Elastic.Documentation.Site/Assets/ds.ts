@@ -7,21 +7,30 @@ import { initApiColumnResize } from './api-column-resize'
 import { initAppliesPopovers } from './ds/applies-popover'
 import { initAskAi } from './ds/ask-ai'
 import { initCarousels } from './ds/carousel'
-import { initCopyButtons, initCopyText } from './ds/copy'
+import { initCodexFilter } from './ds/codex-filter'
+import { initCopyButtons, initCopyPage, initCopyText } from './ds/copy'
 import { initDiagnostics } from './ds/diagnostics'
-import { initDocsBarSync } from './ds/docs-bar'
+import {
+    initDocsBarScrolled,
+    initDocsBarSync,
+    initDocsBarTitle,
+    placeDocsBar,
+} from './ds/docs-bar'
 import { initElasticNavTheme } from './ds/elastic-nav'
 import { initFeedback } from './ds/feedback'
+import { initFinders } from './ds/finder'
 import { initLightboxes } from './ds/lightbox'
 import { initListings } from './ds/listing'
 import { bindDrawerFocus, initNav } from './ds/nav'
 import { initNavFilter } from './ds/nav-filter'
 import { initFlyoutResize, initFlyouts, initToasts } from './ds/overlays'
+import { placePageActions } from './ds/page-actions'
 import { initPageJumpers } from './ds/page-jumper'
 import { initPreferences } from './ds/preferences'
 import './ds/runtime'
 import { bindSearchShortcut, initSearch } from './ds/search'
 import { initSearchPage } from './ds/search-page'
+import { initSiteHeaderSync } from './ds/site-header-sync'
 import { initTabSync } from './ds/tabs'
 import { initToc } from './ds/toc'
 import { initVectorSizing } from './ds/vector-sizing'
@@ -42,16 +51,23 @@ async function loadStorybookStories(scope: ParentNode) {
 
 function init(scope: ParentNode = document) {
     initPreferences(scope)
+    initFinders(scope)
     initElasticNavTheme()
     initTabSync(scope)
     initCopyButtons(scope)
     initCopyText(scope)
+    initCopyPage(scope)
+    placePageActions(scope)
+    placeDocsBar()
+    initDocsBarTitle()
+    initDocsBarScrolled()
     initAppliesPopovers(scope)
     initFeedback(scope)
     initSearch(scope)
     initSearchPage(scope)
     initNav(scope)
     initNavFilter(scope)
+    initCodexFilter(scope)
     initToc(scope)
     initApiColumnResize()
     initVectorSizing(scope)
@@ -71,6 +87,7 @@ function init(scope: ParentNode = document) {
 // The banner sits outside #main-container, so htmx:load does not reach a banner that navigation brings in.
 bindApiBetaBanner((banner) => init(banner))
 initDocsBarSync()
+initSiteHeaderSync((header) => init(header))
 initApiChromeSync()
 bindSearchShortcut()
 bindDrawerFocus()

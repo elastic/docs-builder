@@ -29,6 +29,13 @@
 	outline-offset: 2px;
 }
 
+.deployment__trigger--icon {
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+}
+
 /* A popover placed under the trigger's end by floating.ts. */
 .deployment__panel {
 	min-width: 18rem;

@@ -70,6 +70,25 @@
 	}
 }
 
+/* A group has no link and no toggle: it labels rows that belong to the tree itself, so they keep the tree's own indent. */
+.nav-tree__group--label > .nav-tree__children {
+	--nav-pad: inherit;
+}
+
+.nav-tree__group--label > .nav-tree__row--heading {
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	cursor: default;
+}
+
+.nav-tree__group--label > .nav-tree__row--heading:hover {
+	background: none;
+	color: var(--color-text-muted);
+}
+
 /* A heading with no toggle is a label for what follows, so its pages are always shown. */
 .nav-tree__row--heading:not(label) + .nav-tree__children {
 	display: block;
@@ -198,4 +217,9 @@
 	height: 1.125rem;
 	padding: 0 var(--space-1);
 	font-size: 0.625rem;
+}
+
+/* The path to the current page is drawn by a family that wants it; elsewhere the lane stays out of the layout. */
+.nav-gutter {
+	display: none;
 }

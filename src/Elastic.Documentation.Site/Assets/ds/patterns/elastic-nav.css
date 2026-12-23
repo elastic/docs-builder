@@ -90,3 +90,58 @@
 		color: var(--nav-accent);
 	}
 }
+
+/*
+ * Aurora only, in both modes. The masthead paints three opaque white or surface bars and a light rule under them, which cuts the wash
+ * and the docs bar off from the page. Making the bars transparent lets the page's wash run behind the whole header, and the rules take
+ * the same faint edge as the docs bar. Colours only, so the masthead keeps its own layout. Placed after the dark rules so it wins.
+ */
+:root[data-family='aurora'] #elastic-nav {
+	& header.primary > div,
+	& header.primary > div > div {
+		background-color: transparent;
+	}
+
+	& header.primary > div,
+	& header.primary > div > div {
+		border-bottom-color: var(--aurora-glass-edge);
+	}
+}
+
+/*
+ * The masthead's announcement ticker fades its ends with two overlays painted in --gradient-color, which the masthead sets to white
+ * inline. On a dark page that is two white blocks. A transparent mask does the same fade on any background.
+ */
+#elastic-nav .rfm-overlay {
+	display: none;
+}
+
+#elastic-nav .rfm-marquee-container {
+	-webkit-mask-image: linear-gradient(
+		90deg,
+		transparent,
+		currentcolor 1.25rem,
+		currentcolor calc(100% - 1.25rem),
+		transparent
+	);
+	mask-image: linear-gradient(
+		90deg,
+		transparent,
+		currentcolor 1.25rem,
+		currentcolor calc(100% - 1.25rem),
+		transparent
+	);
+}
+
+/*
+ * The masthead is built for a page that resets element margins and sets a line height of 1.5, as elastic.co does. Without that its
+ * unordered lists take the browser's margin, which pushed the main bar's links down by 8px, and its text takes the page's line height.
+ * The list rule is :where, so the masthead's own rules still win.
+ */
+#elastic-nav {
+	line-height: 1.5;
+}
+
+#elastic-nav :where(ul, ol) {
+	margin: 0;
+}

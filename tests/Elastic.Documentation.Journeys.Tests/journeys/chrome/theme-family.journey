@@ -6,10 +6,10 @@ set viewport 1280 800
 open ./
 wait --load networkidle
 find role button click --name "Display options"
-find role radio check --name Calm
-expect visible "html[data-family='calm']"
+find role radio check --name "Aurora Mono"
+expect visible "html[data-type='mono']"
 find role radio check --name "True black"
 expect visible "html[data-theme='black']"
 open ./
 wait --load networkidle
-expect visible "html[data-family='calm'][data-theme='black']"
+expect visible "html[data-family='aurora'][data-type='mono'][data-theme='black']"

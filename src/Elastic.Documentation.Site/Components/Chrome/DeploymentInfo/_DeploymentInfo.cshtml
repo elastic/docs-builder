@@ -1,13 +1,20 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Chrome.DeploymentInfo.DeploymentInfoModel>
 @* The panel is a popover placed under the button by floating.ts. It opens on click and keyboard, and data-hover opens it while a mouse rests on it. *@
 <div class="deployment">
-	<button type="button" class="deployment__trigger" popovertarget="@Model.Id" aria-label="Deployment info for branch @Model.Branch@(Model.Commit is { } c ? $", commit {c}" : "")">
-		@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "branch", Size = IconSize.Small }))
-		<span class="deployment__branch">@Model.Branch</span>
-		@if (Model.Commit is { } commit)
+	<button type="button" class="@(Model.IconOnly ? "deployment__trigger deployment__trigger--icon" : "deployment__trigger")" popovertarget="@Model.Id" aria-label="Deployment info for branch @Model.Branch@(Model.Commit is { } c ? $", commit {c}" : "")" title="@Model.Branch@(Model.Commit is { } tc ? $" @ {tc}" : "")">
+		@if (Model.IconOnly)
 		{
-			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "commit", Size = IconSize.Small }))
-			<span class="deployment__commit">@commit</span>
+			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_github", Size = IconSize.Medium }))
+		}
+		else
+		{
+			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "branch", Size = IconSize.Small }))
+			<span class="deployment__branch">@Model.Branch</span>
+			@if (Model.Commit is { } commit)
+			{
+				@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "commit", Size = IconSize.Small }))
+				<span class="deployment__commit">@commit</span>
+			}
 		}
 	</button>
 	<div id="@Model.Id" class="deployment__panel" popover data-placement="bottom-end" data-hover>

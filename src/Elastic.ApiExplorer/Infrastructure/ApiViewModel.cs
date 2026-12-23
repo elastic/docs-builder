@@ -217,7 +217,7 @@ public abstract class ApiViewModel(ApiRenderContext context)
 			?? docTitle;
 		return new ApiIdentity(
 			title,
-			ProductIcons.Get(productId),
+			ProductIcons.Get(productId) ?? ProductIcons.Get(RenderContext.CurrentApiKey),
 			productGroups,
 			catalogUrl,
 			[.. PageVersions.Select(static v => new NavigationSelectOption(v.Label, v.Url, v.Selected, v.ShortLabel))],

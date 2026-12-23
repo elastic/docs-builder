@@ -8,6 +8,7 @@ using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.FileProviders;
+using Nullean.Snapshots.Html;
 
 namespace Elastic.ApiExplorer.Tests.Landing;
 
@@ -73,7 +74,28 @@ public class ApiCatalogViewRenderingTests(ApiExplorerFixture fixture)
 
 		var html = await RenderAsync(settings, Entry("elasticsearch", "Elasticsearch API"));
 
-		html.Should().Contain("band band--soft band--wash-b");
+		html.Should().Contain("api-home-body");
+	}
+
+	[Test]
+	public async Task Render_Catalog_WithTheDesignSystem_ListsAServerlessVariantUnderItsParent()
+	{
+		var settings = new SiteRenderSettings
+		{
+			FileSystem = fixture.Context.FileSystem,
+			Features = fixture.Context.Configuration.Features.With("navigation-preview", true),
+			VersioningSystems = fixture.Context.Catalog.VersioningSystems
+		};
+
+		var html = await RenderAsync(
+			settings,
+			Entry("kibana", "Kibana API"),
+			Entry("elasticsearch-serverless", "Elasticsearch Serverless API"),
+			Entry("elasticsearch", "Elasticsearch API"),
+			Entry("cloud", "Elastic Cloud API")
+		);
+
+		html.Should().MatchHtmlSnapshot(new HtmlSnapshotOptions().Select("#elastic-docs-v3"));
 	}
 
 	[Test]

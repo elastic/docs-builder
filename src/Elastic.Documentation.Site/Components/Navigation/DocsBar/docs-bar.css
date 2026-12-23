@@ -119,27 +119,265 @@ button.docs-bar__link {
 	gap: var(--space-3);
 }
 
-/* On a phone the tabs take a row of their own and scroll sideways there, so the label and the menus never push the page wider. */
-@media (max-width: 760px) {
+/* The site's mark, in the bar once the masthead above it has scrolled away. */
+.docs-bar__logo {
+	display: none;
+	flex: none;
+	align-items: center;
+}
+
+.docs-bar[data-scrolled] .docs-bar__logo {
+	display: inline-flex;
+}
+
+.docs-bar__logo .icon {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+/* The phone controls exist in the markup but show only where the page has a sidebar sheet to open (see the block below). */
+.docs-bar__toggle,
+.docs-bar__page,
+.docs-bar__section {
+	display: none;
+}
+
+/* A phone without a sheet (a hub page): the tabs take a row of their own and scroll sideways there. */
+@media (max-width: 860px) {
 	.docs-bar__inner {
 		flex-wrap: wrap;
 		gap: 0 var(--space-3);
 	}
 
-	.docs-bar__home {
+	.docs-bar__inner > .docs-bar__home {
 		order: 1;
 	}
 
-	.docs-bar__actions {
+	.docs-bar__inner > .docs-bar__actions {
 		order: 2;
 		margin-left: auto;
 		padding: var(--space-1) 0;
 	}
 
-	.docs-bar__list {
+	.docs-bar__inner > .docs-bar__list {
 		order: 3;
 		flex: 1 1 100%;
 	}
+}
+
+/*
+ * A phone with a sidebar sheet: the bar is one row, the menu button and where you are. The tabs and the bar's actions move into the
+ * sheet (ds/docs-bar.ts), so they are styled here by what they are, wherever they sit. Once the page title has scrolled away it
+ * takes the place of the "Docs" label.
+ */
+@media (max-width: 860px) {
+	.docs-bar[data-sheet] {
+		.docs-bar__inner {
+			flex-wrap: nowrap;
+			gap: var(--space-2);
+		}
+
+		.docs-bar__toggle {
+			display: inline-flex;
+			flex: none;
+			align-items: center;
+			justify-content: center;
+			width: 2.75rem;
+			height: 2.75rem;
+			margin-left: calc(var(--space-3) * -1);
+			border-radius: var(--radius-md);
+			color: var(--color-heading);
+			cursor: pointer;
+		}
+
+		.docs-bar__toggle .icon {
+			display: block;
+			width: 1.5rem;
+			height: 1.5rem;
+		}
+
+		.docs-bar__toggle-close {
+			display: none;
+		}
+
+		/* The whole bar opens the sheet: the label's hit area spreads over it, and the site mark stays a link above it. */
+		user-select: none;
+		-webkit-user-select: none;
+
+		.docs-bar__toggle::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
+
+		.docs-bar__logo {
+			position: relative;
+			z-index: 1;
+		}
+
+		.docs-bar__inner > .docs-bar__home {
+			order: 2;
+			padding-block: var(--space-3);
+			border-bottom: 0;
+			line-height: 1.5rem;
+		}
+
+		.docs-bar__section {
+			display: inline-flex;
+			flex: none;
+			align-items: center;
+			gap: var(--space-2);
+			order: 4;
+			margin-left: auto;
+			padding: var(--space-1) 0 var(--space-1) var(--space-3);
+			border-left: var(--border-width) solid var(--color-border);
+			color: var(--color-heading);
+			font-size: var(--text-sm);
+			font-weight: var(--weight-semibold);
+			line-height: 1.5rem;
+			white-space: nowrap;
+			cursor: pointer;
+		}
+
+		.docs-bar__logo {
+			order: 1;
+		}
+
+		.docs-bar__page {
+			order: 3;
+		}
+
+		.docs-bar__section:empty {
+			display: none;
+		}
+
+		.docs-bar__page {
+			display: none;
+			min-width: 0;
+			overflow: hidden;
+			color: var(--color-heading);
+			font-size: var(--text-sm);
+			font-weight: var(--weight-semibold);
+			line-height: 1.5rem;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		&[data-past-title] {
+			.docs-bar__home {
+				display: none;
+			}
+
+			.docs-bar__page {
+				display: block;
+			}
+		}
+	}
+}
+
+@media (max-width: 860px) {
+	:root:has(:is(.layout__drawer-toggle, .docs-bar__sheet-toggle):checked)
+		.docs-bar[data-sheet] {
+		.docs-bar__toggle-open {
+			display: none;
+		}
+
+		.docs-bar__toggle-close {
+			display: inline-flex;
+		}
+	}
+
+	:root:has(
+			:is(.layout__drawer-toggle, .docs-bar__sheet-toggle):focus-visible
+		)
+		.docs-bar[data-sheet]
+		.docs-bar__toggle {
+		outline: 3px solid var(--color-focus-ring);
+		outline-offset: -3px;
+	}
+
+	/* A page with no sidebar of its own (the landing page, a hub, search) gets a sheet that holds only the tabs and actions. */
+	.docs-bar__sheet-toggle {
+		position: fixed;
+		top: 0;
+		left: 0;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.docs-bar__sheet-scrim {
+		display: none;
+	}
+
+	.docs-bar__sheet-toggle:checked ~ .docs-bar__sheet-scrim {
+		position: fixed;
+		inset: 0;
+		z-index: calc(var(--z-overlay) - 1);
+		display: block;
+		background: var(--color-scrim);
+	}
+
+	.docs-bar__sheet {
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: var(--z-overlay);
+		display: flex;
+		flex-direction: column;
+		max-height: min(80dvh, 44rem);
+		overflow-y: auto;
+		padding: var(--space-4);
+		border-top: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+		background: var(--color-surface);
+		translate: 0 100%;
+		visibility: hidden;
+	}
+
+	.docs-bar__sheet::before {
+		content: '';
+		flex: none;
+		align-self: center;
+		width: 2.5rem;
+		height: 0.25rem;
+		margin-bottom: var(--space-3);
+		border-radius: var(--radius-pill);
+		background: var(--color-border-strong);
+	}
+
+	.docs-bar__sheet-toggle:checked ~ .docs-bar__sheet {
+		box-shadow: var(--shadow-overlay);
+		translate: 0 0;
+		visibility: visible;
+	}
+}
+
+/* In the sheet. */
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__list {
+	flex: none;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	padding-bottom: var(--space-3);
+	overflow: visible;
+}
+
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__actions {
+	flex: none;
+	justify-content: space-between;
+	padding-top: var(--space-3);
+	border-top: var(--border-width) solid var(--color-border);
+}
+
+:is(.layout__nav, .docs-bar__sheet) > .docs-bar__list .docs-bar__link {
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-pill);
+	padding: var(--space-1) var(--space-3);
+}
+
+:is(.layout__nav, .docs-bar__sheet)
+	> .docs-bar__list
+	.docs-bar__link[aria-current='page'] {
+	border-color: transparent;
+	background: var(--color-accent-surface);
 }
 
 .docs-bar__sr {

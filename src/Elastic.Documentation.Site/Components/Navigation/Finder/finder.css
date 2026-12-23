@@ -1,0 +1,184 @@
+.finder {
+	position: relative;
+}
+
+.finder__field {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 2.375rem;
+	padding: 0 var(--space-3);
+	border: var(--border-width) solid var(--color-border-control);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	transition:
+		border-color var(--duration-fast) var(--ease-standard),
+		box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.finder__field:hover,
+.finder__field:focus-within {
+	border-color: var(--color-accent);
+}
+
+.finder__field:focus-within {
+	box-shadow: 0 0 0 3px
+		color-mix(in oklab, var(--color-accent) 24%, transparent);
+}
+
+.finder__input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: none;
+	color: var(--color-text);
+	font-size: inherit;
+	outline: none;
+}
+
+.finder__input::placeholder {
+	color: var(--color-text-muted);
+}
+
+.finder--lg .finder__field {
+	height: 3.25rem;
+	padding-inline: var(--space-4);
+	border-radius: var(--radius-lg);
+	font-size: var(--text-base);
+}
+
+/* The panel is a popover placed by the script, wider than a sidebar so a route reads in full. A specimen draws it in the page. */
+.finder__panel {
+	display: flex;
+	flex-direction: column;
+	width: min(36rem, calc(100vw - var(--space-5)));
+	max-height: min(34rem, 70vh);
+	margin: 0;
+	padding: 0;
+	border: var(--border-width) solid var(--color-border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-overlay);
+	color: var(--color-text);
+	overflow: hidden;
+}
+
+.finder__panel[popover] {
+	position: fixed;
+	inset: auto;
+}
+
+.finder__panel[popover]:not(:popover-open) {
+	display: none;
+}
+
+.finder--static .finder__panel {
+	margin-top: var(--space-2);
+}
+
+.finder__status {
+	margin: 0;
+	padding: var(--space-2) var(--space-4);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.finder__status:empty {
+	display: none;
+}
+
+.finder__results {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 0 var(--space-2) var(--space-2);
+	overflow-y: auto;
+	list-style: none;
+}
+
+.finder__result {
+	position: relative;
+	margin-top: var(--space-1);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-md);
+}
+
+.finder__result[aria-selected='true'] {
+	border-color: var(--color-accent);
+	background: var(--color-accent-surface);
+}
+
+.finder__link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	padding: var(--space-3) var(--space-4);
+	color: var(--color-heading);
+	text-decoration: none;
+}
+
+.finder__path {
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+}
+
+.finder__title {
+	font-weight: var(--weight-semibold);
+}
+
+.finder__title mark {
+	border-radius: var(--radius-sm);
+	padding: 0 0.1em;
+	background: var(--color-warning-surface);
+	color: var(--color-heading);
+}
+
+.finder__route {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+	font-size: var(--text-sm);
+}
+
+.finder__route[hidden] {
+	display: none;
+}
+
+.finder__route code {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-family: var(--font-mono);
+}
+
+/* The hint of what Enter does, on the row it would follow. */
+.finder__go {
+	display: none;
+	position: absolute;
+	inset-block-start: var(--space-3);
+	inset-inline-end: var(--space-3);
+	padding: 0 var(--space-2);
+	border: var(--border-width) solid var(--color-border-control);
+	border-radius: var(--radius-pill);
+	background: var(--color-surface);
+	font-size: var(--text-xs);
+	line-height: 1.5rem;
+}
+
+.finder__result[aria-selected='true'] .finder__go {
+	display: block;
+}
+
+.finder__footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--space-4);
+	padding: var(--space-2) var(--space-4);
+	border-top: var(--border-width) solid var(--color-border);
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+}

@@ -289,4 +289,61 @@ describe('initToc', () => {
         expect(addListener).not.toHaveBeenCalled()
         addListener.mockRestore()
     })
+
+    it('moves the marker to the current entry and keeps it in view inside a long outline', () => {
+        document.body.innerHTML = `
+        <nav data-toc><ul class="toc__list">
+          <li class="toc__item"><a data-toc-link href="#one">One</a></li>
+          <li class="toc__item"><a data-toc-link href="#two">Two</a></li>
+        </ul></nav>
+        <h2 id="one">One</h2><h2 id="two">Two</h2>`
+        const rect = (top: number) => ({ top }) as DOMRect
+        document.getElementById('one')!.getBoundingClientRect = () => rect(-900)
+        document.getElementById('two')!.getBoundingClientRect = () => rect(-50)
+        const list = document.querySelector<HTMLElement>('.toc__list')!
+        const items = document.querySelectorAll<HTMLElement>('.toc__item')
+        const set = (el: Element, name: string, value: number) =>
+            Object.defineProperty(el, name, { value, configurable: true })
+        set(list, 'clientHeight', 100)
+        set(list, 'scrollHeight', 400)
+        set(items[1], 'offsetTop', 300)
+        set(items[1], 'offsetHeight', 30)
+
+        initToc()
+
+        expect(list.style.getPropertyValue('--toc-y')).toBe('300px')
+        expect(list.style.getPropertyValue('--toc-h')).toBe('30px')
+        expect(list.scrollTop).toBe(230)
+        expect(list.hasAttribute('data-more-above')).toBe(true)
+        expect(list.hasAttribute('data-more-below')).toBe(true)
+    })
+
+    it('lets the reader scroll a long outline away from the current entry', () => {
+        document.body.innerHTML = `
+        <nav data-toc><ul class="toc__list">
+          <li class="toc__item"><a data-toc-link href="#one">One</a></li>
+          <li class="toc__item"><a data-toc-link href="#two">Two</a></li>
+        </ul></nav>
+        <h2 id="one">One</h2><h2 id="two">Two</h2>`
+        const rect = (top: number) => ({ top }) as DOMRect
+        document.getElementById('one')!.getBoundingClientRect = () => rect(-900)
+        document.getElementById('two')!.getBoundingClientRect = () => rect(-50)
+        const list = document.querySelector<HTMLElement>('.toc__list')!
+        const items = document.querySelectorAll<HTMLElement>('.toc__item')
+        const set = (el: Element, name: string, value: number) =>
+            Object.defineProperty(el, name, { value, configurable: true })
+        set(list, 'clientHeight', 100)
+        set(list, 'scrollHeight', 400)
+        set(items[1], 'offsetTop', 300)
+        set(items[1], 'offsetHeight', 30)
+        initToc()
+        expect(list.scrollTop).toBe(230)
+
+        list.scrollTop = 0
+        list.dispatchEvent(new Event('scroll'))
+
+        expect(list.scrollTop).toBe(0)
+        expect(list.hasAttribute('data-more-above')).toBe(false)
+        expect(list.hasAttribute('data-more-below')).toBe(true)
+    })
 })

@@ -157,7 +157,7 @@ internal sealed class NarrativeWriter(
 		_ = content.File(
 			Narrative,
 			"reference/index.md",
-			$"# Reference\n\nThe reference of every product.\n\n{string.Concat(products.Select(p => $"- [{p.Display}]({p.Id}://index.md)\n"))}"
+			$"---\ndescription: Explore the reference documentation for the Elastic Stack. Whether you are configuring security protocols, enhancing search functionalities, or integrating with cloud services, our detailed manuals, API guides, and configuration settings provide the information you need.\n---\n\n# Reference\n\nThe reference of every product.\n\n{string.Concat(products.Select(p => $"- [{p.Display}]({p.Id}://index.md)\n"))}"
 		);
 		_ = content.File(Narrative, "reference/toc.yml", "toc:\n  - file: index.md\n");
 	}

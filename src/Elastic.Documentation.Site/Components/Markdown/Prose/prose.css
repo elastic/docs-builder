@@ -83,7 +83,7 @@
 }
 
 /* A small arrow marks links that leave the site. */
-.prose a[target='_blank']:not(:has(img))::after {
+.prose a[target='_blank']:not(:has(img), .page-actions__tool)::after {
 	content: '';
 	display: inline-block;
 	width: 1em;

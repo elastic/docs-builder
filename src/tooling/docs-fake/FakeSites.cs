@@ -60,6 +60,7 @@ public static class FakeSites
 	private static async Task<FakeSite> CodexAsync(FakeOptions options, Cancel ct)
 	{
 		var world = options.Build(crossLinks: false);
+		UseNavigationPreview(options);
 		var site = await FakeCodexSite.BuildAsync(world, 2, ct);
 		return FromFiles(
 			"codex",
@@ -72,9 +73,17 @@ public static class FakeSites
 		);
 	}
 
+	// The assembler reads the flag from its environment file; the codex and isolated builds read only FEATURE_NAVIGATION_PREVIEW.
+	private static void UseNavigationPreview(FakeOptions options)
+	{
+		if (options.NavigationPreview)
+			Environment.SetEnvironmentVariable("FEATURE_NAVIGATION_PREVIEW", "true");
+	}
+
 	private static async Task<FakeSite> IsolatedAsync(FakeOptions options, Cancel ct)
 	{
 		var world = options.Build(crossLinks: false);
+		UseNavigationPreview(options);
 		var site = await FakeIsolatedSite.BuildAsync(world, null, ct);
 		return FromFiles(
 			"isolated",

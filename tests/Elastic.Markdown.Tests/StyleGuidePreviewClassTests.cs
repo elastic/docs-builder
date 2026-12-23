@@ -55,13 +55,11 @@ public partial class StyleGuidePreviewClassTests
 	private static readonly Dictionary<string, string[]> KnownGaps = new(StringComparer.Ordinal)
 	{
 		["assembler-archive"] = ["archive__inner"],
-		["assembler-landing"] = ["landing__art--calendar", "landing__grid", "landing__promos"],
 		["assembler-not-found"] = ["page-message__art"],
 		["assembler-product"] = ["doc-button-group", "doc-button-neutral", "get-started__text"],
 		["codex-docs-group"] = ["site-header__logo"],
 		["codex-docs-ungrouped"] = ["site-header__logo"],
 		["codex-group"] = ["codex-hero__text", "site-header__logo"],
-		["codex-landing"] = ["codex-hero__text", "codex-root-landing", "site-header__logo"],
 		["isolated-directives"] = ["icon-search"],
 	};
 

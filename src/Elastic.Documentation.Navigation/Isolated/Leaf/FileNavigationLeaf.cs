@@ -21,21 +21,25 @@ public class FileNavigationLeaf<TModel>(
 	/// <inheritdoc />
 	public TModel Model { get; } = model;
 
-	private string? _homeProviderCache;
-	private string? _urlCache;
+	// The provider id and the URL it produced are published together: pages render in parallel, and with two fields
+	// a reader could pair the new provider id with the URL of the previous provider, which has no path prefix.
+	private sealed record UrlCache(string HomeProviderId, string Url);
+
+	private UrlCache? _urlCache;
 
 	/// <inheritdoc />
 	public string Url
 	{
 		get
 		{
-			if (_homeProviderCache is not null && _homeProviderCache == args.HomeAccessor.HomeProvider.Id && _urlCache is not null)
-				return _urlCache;
+			var homeProviderId = args.HomeAccessor.HomeProvider.Id;
+			var cached = _urlCache;
+			if (cached is not null && cached.HomeProviderId == homeProviderId)
+				return cached.Url;
 
-			_homeProviderCache = args.HomeAccessor.HomeProvider.Id;
-
-			_urlCache = DetermineUrl();
-			return _urlCache;
+			var url = DetermineUrl();
+			_urlCache = new UrlCache(homeProviderId, url);
+			return url;
 
 			string DetermineUrl()
 			{

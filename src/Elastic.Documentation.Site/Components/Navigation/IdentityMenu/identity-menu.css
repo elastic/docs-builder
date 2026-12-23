@@ -1,0 +1,160 @@
+.identity-menu {
+	display: block;
+}
+
+.identity-menu__trigger {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0 var(--space-2);
+	border: var(--border-width) solid transparent;
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--color-heading);
+	font-size: var(--text-base);
+	font-weight: var(--weight-semibold);
+	text-align: left;
+}
+
+button.identity-menu__trigger {
+	cursor: pointer;
+	transition:
+		background-color var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard);
+}
+
+button.identity-menu__trigger:hover,
+button.identity-menu__trigger[aria-expanded='true'] {
+	border-color: var(--color-border-control);
+	background: var(--color-surface);
+}
+
+button.identity-menu__trigger:focus-visible {
+	outline: 3px solid var(--color-focus-ring);
+	outline-offset: 2px;
+}
+
+.identity-menu__mark {
+	display: inline-flex;
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	color: var(--color-accent);
+}
+
+.identity-menu__mark svg {
+	width: 100%;
+	height: 100%;
+}
+
+.identity-menu__mark--sm {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+.identity-menu__mark--muted {
+	color: var(--color-text-muted);
+}
+
+.identity-menu__title {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.identity-menu__chip {
+	flex: none;
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-sunken, var(--color-accent-surface));
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
+	line-height: 1.5rem;
+}
+
+.identity-menu__trigger > .icon {
+	flex: none;
+	margin-inline-start: auto;
+	color: var(--color-text-muted);
+}
+
+/* A popover placed under the trigger by floating.ts, at least as wide as the trigger. */
+.identity-menu__list {
+	min-width: max(14rem, var(--floating-anchor-width, 0px));
+	max-height: var(--floating-available-height, none);
+	overflow-y: auto;
+	margin: 0;
+	padding: var(--space-2);
+	border: var(--border-width) solid var(--color-border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-overlay);
+}
+
+.identity-menu__group {
+	padding: var(--space-2) var(--space-3) var(--space-1);
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.identity-menu__item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-md);
+	color: var(--color-text);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	text-decoration: none;
+}
+
+.identity-menu__item:hover,
+.identity-menu__item:focus-visible {
+	background: var(--color-accent-surface);
+	color: var(--color-accent-hover);
+}
+
+.identity-menu__item[aria-current='true'] {
+	color: var(--color-accent);
+}
+
+.identity-menu__label {
+	flex: 1;
+	min-width: 0;
+}
+
+.identity-menu__item > .icon {
+	flex: none;
+}
+
+.identity-menu__separator {
+	height: var(--border-width);
+	margin: var(--space-2) 0;
+	background: var(--color-border);
+}
+
+/* Without the Popover API the menu cannot open and is the only way to its links, so they show under the trigger. */
+@supports not selector(:popover-open) {
+	button.identity-menu__trigger {
+		pointer-events: none;
+	}
+
+	.identity-menu__list[popover] {
+		display: block;
+		box-shadow: none;
+	}
+}
+
+/* With nothing to choose, the identity is a heading and not a button. */
+.identity-menu--static {
+	cursor: default;
+}
