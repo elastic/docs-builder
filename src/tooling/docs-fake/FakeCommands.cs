@@ -99,7 +99,8 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="noLayouts">Leave out the hub pages, the not-found page and the redirects that move anchors.</param>
 	/// <param name="noApi">Leave out the generated OpenAPI documents and the API explorer.</param>
 	/// <param name="output">Also write the site to this folder.</param>
-	/// <param name="scratch">Write the pages to a temporary folder that is deleted at the end, not to memory. Always on for an extra-large world.</param>
+	/// <param name="inMemory">Keep the pages in memory. This is the default, except for an extra-large world.</param>
+	/// <param name="scratchFs">Write the pages to a temporary folder that is deleted at the end. Always on for an extra-large world.</param>
 	/// <param name="serve">Serve the site at <c>http://localhost:4000</c> until stopped.</param>
 	/// <param name="port">Port to serve on. Default: 4000.</param>
 	[CommandIntent(Intent.Idempotent)]
@@ -121,12 +122,24 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		bool noLayouts = false,
 		bool noRandomVersions = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
-		bool scratch = false,
+		bool inMemory = false,
+		bool scratchFs = false,
 		bool serve = false,
 		int port = 4000,
 		CancellationToken ct = default
-	) =>
-		await RunAsync(
+	)
+	{
+		if (inMemory && scratchFs)
+		{
+			_logger.LogError("--in-memory and --scratch-fs choose different stores: pass one of them.");
+			return 1;
+		}
+		if (inMemory && extraLarge)
+		{
+			_logger.LogError("An extra-large world is too big to keep in memory: drop --in-memory, its pages go to a scratch folder.");
+			return 1;
+		}
+		return await RunAsync(
 			"assembler",
 			new FakeOptions(
 				FakeOptions.SizeOf(small, large, extraLarge),
@@ -144,9 +157,10 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 			output,
 			serve,
 			port,
-			scratch,
+			scratchFs,
 			ct
 		);
+	}
 
 	/// <summary>Build a fake codex in memory and serve it, or write it to a folder.</summary>
 	/// <remarks>
@@ -397,10 +411,18 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		return manifest;
 	}
 
-	private async Task<int> RunAsync(string kind, FakeOptions options, DirectoryInfo? output, bool serve, int port, bool scratch, Cancel ct)
+	private async Task<int> RunAsync(
+		string kind,
+		FakeOptions options,
+		DirectoryInfo? output,
+		bool serve,
+		int port,
+		bool scratchFs,
+		Cancel ct
+	)
 	{
 		var world = FakeSites.WorldOf(kind, options);
-		using var site = await FakeSites.BuildAsync(kind, options, FakeSites.StoreFor(options, scratch), ct);
+		using var site = await FakeSites.BuildAsync(kind, options, FakeSites.StoreFor(options, scratchFs), ct);
 		_logger.LogInformation(
 			"Built a {Size} fake {Kind} (seed {Seed}): {Products} products, {Pages} pages, {Links} cross links, {Files} files",
 			world.Size,

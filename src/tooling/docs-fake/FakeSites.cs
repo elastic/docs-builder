@@ -38,8 +38,8 @@ public static class FakeSites
 	public static readonly string[] Kinds = ["assembler", "codex", "isolated", "changelog"];
 
 	/// <summary>The store a build writes to unless told otherwise: an extra-large world is too big to keep its pages in memory.</summary>
-	public static OutputStore StoreFor(FakeOptions options, bool scratch) =>
-		scratch || options.Size == WorldSize.ExtraLarge ? OutputStore.Scratch : OutputStore.Memory;
+	public static OutputStore StoreFor(FakeOptions options, bool scratchFs) =>
+		scratchFs || options.Size == WorldSize.ExtraLarge ? OutputStore.Scratch : OutputStore.Memory;
 
 	public static async Task<FakeSite> BuildAsync(string kind, FakeOptions options, Cancel ct) =>
 		await BuildAsync(kind, options, OutputStore.Memory, ct);
