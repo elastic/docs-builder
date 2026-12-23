@@ -14,6 +14,8 @@ phantoms:
   - toc: cloud://release-notes
   # Temporary: autoops-insights cloud docs (elastic/autoops-insights#186, #189) until their child mount is added.
   - toc: autoops-insights://cloud
+  # Temporary: autoops-insights kibana docs (elastic/autoops-insights#338) until their child mount is added.
+  - toc: autoops-insights://kibana
   # Temporary: elastic-agent renames reference/edot-collector → reference/otel-collector (elastic/elastic-agent#16022).
   # Remove this phantom and update the nav entry below once that PR merges.
   - toc: elastic-agent://reference/otel-collector
