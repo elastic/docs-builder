@@ -279,8 +279,15 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-json">{ "size": 10 }
@@ -290,8 +297,15 @@ public class CodeBlockComponent : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">YAML</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-yaml">cluster.name: docs<span style="display: inline-block; width: 1ch"></span><span class="code-callout" data-index="1"></span>
@@ -412,8 +426,15 @@ public class FocusedCodeBlock : DesignSystemDirectiveTest
 					</div>
 					<div class="code-block__copy-group" data-copy-group="">
 						<button class="code-block__copy" type="button" data-copy="shown" hidden="">
-							<span class="code-block__copy-label">Copy</span>
-							<span class="code-block__copied-label" aria-live="polite">Copied</span>
+							<span class="code-block__copy-label">
+								<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+									<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+								</svg>Copy</span>
+							<span class="code-block__copied-label" aria-live="polite">
+								<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M20 6 9 17l-5-5"></path>
+								</svg>Copied</span>
 						</button>
 						<button class="code-block__copy-more" type="button" data-copy-menu="" aria-expanded="false" aria-label="More copy options" hidden="">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -473,8 +494,15 @@ public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 				<figcaption class="code-block__header">
 					<span class="code-block__language">JSON</span>
 					<button class="code-block__copy" type="button" data-copy="" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						<span class="code-block__copy-label">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="9" y="9" width="12" height="12" rx="2"></rect>
+								<path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+							</svg>Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">
+							<svg class="code-block__copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M20 6 9 17l-5-5"></path>
+							</svg>Copied</span>
 					</button>
 				</figcaption>
 				<pre class="code-block__pre"><code class="language-apiheader">GET /_search</code>

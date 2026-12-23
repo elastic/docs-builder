@@ -30,8 +30,15 @@
 }
 
 .code-block__language {
+	padding: 0 var(--space-2);
+	border: var(--border-width) solid
+		color-mix(in oklab, var(--color-code-text) 22%, transparent);
+	border-radius: var(--radius-pill);
 	color: var(--color-code-muted);
-	letter-spacing: 0.04em;
+	font-family: var(--font-body);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
+	line-height: 1.6;
 }
 
 .code-block__copy {
@@ -68,13 +75,24 @@
 	outline-offset: 2px;
 }
 
+.code-block__copy-label,
+.code-block__copied-label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.code-block__copy-icon {
+	flex: none;
+}
+
 .code-block__copied-label,
 .code-block__copy[data-copied] .code-block__copy-label {
 	display: none;
 }
 
 .code-block__copy[data-copied] .code-block__copied-label {
-	display: inline;
+	display: inline-flex;
 	color: var(--color-code-keyword);
 }
 
@@ -345,8 +363,11 @@
 	font-weight: var(--weight-semibold);
 }
 
+/* Stretches to the header row, so it always matches the height of the copy button next to it. */
 .code-block__view {
 	display: flex;
+	align-self: stretch;
+	box-sizing: border-box;
 	margin-left: auto;
 	padding: 2px;
 	border: var(--border-width) solid
