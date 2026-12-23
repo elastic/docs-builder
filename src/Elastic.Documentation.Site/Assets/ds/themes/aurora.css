@@ -251,3 +251,26 @@
 	--aurora-code-shadow:
 		inset 0 1px 0 #fff, 0 1.2rem 2rem -1.2rem rgb(16 28 63 / 35%);
 }
+
+/*
+ * Dark code on a light page: Copy is a control in the dark theme's look, as it is when the whole page is dark, so it does not sit as a
+ * white button on a dark panel. These are the dark values of the roles and control tokens above.
+ */
+:root[data-family='aurora'][data-theme='light']:not([data-code='light'])
+	.code-block__copy {
+	--color-heading: #f5f7fa;
+	--color-success: #48efcf;
+	--control-top: color-mix(in oklab, #171b24 96%, transparent);
+	--control-bottom: color-mix(in oklab, #171b24 70%, #14284d);
+	--control-border: #6b7385;
+	--control-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 8%),
+		0 0.25rem 0.75rem -0.45rem rgb(0 0 0 / 60%);
+	--control-top-hover: color-mix(in oklab, #171b24 85%, #14284d);
+	--control-bottom-hover: color-mix(in oklab, #61a2ff 18%, #171b24);
+	--control-border-hover: #61a2ff;
+	--control-fg-hover: #85b7ff;
+	--control-shadow-hover:
+		inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 3px rgb(97 162 255 / 14%),
+		0 0.5rem 1rem -0.6rem #61a2ff;
+}
