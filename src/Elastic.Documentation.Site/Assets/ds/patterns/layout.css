@@ -173,6 +173,13 @@
 	padding-bottom: var(--space-8);
 }
 
+.layout__website-search {
+	position: sticky;
+	bottom: var(--space-6);
+	z-index: 40;
+	margin-top: var(--space-6);
+}
+
 .layout__rail {
 	grid-area: rail;
 	position: sticky;

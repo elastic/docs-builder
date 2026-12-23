@@ -42,6 +42,11 @@
 					Next = Layout.Next is { } next ? new PagerLink(StripBadge(next.NavigationTitle), next.Url) : null
 				}))
 			}
+			@if (Layout.Features.WebsiteSearchEnabled && Layout.Features.WebsiteSearchScriptUrl is not null)
+			{
+				@* _Layout.cshtml mounts the website-search chat input here. *@
+				<div id="elastic-website-search-input-container" hx-preserve="true" class="layout__website-search"></div>
+			}
 		</main>
 		@if (!hub)
 		{
