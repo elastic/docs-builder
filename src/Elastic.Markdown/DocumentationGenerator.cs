@@ -549,10 +549,11 @@ public partial class DocumentationGenerator
 		var state = DocumentationSet.CreateLinkReference();
 		if (writeToDisk)
 		{
-			if (!file.Directory!.Exists)
-				file.Directory.Create();
+			var directory = file.Directory!.FullName;
+			if (!_writeFileSystem.Directory.Exists(directory))
+				_ = _writeFileSystem.Directory.CreateDirectory(directory);
 			var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.LinkManifest);
-			await DocumentationSet.OutputDirectory.FileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
+			await _writeFileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
 		}
 		return state;
 	}

@@ -65,7 +65,13 @@ public record AssemblerDocumentationSet
 
 		var docFs = DocumentationFileSystem.Resolve(
 			path,
-			new DocumentationScopeOptions { Output = output, Git = gitConfiguration, Inner = context.ReadFileSystem.InnerFileSystem }
+			new DocumentationScopeOptions
+			{
+				Output = output,
+				Git = gitConfiguration,
+				Inner = context.ReadFileSystem.InnerFileSystem,
+				InnerWrite = context.ReadFileSystem.InnerWriteFileSystem
+			}
 		);
 		var buildContext = new BuildContext(context.Collector, docFs, configurationContext)
 		{

@@ -61,9 +61,14 @@ public sealed record InMemoryAssemblerSiteResult(
 	IReadOnlyCollection<Diagnostic> Diagnostics,
 	string[] Files,
 	int LinkIndexRequests,
-	int ReleaseNotesRequests
-)
+	int ReleaseNotesRequests,
+	IFileSystem? OutputFileSystem = null,
+	ScratchFolder? Scratch = null
+) : IDisposable
 {
+	/// <summary>The file system that holds the output: the mock, or the physical one when the output went to a scratch folder.</summary>
+	public IFileSystem Output => OutputFileSystem ?? FileSystem;
+
 	/// <summary>The site navigation. A build the stamp skipped creates none.</summary>
 	public SiteNavigation Navigation =>
 		BuiltNavigation ?? throw new InvalidOperationException("The build did not create the site navigation.");
@@ -71,7 +76,10 @@ public sealed record InMemoryAssemblerSiteResult(
 	/// <summary>The site's output folder, <c>docs/</c> below the output root as the <c>prod</c> environment's path prefix puts it.</summary>
 	public string SiteRoot => $"{OutputRoot}/docs";
 
-	public string Read(string relativePath) => FileSystem.File.ReadAllText($"{SiteRoot}/{relativePath}").Replace("\r\n", "\n");
+	public string Read(string relativePath) => Output.File.ReadAllText($"{SiteRoot}/{relativePath}").Replace("\r\n", "\n");
+
+	/// <summary>Removes the scratch folder, if the output went to one.</summary>
+	public void Dispose() => Scratch?.Dispose();
 }
 
 /// <summary>
@@ -127,6 +135,7 @@ public static class InMemoryAssemblerSite
 		IDiagnosticsCollector collector,
 		CheckoutsFileSystem checkoutsFileSystem,
 		ILinkIndexReader linkIndex,
+		string outputRoot,
 		Cancel ctx
 	)
 	{
@@ -137,7 +146,7 @@ public static class InMemoryAssemblerSite
 			collector,
 			checkoutsFileSystem,
 			CheckoutRoot,
-			OutputRoot,
+			outputRoot,
 			new FakeEnvironmentVariables()
 		);
 		var sourcer = new AssemblerRepositorySourcer(
@@ -155,7 +164,7 @@ public static class InMemoryAssemblerSite
 		MockFileSystem? fileSystem = null,
 		bool assumeBuild = false,
 		ProductCatalog? products = null
-	) => await RunAsync(content, fileSystem, assumeBuild, products, cloneThroughGit: false, ctx);
+	) => await RunAsync(content, fileSystem, assumeBuild, products, cloneThroughGit: false, OutputStore.Memory, ctx);
 
 	/// <summary>
 	/// Builds the site after the real clone step ran on the world: the link index names the commits, a fake git writes the files of
@@ -164,8 +173,9 @@ public static class InMemoryAssemblerSite
 	public static async Task<InMemoryAssemblerSiteResult> BuildViaCloneAsync(
 		Cancel ctx,
 		FakeSiteContent? content = null,
-		ProductCatalog? products = null
-	) => await RunAsync(content, null, assumeBuild: false, products, cloneThroughGit: true, ctx);
+		ProductCatalog? products = null,
+		OutputStore store = OutputStore.Memory
+	) => await RunAsync(content, null, assumeBuild: false, products, cloneThroughGit: true, store, ctx);
 
 	private static async Task<InMemoryAssemblerSiteResult> RunAsync(
 		FakeSiteContent? content,
@@ -173,6 +183,29 @@ public static class InMemoryAssemblerSite
 		bool assumeBuild,
 		ProductCatalog? products,
 		bool cloneThroughGit,
+		OutputStore store,
+		Cancel ctx
+	)
+	{
+		var scratch = store == OutputStore.Scratch ? new ScratchFolder() : null;
+		try
+		{
+			return await RunAsync(content, fileSystem, assumeBuild, products, cloneThroughGit, scratch, ctx);
+		}
+		catch
+		{
+			scratch?.Dispose();
+			throw;
+		}
+	}
+
+	private static async Task<InMemoryAssemblerSiteResult> RunAsync(
+		FakeSiteContent? content,
+		MockFileSystem? fileSystem,
+		bool assumeBuild,
+		ProductCatalog? products,
+		bool cloneThroughGit,
+		ScratchFolder? scratch,
 		Cancel ctx
 	)
 	{
@@ -187,19 +220,34 @@ public static class InMemoryAssemblerSite
 			);
 		}
 
+		// the write scope of the build scopes this itself, and what is read back from the folder goes through a scope of its own
+		IFileSystem? physical = scratch is null ? null : new FileSystem();
+		var readBack = scratch?.Scoped();
+		var outputRoot = scratch?.Path ?? OutputRoot;
+
 		var output = new CapturingDiagnosticsOutput();
 		var collector = new DiagnosticsCollector([output]);
 		_ = collector.StartAsync(ctx);
 
 		var configurationContext = CreateConfigurationContext(fileSystem, content, products);
 		var assemblyConfiguration = AssemblyLoader.Create(configurationContext.ConfigurationFileProvider);
+		// the CLI scopes to the working directory, which holds both folders
 		var checkoutsFileSystem = new CheckoutsFileSystem(
 			fileSystem.DirectoryInfo.New(CheckoutRoot),
-			output: fileSystem.DirectoryInfo.New(OutputRoot),
+			output: fileSystem.DirectoryInfo.New(outputRoot),
 			inner: fileSystem,
-			// the CLI scopes to the working directory, which holds both folders
-			extraRoots: [OutputRoot]
+			extraRoots: [outputRoot]
 		);
+		// the clone step writes the link index snapshot next to the checkouts: only the build writes to the scratch folder
+		var buildFileSystem = physical is null
+			? checkoutsFileSystem
+			: new CheckoutsFileSystem(
+				fileSystem.DirectoryInfo.New(CheckoutRoot),
+				output: physical.DirectoryInfo.New(outputRoot),
+				inner: fileSystem,
+				extraRoots: [outputRoot],
+				writeInner: physical
+			);
 
 		SiteNavigation? navigation = null;
 		var linkIndex = new FakeLinkIndexReader(content);
@@ -220,7 +268,7 @@ public static class InMemoryAssemblerSite
 			ReleaseNotesHandler = releaseNotes,
 			CurrentCommit = (_, _) => FakeSiteContent.CommitSha,
 			CheckoutDirectory = CheckoutRoot,
-			OutputDirectory = OutputRoot,
+			OutputDirectory = outputRoot,
 			NavigationBuilt = n => navigation = n
 		};
 		var service = new AssemblerBuildService(
@@ -246,25 +294,37 @@ public static class InMemoryAssemblerSite
 		};
 
 		if (cloneThroughGit)
-			await CloneAsync(content, configurationContext, assemblyConfiguration, collector, checkoutsFileSystem, linkIndex, ctx);
-		_ = await service.BuildAll(collector, options, checkoutsFileSystem, ctx);
+			await CloneAsync(
+				content,
+				configurationContext,
+				assemblyConfiguration,
+				collector,
+				checkoutsFileSystem,
+				linkIndex,
+				outputRoot,
+				ctx
+			);
+		_ = await service.BuildAll(collector, options, buildFileSystem, ctx);
 
-		var files = !fileSystem.Directory.Exists(OutputRoot)
+		var outputFileSystem = readBack ?? fileSystem;
+		var files = !outputFileSystem.Directory.Exists(outputRoot)
 			? []
-			: fileSystem
+			: outputFileSystem
 				.Directory
-				.EnumerateFiles(OutputRoot, "*", SearchOption.AllDirectories)
-				.Select(f => fileSystem.Path.GetRelativePath(OutputRoot, f).Replace('\\', '/'))
+				.EnumerateFiles(outputRoot, "*", SearchOption.AllDirectories)
+				.Select(f => outputFileSystem.Path.GetRelativePath(outputRoot, f).Replace('\\', '/'))
 				.Order(StringComparer.Ordinal)
 				.ToArray();
 		return new InMemoryAssemblerSiteResult(
 			fileSystem,
-			OutputRoot,
+			outputRoot,
 			navigation,
 			output.Diagnostics,
 			files,
 			linkIndex.Requests,
-			releaseNotes.Requests
+			releaseNotes.Requests,
+			readBack,
+			scratch
 		);
 	}
 }

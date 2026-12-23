@@ -72,7 +72,12 @@ public sealed class FakeSession(int basePort) : IDisposable
 	public void Dispose()
 	{
 		lock (_gate)
+		{
 			_running?.Cancel();
+			foreach (var site in _sites.Values)
+				site.Dispose();
+			_sites.Clear();
+		}
 	}
 
 	/// <summary>Starts a rebuild in the background and returns the task that ends with it. A rebuild under way is cancelled.</summary>
@@ -111,6 +116,8 @@ public sealed class FakeSession(int basePort) : IDisposable
 			{
 				if (run.IsCancellationRequested)
 					return;
+				if (_sites.TryGetValue(kind, out var previous))
+					previous.Dispose();
 				_sites[kind] = site;
 				_states[kind] =
 					(failed ? SiteState.Failed : SiteState.Built, started, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -130,7 +137,7 @@ public sealed class FakeSession(int basePort) : IDisposable
 	{
 		try
 		{
-			return (await FakeSites.BuildAsync(kind, options, ct), false);
+			return (await FakeSites.BuildAsync(kind, options, FakeSites.StoreFor(options, false), ct), false);
 		}
 		catch (OperationCanceledException)
 		{
