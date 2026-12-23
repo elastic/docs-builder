@@ -42,9 +42,7 @@ public static class FakeCodexSite
 		var fileSystem = new MockFileSystem();
 		var repositories = world.Products.Products.Keys.Order(StringComparer.Ordinal).ToArray();
 		var groupIds = Enumerable.Range(1, Math.Max(1, groups)).Select(g => $"group-{g}").ToArray();
-		var checkouts = repositories.Select(
-			(name, index) => Checkout(fileSystem, world, name, groupIds[index % groupIds.Length], index)
-		).ToArray();
+		var checkouts = repositories.Select((name, index) => Checkout(fileSystem, world, name, GroupOf(index, groupIds), index)).ToArray();
 
 		var output = new CapturingDiagnosticsOutput();
 		var collector = new DiagnosticsCollector([output]);
@@ -87,14 +85,68 @@ public static class FakeCodexSite
 		return new FakeCodexSiteResult(fileSystem, OutputRoot, output.Diagnostics, files);
 	}
 
-	private static CodexCheckout Checkout(MockFileSystem fileSystem, FakeWorld world, string name, string group, int index)
+	private const int MaxGroupSize = 6;
+
+	// As in a real codex, most docsets sit outside any group and a group holds at most six: two in five docsets are
+	// grouped, round-robin, until every group is full, and the rest stay loose.
+	private static string? GroupOf(int index, string[] groupIds)
+	{
+		if (index % 5 >= 2)
+			return null;
+		var ordinal = (index / 5 * 2) + (index % 5);
+		return ordinal < groupIds.Length * MaxGroupSize ? groupIds[ordinal % groupIds.Length] : null;
+	}
+
+	// Varied icons and one-line descriptions, so the cards of a fake codex look like a real one.
+	private static readonly string[] Icons =
+	[
+		"logo_elasticsearch",
+		"chart_line",
+		"shield",
+		"database",
+		"cloud",
+		"code",
+		"app_discover",
+		"bolt",
+		"users",
+		"rocket",
+		"vector",
+		"wrench",
+		"globe",
+		"flask",
+		"package",
+		"key",
+		"app_ml",
+		"timeline",
+		"console",
+		"training"
+	];
+
+	private static readonly string[] Descriptions =
+	[
+		"Runbooks and operational guides for the team that owns it.",
+		"Onboarding, tools and guidance for everyone who builds on it.",
+		"Architecture notes, decisions and how to contribute.",
+		"Best practices, policies and recommended tooling.",
+		"How we build, ship and operate it, from setup to first release.",
+		"Reference material and troubleshooting for day-to-day work."
+	];
+
+	private static string WithDescription(string path, string content, int index)
+	{
+		if (path != "index.md" || content.StartsWith("---", StringComparison.Ordinal))
+			return content;
+		return $"---\ndescription: {Descriptions[index % Descriptions.Length]}\n---\n{content}";
+	}
+
+	private static CodexCheckout Checkout(MockFileSystem fileSystem, FakeWorld world, string name, string? group, int index)
 	{
 		var repository = $"{CloneRoot}/{name}";
 		fileSystem.AddFile($"{repository}/.git/HEAD", new MockFileData("ref: refs/heads/main\n"));
 		foreach (var (path, content) in world.Content.FilesOf(name))
-			fileSystem.AddFile($"{repository}/docs/{path}", new MockFileData(content));
+			fileSystem.AddFile($"{repository}/docs/{path}", new MockFileData(WithDescription(path, content, index)));
 		return new CodexCheckout(
-			CodexDocumentationSetReference.ForRepository(name, "main", "docs", group, null),
+			CodexDocumentationSetReference.ForRepository(name, "main", "docs", group, Icons[index % Icons.Length]),
 			fileSystem.DirectoryInfo.New(repository),
 			fileSystem.DirectoryInfo.New($"{repository}/docs"),
 			fileSystem.FileInfo.New($"{repository}/docs/docset.yml"),

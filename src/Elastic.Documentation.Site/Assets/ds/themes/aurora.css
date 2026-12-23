@@ -243,6 +243,31 @@
 			var(--ds-l, rgb(2 188 183 / 16%)) var(--ds-d, rgb(2 188 183 / 18%)),
 			transparent 70%
 		);
+	--aurora-cta-glow:
+		radial-gradient(
+			ellipse 60% 120% at 100% 0%,
+			var(--ds-l, rgb(2 188 183 / 26%)) var(--ds-d, rgb(2 188 183 / 24%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 100% at 0% 100%,
+			var(--ds-l, rgb(221 11 106 / 12%))
+				var(--ds-d, rgb(221 11 106 / 18%)),
+			transparent 70%
+		);
+	--aurora-cta-lines:
+		repeating-radial-gradient(
+			circle at 100% 0%,
+			transparent 0 26px,
+			var(--ds-l, rgb(2 120 117 / 22%)) var(--ds-d, rgb(72 239 207 / 20%))
+				26px 27px
+		),
+		repeating-linear-gradient(
+			135deg,
+			transparent 0 14px,
+			var(--ds-l, rgb(52 55 65 / 7%)) var(--ds-d, rgb(255 255 255 / 5%))
+				14px 15px
+		);
 }
 
 :root[data-family='aurora']:has(.codex-landing) {
