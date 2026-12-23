@@ -422,7 +422,7 @@ public class FocusedCodeBlock : DesignSystemDirectiveTest
 					<span class="code-block__language">Python</span>
 					<div class="code-block__view" role="group" aria-label="Lines to show" data-focus-view="" hidden="">
 						<button class="code-block__view-option" type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
-						<button class="code-block__view-option" type="button" aria-pressed="false" data-focus-view-option="full">Full example</button>
+						<button class="code-block__view-option" type="button" aria-pressed="false" data-focus-view-option="full">All lines</button>
 					</div>
 					<div class="code-block__copy-group" data-copy-group="">
 						<button class="code-block__copy" type="button" data-copy="shown" hidden="">

@@ -9,7 +9,7 @@ const focused = (focus: string, code: string, after = '') => `
     <figcaption>
         <div data-focus-view hidden>
             <button type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
-            <button type="button" aria-pressed="false" data-focus-view-option="full">Full example</button>
+            <button type="button" aria-pressed="false" data-focus-view-option="full">All lines</button>
         </div>
         <div data-copy-group>
             <button data-copy="shown" type="button" hidden>Copy</button>
