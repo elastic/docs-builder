@@ -40,6 +40,11 @@ function markOutline(
     } else {
         delete list.dataset.marked
     }
+    markEdges(list)
+}
+
+// Which edge of the outline's own box has more. Scrolling the outline by hand updates only this, never the position.
+function markEdges(list: HTMLElement) {
     const overflows = list.scrollHeight > list.clientHeight + 1
     list.toggleAttribute('data-more-above', overflows && list.scrollTop > 0)
     list.toggleAttribute(
@@ -146,14 +151,11 @@ export function initToc(scope: ParentNode = document, selector = '[data-toc]') {
             window.addEventListener('popstate', schedule, {
                 signal: listeners.signal,
             })
-            toc.querySelector('.toc__list')?.addEventListener(
-                'scroll',
-                schedule,
-                {
-                    passive: true,
-                    signal: listeners.signal,
-                }
-            )
+            const outline = toc.querySelector<HTMLElement>('.toc__list')
+            outline?.addEventListener('scroll', () => markEdges(outline), {
+                passive: true,
+                signal: listeners.signal,
+            })
             update()
         })
 }
