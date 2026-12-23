@@ -7,9 +7,14 @@ export function syncElasticNavTheme(
 ) {
     const nav = document.getElementById('elastic-nav')
     if (!nav) return
-    if (darkThemes.includes(root.dataset.theme ?? ''))
-        nav.dataset.theme = 'dark'
+    const dark = darkThemes.includes(root.dataset.theme ?? '')
+    if (dark) nav.dataset.theme = 'dark'
     else delete nav.dataset.theme
+    // The masthead's script stamps the theme it loaded in onto the slot around it, and never updates it. A stale "dark" there
+    // keeps its text white after the page goes light, so the stamp follows the page too.
+    const slot = nav.parentElement
+    if (slot?.hasAttribute('data-theme'))
+        slot.dataset.theme = dark ? 'dark' : 'light'
 }
 
 let observing = false

@@ -951,7 +951,13 @@
 	line-height: 1.2;
 }
 
+[data-family='aurora'] .code-block__language {
+	color: color-mix(in oklab, var(--color-code-text) 70%, transparent);
+}
+
 [data-family='aurora'] .code-block__copy {
+	border-color: color-mix(in oklab, var(--color-code-text) 45%, transparent);
+	background: color-mix(in oklab, var(--color-code-text) 12%, transparent);
 	padding: 0.4rem;
 	border-radius: var(--radius-md);
 	line-height: 1.2;

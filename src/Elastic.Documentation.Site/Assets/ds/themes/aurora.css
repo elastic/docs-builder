@@ -168,7 +168,7 @@
 	);
 	--aurora-code-glass: var(
 			--ds-l,
-			linear-gradient(160deg, rgb(16 28 63 / 82%), rgb(10 13 20 / 90%))
+			linear-gradient(160deg, rgb(16 28 63 / 97%), rgb(10 13 20 / 98%))
 		)
 		var(
 			--ds-d,
