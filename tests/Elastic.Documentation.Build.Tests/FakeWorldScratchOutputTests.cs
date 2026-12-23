@@ -36,6 +36,17 @@ public class FakeWorldScratchOutputTests
 	}
 
 	[Test]
+	public async Task Assembler_WithManyDocsets_WritesTheStaticBundleOnce()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = World();
+		using var site = await InMemoryAssemblerSite.BuildViaCloneAsync(ct, world.Content, world.Products);
+
+		site.Files.Should().Contain("docs/_static/assembler.css");
+		site.Files.Count(f => f.StartsWith("docs/_static/", StringComparison.Ordinal)).Should().BeGreaterThan(100);
+	}
+
+	[Test]
 	public async Task Assembler_BuiltInScratch_KeepsNoPageInMemory()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;

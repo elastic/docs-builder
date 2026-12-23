@@ -2,7 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Text;
+using System.Runtime.CompilerServices;
 using Elastic.Documentation.Navigation;
 
 namespace Elastic.Documentation.Site.Navigation;
@@ -27,137 +27,146 @@ public static class NavigationCurrentMarker
 		return ReferenceEquals(html, result.Html) ? result : result with { Html = html };
 	}
 
+	// The same string instance is applied to every page of an island, so the scan happens once per tree and
+	// a page only looks up the edits of its own link.
+	private static readonly ConditionalWeakTable<string, Lazy<SidebarIndex>> Indexes = [];
+
 	public static string Apply(string html, string currentUrl)
 	{
-		var edits = new List<SpanEdit>();
-		CollectCurrentEdits(html, NormalizePath(currentUrl), edits);
+		var index = Indexes.GetValue(html, static h => new Lazy<SidebarIndex>(() => SidebarIndex.Build(h))).Value;
+		var edits = index.EditsFor(html, NormalizePath(currentUrl));
 		return edits.Count == 0 ? html : ApplyEdits(html, edits);
 	}
 
-	// Runs once per rendered page over the full sidebar HTML, so tags are inspected as spans of
-	// the original string and only the few edited tags are materialized.
-	private static void CollectCurrentEdits(string html, string target, List<SpanEdit> edits)
+	/// <summary>Where in a sidebar each page's own link sits, and which folders enclose it.</summary>
+	private sealed class SidebarIndex
 	{
-		var stack = new List<LiFrame>();
-		var searchFrom = 0;
-		while (true)
+		private readonly Dictionary<string, List<LinkHit>> _hits = [];
+
+		public static SidebarIndex Build(string html)
 		{
-			var tagStart = html.IndexOf('<', searchFrom);
-			if (tagStart < 0)
-				break;
-
-			var tagEnd = html.IndexOf('>', tagStart);
-			if (tagEnd < 0)
-				break;
-
-			searchFrom = tagEnd + 1;
-			var tag = html.AsSpan(tagStart, tagEnd - tagStart);
-			if (IsTag(tag, "li", end: true))
+			var index = new SidebarIndex();
+			var stack = new List<Folder?>();
+			var searchFrom = 0;
+			while (true)
 			{
-				if (stack.Count > 0)
-					stack.RemoveAt(stack.Count - 1);
-				continue;
-			}
+				var tagStart = html.IndexOf('<', searchFrom);
+				if (tagStart < 0)
+					break;
 
-			if (IsTag(tag, "li", end: false))
-			{
-				stack.Add(new LiFrame
+				var tagEnd = html.IndexOf('>', tagStart);
+				if (tagEnd < 0)
+					break;
+
+				searchFrom = tagEnd + 1;
+				var tag = html.AsSpan(tagStart, tagEnd - tagStart);
+				if (IsTag(tag, "li", end: true))
 				{
-					IsFolder = ElementHasClass(tag, "nav-folder") || ElementHasClass(tag, "nav-tree__group"),
-					InputStart = -1,
-					ClipInsertAt = -1
-				});
-				continue;
+					if (stack.Count > 0)
+						stack.RemoveAt(stack.Count - 1);
+					continue;
+				}
+
+				if (IsTag(tag, "li", end: false))
+				{
+					var isFolder = ElementHasClass(tag, "nav-folder") || ElementHasClass(tag, "nav-tree__group");
+					stack.Add(isFolder ? new Folder(NearestFolder(stack)) : null);
+					continue;
+				}
+
+				NoteCheckbox(stack, tag, tagStart, tagEnd);
+				NoteClip(stack, tag, tagStart);
+				index.NoteLink(stack, tag, tagStart, tagEnd);
 			}
 
-			NoteCheckbox(stack, tag, tagStart, tagEnd);
-			NoteClip(stack, tag, tagStart);
-			NoteCurrentAnchor(html, target, stack, tag, tagStart, tagEnd, edits);
+			return index;
 		}
-	}
 
-	private static void NoteCheckbox(List<LiFrame> stack, ReadOnlySpan<char> tag, int tagStart, int tagEnd)
-	{
-		if (stack.Count == 0 || !IsCheckbox(tag))
-			return;
-
-		var top = stack[^1];
-		if (!top.IsFolder || top.InputStart >= 0)
-			return;
-
-		top.InputStart = tagStart;
-		top.InputEnd = tagEnd;
-		top.InputChecked = HasCheckedAttribute(tag);
-		stack[^1] = top;
-	}
-
-	private static void NoteClip(List<LiFrame> stack, ReadOnlySpan<char> tag, int tagStart)
-	{
-		if (stack.Count == 0 || !IsTag(tag, "div", end: false) || !ElementHasClass(tag, "nav-subtree-clip"))
-			return;
-
-		var top = stack[^1];
-		if (!top.IsFolder || top.ClipInsertAt >= 0)
-			return;
-
-		var classEnd = ClassValueEnd(tag, tagStart);
-		if (classEnd < 0)
-			return;
-
-		top.ClipInsertAt = classEnd;
-		top.ClipOpen = ElementHasClass(tag, "nav-subtree-clip--open");
-		stack[^1] = top;
-	}
-
-	private static void NoteCurrentAnchor(
-		string html,
-		string target,
-		List<LiFrame> stack,
-		ReadOnlySpan<char> tag,
-		int tagStart,
-		int tagEnd,
-		List<SpanEdit> edits
-	)
-	{
-		if (!IsTag(tag, "a", end: false))
-			return;
-
-		// The legacy tree marks the link with a class; the design-system tree marks it with aria-current.
-		var isDesignSystemLink = ElementHasClass(tag, "nav-tree__link");
-		if (!isDesignSystemLink && !ElementHasClass(tag, "sidebar-link"))
-			return;
-
-		// A link to a heading on the page is not the page itself, so only the page's own row is current.
-		if (!TryGetQuotedAttribute(tag, "href", out var href) || href.Contains('#') || !NormalizePath(href).SequenceEqual(target))
-			return;
-
-		var marked = isDesignSystemLink ? WithAriaCurrent(tag) : WithCurrentClass(tag);
-		if (marked is not null)
-			edits.Add(new SpanEdit(tagStart, tagEnd, marked));
-
-		for (var i = 0; i < stack.Count; i++)
-			OpenFolder(html, stack, i, edits);
-	}
-
-	private static void OpenFolder(string html, List<LiFrame> stack, int index, List<SpanEdit> edits)
-	{
-		var frame = stack[index];
-		if (!frame.IsFolder)
-			return;
-
-		if (frame.InputStart >= 0 && !frame.InputChecked)
+		public List<SpanEdit> EditsFor(string html, string target)
 		{
-			edits.Add(new SpanEdit(frame.InputStart, frame.InputEnd, html[frame.InputStart..frame.InputEnd] + " checked"));
-			frame.InputChecked = true;
+			var edits = new List<SpanEdit>();
+			if (!_hits.TryGetValue(target, out var hits))
+				return edits;
+
+			foreach (var hit in hits)
+			{
+				if (hit.Marked is not null)
+					edits.Add(new SpanEdit(hit.TagStart, hit.TagEnd, hit.Marked));
+
+				// a folder only opens through what the scan had seen of it before the link
+				for (var folder = hit.Folder; folder is not null; folder = folder.Parent)
+					OpenFolder(html, folder, hit.TagStart, edits);
+			}
+
+			return edits;
 		}
 
-		if (frame.ClipInsertAt >= 0 && !frame.ClipOpen)
+		private static Folder? NearestFolder(List<Folder?> stack)
 		{
-			edits.Add(new SpanEdit(frame.ClipInsertAt, frame.ClipInsertAt, " nav-subtree-clip--open"));
-			frame.ClipOpen = true;
+			for (var i = stack.Count - 1; i >= 0; i--)
+			{
+				if (stack[i] is { } folder)
+					return folder;
+			}
+
+			return null;
 		}
 
-		stack[index] = frame;
+		private static void NoteCheckbox(List<Folder?> stack, ReadOnlySpan<char> tag, int tagStart, int tagEnd)
+		{
+			if (stack.Count == 0 || !IsCheckbox(tag) || stack[^1] is not { InputStart: < 0 } top)
+				return;
+
+			top.InputStart = tagStart;
+			top.InputEnd = tagEnd;
+			top.InputChecked = HasCheckedAttribute(tag);
+		}
+
+		private static void NoteClip(List<Folder?> stack, ReadOnlySpan<char> tag, int tagStart)
+		{
+			if (stack.Count == 0 || !IsTag(tag, "div", end: false) || !ElementHasClass(tag, "nav-subtree-clip"))
+				return;
+			if (stack[^1] is not { ClipInsertAt: < 0 } top)
+				return;
+
+			var classEnd = ClassValueEnd(tag, tagStart);
+			if (classEnd < 0)
+				return;
+
+			top.ClipStart = tagStart;
+			top.ClipInsertAt = classEnd;
+			top.ClipOpen = ElementHasClass(tag, "nav-subtree-clip--open");
+		}
+
+		private void NoteLink(List<Folder?> stack, ReadOnlySpan<char> tag, int tagStart, int tagEnd)
+		{
+			if (!IsTag(tag, "a", end: false))
+				return;
+
+			// The legacy tree marks the link with a class; the design-system tree marks it with aria-current.
+			var isDesignSystemLink = ElementHasClass(tag, "nav-tree__link");
+			if (!isDesignSystemLink && !ElementHasClass(tag, "sidebar-link"))
+				return;
+
+			// A link to a heading on the page is not the page itself, so only the page's own row is current.
+			if (!TryGetQuotedAttribute(tag, "href", out var href) || href.Contains('#'))
+				return;
+
+			var key = NormalizePath(href).ToString();
+			var marked = isDesignSystemLink ? WithAriaCurrent(tag) : WithCurrentClass(tag);
+			if (!_hits.TryGetValue(key, out var hits))
+				_hits[key] = hits = [];
+			hits.Add(new LinkHit(tagStart, tagEnd, marked, NearestFolder(stack)));
+		}
+
+		private static void OpenFolder(string html, Folder folder, int linkStart, List<SpanEdit> edits)
+		{
+			if (folder.InputStart >= 0 && folder.InputStart < linkStart && !folder.InputChecked)
+				edits.Add(new SpanEdit(folder.InputStart, folder.InputEnd, html[folder.InputStart..folder.InputEnd] + " checked"));
+
+			if (folder.ClipInsertAt >= 0 && folder.ClipStart < linkStart && !folder.ClipOpen)
+				edits.Add(new SpanEdit(folder.ClipInsertAt, folder.ClipInsertAt, " nav-subtree-clip--open"));
+		}
 	}
 
 	/// <summary>
@@ -322,36 +331,57 @@ public static class NavigationCurrentMarker
 		return valueLength < 0 ? -1 : tagStart + valueStart + valueLength;
 	}
 
-	// Edits are applied in one pass; copying the full sidebar once per edit made pages with deep
-	// ancestor chains copy the whole HTML several times.
+	// Edits are applied in one pass, into a string of the exact final length: a sidebar is megabytes and the page it
+	// belongs to is rendered thousands of times, so a builder and its final copy would double what each page allocates.
 	private static string ApplyEdits(string html, List<SpanEdit> edits)
 	{
 		edits.Sort(static (left, right) => left.Start.CompareTo(right.Start));
-		var builder = new StringBuilder(html.Length + (edits.Count * 32));
+		var applied = new List<SpanEdit>(edits.Count);
 		var position = 0;
 		var lastStart = -1;
+		var length = html.Length;
 		foreach (var edit in edits)
 		{
 			if (edit.Start == lastStart || edit.Start < position)
 				continue;
 
 			lastStart = edit.Start;
-			_ = builder.Append(html, position, edit.Start - position).Append(edit.Text);
 			position = edit.End;
+			applied.Add(edit);
+			length += edit.Text.Length - (edit.End - edit.Start);
 		}
 
-		return builder.Append(html, position, html.Length - position).ToString();
+		return string.Create(length, (html, applied), static (destination, state) =>
+		{
+			var (source, edits) = state;
+			var read = 0;
+			var write = 0;
+			foreach (var edit in edits)
+			{
+				var gap = edit.Start - read;
+				source.AsSpan(read, gap).CopyTo(destination[write..]);
+				write += gap;
+				edit.Text.CopyTo(destination[write..]);
+				write += edit.Text.Length;
+				read = edit.End;
+			}
+
+			source.AsSpan(read).CopyTo(destination[write..]);
+		});
 	}
 
 	private readonly record struct SpanEdit(int Start, int End, string Text);
 
-	private struct LiFrame
+	private sealed class Folder(Folder? parent)
 	{
-		public bool IsFolder;
-		public int InputStart;
+		public Folder? Parent { get; } = parent;
+		public int InputStart = -1;
 		public int InputEnd;
 		public bool InputChecked;
-		public int ClipInsertAt;
+		public int ClipStart = -1;
+		public int ClipInsertAt = -1;
 		public bool ClipOpen;
 	}
+
+	private readonly record struct LinkHit(int TagStart, int TagEnd, string? Marked, Folder? Folder);
 }

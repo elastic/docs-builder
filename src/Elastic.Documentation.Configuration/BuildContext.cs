@@ -75,6 +75,11 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 	public bool SkipStaticAssetExtraction { get; init; }
 
 	/// <summary>
+	/// Set when several builds write into the same output folder, as the assembler's do: only the first of them copies the <c>_static</c> bundle.
+	/// </summary>
+	public OneTimeClaim? StaticAssetExtraction { get; init; }
+
+	/// <summary>
 	/// The content source this build publishes (assembler builds only): <see cref="Assembler.ContentSource.Current"/>
 	/// for production, <see cref="Assembler.ContentSource.Next"/> for staging. Null for isolated/local
 	/// builds, which have no publish target and render everything.

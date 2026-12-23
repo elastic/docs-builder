@@ -23,6 +23,9 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 
 	public IDiagnosticsCollector Collector { get; }
 
+	/// <summary>Every docset of the build writes its <c>_static</c> bundle to the same folder, so one of them does it.</summary>
+	public OneTimeClaim StaticAssetExtraction { get; } = new();
+
 	public AssemblyConfiguration Configuration { get; }
 
 	/// <inheritdoc />
