@@ -1225,6 +1225,15 @@
 	border-radius: 50%;
 }
 
+/* The button lifts like the selected row: the same white surface, hairline edge and shadow. */
+[data-family='aurora'] .nav-tree__chevron:hover {
+	background: var(--aurora-select-surface);
+	box-shadow:
+		var(--aurora-select-shadow),
+		inset 0 0 0 1px var(--aurora-select-edge);
+	color: var(--color-accent);
+}
+
 [data-family='aurora'] .nav-tree__row,
 [data-family='aurora'] .nav-tree__row:hover {
 	border-radius: var(--radius-lg);
@@ -1358,7 +1367,7 @@
 [data-family='aurora']
 	.nav-tree__row:has(> .nav-tree__link[aria-current='page'])
 	.nav-tree__chevron:hover {
-	background: var(--color-accent-surface);
+	background: var(--aurora-select-surface);
 }
 
 /* A folded folder that holds the current page takes the accent, so the page is findable without opening it. */
