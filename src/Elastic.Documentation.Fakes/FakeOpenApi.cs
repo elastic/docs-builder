@@ -2,6 +2,11 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
+// Licensed to Elasticsearch B.V under one or more agreements.
+// Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
+// See the LICENSE file in the project root for more information
+
 using System.Net;
 using System.Text;
 
@@ -52,7 +57,7 @@ public static class FakeOpenApi
 				_ = paths.Append(',');
 				_ = schemas.Append(',');
 			}
-			_ = paths.Append(Path(tag, schema, deprecated));
+			_ = paths.Append(Path(tag, schema, deprecated, i % SampleLanguages.Length));
 			_ = schemas.Append(Schema(schema));
 			operations += 5;
 		}
@@ -79,7 +84,34 @@ public static class FakeOpenApi
 	private static string Pascal(string name) =>
 		string.Concat(name.Split('-').Select(p => p.Length == 0 ? p : char.ToUpperInvariant(p[0]) + p[1..]));
 
-	private static string Path(string tag, string schema, bool deprecated)
+	private static readonly (string Lang, string Source)[] SampleLanguages =
+	[
+		("Console", "POST /_{0}\n{{ \"name\": \"{0}\" }}"),
+		("curl", "curl -X POST \"${{ELASTICSEARCH_URL}}/_{0}\" -H \"Content-Type: application/json\" -d '{{\"name\": \"{0}\"}}'"),
+		("Python", "client.create(index=\"{0}\", document={{\"name\": \"{0}\"}})"),
+		("JavaScript", "await client.create({{ index: '{0}', document: {{ name: '{0}' }} }});"),
+		("Java", "client.create(c -> c.index(\"{0}\").document(Map.of(\"name\", \"{0}\")));"),
+		("Ruby", "client.create(index: '{0}', body: {{ name: '{0}' }})")
+	];
+
+	/// <summary>
+	/// The <c>x-codeSamples</c> of an operation that carries <paramref name="count"/> of them. Zero leaves the page to the generated
+	/// sample, so across a world the rail shows one card, none (operations without a body) and two to five.
+	/// </summary>
+	private static string CodeSamples(string tag, int count) =>
+		count < 2 ? "" : ", \"x-codeSamples\": [" + string.Join(",", SampleLanguages.Take(count).Select(s => SampleJson(s, tag))) + "]";
+
+	private static string SampleJson((string Lang, string Source) sample, string tag)
+	{
+		var source = string
+			.Format(CultureInfo.InvariantCulture, sample.Source, tag)
+			.Replace("\\", "\\\\")
+			.Replace("\"", "\\\"")
+			.Replace("\n", "\\n");
+		return $"{{ \"lang\": \"{sample.Lang}\", \"source\": \"{source}\" }}";
+	}
+
+	private static string Path(string tag, string schema, bool deprecated, int samples)
 	{
 		var id = tag.Replace('-', '_');
 		var item = $"#/components/schemas/{schema}";
@@ -93,7 +125,7 @@ public static class FakeOpenApi
 			    "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "{{item}}" } } } } } }
 			  },
 			  "post": {
-			    "operationId": "{{id}}.create", "summary": "Create {{tag}}", "tags": ["{{tag}}"],
+			    "operationId": "{{id}}.create", "summary": "Create {{tag}}", "tags": ["{{tag}}"]{{CodeSamples(tag, samples)}},
 			    "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "{{item}}" }, "example": { "name": "{{tag}}", "status": "active" } } } },
 			    "responses": { "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "{{item}}" } } } }, "400": { "description": "Bad request", "content": { "application/json": { "schema": { "$ref": "{{error}}" } } } } }
 			  }

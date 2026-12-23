@@ -403,6 +403,18 @@ describe('API examples carousel', () => {
         ).toBeNull()
     })
 
+    it('puts the light-code switch, shown by the preferences script, beside the preview on a card with code', () => {
+        initApiExamples()
+
+        const card = document.querySelector(
+            '.example-block--response [data-code-actions]'
+        )!
+        expect(card.querySelector('button[data-code-theme]')).not.toBeNull()
+        expect(
+            document.querySelector('[data-empty-card] [data-code-theme]')
+        ).toBeNull()
+    })
+
     it('copies from the preview, and does nothing without a Clipboard API', async () => {
         initApiExamples()
         const open = () => {
