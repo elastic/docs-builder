@@ -952,7 +952,7 @@
 }
 
 [data-family='aurora'] .code-block__copy {
-	padding: var(--space-1) var(--space-2);
+	padding: 0.4rem;
 	border-radius: var(--radius-md);
 	line-height: 1.2;
 }

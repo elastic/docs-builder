@@ -25,6 +25,25 @@ export function initCopyButtons(scope: ParentNode = document) {
 
             button.dataset.copyBound = ''
             button.hidden = false
+            // The button stays in its copied state while the pointer or focus is on it, and goes back a moment after both leave.
+            let timer: number | undefined
+            let engaged = false
+            const settle = () => {
+                window.clearTimeout(timer)
+                if (engaged) return
+                timer = window.setTimeout(
+                    () => delete button.dataset.copied,
+                    resetAfterMs
+                )
+            }
+            const engage = (on: boolean) => {
+                engaged = on
+                if (button.dataset.copied !== undefined) settle()
+            }
+            button.addEventListener('mouseenter', () => engage(true))
+            button.addEventListener('mouseleave', () => engage(false))
+            button.addEventListener('focus', () => engage(true))
+            button.addEventListener('blur', () => engage(false))
             button.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(codeText(block))
@@ -32,10 +51,7 @@ export function initCopyButtons(scope: ParentNode = document) {
                     return
                 }
                 button.dataset.copied = ''
-                window.setTimeout(
-                    () => delete button.dataset.copied,
-                    resetAfterMs
-                )
+                settle()
             })
         })
 }

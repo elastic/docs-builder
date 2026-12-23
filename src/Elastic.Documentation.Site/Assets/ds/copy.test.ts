@@ -44,6 +44,25 @@ describe('initCopyButtons', () => {
         expect(button.dataset.copied).toBeDefined()
     })
 
+    it('stays copied while the pointer is on the button and resets after it leaves', async () => {
+        vi.useFakeTimers()
+        initCopyButtons()
+        const button = document.querySelector<HTMLButtonElement>('[data-copy]')!
+
+        button.dispatchEvent(new Event('mouseenter'))
+        button.click()
+        await vi.advanceTimersByTimeAsync(0)
+        await vi.advanceTimersByTimeAsync(10000)
+
+        expect(button.hasAttribute('data-copied')).toBe(true)
+
+        button.dispatchEvent(new Event('mouseleave'))
+        await vi.advanceTimersByTimeAsync(2100)
+
+        expect(button.hasAttribute('data-copied')).toBe(false)
+        vi.useRealTimers()
+    })
+
     it('leaves the button hidden when the clipboard is unavailable', () => {
         Object.assign(navigator, { clipboard: undefined })
         initCopyButtons()
