@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Nullean.ScopedFileSystem;
 
 namespace Elastic.Documentation.Fakes;
 
@@ -36,6 +37,21 @@ public sealed class ScratchFolder : IDisposable
 	public string Path { get; }
 
 	public bool Exists => _fileSystem.Directory.Exists(Path);
+
+	/// <summary>The physical file system, limited to this folder: a path that leaves it is refused.</summary>
+	public IFileSystem Scoped() =>
+		new ScopedFileSystem(
+			_fileSystem,
+			new ScopedFileSystemOptions([Path])
+			{
+				AllowedHiddenFolderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".artifacts" },
+				AllowedHiddenFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+				{
+					".doc.state",
+					".pagefind-net-frontend-version"
+				}
+			}
+		);
 
 	private void OnProcessExit(object? sender, EventArgs e) => Dispose();
 

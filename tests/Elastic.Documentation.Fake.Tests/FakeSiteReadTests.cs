@@ -28,6 +28,7 @@ public class FakeSiteReadTests
 			site.Read($"../{Path.GetFileName(outside)}").Should().BeNull();
 			site.Read($"..\\{Path.GetFileName(outside)}").Should().BeNull();
 			site.Read(site.Files[0]).Should().NotBeNull();
+			FluentActions.Invoking(() => scratch.Scoped().File.ReadAllText(outside)).Should().Throw<Exception>();
 		}
 		finally
 		{

@@ -220,7 +220,9 @@ public static class InMemoryAssemblerSite
 			);
 		}
 
+		// the write scope of the build scopes this itself, and what is read back from the folder goes through a scope of its own
 		IFileSystem? physical = scratch is null ? null : new FileSystem();
+		var readBack = scratch?.Scoped();
 		var outputRoot = scratch?.Path ?? OutputRoot;
 
 		var output = new CapturingDiagnosticsOutput();
@@ -304,7 +306,7 @@ public static class InMemoryAssemblerSite
 			);
 		_ = await service.BuildAll(collector, options, buildFileSystem, ctx);
 
-		var outputFileSystem = physical ?? fileSystem;
+		var outputFileSystem = readBack ?? fileSystem;
 		var files = !outputFileSystem.Directory.Exists(outputRoot)
 			? []
 			: outputFileSystem
@@ -321,7 +323,7 @@ public static class InMemoryAssemblerSite
 			files,
 			linkIndex.Requests,
 			releaseNotes.Requests,
-			physical,
+			readBack,
 			scratch
 		);
 	}
