@@ -83,11 +83,28 @@ public class FakeSnapshotTests
 		SiteSnapshot.ToJson(world).Should().MatchSnapshot("json");
 	}
 
+	private static string FirstDifference(string? first, string? second)
+	{
+		if (first is null || second is null)
+			return "not a page";
+		var a = first.Split('\n');
+		var b = second.Split('\n');
+		for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
+		{
+			var left = i < a.Length ? a[i] : "<end>";
+			var right = i < b.Length ? b[i] : "<end>";
+			if (left != right)
+				return $"line {i}:\n  first:  {left}\n  second: {right}";
+		}
+		return "equal text";
+	}
+
 	[Test]
 	public async Task Write_OfTheSameWorldBuiltTwice_GivesTheSameFiles()
 	{
 		var ct = TestContext.Current!.Execution.CancellationToken;
 		var written = new List<IReadOnlyDictionary<string, string>>();
+		var texts = new List<IReadOnlyDictionary<string, string>>();
 		for (var run = 0; run < 2; run++)
 		{
 			var sites = new List<FakeSite>();
@@ -95,6 +112,12 @@ public class FakeSnapshotTests
 				sites.Add(await FakeSites.BuildAsync(kind, Options, ct));
 			var fileSystem = new MockFileSystem();
 			_ = SiteSnapshot.Write(fileSystem, "/out", Options, sites);
+			texts.Add(
+				fileSystem
+					.AllFiles
+					.Where(f => f.EndsWith("index.html", StringComparison.Ordinal))
+					.ToDictionary(f => f, f => fileSystem.File.ReadAllText(f))
+			);
 			written.Add(
 				fileSystem
 					.AllFiles
@@ -108,7 +131,7 @@ public class FakeSnapshotTests
 
 		written[0]
 			.Where(f => written[1].GetValueOrDefault(f.Key) != f.Value)
-			.Select(f => f.Key)
+			.Select(f => f.Key + "\n" + FirstDifference(texts[0].GetValueOrDefault(f.Key), texts[1].GetValueOrDefault(f.Key)))
 			.Should()
 			.BeEmpty("a build's time and search index hashes stay out of the folder");
 		written[0].Keys.Should().BeEquivalentTo(written[1].Keys);
