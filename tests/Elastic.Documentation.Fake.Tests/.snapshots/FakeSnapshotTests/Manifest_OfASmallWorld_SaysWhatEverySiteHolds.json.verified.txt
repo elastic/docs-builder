@@ -11,7 +11,7 @@
       "folders": {
         ".": 1,
         "config": 5,
-        "docs": 15,
+        "docs": 14,
         "docs/404": 1,
         "docs/api": 62,
         "docs/extend": 25,
@@ -24,7 +24,7 @@
       },
       "extensions": {
         "html": 123,
-        "json": 5,
+        "json": 4,
         "md": 122,
         "svg": 4,
         "txt": 2,
