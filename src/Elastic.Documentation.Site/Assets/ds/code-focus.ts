@@ -95,6 +95,9 @@ function updateCounts(block: HTMLElement, lines: HTMLElement[]) {
         )
 }
 
+// Fired on the block when a run opens or closes, so callout reveal buttons follow their line.
+const FOCUS_CHANGE = 'code-focus:change'
+
 function setRun(lines: HTMLElement[], run: Range, visible: boolean) {
     for (let n = run[0]; n <= run[1]; n++) {
         const line = lines[n - 1]
@@ -128,6 +131,7 @@ function initGaps(block: HTMLElement, lines: HTMLElement[], runs: Range[]) {
             setRun(lines, run, expand)
             renderGap(gap, run, callouts)
             updateCounts(block, lines)
+            block.dispatchEvent(new Event(FOCUS_CHANGE))
         }
         gap.addEventListener('click', () =>
             toggle(gap.getAttribute('aria-expanded') !== 'true')
@@ -163,9 +167,11 @@ function initCalloutReveals(
                 button.className = 'code-block__reveal'
                 button.dataset.codeReveal = ''
                 button.textContent = `Show line ${i + 1}`
+                block.addEventListener(FOCUS_CHANGE, () => {
+                    button.hidden = !line.hidden
+                })
                 button.addEventListener('click', () => {
                     reveal(i + 1)
-                    button.remove()
                     line.scrollIntoView({
                         block: 'nearest',
                         behavior: 'smooth',

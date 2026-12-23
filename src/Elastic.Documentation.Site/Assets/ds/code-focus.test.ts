@@ -122,6 +122,27 @@ describe('initCodeFocus', () => {
         ).toBe(false)
     })
 
+    it('shows a callout reveal button only while its line is hidden', () => {
+        document.body.innerHTML = focused(
+            '3',
+            'one<span class="code-callout" data-index="1"></span>\ntwo<span class="code-callout" data-index="2"></span>\nthree',
+            '<ol class="code-callouts"><li>First</li><li>Second</li></ol>'
+        )
+        initCodeFocus()
+        Element.prototype.scrollIntoView = vi.fn()
+        const [first, second] = Array.from(
+            document.querySelectorAll<HTMLButtonElement>('[data-code-reveal]')
+        )
+        const gap =
+            document.querySelector<HTMLButtonElement>('[data-code-gap]')!
+
+        first.click()
+        expect([first.hidden, second.hidden]).toEqual([true, true])
+
+        gap.click()
+        expect([first.hidden, second.hidden]).toEqual([false, false])
+    })
+
     it('numbers console requests and bodies as one sequence', () => {
         document.body.innerHTML = focused('1', '')
         document.querySelector('pre')!.innerHTML =
