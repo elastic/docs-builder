@@ -22,6 +22,14 @@ public sealed class MemorySiteHost(int port, Func<FakeSite?> site)
 		_ = builder.WebHost.UseUrls($"http://localhost:{port}");
 		_ = builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 		var app = builder.Build();
+		_ = app.MapGet(
+			"/docs/_api/v1/navigation-search",
+			(HttpRequest request) => site() is { } current ? FakeNavigationSearch.Handle(current, request.Query) : Results.StatusCode(503)
+		);
+		_ = app.MapGet(
+			"/api/v1/navigation-search",
+			(HttpRequest request) => site() is { } current ? FakeNavigationSearch.Handle(current, request.Query) : Results.StatusCode(503)
+		);
 		_ = app.MapGet("/search/{**path}", async (string path, Cancel ct) => await ElasticSearchAsset(path, ct));
 		_ = app.MapGet("/{**path}", (string? path) => Serve(path ?? string.Empty));
 		return app;

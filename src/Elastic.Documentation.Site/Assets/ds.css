@@ -57,6 +57,9 @@
 @import '../Components/Markdown/ButtonGroup/button-directive.css'
 	layer(ds.components);
 @import '../Components/Markdown/CodeBlock/code-block.css' layer(ds.components);
+@import '../Components/Navigation/Finder/finder.css' layer(ds.components);
+@import '../Components/Navigation/IdentityMenu/identity-menu.css'
+	layer(ds.components);
 @import '../Components/Navigation/LinkMenu/link-menu.css' layer(ds.components);
 @import '../Components/Navigation/NavTree/nav-tree.css' layer(ds.components);
 @import '../Components/Navigation/NavSide/nav-side.css' layer(ds.components);

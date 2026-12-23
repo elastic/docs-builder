@@ -1,0 +1,51 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.Finder.FinderModel>
+@* A search field with its results beside it, for a search that stays on the page: the API sidebar and the API landing page. Needs the search service, so the live
+   control stays inert until the script finds it; a specimen of a state is drawn open and carries no script hooks. *@
+<div class="finder@(Model.Large ? " finder--lg" : "")@(Model.Live ? "" : " finder--static")" @(Model.Live ? new HtmlString($"data-finder data-finder-type=\"{Model.Type}\"") : HtmlString.Empty)>
+	<div class="finder__field" role="search">
+		@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
+		<input class="finder__input" type="search" @(Model.Live ? new HtmlString("data-finder-input disabled") : HtmlString.Empty) role="combobox" aria-expanded="@(Model.Live ? "false" : "true")" aria-controls="@(Model.Id)-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="@Model.Placeholder" aria-label="@Model.Label"@(Model.Query.Length > 0 ? new HtmlString($" value=\"{System.Net.WebUtility.HtmlEncode(Model.Query)}\"") : HtmlString.Empty)>
+		@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = Model.Shortcut }))
+	</div>
+	<div class="finder__panel" @(Model.Live ? new HtmlString("data-finder-panel popover=\"manual\"") : HtmlString.Empty)>
+		<p class="finder__status" role="status" @(Model.Live ? new HtmlString("data-finder-status") : HtmlString.Empty)>@Model.StatusText</p>
+		<ol class="finder__results" id="@(Model.Id)-results" role="listbox" aria-label="Results" @(Model.Live ? new HtmlString("data-finder-results") : HtmlString.Empty)>
+			@{ var position = 0; }
+			@foreach (var result in Model.Results)
+			{
+				<li class="finder__result" role="option" id="@(Model.Id)-result-@(position++)" aria-selected="@(result.Selected ? "true" : "false")">
+					<a class="finder__link" href="#">
+						<span class="finder__path">@result.Path</span>
+						<span class="finder__title">@(new HtmlString(result.Title))</span>
+						@if (result.Method is { } method && result.Route is { } route)
+						{
+							<span class="finder__route">
+								@await RenderPartialAsync(_MethodBadge.Create(new MethodBadgeModel { Method = method, Small = true }))
+								<code>@route</code>
+							</span>
+						}
+					</a>
+					<span class="finder__go">Go to @(result.Route is null ? "page" : "operation")</span>
+				</li>
+			}
+		</ol>
+		@if (Model.Live)
+		{
+			<template data-finder-result>
+				<li class="finder__result" role="option">
+					<a class="finder__link" href="#">
+						<span class="finder__path" data-finder-path></span>
+						<span class="finder__title" data-finder-title></span>
+						<span class="finder__route" data-finder-route hidden><span data-finder-method></span><code data-finder-route-path></code></span>
+					</a>
+					<span class="finder__go" data-finder-go></span>
+				</li>
+			</template>
+		}
+		<footer class="finder__footer">
+			<span>@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = ["↵"] })) Go to page</span>
+			<span>@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = ["↑", "↓"] })) Navigate</span>
+			<span>@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = ["Esc"] })) Close</span>
+		</footer>
+	</div>
+</div>

@@ -8,7 +8,7 @@
 
 	// The hero is a section so the layout can render it above its width-limited container. That is what lets
 	// the band behind the title run edge to edge instead of sitting in a box.
-	protected override Task ExecuteSectionAsync(string name)
+	protected override async Task ExecuteSectionAsync(string name)
 	{
 		if (name == ApiCatalog.HeroSection)
 		{
@@ -25,7 +25,7 @@
 								<p class="home__lead">@ApiCatalog.PageLede</p>
 								@if (LayoutModel.ShowJumpToPage)
 								{
-									<div class="api-catalog-finder"><navigation-search type="api" variant="hero"></navigation-search></div>
+									<div class="api-catalog-finder">@await RenderPartialAsync(Elastic.Documentation.Site.Components.Navigation.Finder._Finder.Create(new Elastic.Documentation.Site.Components.Navigation.Finder.FinderModel { Id = "api-hero-finder", Large = true }))</div>
 								}
 							</div>
 							<div class="home__code home__code--sample" aria-hidden="true">
@@ -43,7 +43,7 @@ Authorization: ApiKey $CLOUD_API_KEY</code></pre>
 						</div>
 					</div>
 				</section>
-				return Task.CompletedTask;
+				return;
 			}
 
 			<div class="api-catalog api-catalog-band w-full">
@@ -63,7 +63,7 @@ Authorization: ApiKey $CLOUD_API_KEY</code></pre>
 				</div>
 			</div>
 		}
-		return Task.CompletedTask;
+		return;
 	}
 }
 @{

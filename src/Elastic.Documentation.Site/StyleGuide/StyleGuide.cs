@@ -26,6 +26,8 @@ using Elastic.Documentation.Site.Components.Forms.Switch;
 using Elastic.Documentation.Site.Components.Forms.TextField;
 using Elastic.Documentation.Site.Components.Navigation.Breadcrumb;
 using Elastic.Documentation.Site.Components.Navigation.DocsBar;
+using Elastic.Documentation.Site.Components.Navigation.Finder;
+using Elastic.Documentation.Site.Components.Navigation.IdentityMenu;
 using Elastic.Documentation.Site.Components.Navigation.LinkMenu;
 using Elastic.Documentation.Site.Components.Navigation.NavSide;
 using Elastic.Documentation.Site.Components.Navigation.PageActions;
@@ -218,6 +220,7 @@ public static class StyleGuideCatalog
 			DeploymentInfoExamples.Deployments,
 			DocsBarExamples.Bars,
 			LinkMenuExamples.Menus,
+			IdentityMenuExamples.Menus,
 			SiteFooterExamples.Footers,
 			DiagnosticsPanelExamples.Panels
 		],
@@ -229,7 +232,14 @@ public static class StyleGuideCatalog
 			CtaCardExamples.Ctas,
 			FeedbackExamples.Feedbacks
 		],
-		["search"] = [SearchFieldExamples.Searches, SearchDialogExamples.Dialogs, PageJumperExamples.Jumpers, SearchPageExamples.Pages],
+		["search"] =
+		[
+			SearchFieldExamples.Searches,
+			FinderExamples.Finders,
+			SearchDialogExamples.Dialogs,
+			PageJumperExamples.Jumpers,
+			SearchPageExamples.Pages
+		],
 		["feedback"] =
 		[
 			AskAiExamples.Assistants,

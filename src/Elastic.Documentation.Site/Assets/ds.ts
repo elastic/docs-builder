@@ -18,6 +18,7 @@ import {
 } from './ds/docs-bar'
 import { initElasticNavTheme } from './ds/elastic-nav'
 import { initFeedback } from './ds/feedback'
+import { initFinders } from './ds/finder'
 import { initLightboxes } from './ds/lightbox'
 import { initListings } from './ds/listing'
 import { bindDrawerFocus, initNav } from './ds/nav'
@@ -49,6 +50,7 @@ async function loadStorybookStories(scope: ParentNode) {
 
 function init(scope: ParentNode = document) {
     initPreferences(scope)
+    initFinders(scope)
     initElasticNavTheme()
     initTabSync(scope)
     initCopyButtons(scope)

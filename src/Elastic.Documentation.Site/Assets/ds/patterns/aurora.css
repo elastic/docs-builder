@@ -1329,6 +1329,11 @@
 	border-left: 0;
 }
 
+/* The rows under a label belong to the tree itself, so they keep the indent of the label's own level. */
+[data-family='aurora'] .nav-tree__group--label > .nav-tree__children {
+	--nav-pad: inherit;
+}
+
 [data-family='aurora'] .nav-tree__children .nav-tree__children {
 	--nav-pad: 2.375rem;
 }

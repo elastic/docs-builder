@@ -19,7 +19,7 @@ public partial class ApiPagesNavRenderingTests
 	);
 
 	[Test]
-	public async Task DesignSystemNav_RendersSwitchersAsLinkMenusAboveTheTree()
+	public async Task DesignSystemNav_RendersTheIdentityMenuAboveTheTree()
 	{
 		var model = CreateLayoutModel(
 			"/api/elasticsearch/v9/",
@@ -35,7 +35,7 @@ public partial class ApiPagesNavRenderingTests
 
 		html.Should().MatchHtmlSnapshot();
 		html
-			.IndexOf("class=\"link-menu\"", StringComparison.Ordinal)
+			.IndexOf("class=\"identity-menu\"", StringComparison.Ordinal)
 			.Should()
 			.BeLessThan(html.IndexOf("<nav>tree</nav>", StringComparison.Ordinal));
 	}
@@ -55,9 +55,9 @@ public partial class ApiPagesNavRenderingTests
 
 		var html = await _DesignSystemApiNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
-		html.Should().Contain("<span class=\"link-menu__current\">Next</span>");
-		html.Should().Contain(">Next (unreleased)</a>");
-		html.Should().Contain(">v9 (latest)</a>");
+		html.Should().Contain("<span class=\"identity-menu__chip\">Next</span>");
+		html.Should().Contain(">Next (unreleased)<");
+		html.Should().Contain(">v9 (latest)<");
 	}
 
 	[Test]
@@ -75,12 +75,12 @@ public partial class ApiPagesNavRenderingTests
 
 		var html = await _DesignSystemApiNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
-		html.Should().Contain("<span class=\"link-menu__current\">v9</span>");
-		html.Should().NotContain("<span class=\"link-menu__current\">Next</span>");
+		html.Should().Contain("<span class=\"identity-menu__chip\">v9</span>");
+		html.Should().NotContain("<span class=\"identity-menu__chip\">Next</span>");
 	}
 
 	[Test]
-	public async Task DesignSystemNav_JumpFieldStaysHiddenUntilScriptRevealsIt()
+	public async Task DesignSystemNav_RendersTheFinderInPlaceOfTheJumpField()
 	{
 		var model = CreateLayoutModel(
 			"/api/elasticsearch/",

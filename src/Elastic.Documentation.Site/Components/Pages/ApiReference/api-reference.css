@@ -3299,13 +3299,9 @@ button.example-response-tab:focus-visible {
 
 /* API catalog. The cards use the docs landing page's Tailwind classes and the applies_to pill look,
    so this file only holds what those utilities cannot express. */
+/* The title is the docs page title; the heading row carries its drop, so the mark beside it stays level with it. */
 .api-landing-heading h1 {
 	margin: 0;
-	font-size: var(--text-4xl);
-	font-weight: var(--weight-bold);
-	line-height: 1.2;
-	letter-spacing: -0.5px;
-	color: var(--color-heading);
 }
 
 /* Light grouping: a small label per group, with the gap between groups kept tight so the page still fits one screen. */
@@ -3499,6 +3495,7 @@ button.example-response-tab:focus-visible {
 	display: flex;
 	align-items: center;
 	column-gap: 0.875rem;
+	margin-top: var(--space-5);
 }
 
 .api-landing-icon,
