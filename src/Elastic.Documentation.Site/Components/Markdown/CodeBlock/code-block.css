@@ -22,6 +22,11 @@
 	font-weight: var(--weight-medium);
 }
 
+/* Inside prose a figcaption has a top margin, which would push the title and button below the middle of the header. */
+.code-block > .code-block__header {
+	margin: 0;
+}
+
 .code-block__caption {
 	flex: 1;
 	overflow: hidden;
