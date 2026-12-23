@@ -548,7 +548,7 @@
 	line-height: 1.5;
 }
 
-/* The close: the codex glow rises behind a framed call to add docs, whose own teal line work sets it apart from the page. */
+/* The close: a full-width band of teal line work and glow runs behind the call to add docs, apart from the page glow. */
 .codex-end {
 	position: relative;
 	isolation: isolate;
@@ -561,28 +561,19 @@
 	position: absolute;
 	inset: 0;
 	z-index: -1;
-	background: var(--aurora-glow);
-	mask-image: linear-gradient(transparent, black 40%, black 70%, transparent);
+	background: var(--aurora-cta-lines), var(--aurora-cta-glow);
+	mask-image: linear-gradient(transparent, black 35%, black 65%, transparent);
 }
 
 .codex-end__inner {
-	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-6);
-	width: min(
-		calc(var(--layout-max) - 2 * var(--layout-gutter)),
-		calc(100% - 2 * var(--layout-gutter))
-	);
+	max-width: var(--layout-max);
 	margin-inline: auto;
-	padding: var(--space-8);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius-lg);
-	background:
-		var(--aurora-cta-lines), var(--aurora-cta-glow), var(--color-surface);
-	overflow: hidden;
+	padding-inline: var(--layout-gutter);
 }
 
 .codex-end__title {

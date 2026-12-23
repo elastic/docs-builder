@@ -2,7 +2,7 @@
 @using Elastic.Codex.Landing
 @using Elastic.Documentation.Site.Components.Primitives.Icon
 @{
-	string KeyOf(int index, Elastic.Codex.Landing.CodexSection entry) => entry.GridId is null ? $"g{index}" : "other";
+	string KeyOf(int index, Elastic.Codex.Landing.CodexSection entry) => entry.IsLoose ? "other" : $"g{index}";
 }
 <div class="codex-sections-wrap" data-codex-sections>
 	<div class="layout layout--single codex-sections">
@@ -17,7 +17,11 @@
 					<button class="codex-filter__chip" type="button" aria-pressed="true" data-codex-filter-group="all">All</button>
 					@for (var i = 0; i < Model.Count; i++)
 					{
-						<button class="codex-filter__chip" type="button" aria-pressed="false" data-codex-filter-group="@KeyOf(i, Model[i])">@(Model[i].GridId is null ? Model[i].Title : "Other")</button>
+						if (Model[i].IsLoose && Model.Take(i).Any(e => e.IsLoose))
+						{
+							continue;
+						}
+						<button class="codex-filter__chip" type="button" aria-pressed="false" data-codex-filter-group="@KeyOf(i, Model[i])">@(Model[i].IsLoose ? "Other" : Model[i].Title)</button>
 					}
 				</div>
 			</div>
@@ -26,17 +30,20 @@
 		{
 			var entry = Model[index];
 			<section class="codex-group" data-codex-section="@KeyOf(index, entry)">
-				<h2 class="codex-group__title">
-					@if (entry.Url is { } url)
-					{
-						<a href="@url" preload="mousedown">@entry.Title</a>
-					}
-					else
-					{
-						@entry.Title
-					}
-					<small><span data-codex-count>@entry.DocumentationSetCount</span> docsets</small>
-				</h2>
+				@if (!entry.IsLoose)
+				{
+					<h2 class="codex-group__title">
+						@if (entry.Url is { } url)
+						{
+							<a href="@url" preload="mousedown">@entry.Title</a>
+						}
+						else
+						{
+							@entry.Title
+						}
+						<small><span data-codex-count>@entry.DocumentationSetCount</span> docsets</small>
+					</h2>
+				}
 				@if (!string.IsNullOrEmpty(entry.Description))
 				{
 					<p class="codex-group__description">@entry.Description</p>
