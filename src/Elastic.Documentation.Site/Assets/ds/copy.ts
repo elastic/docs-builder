@@ -2,14 +2,21 @@
 // Hooks are data attributes: [data-copy] on the button inside the block that holds the code.
 const resetAfterMs = 2000
 
-function codeText(block: Element): string {
+// [data-copy="shown"] copies only the lines on screen in a focused block; [data-copy="full"] and a bare [data-copy] copy every line.
+export function codeText(block: Element, mode = ''): string {
     const clone = block.cloneNode(true) as Element
-    // Callout markers are decoration, never part of the code.
+    // Callout markers and the rows that expand hidden lines are decoration, never part of the code.
     clone
-        .querySelectorAll('.code-callout, [data-copy], figcaption')
+        .querySelectorAll(
+            '.code-callout, [data-copy], figcaption, [data-code-gap]'
+        )
         .forEach((node) => node.remove())
+    if (mode === 'shown')
+        clone.querySelectorAll('pre [hidden]').forEach((node) => node.remove())
     return Array.from(clone.querySelectorAll('pre code'))
         .map((code) => code.textContent ?? '')
+        .filter((text) => mode !== 'shown' || text.length > 0)
+        .map((text) => text.replace(/\n+$/, ''))
         .join('\n')
         .replace(/\n+$/, '')
 }
@@ -27,7 +34,9 @@ export function initCopyButtons(scope: ParentNode = document) {
             button.hidden = false
             button.addEventListener('click', async () => {
                 try {
-                    await navigator.clipboard.writeText(codeText(block))
+                    await navigator.clipboard.writeText(
+                        codeText(block, button.dataset.copy)
+                    )
                 } catch {
                     return
                 }

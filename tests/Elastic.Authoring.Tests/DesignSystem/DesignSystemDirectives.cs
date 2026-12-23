@@ -388,6 +388,55 @@ public class PageShellComponents : DesignSystemDirectiveTest
 	public async Task NoLegacyHeader() => await Docs.DoesNotConvertToContainingHtml("<elastic-docs-header");
 }
 
+public class FocusedCodeBlock : DesignSystemDirectiveTest
+{
+	protected override string Markdown =>
+		"""
+		```python focus=3
+		import os
+		client = connect()
+		print(client.info())
+		```
+		""";
+
+	[Test, DisplayName("renders the focus ranges and a copy menu")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+		<figure class="code-block notranslate" data-language="python" data-focus="3">
+			<figcaption class="code-block__header">
+				<span class="code-block__language">Python</span>
+				<div class="code-block__copy-group" data-copy-group="">
+					<button class="code-block__copy" type="button" data-copy="shown" hidden="">
+						<span class="code-block__copy-label">Copy</span>
+						<span class="code-block__copied-label" aria-live="polite">Copied</span>
+					</button>
+					<button class="code-block__copy-more" type="button" data-copy-menu="" aria-expanded="false" aria-label="More copy options" hidden="">
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="m6 9 6 6 6-6"></path>
+						</svg>
+					</button>
+					<div class="code-block__copy-menu" data-copy-menu-list="" hidden="">
+						<button class="code-block__copy-option" type="button" data-copy="shown">
+							<span class="code-block__copy-option-label">Copy shown lines</span>
+							<span class="code-block__copy-option-hint">The lines on screen</span>
+						</button>
+						<button class="code-block__copy-option" type="button" data-copy="full">
+							<span class="code-block__copy-option-label">Copy full example</span>
+							<span class="code-block__copy-option-hint">Every line, ready to run</span>
+						</button>
+					</div>
+				</div>
+			</figcaption>
+			<pre class="code-block__pre"><code class="language-python">import os
+		client = connect()
+		print(client.info())
+		</code></pre>
+		</figure>
+		"""
+		);
+}
+
 public class ConsoleCodeBlockSegments : DesignSystemDirectiveTest
 {
 	protected override string Markdown =>

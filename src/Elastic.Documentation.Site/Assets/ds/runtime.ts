@@ -19,6 +19,7 @@ import { initTelemetry } from '../runtime/telemetry'
 import { initSmoothScroll } from '../smooth-scroll'
 import { initTable } from '../table'
 import { initTooltips } from '../tooltip'
+import { initCodeFocus } from './code-focus'
 import { initCodeLines } from './code-lines'
 import 'htmx-ext-head-support'
 import 'htmx-ext-preload'
@@ -48,6 +49,7 @@ document.addEventListener('htmx:load', function () {
         ['bootstrap', awaitBootstrap],
         ['initHighlight', initHighlight],
         ['initCodeLines', () => initCodeLines()],
+        ['initCodeFocus', () => initCodeFocus()],
         ['initCopyButton', initCopyButton],
         ['initAppliesSwitch', initAppliesSwitch],
         ['initMath', initMath],

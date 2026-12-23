@@ -263,6 +263,58 @@ project:
 
 ::::
 
+### Focus on the lines that matter
+
+A complete example is easier to test and reuse, but its setup lines can bury the part readers came for. With the `focus` argument, the block opens on the lines you list. The other lines collapse into rows that readers select to expand in place.
+
+Readers can copy the lines on screen, or open the copy menu to copy the full example. The line numbers keep counting from the first line of the block, and callouts in collapsed lines stay in the list with a button that shows their line.
+
+To set the focus, list line numbers or ranges after `focus=`. Separate them with spaces, such as `focus=1-3 12-20`, because commas already separate code block arguments.
+
+::::{tab-set}
+
+:::{tab-item} Output
+
+```python focus=8-10
+import os
+from elasticsearch import Elasticsearch
+
+client = Elasticsearch(
+    os.environ["ES_URL"],
+    api_key=os.environ["ES_API_KEY"], # Read the key from your environment.
+)
+resp = client.search(index="books", query={"match": {"name": "snow"}}) # Full-text match on `name`.
+for hit in resp["hits"]["hits"]:
+    print(hit["_source"]["name"])
+```
+
+:::
+
+:::{tab-item} Markdown
+
+````markdown
+```python focus=8-10
+import os
+from elasticsearch import Elasticsearch
+
+client = Elasticsearch(
+    os.environ["ES_URL"],
+    api_key=os.environ["ES_API_KEY"], # Read the key from your environment.
+)
+resp = client.search(index="books", query={"match": {"name": "snow"}}) # Full-text match on `name`.
+for hit in resp["hits"]["hits"]:
+    print(hit["_source"]["name"])
+```
+````
+
+:::
+
+::::
+
+In a console block, count the request lines and the body lines. Blank lines between requests don't count. The build fails when a range goes past the last line, and warns when the ranges cover every line.
+
+Lines collapse only on pages that use the design-system preview, the `navigation-preview` feature flag. Other pages show every line.
+
 ### Code block substitutions
 
 You can use substitutions to insert reusable values into your code block examples.

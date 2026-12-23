@@ -300,7 +300,13 @@ internal static class DesignSystemDirectives
 			Md
 				.CodeBlock
 				._CodeBlock
-				.Create(new Md.CodeBlock.CodeBlockModel { Language = block.Language, Caption = block.Caption, Body = CodeBody(legacy) })
+				.Create(new Md.CodeBlock.CodeBlockModel
+				{
+					Language = block.Language,
+					Caption = block.Caption,
+					Focus = block.FocusAttribute,
+					Body = CodeBody(legacy)
+				})
 		);
 	}
 

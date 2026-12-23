@@ -42,6 +42,15 @@ public class EnhancedCodeBlock(BlockParser parser, ParserContext context) : Fenc
 
 	public List<ApiSegment> ApiSegments { get; set; } = [];
 
+	/// <summary>The lines readers see first; the rest collapse behind a row that expands them. Empty when the whole block shows.</summary>
+	public IReadOnlyList<LineRange> Focus { get; set; } = [];
+
+	/// <summary>The <see cref="Focus"/> ranges as the <c>data-focus</c> attribute writes them, or <c>null</c> when there are none.</summary>
+	public string? FocusAttribute => Focus.Count == 0 ? null : string.Join(' ', Focus);
+
+	/// <summary>The number of lines the gutter shows. Console blocks drop the blank lines between requests.</summary>
+	public int RenderedLineCount() => ApiSegments.Count > 0 ? ApiSegments.Sum(s => 1 + s.ContentLinesWithNumbers.Count) : TextLines().Count;
+
 	/// <summary>The code lines as text, trailing blank lines dropped, with console request lines (moved to <see cref="ApiSegments"/> headers) put back.</summary>
 	public IReadOnlyList<string> TextLines()
 	{
