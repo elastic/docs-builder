@@ -1048,6 +1048,59 @@
 	color: var(--color-success);
 }
 
+/* The API pages' example cards are the same glass as a code block: the ring, the lift, a hairline under the header and glass buttons. */
+[data-family='aurora'] .api-code-card {
+	--api-code-border: color-mix(
+		in oklab,
+		var(--color-code-text) 14%,
+		transparent
+	);
+	--api-code-radius: var(--radius-lg);
+	border-color: transparent;
+	background: var(--aurora-code-glass);
+	-webkit-backdrop-filter: blur(0.8rem);
+	backdrop-filter: blur(0.8rem);
+	box-shadow:
+		0 0 0 1px var(--aurora-code-ring),
+		var(--aurora-code-shadow);
+}
+
+[data-family='aurora']
+	.api-code-card
+	:is(.example-block-header, .api-code-sample-header) {
+	background-color: transparent;
+}
+
+[data-family='aurora']
+	.api-code-card
+	[data-code-actions]
+	:is(button.copybtn, .api-code-preview-btn) {
+	border-color: var(--control-border);
+	border-radius: var(--control-radius);
+	background: linear-gradient(
+		180deg,
+		var(--control-top),
+		var(--control-bottom)
+	);
+	box-shadow: var(--control-shadow);
+	color: var(--color-heading);
+}
+
+[data-family='aurora']
+	.api-code-card
+	[data-code-actions]
+	:is(button.copybtn, .api-code-preview-btn):is(:hover, :focus-visible) {
+	border-color: var(--control-border-hover);
+	background: linear-gradient(
+		180deg,
+		var(--control-top-hover),
+		var(--control-bottom-hover)
+	);
+	box-shadow: var(--control-shadow-hover);
+	color: var(--control-fg-hover);
+	translate: 0 -1px;
+}
+
 /* Cards: the tile surface (see Surface), an icon with no box but a glow, and an arrow that slides on hover. */
 [data-family='aurora'] .card .icon-box,
 [data-family='aurora'] .card--primary .icon-box {
