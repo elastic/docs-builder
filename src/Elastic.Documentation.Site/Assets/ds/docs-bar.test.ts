@@ -100,4 +100,22 @@ describe('docs bar on a phone', () => {
         ).toBe('docs-bar-sheet-toggle')
         expect(document.getElementById('docs-bar')!.dataset.sheet).toBe('own')
     })
+
+    it('drops the tabs and actions of a bar that navigation replaced', () => {
+        document.body.innerHTML = page
+        width(true)
+        placeDocsBar()
+        const sheet = document.getElementById('pages-nav')!
+
+        syncDocsBar(
+            `<html><body>${page.split('<div class="layout">')[0]}</body></html>`
+        )
+
+        expect(sheet.querySelectorAll('.docs-bar__list')).toHaveLength(1)
+        expect(sheet.querySelectorAll('.docs-bar__actions')).toHaveLength(1)
+        width(false)
+        placeDocsBar()
+        expect(sheet.querySelector('.docs-bar__list')).toBeNull()
+        expect(sheet.querySelector('.docs-bar__actions')).toBeNull()
+    })
 })

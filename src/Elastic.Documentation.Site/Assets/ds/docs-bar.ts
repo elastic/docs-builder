@@ -85,9 +85,18 @@ function ownSheet(bar: HTMLElement): { sheet: HTMLElement; toggleId: string } {
 export function placeDocsBar() {
     const bar = document.querySelector<HTMLElement>('.docs-bar')
     const inner = bar?.querySelector<HTMLElement>('.docs-bar__inner')
-    const list = document.querySelector<HTMLElement>('.docs-bar__list')
-    const actions = document.querySelector<HTMLElement>('.docs-bar__actions')
+    // A swapped-in bar brings its own list and actions; the ones an earlier bar left in a sheet are stale.
+    const own = (selector: string) =>
+        bar?.querySelector<HTMLElement>(selector) ??
+        document.querySelector<HTMLElement>(selector)
+    const list = own('.docs-bar__list')
+    const actions = own('.docs-bar__actions')
     if (!bar || !inner || !list) return
+    document
+        .querySelectorAll<HTMLElement>('.docs-bar__list, .docs-bar__actions')
+        .forEach((part) => {
+            if (part !== list && part !== actions) part.remove()
+        })
     if (window.matchMedia(NARROW).matches) {
         const layout = layoutSheet()
         const { sheet, toggleId } = layout ?? ownSheet(bar)
