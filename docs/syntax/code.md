@@ -267,7 +267,7 @@ project:
 
 A complete example is easier to test and reuse, but its setup lines can bury the part readers came for. With the `focus` argument, the block opens on the lines you list. The other lines collapse into rows that readers select to expand in place.
 
-Readers can copy the lines on screen, or open the copy menu to copy the full example. The line numbers keep counting from the first line of the block, and callouts in collapsed lines stay in the list with a button that shows their line.
+To read every line at once, readers select **Full example** at the top of the block. They can copy the lines on screen, or open the copy menu to copy the full example. The line numbers keep counting from the first line of the block, and callouts in collapsed lines stay in the list with a button that shows their line.
 
 To set the focus, list line numbers or ranges after `focus=`. Separate them with spaces, such as `focus=1-3 12-20`, because commas already separate code block arguments.
 

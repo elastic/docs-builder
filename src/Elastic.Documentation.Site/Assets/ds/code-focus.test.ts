@@ -7,6 +7,10 @@ const lines = (count: number) =>
 const focused = (focus: string, code: string, after = '') => `
 <figure class="code-block" data-language="python" data-focus="${focus}">
     <figcaption>
+        <div data-focus-view hidden>
+            <button type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
+            <button type="button" aria-pressed="false" data-focus-view-option="full">Full example</button>
+        </div>
         <div data-copy-group>
             <button data-copy="shown" type="button" hidden>Copy</button>
             <button data-copy-menu type="button" aria-expanded="false" hidden></button>
@@ -81,7 +85,7 @@ describe('initCodeFocus', () => {
 
         gap.click()
         expect(gap.getAttribute('aria-expanded')).toBe('true')
-        expect(gap.textContent).toBe('−Hide lines 1–2')
+        expect(gap.textContent).toBe('Hide lines 1–2')
         expect(
             document.querySelector<HTMLElement>('.code-block__line')!.hidden
         ).toBe(false)
@@ -114,7 +118,9 @@ describe('initCodeFocus', () => {
         ).toContain('includes')
         const reveal =
             document.querySelector<HTMLButtonElement>('[data-code-reveal]')!
-        expect(reveal.textContent).toBe('Show line 1')
+        expect(document.querySelector('li')!.textContent).toBe(
+            'First · in hidden lines. Show line 1'
+        )
         Element.prototype.scrollIntoView = vi.fn()
         reveal.click()
         expect(
@@ -133,14 +139,59 @@ describe('initCodeFocus', () => {
         const [first, second] = Array.from(
             document.querySelectorAll<HTMLButtonElement>('[data-code-reveal]')
         )
+        const notes = () =>
+            Array.from(
+                document.querySelectorAll<HTMLElement>(
+                    '[data-code-reveal-note]'
+                )
+            ).map((note) => note.hidden)
         const gap =
             document.querySelector<HTMLButtonElement>('[data-code-gap]')!
 
         first.click()
-        expect([first.hidden, second.hidden]).toEqual([true, true])
+        expect(notes()).toEqual([true, true])
 
         gap.click()
-        expect([first.hidden, second.hidden]).toEqual([false, false])
+        expect(notes()).toEqual([false, false])
+        expect(second.isConnected).toBe(true)
+    })
+
+    it('shows every line in the full view and keeps the focused view as it was', () => {
+        document.body.innerHTML = focused(
+            '3-4',
+            'one<span class="code-callout" data-index="1"></span>\ntwo\nthree\nfour\nfive\nsix',
+            '<ol class="code-callouts"><li>First</li></ol>'
+        )
+        initCodeFocus()
+        const view = document.querySelector<HTMLElement>('[data-focus-view]')!
+        const [focusedView, fullView] = Array.from(
+            view.querySelectorAll<HTMLButtonElement>('button')
+        )
+        const gaps = Array.from(
+            document.querySelectorAll<HTMLButtonElement>('[data-code-gap]')
+        )
+        const hiddenLines = () =>
+            Array.from(
+                document.querySelectorAll<HTMLElement>('.code-block__line')
+            ).filter((line) => line.hidden).length
+        expect(view.hidden).toBe(false)
+        gaps[1].click()
+
+        fullView.click()
+        expect(fullView.getAttribute('aria-pressed')).toBe('true')
+        expect(focusedView.getAttribute('aria-pressed')).toBe('false')
+        expect(hiddenLines()).toBe(0)
+        expect(gaps.map((gap) => gap.hidden)).toEqual([true, true])
+        expect(
+            document.querySelector<HTMLElement>('[data-code-reveal-note]')!
+                .hidden
+        ).toBe(true)
+        expect(document.querySelector('[data-revealed]')).toBeNull()
+
+        focusedView.click()
+        expect(hiddenLines()).toBe(2)
+        expect(gaps.map((gap) => gap.hidden)).toEqual([false, false])
+        expect(gaps[1].getAttribute('aria-expanded')).toBe('true')
     })
 
     it('numbers console requests and bodies as one sequence', () => {

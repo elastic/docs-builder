@@ -55,6 +55,11 @@ function gapLabel(from: number, to: number, expanded: boolean): string {
     return count === 1 ? '1 line hidden' : `${count} lines hidden`
 }
 
+const ICON_SHOW =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>'
+const ICON_HIDE =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"></path><path d="m7 4 5 5 5-5"></path></svg>'
+
 function renderGap(gap: HTMLButtonElement, run: Range, callouts: string[]) {
     const expanded = gap.getAttribute('aria-expanded') === 'true'
     const includes =
@@ -67,12 +72,12 @@ function renderGap(gap: HTMLButtonElement, run: Range, callouts: string[]) {
                   .join('')}</span>`
             : ''
     gap.innerHTML =
-        `<span class="code-block__gap-marker" aria-hidden="true">${expanded ? '−' : '⋯'}</span>` +
+        `<span class="code-block__gap-marker" aria-hidden="true">${expanded ? ICON_HIDE : '⋯'}</span>` +
         `<span class="code-block__gap-label">${gapLabel(run[0], run[1], expanded)}</span>` +
         includes +
         (expanded
             ? ''
-            : '<span class="code-block__gap-action" aria-hidden="true">Show</span>')
+            : `<span class="code-block__gap-action" aria-hidden="true">Show${ICON_SHOW}</span>`)
 }
 
 function updateCounts(block: HTMLElement, lines: HTMLElement[]) {
@@ -95,20 +100,37 @@ function updateCounts(block: HTMLElement, lines: HTMLElement[]) {
         )
 }
 
-// Fired on the block when a run opens or closes, so callout reveal buttons follow their line.
+// Fired on the block when lines show or hide, so callout reveal buttons follow their line.
 const FOCUS_CHANGE = 'code-focus:change'
 
-function setRun(lines: HTMLElement[], run: Range, visible: boolean) {
+// In the full view every line shows and the rows step aside; each run keeps its own open state for the focused view.
+const isFull = (block: HTMLElement) => block.dataset.focusView === 'full'
+
+function applyRun(
+    block: HTMLElement,
+    lines: HTMLElement[],
+    run: Range,
+    gap: HTMLButtonElement
+) {
+    const full = isFull(block)
+    const expanded = gap.getAttribute('aria-expanded') === 'true'
+    gap.hidden = full
     for (let n = run[0]; n <= run[1]; n++) {
         const line = lines[n - 1]
-        line.hidden = !visible
-        if (visible) line.dataset.revealed = ''
+        line.hidden = !full && !expanded
+        if (!full && expanded) line.dataset.revealed = ''
         else delete line.dataset.revealed
     }
 }
 
 function initGaps(block: HTMLElement, lines: HTMLElement[], runs: Range[]) {
     const reveals: Array<(n: number) => void> = []
+    const applies: Array<() => void> = []
+    const refresh = () => {
+        applies.forEach((apply) => apply())
+        updateCounts(block, lines)
+        block.dispatchEvent(new Event(FOCUS_CHANGE))
+    }
     runs.forEach((run) => {
         const callouts = lines
             .slice(run[0] - 1, run[1])
@@ -124,14 +146,12 @@ function initGaps(block: HTMLElement, lines: HTMLElement[], runs: Range[]) {
         gap.setAttribute('aria-expanded', 'false')
         renderGap(gap, run, callouts)
         lines[run[0] - 1].before(gap)
-        setRun(lines, run, false)
+        applies.push(() => applyRun(block, lines, run, gap))
 
         const toggle = (expand: boolean) => {
             gap.setAttribute('aria-expanded', String(expand))
-            setRun(lines, run, expand)
             renderGap(gap, run, callouts)
-            updateCounts(block, lines)
-            block.dispatchEvent(new Event(FOCUS_CHANGE))
+            refresh()
         }
         gap.addEventListener('click', () =>
             toggle(gap.getAttribute('aria-expanded') !== 'true')
@@ -140,10 +160,32 @@ function initGaps(block: HTMLElement, lines: HTMLElement[], runs: Range[]) {
             if (n >= run[0] && n <= run[1]) toggle(true)
         })
     })
-    return (n: number) => reveals.forEach((reveal) => reveal(n))
+    refresh()
+    return {
+        reveal: (n: number) => reveals.forEach((reveal) => reveal(n)),
+        refresh,
+    }
 }
 
-// A callout whose line is hidden keeps its place in the list, with a button that reveals the line.
+function initViewToggle(block: HTMLElement, refresh: () => void) {
+    const group = block.querySelector<HTMLElement>('[data-focus-view]')
+    if (!group) return
+    const options = Array.from(
+        group.querySelectorAll<HTMLButtonElement>('[data-focus-view-option]')
+    )
+    group.hidden = false
+    options.forEach((option) =>
+        option.addEventListener('click', () => {
+            block.dataset.focusView = option.dataset.focusViewOption
+            options.forEach((o) =>
+                o.setAttribute('aria-pressed', String(o === option))
+            )
+            refresh()
+        })
+    )
+}
+
+// A callout whose line is hidden keeps its place in the list, with a note and a button that reveals the line.
 function initCalloutReveals(
     block: HTMLElement,
     lines: HTMLElement[],
@@ -167,8 +209,12 @@ function initCalloutReveals(
                 button.className = 'code-block__reveal'
                 button.dataset.codeReveal = ''
                 button.textContent = `Show line ${i + 1}`
+                const note = document.createElement('span')
+                note.className = 'code-block__reveal-note'
+                note.dataset.codeRevealNote = ''
+                note.append(' · in hidden lines. ', button)
                 block.addEventListener(FOCUS_CHANGE, () => {
-                    button.hidden = !line.hidden
+                    note.hidden = !line.hidden
                 })
                 button.addEventListener('click', () => {
                     reveal(i + 1)
@@ -177,7 +223,7 @@ function initCalloutReveals(
                         behavior: 'smooth',
                     })
                 })
-                item.append(' ', button)
+                item.append(note)
             }
         )
     })
@@ -238,9 +284,9 @@ export function initCodeFocus(scope: ParentNode = document) {
                 parseRanges(block.dataset.focus ?? ''),
                 lines.length
             )
-            const reveal = initGaps(block, lines, runs)
+            const { reveal, refresh } = initGaps(block, lines, runs)
             initCalloutReveals(block, lines, reveal)
+            initViewToggle(block, refresh)
             initCopyMenu(block)
-            updateCounts(block, lines)
         })
 }

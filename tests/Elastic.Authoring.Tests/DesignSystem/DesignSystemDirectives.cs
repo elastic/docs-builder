@@ -403,37 +403,52 @@ public class FocusedCodeBlock : DesignSystemDirectiveTest
 	public async Task RendersHtml() =>
 		await Docs.ConvertsToHtml(
 			"""
-		<figure class="code-block notranslate" data-language="python" data-focus="3">
-			<figcaption class="code-block__header">
-				<span class="code-block__language">Python</span>
-				<div class="code-block__copy-group" data-copy-group="">
-					<button class="code-block__copy" type="button" data-copy="shown" hidden="">
-						<span class="code-block__copy-label">Copy</span>
-						<span class="code-block__copied-label" aria-live="polite">Copied</span>
-					</button>
-					<button class="code-block__copy-more" type="button" data-copy-menu="" aria-expanded="false" aria-label="More copy options" hidden="">
-						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="m6 9 6 6 6-6"></path>
-						</svg>
-					</button>
-					<div class="code-block__copy-menu" data-copy-menu-list="" hidden="">
-						<button class="code-block__copy-option" type="button" data-copy="shown">
-							<span class="code-block__copy-option-label">Copy shown lines</span>
-							<span class="code-block__copy-option-hint">The lines on screen</span>
-						</button>
-						<button class="code-block__copy-option" type="button" data-copy="full">
-							<span class="code-block__copy-option-label">Copy full example</span>
-							<span class="code-block__copy-option-hint">Every line, ready to run</span>
-						</button>
+			<figure class="code-block notranslate" data-language="python" data-focus="3">
+				<figcaption class="code-block__header">
+					<span class="code-block__language">Python</span>
+					<div class="code-block__view" role="group" aria-label="Lines to show" data-focus-view="" hidden="">
+						<button class="code-block__view-option" type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
+						<button class="code-block__view-option" type="button" aria-pressed="false" data-focus-view-option="full">Full example</button>
 					</div>
-				</div>
-			</figcaption>
-			<pre class="code-block__pre"><code class="language-python">import os
-		client = connect()
-		print(client.info())
-		</code></pre>
-		</figure>
-		"""
+					<div class="code-block__copy-group" data-copy-group="">
+						<button class="code-block__copy" type="button" data-copy="shown" hidden="">
+							<span class="code-block__copy-label">Copy</span>
+							<span class="code-block__copied-label" aria-live="polite">Copied</span>
+						</button>
+						<button class="code-block__copy-more" type="button" data-copy-menu="" aria-expanded="false" aria-label="More copy options" hidden="">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="m6 9 6 6 6-6"></path>
+							</svg>
+						</button>
+						<div class="code-block__copy-menu" data-copy-menu-list="" hidden="">
+							<button class="code-block__copy-option" type="button" data-copy="shown">
+								<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+									<circle cx="12" cy="12" r="3"></circle>
+								</svg>
+								<span class="code-block__copy-option-text">
+									<span class="code-block__copy-option-label">Copy shown lines</span>
+									<span class="code-block__copy-option-hint">The lines on screen</span>
+								</span>
+							</button>
+							<button class="code-block__copy-option" type="button" data-copy="full">
+								<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="m5 3 14 9-14 9V3Z"></path>
+								</svg>
+								<span class="code-block__copy-option-text">
+									<span class="code-block__copy-option-label">Copy full example</span>
+									<span class="code-block__copy-option-hint">Every line, ready to run</span>
+								</span>
+							</button>
+						</div>
+					</div>
+				</figcaption>
+				<pre class="code-block__pre"><code class="language-python">import os
+			client = connect()
+			print(client.info())
+			</code></pre>
+			</figure>
+			"""
 		);
 }
 

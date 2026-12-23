@@ -15,6 +15,10 @@
 		}
 		else
 		{
+			<div class="code-block__view" role="group" aria-label="Lines to show" data-focus-view hidden>
+				<button class="code-block__view-option" type="button" aria-pressed="true" data-focus-view-option="focused">Focused</button>
+				<button class="code-block__view-option" type="button" aria-pressed="false" data-focus-view-option="full">Full example</button>
+			</div>
 			<div class="code-block__copy-group" data-copy-group>
 				<button class="code-block__copy" type="button" data-copy="shown" hidden>
 					<span class="code-block__copy-label">Copy</span>
@@ -25,12 +29,18 @@
 				</button>
 				<div class="code-block__copy-menu" data-copy-menu-list hidden>
 					<button class="code-block__copy-option" type="button" data-copy="shown">
-						<span class="code-block__copy-option-label">Copy shown lines</span>
-						<span class="code-block__copy-option-hint">The lines on screen</span>
+						<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+						<span class="code-block__copy-option-text">
+							<span class="code-block__copy-option-label">Copy shown lines</span>
+							<span class="code-block__copy-option-hint">The lines on screen</span>
+						</span>
 					</button>
 					<button class="code-block__copy-option" type="button" data-copy="full">
-						<span class="code-block__copy-option-label">Copy full example</span>
-						<span class="code-block__copy-option-hint">Every line, ready to run</span>
+						<svg class="code-block__copy-option-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3Z"></path></svg>
+						<span class="code-block__copy-option-text">
+							<span class="code-block__copy-option-label">Copy full example</span>
+							<span class="code-block__copy-option-hint">Every line, ready to run</span>
+						</span>
 					</button>
 				</div>
 			</div>
