@@ -30,6 +30,7 @@ import { initPreferences } from './ds/preferences'
 import './ds/runtime'
 import { bindSearchShortcut, initSearch } from './ds/search'
 import { initSearchPage } from './ds/search-page'
+import { initSiteHeaderSync } from './ds/site-header-sync'
 import { initTabSync } from './ds/tabs'
 import { initToc } from './ds/toc'
 import { initVectorSizing } from './ds/vector-sizing'
@@ -86,6 +87,7 @@ function init(scope: ParentNode = document) {
 // The banner sits outside #main-container, so htmx:load does not reach a banner that navigation brings in.
 bindApiBetaBanner((banner) => init(banner))
 initDocsBarSync()
+initSiteHeaderSync((header) => init(header))
 initApiChromeSync()
 bindSearchShortcut()
 bindDrawerFocus()
