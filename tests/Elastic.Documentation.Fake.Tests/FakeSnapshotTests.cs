@@ -89,14 +89,19 @@ public class FakeSnapshotTests
 			return "not a page";
 		var a = first.Split('\n');
 		var b = second.Split('\n');
-		for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
-		{
-			var left = i < a.Length ? a[i] : "<end>";
-			var right = i < b.Length ? b[i] : "<end>";
-			if (left != right)
-				return $"line {i}:\n  first:  {left}\n  second: {right}";
-		}
-		return "equal text";
+		var differing = Enumerable
+			.Range(0, Math.Max(a.Length, b.Length))
+			.Where(i => (i < a.Length ? a[i] : "<end>") != (i < b.Length ? b[i] : "<end>"))
+			.ToArray();
+		if (differing.Length == 0)
+			return "equal text";
+		return $"{differing.Length} differing lines of {a.Length}:\n"
+			+ string.Join(
+				"\n",
+				differing.Take(8).Select(
+					i => $"line {i}:\n  first:  {(i < a.Length ? a[i] : "<end>")}\n  second: {(i < b.Length ? b[i] : "<end>")}"
+				)
+			);
 	}
 
 	[Test]
