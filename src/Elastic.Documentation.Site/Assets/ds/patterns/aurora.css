@@ -945,6 +945,18 @@
 		0 1rem 2rem -1.25rem var(--aurora-shadow);
 }
 
+/* A slimmer header with equal space above and below: the code block's tall line height does not reach the title or the button. */
+[data-family='aurora'] .code-block__header {
+	padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+	line-height: 1.2;
+}
+
+[data-family='aurora'] .code-block__copy {
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-md);
+	line-height: 1.2;
+}
+
 /* Cards: the tile surface (see Surface), an icon with no box but a glow, and an arrow that slides on hover. */
 [data-family='aurora'] .card .icon-box,
 [data-family='aurora'] .card--primary .icon-box {
@@ -1209,6 +1221,32 @@
 	.nav-tree__children
 	.nav-tree__children {
 	--nav-pad: 4.125rem;
+}
+
+/* A row is as tall as its title would be in bold: a hidden bold copy shares the text's grid cell, so the folders on the path and
+   the current page can turn bold without wrapping to a second line and moving the rows below. */
+[data-family='aurora'] .nav-tree__text {
+	display: grid;
+}
+
+[data-family='aurora'] .nav-tree__text > span,
+[data-family='aurora'] .nav-tree__text::after {
+	grid-area: 1 / 1;
+}
+
+[data-family='aurora'] .nav-tree__text::after {
+	content: attr(data-text) / '';
+	visibility: hidden;
+	font-weight: var(--weight-semibold);
+	pointer-events: none;
+	user-select: none;
+}
+
+/* A page has no chevron button to leave room for, so its title may use the width up to a narrower edge. */
+[data-family='aurora']
+	.nav-tree__item
+	> .nav-tree__link:not(.nav-tree__link--external, .nav-tree__link--island) {
+	padding-inline-end: var(--space-2);
 }
 
 [data-family='aurora'] .nav-tree__link,
