@@ -182,7 +182,8 @@ internal sealed class WorldGenerator(int seed, WorldShape shape, WorldOptions op
 	}
 
 	/// <summary>The index of a product: a plain page. Hub pages are special and the world does not generate them yet.</summary>
-	private static string IndexMarkdown(ProductSpec spec) => $"# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
+	private static string IndexMarkdown(ProductSpec spec) =>
+		$"---\ndescription: Settings, schemas and guides for {spec.Display}.\n---\n\n# {spec.Id} reference\n\nStart with [the first page](page-01.md).\n";
 
 	/// <summary>A redirect that moves anchors with it: one remaps an anchor of the old page, the other drops them all.</summary>
 	private void AddRedirect(ProductSpec spec, int page, string target, Dictionary<string, string> entries)

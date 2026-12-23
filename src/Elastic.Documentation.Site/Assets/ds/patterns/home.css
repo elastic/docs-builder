@@ -664,3 +664,120 @@
 	width: 100vw;
 	margin-inline: calc(50% - 50vw);
 }
+
+/* A directory page (a section's index): glass tiles from the navigation, and a callout to the raw API docs beside the lead. */
+.home__callout {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	padding: var(--space-6);
+	border-radius: var(--radius-lg);
+	background: var(--color-surface);
+	box-shadow:
+		0 0 0 1px var(--color-border),
+		var(--shadow-slab-rest);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	text-decoration: none;
+	transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.home__callout:hover,
+.home__callout:focus-visible {
+	box-shadow:
+		0 0 0 1px var(--color-accent),
+		var(--shadow-slab-rest);
+}
+
+.home__callout strong {
+	color: var(--color-heading);
+	font-size: var(--text-xl);
+	letter-spacing: -0.02em;
+}
+
+.home__callout-go {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	color: var(--color-accent);
+	font-weight: var(--weight-semibold);
+}
+
+.home__tiles {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0 0 var(--rhythm-section);
+	list-style: none;
+}
+
+.home__tile {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	height: 100%;
+	padding: var(--space-5);
+	border-radius: var(--radius-lg);
+	background: linear-gradient(
+		180deg,
+		var(--color-surface),
+		color-mix(
+			in oklab,
+			var(--color-surface) 70%,
+			var(--color-accent-surface)
+		)
+	);
+	box-shadow:
+		0 0 0 1px var(--color-border),
+		var(--shadow-slab-rest);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	line-height: 1.5;
+	text-decoration: none;
+	transition:
+		box-shadow var(--duration-fast) var(--ease-standard),
+		translate var(--duration-fast) var(--ease-standard);
+}
+
+.home__tile:hover,
+.home__tile:focus-visible {
+	box-shadow:
+		0 0 0 1px var(--color-accent),
+		var(--shadow-slab-rest);
+	translate: 0 -2px;
+}
+
+.home__tile strong {
+	color: var(--color-heading);
+	font-size: var(--text-lg);
+	font-weight: var(--weight-semibold);
+}
+
+.home__tile-go {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	margin-top: auto;
+	color: var(--color-accent);
+	font-weight: var(--weight-semibold);
+	opacity: 0;
+	transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.home__tile:hover .home__tile-go,
+.home__tile:focus-visible .home__tile-go {
+	opacity: 1;
+}
+
+@media (max-width: 1100px) {
+	.home__tiles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 760px) {
+	.home__tiles {
+		grid-template-columns: 1fr;
+	}
+}

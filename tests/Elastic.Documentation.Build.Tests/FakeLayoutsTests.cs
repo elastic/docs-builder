@@ -26,6 +26,32 @@ public class FakeLayoutsTests
 	}
 
 	[Test]
+	public async Task Build_OfTheReferenceIndexWithNavigationPreview_ListsTheEntriesOfTheNavigationAsTiles()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).NavigationPreview().Api().Build();
+
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+
+		site.Diagnostics.Select(d => $"{d.Severity} {d.File}: {d.Message}").Should().BeEmpty();
+		var html = site.Read("reference/index.html");
+		var direct = world.Content.UrlPaths.Values.Count(path => path.Count(c => c == '/') == 1);
+		html.Split("class=\"home__tile\"").Length.Should().Be(direct + 1, "one tile for each product mounted directly below reference");
+		html.Should().Contain("Elastic OpenAPI Explorer").And.Contain("Settings, schemas and guides for");
+	}
+
+	[Test]
+	public async Task Build_OfTheReferenceIndexWithoutNavigationPreview_StaysAPlainPage()
+	{
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		var world = FakeWorldBuilder.Create().Size(WorldSize.Small).Build();
+
+		var site = await InMemoryAssemblerSite.BuildAsync(ct, world.Content, products: world.Products);
+
+		site.Read("reference/index.html").Should().NotContain("home__tile").And.Contain("The reference of every product.");
+	}
+
+	[Test]
 	public void Layouts_WriteRedirectsWithAnchorsAndLeaveWorldsWithoutThemAlone()
 	{
 		var with = FakeWorldBuilder.Create().Size(WorldSize.Medium).Layouts().Build();

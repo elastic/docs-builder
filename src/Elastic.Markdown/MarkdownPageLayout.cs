@@ -17,5 +17,8 @@ public enum MarkdownPageLayout
 	[EnumMember(Value = "full-search")]
 	FullSearch,
 	[EnumMember(Value = "hub")]
-	Hub
+	Hub,
+	/// <summary>A section's index page, listing the entries of its navigation as tiles. Only the design system renders it; without it the page is a plain page.</summary>
+	[EnumMember(Value = "directory")]
+	Directory
 }

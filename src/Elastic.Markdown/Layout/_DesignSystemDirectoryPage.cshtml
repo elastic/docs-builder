@@ -1,0 +1,53 @@
+@inherits RazorSlice<Elastic.Markdown.MarkdownLayoutViewModel>
+@using Elastic.Documentation.Site.Components.Primitives.Icon
+@using Elastic.Documentation.Svg
+@using Elastic.Markdown.Layout
+@{
+	// A section's index page: the title and lead come from the page, the tiles from the navigation, and the API callout from
+	// the site's own API section, so the page follows navigation_preview.yml rather than a hand-kept list.
+	var entries = DirectoryEntries.From(Model.CurrentNavigationItem);
+	var apiUrl = DirectoryEntries.ApiUrl(Model.TopNav);
+}
+<main id="content-container" class="home directory layout layout--bands">
+	<section class="home__hero">
+		<div class="home__inner">
+			<div class="home__hero-grid">
+				<div class="home__hero-text">
+					<p class="home__eyebrow home__eyebrow--icon">@(new HtmlString(EuiSvgIcons.GetIcon("list_bullet", "icon icon--sm") ?? ""))Reference</p>
+					<h1 class="home__title">@Model.CurrentNavigationItem.NavigationTitle</h1>
+					@if (!string.IsNullOrWhiteSpace(Model.Description))
+					{
+						<p class="home__lead">@Model.Description</p>
+					}
+				</div>
+				@if (apiUrl is not null)
+				{
+					<a class="home__callout" href="@apiUrl">
+						<span class="home__eyebrow home__eyebrow--icon">@(new HtmlString(EuiSvgIcons.GetIcon("code", "icon icon--sm") ?? ""))Raw OpenAPI docs</span>
+						<strong>Elastic OpenAPI Explorer</strong>
+						<span>Reference explains each area in prose. The explorer lists every endpoint, parameter and response straight from the OpenAPI specs.</span>
+						<span class="home__callout-go">Open the OpenAPI Explorer @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+					</a>
+				}
+			</div>
+		</div>
+	</section>
+	<div class="home__inner">
+		<ul class="home__tiles">
+			@foreach (var entry in entries)
+			{
+				<li>
+					<a class="home__tile" href="@entry.Url">
+						<span class="home__api-icon" aria-hidden="true">@(new HtmlString(entry.IconSvg ?? EuiSvgIcons.GetIcon("documentation", "icon") ?? ""))</span>
+						<strong>@entry.Title</strong>
+						@if (!string.IsNullOrWhiteSpace(entry.Description))
+						{
+							<span class="home__tile-text">@entry.Description</span>
+						}
+						<span class="home__tile-go">Open @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+					</a>
+				</li>
+			}
+		</ul>
+	</div>
+</main>
