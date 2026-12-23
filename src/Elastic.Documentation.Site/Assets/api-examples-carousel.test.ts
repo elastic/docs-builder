@@ -403,7 +403,17 @@ describe('API examples carousel', () => {
         ).toBeNull()
     })
 
+    it('leaves the light-code switch out of a page that is not the design system', () => {
+        initApiExamples()
+
+        expect(document.querySelector('[data-code-theme]')).toBeNull()
+    })
+
     it('puts the light-code switch, shown by the preferences script, beside the preview on a card with code', () => {
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            '<aside class="layout__nav"></aside>'
+        )
         initApiExamples()
 
         const card = document.querySelector(

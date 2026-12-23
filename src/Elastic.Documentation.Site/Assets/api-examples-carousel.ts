@@ -533,6 +533,8 @@ function previewCode(card: HTMLElement): HTMLElement | null {
  * For a card with status panels, CSS hides the button while the visible panel has no code (api-docs.css).
  */
 function addPreviewButtons(examples: HTMLElement) {
+    // The light-code switch belongs to the design system: the flag-off bundle has neither its styles nor its preferences.
+    const designSystem = document.querySelector('.layout__nav') !== null
     examples
         .querySelectorAll<HTMLElement>('[data-code-card]')
         .forEach((card) => {
@@ -548,9 +550,9 @@ function addPreviewButtons(examples: HTMLElement) {
             )
             button.dataset.codePreview = ''
             actions.prepend(button)
-            actions.prepend(lightCodeButton())
+            if (designSystem) actions.prepend(lightCodeButton())
         })
-    initPreferences(examples)
+    if (designSystem) initPreferences(examples)
 }
 
 /** The card's header, rebuilt for the dialog: badge, language and client label, or the response status. */
