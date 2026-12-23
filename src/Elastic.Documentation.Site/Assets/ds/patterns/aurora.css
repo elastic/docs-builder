@@ -955,6 +955,13 @@
 	display: inline-flex;
 }
 
+/* With the switch showing it takes the free space to its left, so the two buttons sit together at the right edge. */
+:root[data-family='aurora'][data-theme='light']
+	.code-block__theme:not([hidden])
+	+ .code-block__copy {
+	margin-left: 0;
+}
+
 [data-family='aurora'] .code-block__theme {
 	padding: 0.4rem;
 	border-color: transparent;
@@ -980,7 +987,7 @@
 }
 
 [data-family='aurora'] .code-block__language {
-	color: color-mix(in oklab, var(--color-code-text) 70%, transparent);
+	color: color-mix(in oklab, var(--color-code-text) 90%, transparent);
 }
 
 [data-family='aurora'] .code-block__copy {

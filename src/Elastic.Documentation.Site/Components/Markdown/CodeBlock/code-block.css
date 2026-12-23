@@ -102,10 +102,6 @@
 	fill-opacity: 0.2;
 }
 
-.code-block__theme + .code-block__copy {
-	margin-left: 0;
-}
-
 .code-block__copy-icons {
 	display: grid;
 	flex: none;
