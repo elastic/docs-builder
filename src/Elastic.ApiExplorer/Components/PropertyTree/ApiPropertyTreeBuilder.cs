@@ -63,7 +63,7 @@ public partial class ApiPropertyTreeBuilder(
 
 	private readonly PageShapes _shapes = pageShapes ?? new();
 
-	private readonly SchemaAnalyzer _analyzer = new(document, currentPageSchemaId, options.SchemaResolveCache);
+	private readonly SchemaAnalyzer _analyzer = new(document, currentPageSchemaId, options.SchemaResolveCache, options.SchemaAnalysis);
 
 	/// <summary>One renderable property before its display fields are derived.</summary>
 	/// <param name="Description">The schema's, or for a parameter row the parameter's.</param>
@@ -208,8 +208,8 @@ public partial class ApiPropertyTreeBuilder(
 	/// The constraints a property row shows in its type. A default too long for a chip has a row of its own
 	/// (<see cref="LongDefault"/>), so it stays out of them. Every other place that describes a type keeps it as a chip.
 	/// </summary>
-	private static IReadOnlyList<ConstraintDisplay> BuildRowConstraints(IOpenApiSchema schema) =>
-		LongDefault(schema) is null ? BuildConstraints(schema) : BuildLimits(schema);
+	private static IReadOnlyList<ConstraintDisplay> BuildRowConstraints(IOpenApiSchema schema, string? longDefault) =>
+		longDefault is null ? BuildConstraints(schema) : BuildLimits(schema);
 
 	private static ConstraintDisplay? DefaultConstraint(IOpenApiSchema schema)
 	{
@@ -294,6 +294,9 @@ public partial class ApiPropertyTreeBuilder(
 		var expansion = ComputeExpansion(row.Shape, typeInfo, scope, isRecursive, row.IsRequired);
 		var (descriptionHtml, descriptionMarkdown) = RenderDescription(row.Name, row.Description, scope);
 		var typeLink = BuildTypeLink(typeInfo, expansion);
+		// Each of these reads the schema, and a reference resolves its target on every read, so a row works them out once.
+		var longDefault = LongDefault(propSchema);
+		var constraints = BuildRowConstraints(propSchema, longDefault);
 		var (children, repeats) = isRecursive || row.Repeats is not null
 			? (ApiPropertyChildren.None, row.Repeats)
 			: ListChildren(row, scope, expansion);
@@ -309,10 +312,7 @@ public partial class ApiPropertyTreeBuilder(
 			IsLast = row.IsLast,
 			IsRecursive = isRecursive,
 			IsRequest = scope.IsRequest,
-			Type = WithTypeLink(
-				BuildAnnotation(typeInfo, HasActualProperties(propSchema)).WithConstraints(BuildRowConstraints(propSchema)),
-				typeLink
-			),
+			Type = WithTypeLink(BuildAnnotation(typeInfo, HasActualProperties(propSchema)).WithConstraints(constraints), typeLink),
 			DescriptionHtml = descriptionHtml,
 			DescriptionMarkdown = descriptionMarkdown,
 			ShowDeprecatedBadge = options.ShowDeprecated && row.IsDeprecated,
@@ -320,7 +320,7 @@ public partial class ApiPropertyTreeBuilder(
 				? AvailabilityBadge.Create(row.AppliesTo, options.VersionsConfiguration, designSystem: options.DesignSystem)
 				: null,
 			ExternalDocs = BuildExternalDocs(propSchema, typeInfo),
-			Constraints = BuildRowConstraints(propSchema),
+			Constraints = constraints,
 			// A union that mixes literals with objects lists the literals in its "One of:" row instead.
 			EnumValues = MixesLiteralsWithObjects(typeInfo, expansion) ? [] : typeInfo.EnumValues ?? [],
 			// Kept on a repeat too, so it hashes like the row it repeats; the views show "Same … as" in its place.
@@ -333,7 +333,7 @@ public partial class ApiPropertyTreeBuilder(
 			OptionalRoute = row.OptionalRoute,
 			IsOptionalPath = row.IsOptionalPath,
 			Example = row.Example,
-			DefaultValue = LongDefault(propSchema),
+			DefaultValue = longDefault,
 			// The wrapper's own required sets win; otherwise those of the union it points to.
 			Requires = DescribeRequiredAlternatives(propSchema) ?? DescribeRequiredAlternatives(row.Shape),
 			SingleOrArray = DescribeSingleOrArray(typeInfo, expansion),
