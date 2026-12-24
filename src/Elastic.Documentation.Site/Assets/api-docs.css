@@ -3553,6 +3553,42 @@ navigation-search[variant='hero'] {
 	line-clamp: 1;
 }
 
+/* The catalog grids step from one to two to three columns at the same widths, so cards of different groups stay the same size.
+   Two featured cards fill a row of two, so the pairs modifier keeps every grid on the page at two columns. */
+.api-catalog-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.api-catalog-item {
+	margin: 0;
+	list-style: none;
+}
+
+.api-catalog-featured {
+	margin-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+	.api-catalog-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1024px) {
+	.api-catalog-grid:not(.api-catalog-grid--pairs) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.api-catalog .api-catalog-card-attached .api-catalog-desc {
+	margin-top: 0.125rem;
+}
+
 .api-catalog .api-catalog-card-parent {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;

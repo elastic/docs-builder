@@ -7,6 +7,7 @@ using Elastic.ApiExplorer.Components.PropertyTree;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Model;
 using Elastic.Documentation.Site.ApplicabilityBadges;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
 using Microsoft.OpenApi;
 
 namespace Elastic.ApiExplorer.Operations;
@@ -40,21 +41,21 @@ public partial record OperationPageModel
 			{
 				new ParameterListSection(
 					ParameterLocation.Path,
-					new ParamSectionHeader("Path parameters", "path-params", PathParameterNames, SummaryStyle.List),
+					new ParamSectionHeader("Path parameters", "path-params", PathParameterNames, ParamSummaryStyle.List),
 					"path-params-list",
 					PathParameters,
 					"Path parameters"
 				),
 				new ParameterListSection(
 					ParameterLocation.Query,
-					new ParamSectionHeader("Query parameters", "query-params", QueryParameterNames, SummaryStyle.List),
+					new ParamSectionHeader("Query parameters", "query-params", QueryParameterNames, ParamSummaryStyle.List),
 					"query-params-list",
 					QueryParameters,
 					"Query string parameters"
 				),
 				new ParameterListSection(
 					ParameterLocation.Header,
-					new ParamSectionHeader("Header parameters", "header-params", HeaderParameterNames, SummaryStyle.List),
+					new ParamSectionHeader("Header parameters", "header-params", HeaderParameterNames, ParamSummaryStyle.List),
 					"header-params-list",
 					HeaderParameters,
 					"Header parameters"
@@ -66,12 +67,12 @@ public partial record OperationPageModel
 	/// A union body's names are its variants, a JSON body's its fields as an object, an array body's its items' fields, and any
 	/// other body's a plain list.
 	/// </summary>
-	public SummaryStyle RequestSummaryStyle =>
+	public ParamSummaryStyle RequestSummaryStyle =>
 		RequestProperties is null && RequestUnionVariants is { Variants.Count: > 0 }
-			? SummaryStyle.Variants
+			? ParamSummaryStyle.Variants
 			: PrimaryRequest is { } primary && RequestBodyExample.IsJson(primary.ContentType)
-				? primary.IsArray ? SummaryStyle.ArrayOfFields : SummaryStyle.Fields
-				: SummaryStyle.List;
+				? primary.IsArray ? ParamSummaryStyle.ArrayOfFields : ParamSummaryStyle.Fields
+				: ParamSummaryStyle.List;
 
 	public IReadOnlyList<string> RequestPropertyNames =>
 		field ??= NamesOf(
@@ -121,8 +122,8 @@ public partial record OperationPageModel
 		{
 			RenderMarkdown = markdown => ApiMarkdown.Render(context, markdown),
 			ApiRootUrl = context.CurrentNavigation.NavigationRoot.Url,
-			VersionsConfiguration = context.BuildContext.Catalog.VersioningSystems,
-			DesignSystem = context.BuildContext.Configuration.Features.NavigationPreviewEnabled,
+			VersionsConfiguration = context.Settings.VersioningSystems,
+			DesignSystem = context.Settings.Features.NavigationPreviewEnabled,
 			SchemaResolveCache = context.SchemaResolveCache
 		};
 		var builder = new ApiPropertyTreeBuilder(document, options);
@@ -190,8 +191,8 @@ public partial record OperationPageModel
 		{
 			Availability = AvailabilityBadge.FromOperation(
 				operation,
-				context.BuildContext.Catalog.VersioningSystems,
-				designSystem: context.BuildContext.Configuration.Features.NavigationPreviewEnabled
+				context.Settings.VersioningSystems,
+				designSystem: context.Settings.Features.NavigationPreviewEnabled
 			),
 			ExternalDocs = externalDocs,
 			Servers = servers,

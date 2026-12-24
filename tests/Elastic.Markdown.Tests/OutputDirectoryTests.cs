@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Links.CrossLinks;
@@ -62,16 +63,18 @@ toc:
 			new MockFileSystemOptions { CurrentDirectory = Paths.WorkingDirectoryRoot.FullName }
 		);
 
-		async Task<DocumentationGenerator> BuildAsync(bool skipOpenApi)
+		async Task<DocumentationGenerator> BuildAsync(bool skipOpenApi, IEnvironmentVariables? environment = null)
 		{
 			var logger = new TestLoggerFactory();
 			await using var collector = new DiagnosticsCollector([]).StartAsync(TestContext.Current!.Execution.CancellationToken);
 			var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
-			var context = new BuildContext(collector, TestHelpers.CreateDocumentationFileSystem(fileSystem), configurationContext)
-			{
-				SkipStaticAssetExtraction = true,
-				SkipOpenApi = skipOpenApi
-			};
+			var context = new BuildContext(
+				collector,
+				TestHelpers.CreateDocumentationFileSystem(fileSystem),
+				configurationContext,
+				environment ?? EmptyEnvironmentVariables.Instance
+			)
+			{ SkipStaticAssetExtraction = true, SkipOpenApi = skipOpenApi };
 			var generator = new DocumentationGenerator(new DocumentationSet(context, logger, new TestCrossLinkResolver()), logger);
 			await generator.GenerateAll(TestContext.Current!.Execution.CancellationToken);
 			await collector.StopAsync(TestContext.Current!.Execution.CancellationToken);
@@ -83,11 +86,13 @@ toc:
 		var index = fileSystem.Path.Join(first.DocumentationSet.OutputDirectory.FullName, "index.html");
 		fileSystem.File.Exists(index).Should().BeTrue();
 
-		// CI forces full builds, so only assert that an unchanged rebuild is skipped outside of it
+		// outside CI an unchanged rebuild is skipped; in CI every build is full
 		fileSystem.File.WriteAllText(index, "stale");
 		await BuildAsync(skipOpenApi: false);
-		if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
-			fileSystem.File.ReadAllText(index).Should().Be("stale");
+		fileSystem.File.ReadAllText(index).Should().Be("stale");
+		await BuildAsync(skipOpenApi: false, new CiEnvironment());
+		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "CI forces a full build");
+		fileSystem.File.WriteAllText(index, "stale");
 
 		var skipped = await BuildAsync(skipOpenApi: true);
 		fileSystem.File.ReadAllText(index).Should().NotBe("stale", "the API navigation links change with --skip-api");
@@ -486,4 +491,11 @@ toc:
 			"CONTRIBUTING.md",
 			"TODO.md"
 		];
+
+	private sealed class CiEnvironment : IEnvironmentVariables
+	{
+		public string? GetEnvironmentVariable(string name) => name == "CI" ? "true" : null;
+
+		public bool IsRunningOnCI => true;
+	}
 }

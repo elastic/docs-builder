@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
@@ -17,8 +18,9 @@ public class AssemblerCrossLinkFetcher(
 	ILoggerFactory logFactory,
 	AssemblyConfiguration configuration,
 	PublishEnvironment publishEnvironment,
-	ILinkIndexReader linkIndexProvider
-) : CrossLinkFetcher(logFactory, linkIndexProvider)
+	ILinkIndexReader linkIndexProvider,
+	ApplicationDataFileSystem? applicationData = null
+) : CrossLinkFetcher(logFactory, linkIndexProvider, applicationData)
 {
 	public override async Task<FetchedCrossLinks> FetchCrossLinks(Cancel ctx)
 	{
@@ -54,6 +56,7 @@ public class AssemblerCrossLinkFetcher(
 		});
 
 		var results = await Task.WhenAll(tasks);
+		RecordRegistryHints(await FetchLinkRegistry(ctx), RegistryUrl, [.. reposToFetch.Select(r => r.Name)]);
 
 		var linkReferences = results.ToDictionary(r => r.Name, r => r.linkReference);
 		var linkIndexEntries = results.ToDictionary(r => r.Name, r => r.linkIndexEntry);
@@ -63,6 +66,7 @@ public class AssemblerCrossLinkFetcher(
 			DeclaredRepositories = declaredRepositories,
 			LinkIndexEntries = linkIndexEntries.ToFrozenDictionary(),
 			LinkReferences = linkReferences.ToFrozenDictionary(),
+			LinkHints = CollectedLinkHints,
 		};
 	}
 }

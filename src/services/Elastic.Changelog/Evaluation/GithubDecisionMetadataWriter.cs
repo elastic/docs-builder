@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Microsoft.Extensions.Logging;
 
@@ -33,9 +34,10 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 
 	/// <summary>
 	/// Serialises <paramref name="metadata"/> to <c>.artifacts/changelog-decision/metadata.json</c>
-	/// in the current working directory.
+	/// in the current working directory. An existing file that cannot be read is an error and is left untouched:
+	/// overwriting it would lose what an earlier gate decided.
 	/// </summary>
-	internal async Task WriteAsync(GithubDecisionMetadata metadata, Cancel ctx)
+	internal async Task WriteAsync(IDiagnosticsCollector collector, GithubDecisionMetadata metadata, Cancel ctx)
 	{
 		// The comment job builds a link from this path, so it must not carry the runner's checkout location.
 		metadata = metadata with { ConfigFile = RepoRelative(metadata.ConfigFile) };
@@ -44,7 +46,22 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 		_ = fileSystem.Directory.CreateDirectory(dir);
 
 		var path = fileSystem.Path.Combine(dir, MetadataFilename);
-		metadata = await CarryForward(metadata, path, ctx);
+		switch (await CarryForward(metadata, path, ctx))
+		{
+			case Unreadable<GithubDecisionMetadata> unreadable:
+				{
+					var reason = string.Join(" ", unreadable.Findings.Select(f => f.Message));
+					collector.EmitError(
+						path,
+						$"The decision metadata that an earlier check wrote could not be read ({reason}). It was left as it is and this result was not recorded. Delete the file or re-run the checks from the start."
+					);
+					return;
+				}
+			case Loaded<GithubDecisionMetadata> loaded:
+				metadata = loaded.Value;
+				break;
+		}
+
 		var json = JsonSerializer.Serialize(metadata, GithubDecisionMetadataJsonContext.Default.GithubDecisionMetadata);
 		await fileSystem.File.WriteAllTextAsync(path, json, ctx);
 		_logger.LogInformation("Wrote decision metadata to {Path}", path);
@@ -54,23 +71,30 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 	/// Each gate overwrites the file, but the release-note outcome and the opt-in flag are decided by the first gate that knows them,
 	/// so a later write that doesn't set them must not erase them. The same holds for the note and amend summaries.
 	/// </summary>
-	private async Task<GithubDecisionMetadata> CarryForward(GithubDecisionMetadata metadata, string path, Cancel ctx)
+	private async Task<LoadResult<GithubDecisionMetadata>> CarryForward(GithubDecisionMetadata metadata, string path, Cancel ctx)
 	{
 		if (metadata.Outcome is not null && metadata.CommentOnSuccess && metadata.Notes is not null && metadata.Amends is not null)
-			return metadata;
+			return new Loaded<GithubDecisionMetadata>(metadata, []);
 
-		var existing = await ReadAsync(path, ctx);
-		if (existing is null || existing.PrNumber != metadata.PrNumber)
-			return metadata;
+		return await ReadAsync(path, ctx) switch
+		{
+			Loaded<GithubDecisionMetadata> { Value.PrNumber: var prNumber } loaded when prNumber == metadata.PrNumber =>
+				new Loaded<GithubDecisionMetadata>(Merge(metadata, loaded.Value), []),
+			Loaded<GithubDecisionMetadata> => new Loaded<GithubDecisionMetadata>(metadata, []),
+			Missing => new Loaded<GithubDecisionMetadata>(metadata, []),
+			// Never overwrite on the strength of an unreadable read: the earlier gate's outcome would be lost.
+			Unreadable<GithubDecisionMetadata> unreadable => unreadable
+		};
+	}
 
-		return metadata with
+	private static GithubDecisionMetadata Merge(GithubDecisionMetadata metadata, GithubDecisionMetadata existing) =>
+		metadata with
 		{
 			Outcome = metadata.Outcome ?? existing.Outcome,
 			CommentOnSuccess = metadata.CommentOnSuccess || existing.CommentOnSuccess,
 			Notes = metadata.Notes ?? existing.Notes,
 			Amends = metadata.Amends ?? existing.Amends
 		};
-	}
 
 	/// <summary>Returns <paramref name="path"/> relative to the working directory when it lies inside it, otherwise unchanged.</summary>
 	private string? RepoRelative(string? path)
@@ -85,30 +109,35 @@ internal class GithubDecisionMetadataWriter(ILoggerFactory logFactory, IRunnerTe
 	}
 
 	/// <summary>
-	/// Reads the metadata file from the conventional location and returns the deserialised record,
-	/// or <c>null</c> when the file is absent or cannot be parsed.
+	/// Reads the metadata file from the conventional location: <see cref="Missing"/> when the file is absent,
+	/// <see cref="Unreadable{T}"/> when it cannot be parsed or read.
 	/// </summary>
-	internal async Task<GithubDecisionMetadata?> ReadAsync(string metadataPath, Cancel ctx)
+	internal async Task<ReadResult<GithubDecisionMetadata>> ReadAsync(string metadataPath, Cancel ctx)
 	{
 		try
 		{
 			var json = await fileSystem.File.ReadAllTextAsync(metadataPath, ctx);
-			return JsonSerializer.Deserialize(json, GithubDecisionMetadataJsonContext.Default.GithubDecisionMetadata);
+			// A file holding the JSON literal null deserializes to null and used to be reported as absent without a log line.
+			return JsonSerializer.Deserialize(json, GithubDecisionMetadataJsonContext.Default.GithubDecisionMetadata) is { } metadata
+				? new Loaded<GithubDecisionMetadata>(metadata, [])
+				: new Unreadable<GithubDecisionMetadata>([Warning(metadataPath, "The file holds no metadata.")]);
 		}
 		catch (FileNotFoundException)
 		{
 			_logger.LogInformation("Decision metadata not found at {Path}", metadataPath);
-			return null;
+			return new Missing();
 		}
 		catch (DirectoryNotFoundException)
 		{
 			_logger.LogInformation("Decision metadata not found at {Path}", metadataPath);
-			return null;
+			return new Missing();
 		}
 		catch (Exception ex) when (ex is IOException or JsonException)
 		{
 			_logger.LogWarning(ex, "Failed to read decision metadata from {Path}", metadataPath);
-			return null;
+			return new Unreadable<GithubDecisionMetadata>([Warning(metadataPath, ex.Message)]);
 		}
 	}
+
+	private static Diagnostic Warning(string path, string message) => new() { Severity = Severity.Warning, File = path, Message = message };
 }

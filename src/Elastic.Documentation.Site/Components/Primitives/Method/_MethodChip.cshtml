@@ -1,0 +1,15 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Primitives.Method.MethodChipModel>
+@* Several methods join into one chip, the dominant method first. *@
+@if (Model.Methods is [var only])
+{
+	@(await RenderPartialAsync<_MethodChipItem, string>(only))
+}
+else
+{
+	<span class="api-method-group" data-tooltip="@Model.Tooltip">
+		@foreach (var method in Model.Methods)
+		{
+			@(await RenderPartialAsync<_MethodChipItem, string>(method))
+		}
+	</span>
+}

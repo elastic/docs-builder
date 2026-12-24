@@ -361,6 +361,16 @@ public static class MappingsExtension
 	private static IResult Invalid(string message) =>
 		ApiProblems.Problem(StatusCodes.Status400BadRequest, ApiProblems.InvalidArguments, message);
 
+	// the same problem as Invalid, plus an errors member: the request's field names, each with the rule messages it broke
+	private static IResult InvalidFields(string message, IReadOnlyDictionary<string, string[]> errors) =>
+		Results.ValidationProblem(
+			errors.ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
+			detail: message,
+			title: ApiProblems.TitleOf(ApiProblems.InvalidArguments),
+			type: ApiProblems.TypeUri(ApiProblems.InvalidArguments),
+			statusCode: StatusCodes.Status400BadRequest
+		);
+
 	private static IResult FeedbackUnavailable() =>
 		ApiProblems.Problem(
 			StatusCodes.Status503ServiceUnavailable,
@@ -386,8 +396,9 @@ public static class MappingsExtension
 				Cancel ctx
 			) =>
 			{
-				if (!IsValidPageFeedback(request))
-					return Invalid("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.");
+				var errors = PageFeedbackRequestConstraints.ErrorsByField(request);
+				if (errors.Count > 0)
+					return InvalidFields("The page feedback is invalid. Check pageUrl, pageTitle, reaction, reasons and comment.", errors);
 
 				var record = PageFeedbackRecord.From(feedbackId, request);
 				var pageUrlForLog = SanitizeForLog(request.PageUrl);
@@ -406,10 +417,6 @@ public static class MappingsExtension
 			.WithSummary("Record or update feedback on a page")
 			.Produces(StatusCodes.Status204NoContent)
 			.ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status503ServiceUnavailable);
-
-	// the rules answer with a generic invalid-arguments problem (400): naming the broken field is a separate change
-	private static bool IsValidPageFeedback(PageFeedbackRequest request) =>
-		!request.Check("page-feedback").Findings.Any(d => d.Severity == Severity.Error);
 
 	private static string? TryGetEuid(HttpContext context)
 	{

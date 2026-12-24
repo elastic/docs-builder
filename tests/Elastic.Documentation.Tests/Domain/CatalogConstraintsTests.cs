@@ -236,22 +236,6 @@ public class CatalogConstraintsTests
 		ordinal.Should().Be(new RelatedLearningCatalog { Links = links.ToFrozenDictionary() });
 	}
 
-	/// <summary>
-	/// A versioning system whose base is after its current version is read without a finding today. Reporting it is a behaviour change,
-	/// deferred with the rest of the catalog's warnings.
-	/// </summary>
-	[Test]
-	public void VersioningSystemCatalog_BaseAfterCurrent_IsNotReportedToday()
-	{
-		var backwards = Stack with { Base = new SemVersion(9, 0, 0), Current = new SemVersion(8, 0, 0) };
-		var catalog = new VersioningSystemCatalog
-		{
-			VersioningSystems = new Dictionary<VersioningSystemId, VersioningSystem> { [backwards.Id] = backwards }
-		};
-
-		VersioningSystemCatalog.Constraints.Report(catalog).Violations.Should().BeEmpty();
-	}
-
 	[Test]
 	public void ProductCatalog_EqualContent_IsEqual_WhateverWasComputed()
 	{

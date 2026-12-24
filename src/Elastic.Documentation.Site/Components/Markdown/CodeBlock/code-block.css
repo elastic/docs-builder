@@ -22,6 +22,11 @@
 	font-weight: var(--weight-medium);
 }
 
+/* Inside prose a figcaption has a top margin, which would push the title and button below the middle of the header. */
+.code-block > .code-block__header {
+	margin: 0;
+}
+
 .code-block__caption {
 	flex: 1;
 	overflow: hidden;
@@ -37,6 +42,7 @@
 .code-block__copy {
 	display: inline-flex;
 	align-items: center;
+	gap: var(--space-2);
 	margin-left: auto;
 	padding: var(--space-1) var(--space-3);
 	border: var(--border-width) solid
@@ -66,6 +72,90 @@
 .code-block__copy:focus-visible {
 	outline: 3px solid var(--color-code-keyword);
 	outline-offset: 2px;
+}
+
+/* The copy icon and the check share one cell; on copy the icon turns away and the check draws itself in the success colour. */
+/* The switch for light code; a look that has a light code panel shows it. */
+.code-block__theme {
+	display: none;
+	margin-left: auto;
+	align-items: center;
+	padding: var(--space-1);
+	border: var(--border-width) solid transparent;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--color-code-muted);
+	cursor: pointer;
+	transition:
+		background-color var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
+}
+
+.code-block__theme svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.code-block__theme[aria-pressed='true'] svg {
+	fill: currentcolor;
+	fill-opacity: 0.2;
+}
+
+.code-block__copy-icons {
+	display: grid;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+}
+
+.code-block__copy-icon,
+.code-block__check-icon {
+	grid-area: 1 / 1;
+	width: 100%;
+	height: 100%;
+	transition:
+		opacity var(--duration-base) var(--ease-standard),
+		transform var(--duration-base) var(--ease-standard);
+}
+
+.code-block__check-icon {
+	color: var(--color-success);
+	opacity: 0;
+	transform: scale(0.5);
+}
+
+.code-block__check-icon path {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+}
+
+.code-block__copy[data-copied] .code-block__copy-icon {
+	opacity: 0;
+	transform: scale(0.5) rotate(-20deg);
+}
+
+.code-block__copy[data-copied] .code-block__check-icon {
+	opacity: 1;
+	transform: none;
+}
+
+.code-block__copy[data-copied] .code-block__check-icon path {
+	stroke-dashoffset: 0;
+}
+
+:root[data-motion='full'] .code-block__check-icon path {
+	transition: stroke-dashoffset 0.35s var(--ease-standard) 0.1s;
+}
+
+:root[data-motion='full'] .code-block__copy[data-copied] {
+	animation: code-copy-pop 0.4s var(--ease-standard);
+}
+
+@keyframes code-copy-pop {
+	40% {
+		transform: scale(1.06);
+	}
 }
 
 .code-block__copied-label,

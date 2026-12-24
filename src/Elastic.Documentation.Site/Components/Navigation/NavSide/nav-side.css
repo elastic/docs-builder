@@ -37,7 +37,7 @@
 	font-size: var(--text-xs);
 	font-weight: var(--weight-bold);
 	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .nav-side__heading--island {
@@ -51,6 +51,76 @@
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	scrollbar-gutter: stable;
 	scrollbar-width: thin;
 	padding-bottom: var(--space-7);
+}
+
+/*
+ * A tree taller than its sidebar fades out at the edge that has more behind it, and the fade goes when the scroll reaches that end.
+ * The scroll position drives it (animation-timeline), so it needs no script and shows only where the list really scrolls. A browser
+ * without scroll timelines keeps the plain cut.
+ */
+@property --nav-fade-top {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --nav-fade-bottom {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+	.nav-side__scroll {
+		mask-image: linear-gradient(
+			to bottom,
+			transparent,
+			black var(--nav-fade-top),
+			black calc(100% - var(--nav-fade-bottom)),
+			transparent
+		);
+		animation: nav-scroll-fade linear both;
+		animation-timeline: scroll(self block);
+	}
+
+	@keyframes nav-scroll-fade {
+		0% {
+			--nav-fade-top: 0px;
+			--nav-fade-bottom: var(--space-6);
+		}
+
+		4% {
+			--nav-fade-top: var(--space-6);
+		}
+
+		96% {
+			--nav-fade-bottom: var(--space-6);
+		}
+
+		100% {
+			--nav-fade-top: var(--space-6);
+			--nav-fade-bottom: 0px;
+		}
+	}
+}
+
+.nav-side__heading-link {
+	color: inherit;
+}
+
+.nav-side__heading-link:hover {
+	text-decoration: underline;
+	text-underline-offset: 0.25em;
+}
+
+.nav-side__heading-link:focus-visible {
+	outline: 3px solid var(--color-focus-ring);
+	outline-offset: 2px;
+}
+
+.nav-side__heading-link[aria-current='page'] {
+	color: var(--color-accent);
 }

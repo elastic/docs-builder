@@ -17,6 +17,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Toc;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.DocumentationSets;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Search;
@@ -625,8 +626,9 @@ public class OpenApiGenerator(
 
 	private async Task<ResolvedProductDocuments> ResolveLocalMainOnly(string apiKey, IFileInfo localFile)
 	{
-		var document = await _openApiReader.ReadAsync(localFile, context.Collector).ConfigureAwait(false);
-		if (document is null)
+		var read = await _openApiReader.ReadAsync(localFile, context.Collector).ConfigureAwait(false);
+		// A missing, unsupported or unparsable spec is skipped alike; the parse errors are already in the collector.
+		if (read is not Loaded<OpenApiDocument> { Value: var document })
 			return ResolvedProductDocuments.Empty(apiKey);
 
 		VersionedOpenApiDocument[] documents =
@@ -659,13 +661,27 @@ public class OpenApiGenerator(
 	)
 	{
 		if (version.IsLocal)
-			return await _openApiReader.ReadAsync(version.LocalFile!, context.Collector).ConfigureAwait(false);
+		{
+			// A missing, unsupported or unparsable spec is skipped alike; the parse errors are already in the collector.
+			return await _openApiReader.ReadAsync(version.LocalFile!, context.Collector).ConfigureAwait(false) switch
+			{
+				Loaded<OpenApiDocument> loaded => loaded.Value,
+				Missing => null,
+				Unreadable<OpenApiDocument> => null,
+				_ => throw new InvalidOperationException("ReadResult has no value")
+			};
+		}
 
 		var stream = await _versionIndexClient.FetchSpecStreamAsync(apiKey, version, context.Collector, ctx).ConfigureAwait(false);
 		if (stream is null)
 			return null;
 
-		var document = await _openApiReader.ReadAsync(stream, apiConfig.SpecFileName, context.Collector).ConfigureAwait(false);
+		var document = await _openApiReader.ReadAsync(stream, apiConfig.SpecFileName, context.Collector).ConfigureAwait(false) switch
+		{
+			Loaded<OpenApiDocument> loaded => loaded.Value,
+			Unreadable<OpenApiDocument> => null,
+			_ => throw new InvalidOperationException("LoadResult has no value")
+		};
 		// The moniker, not the branch, marks the unreleased spec: some repositories publish main from master.
 		if (version.Moniker != "main" && document?.Info is { } info)
 			info.Description = WithSourceBranch(info.Description, version.Version);

@@ -4,17 +4,20 @@
 
 using System.ComponentModel.DataAnnotations;
 using Nullean.Argh;
+using Nullean.Entities;
 
 namespace Elastic.Documentation.Isolated;
 
 /// <summary>Options for an isolated documentation set build, bound from CLI flags via argh <c>[AsParameters]</c>.</summary>
-public record IsolatedBuildOptions
+public record IsolatedBuildOptions : IExporterSelection, IHaveConstraints<IsolatedBuildOptions>
 {
-	/// <summary>-p, Root directory of the documentation source. Defaults to <c>cwd/docs</c>.</summary>
+	public static ConstraintSet<IsolatedBuildOptions> Constraints { get; } = ExporterSelectionConstraints.For<IsolatedBuildOptions>();
+
+	/// <summary>-p, Folder to search for <c>docset.yml</c> or <c>_docset.yml</c>: the folder itself, then its <c>docs</c> subfolder, then any subfolder. Defaults to the current folder.</summary>
 	[Existing, ExpandUserProfile, RejectSymbolicLinks]
 	public DirectoryInfo? Path { get; init; }
 
-	/// <summary>-o, Destination for generated HTML. Defaults to <c>.artifacts/html</c>.</summary>
+	/// <summary>-o, Destination for generated HTML. Defaults to <c>.artifacts/docs/html</c> in the git checkout of the documentation set.</summary>
 	[ExpandUserProfile, RejectSymbolicLinks]
 	public DirectoryInfo? Output { get; init; }
 
@@ -30,7 +33,7 @@ public record IsolatedBuildOptions
 	/// <summary>Emit meta robots tags that allow search engine indexing.</summary>
 	public bool? AllowIndexing { get; init; }
 
-	/// <summary>Write only metadata files; skip HTML generation. Ignored when <c>--exporters</c> is also set.</summary>
+	/// <summary>Write only metadata files; skip HTML generation. Ignored when <c>--exporters</c> is also set, and a warning says so.</summary>
 	public bool? MetadataOnly { get; init; }
 
 	/// <summary>
@@ -38,6 +41,8 @@ public record IsolatedBuildOptions
 	/// </summary>
 	[ArgumentParser(typeof(ExporterParser))]
 	public IReadOnlySet<Exporter>? Exporters { get; init; }
+
+	bool IExporterSelection.ExportersGiven => Exporters is not null;
 
 	/// <summary>Base URL written into <c>&lt;link rel=canonical&gt;</c> tags.</summary>
 	[Url]

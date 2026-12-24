@@ -1,4 +1,10 @@
-import { bindDrawerFocus, initNav, markCurrent } from './nav'
+import {
+    bindDrawerFocus,
+    drawGutter,
+    gutterPath,
+    initNav,
+    markCurrent,
+} from './nav'
 
 const tree = `
 <div data-nav-side>
@@ -224,5 +230,112 @@ describe('bindDrawerFocus', () => {
 
             expect(input.checked).toBe(true)
         })
+    })
+})
+
+describe('gutter path', () => {
+    const open = (id: string, checked: boolean) => {
+        document.querySelector<HTMLInputElement>(`#${id}`)!.checked = checked
+    }
+    const stops = () =>
+        gutterPath(document.querySelector('.nav-tree')!).map(
+            ({ link, kind }) => `${link.textContent}:${kind}`
+        )
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = tree
+    })
+
+    it('runs from the top-level ancestor down to the current page', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+
+        expect(stops()).toEqual([
+            'Guide:ancestor',
+            'Deep:ancestor',
+            'Page:current',
+        ])
+    })
+
+    it('stops at the folded ancestor that hides the current page', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+        open('g2', false)
+
+        expect(stops()).toEqual(['Guide:ancestor', 'Deep:folded'])
+    })
+
+    it('has no path for a top-level current page', () => {
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+
+        expect(stops()).toEqual([])
+    })
+
+    it('draws one dot per stop, each a link to its page, and none without a path', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+        const side = document.querySelector<HTMLElement>('[data-nav-side]')!
+
+        const dots =
+            side.querySelectorAll<HTMLAnchorElement>('.nav-gutter__dot')
+        expect(Array.from(dots).map((d) => d.getAttribute('href'))).toEqual([
+            '/docs/guide',
+            '/docs/guide/deep',
+            '/docs/guide/deep/page',
+        ])
+        expect(side.querySelectorAll('.nav-gutter__line')).toHaveLength(1)
+
+        window.history.pushState({}, '', '/docs/start')
+        markCurrent(side)
+        drawGutter(side)
+        expect(side.querySelector('.nav-gutter')).toBeNull()
+    })
+
+    it('has no path when the current page is a top-level folder', () => {
+        window.history.pushState({}, '', '/docs/guide')
+        initNav()
+
+        expect(stops()).toEqual([])
+    })
+})
+
+describe('island title', () => {
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = `
+<div data-nav-side>
+  <p class="nav-side__heading"><a class="nav-side__heading-link" href="/docs/es/">Elasticsearch</a></p>
+  <nav class="nav-side__scroll"><ul class="nav-tree">
+    <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/es/start">Start</a></li>
+  </ul></nav>
+</div>`
+    })
+
+    it('marks the title as current on the island index and nothing in the tree', () => {
+        window.history.pushState({}, '', '/docs/es')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Elasticsearch')
+        expect(
+            document.querySelector('.nav-tree [aria-current="page"]')
+        ).toBeNull()
+    })
+
+    it('moves the mark to the tree when another page is current', () => {
+        window.history.pushState({}, '', '/docs/es/start')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Start')
+        expect(
+            document.querySelector('.nav-side__heading-link[aria-current]')
+        ).toBeNull()
     })
 })

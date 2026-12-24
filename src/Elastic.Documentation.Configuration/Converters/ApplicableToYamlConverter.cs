@@ -25,6 +25,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		ApplicabilityKeys.Stack,
 		ApplicabilityKeys.Deployment,
 		ApplicabilityKeys.Serverless,
+		ApplicabilityKeys.Cloud,
 		ApplicabilityKeys.Product,
 		ApplicabilityKeys.Ece,
 		ApplicabilityKeys.Eck,
@@ -158,6 +159,9 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 
 		if (TryGetApplicabilityOverTime(dictionary, ApplicabilityKeys.Stack, diagnostics, out var stackAvailability))
 			applicableTo = applicableTo with { Stack = stackAvailability };
+
+		if (TryGetApplicabilityOverTime(dictionary, ApplicabilityKeys.Cloud, diagnostics, out var cloudAvailability))
+			applicableTo = applicableTo with { Cloud = cloudAvailability };
 
 		AssignProduct(dictionary, ref applicableTo, diagnostics);
 		AssignServerless(dictionary, ref applicableTo, diagnostics);
@@ -404,16 +408,7 @@ public class ApplicableToYamlConverter(IReadOnlyCollection<string> productKeys) 
 		return true;
 	}
 
-	private static readonly HashSet<string> VersionlessKeys =
-	[
-		ApplicabilityKeys.Ess,
-		ApplicabilityKeys.Ech,
-		ApplicabilityKeys.Serverless,
-		ApplicabilityKeys.Elasticsearch,
-		ApplicabilityKeys.Observability,
-		ApplicabilityKeys.Security,
-		ApplicabilityKeys.VectorDb
-	];
+	private static readonly IReadOnlySet<string> VersionlessKeys = ApplicabilityKeys.VersionlessReaderKeys;
 
 	private static bool TryGetApplicabilityOverTime(
 		Dictionary<string, object?> dictionary,

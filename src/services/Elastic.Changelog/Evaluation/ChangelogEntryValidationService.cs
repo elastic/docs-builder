@@ -46,7 +46,15 @@ public class ChangelogEntryValidationService(
 	/// </summary>
 	public async Task<bool> ValidateEntries(IDiagnosticsCollector collector, ValidateEntriesArguments input, Cancel ctx)
 	{
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.ConfigFile, ctx) ?? ChangelogConfiguration.Default;
+		// A missing file loads the defaults; Unreadable means the configuration is invalid and its errors are already reported.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.ConfigFile, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
 		var changelogDir = config.Bundle?.Directory ?? "docs/changelog";
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 
@@ -61,7 +69,7 @@ public class ChangelogEntryValidationService(
 				$"Repository '{input.Repo}' is not registered in products.yml. " +
 					"Add a product entry to config/products.yml in elastic/docs-builder before running this check."
 			);
-			await WriteMetadataAsync(input, "onboarding-required", null, defaultBranch, ctx, ValidationGate.Onboarding);
+			await WriteMetadataAsync(collector, input, "onboarding-required", null, defaultBranch, ctx, ValidationGate.Onboarding);
 			return false;
 		}
 
@@ -72,7 +80,7 @@ public class ChangelogEntryValidationService(
 				$"Repository '{input.Repo}' is registered in products.yml but all matching products have release notes disabled. " +
 					"Set 'features.release-notes: on-release' on at least one product to enable the changelog pipeline."
 			);
-			await WriteMetadataAsync(input, "onboarding-required", null, defaultBranch, ctx, ValidationGate.Onboarding);
+			await WriteMetadataAsync(collector, input, "onboarding-required", null, defaultBranch, ctx, ValidationGate.Onboarding);
 			return false;
 		}
 
@@ -118,7 +126,7 @@ public class ChangelogEntryValidationService(
 		{
 			_logger.LogInformation("No changelog entry files to validate for PR #{PrNumber}", input.PrNumber);
 			// Explicit empty summaries: a later revision that removes the last note or amend must not keep the old summary.
-			await WriteMetadataAsync(input, "ok", null, defaultBranch, ctx, summaries: FileSummaries.None);
+			await WriteMetadataAsync(collector, input, "ok", null, defaultBranch, ctx, summaries: FileSummaries.None);
 			return true;
 		}
 
@@ -345,6 +353,7 @@ public class ChangelogEntryValidationService(
 
 		var entryFindings = allFindings.Count > 0 ? allFindings : null;
 		await WriteMetadataAsync(
+			collector,
 			input,
 			hasErrors ? "entries-invalid" : "ok",
 			entryFindings,
@@ -599,7 +608,7 @@ public class ChangelogEntryValidationService(
 	)
 	{
 		var states = new Dictionary<(string Product, string Version), NoteReleaseState>();
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (releaseStatusFetcher is null || baseUri is null)
 			return states;
 
@@ -640,6 +649,7 @@ public class ChangelogEntryValidationService(
 	}
 
 	private async Task WriteMetadataAsync(
+		IDiagnosticsCollector collector,
 		ValidateEntriesArguments input,
 		string status,
 		List<EntryFileFinding>? findings,
@@ -677,6 +687,6 @@ public class ChangelogEntryValidationService(
 			Amends = summaries?.Amends
 		};
 
-		await _metadataWriter.WriteAsync(metadata, ctx);
+		await _metadataWriter.WriteAsync(collector, metadata, ctx);
 	}
 }

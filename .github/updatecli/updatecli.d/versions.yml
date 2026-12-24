@@ -387,6 +387,32 @@ sources:
         kind: regex
         pattern: "^@elastic/apm-rum@(\\d*).(\\d*).(\\d*)$"
 
+  latest-apm-agent-android-version:
+    name: Get latest release version for the apm-agent-android
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: apm-agent-android
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: latest
+
+  latest-apm-agent-ios-version:
+    name: Get latest release version for the apm-agent-ios
+    kind: githubrelease
+    transformers:
+      - trimprefix: v
+    spec:
+      owner: elastic
+      repository: apm-agent-ios
+      token: '{{ requiredEnv "GITHUB_TOKEN" }}'
+      username: '{{ requiredEnv "GITHUB_ACTOR" }}'
+      versionfilter:
+        kind: latest
+
   latest-elasticsearch-client-dotnet-version:
     name: Get latest release version for Elasticsearch .NET Client
     kind: githubrelease
@@ -756,6 +782,24 @@ targets:
     spec:
       file: config/versions.yml
       key: versioning_systems.apm-agent-rum-js.current
+
+  update-docs-docset-apm-agent-android:
+    name: 'Update config/versions.yml apm-agent-android {{ source "latest-apm-agent-android-version" }}'
+    scmid: githubConfig
+    sourceid: latest-apm-agent-android-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.apm-agent-android.current
+
+  update-docs-docset-apm-agent-ios:
+    name: 'Update config/versions.yml apm-agent-ios {{ source "latest-apm-agent-ios-version" }}'
+    scmid: githubConfig
+    sourceid: latest-apm-agent-ios-version
+    kind: yaml
+    spec:
+      file: config/versions.yml
+      key: versioning_systems.apm-agent-ios.current
 
   update-docs-docset-elasticsearch-client-dotnet:
     name: 'Update config/versions.yml elasticsearch-client-dotnet {{ source "latest-elasticsearch-client-dotnet-version" }}'

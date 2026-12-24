@@ -10,6 +10,24 @@ namespace Elastic.Documentation.Catalog;
 [Constraints<ProductCatalog>]
 public static partial class ProductCatalogConstraints
 {
+	public static readonly Constraint<ProductCatalog> ProductIdMatchesKey = Constraints<ProductCatalog>
+		.KeysMatch(
+			c => c.Products?.Where(kv => kv.Value is not null) ?? [],
+			p => p.Id,
+			message: "a product is keyed by an id other than its own."
+		)
+		.WithSeverity(Severity.Warning)
+		.Describe("G77: A product's id is its key in products.yml, compared case-sensitively; the two never differ.");
+
+	public static readonly Constraint<ProductCatalog> ProductHasDisplayName = Constraints<ProductCatalog>
+		.Each(
+			ProductsOf,
+			p => !string.IsNullOrWhiteSpace(p.DisplayName),
+			p => $"Product '{p.Id}' has no 'display' name; it defaults to an empty string."
+		)
+		.WithSeverity(Severity.Warning)
+		.Describe("G78: Every product has a display name; 'display' is not required and defaults to an empty string.");
+
 	/// <remarks>
 	/// The loader's map step throws the same text first, so a catalog read from <c>products.yml</c> never reports it twice; the rule guards a catalog built by hand.
 	/// Only the <see cref="VersioningSystem.None"/> instance itself (the fallback of a product that is not public-reference) means "no versioning": a <c>none</c>

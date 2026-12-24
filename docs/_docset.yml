@@ -149,6 +149,7 @@ toc:
       - file: get-started.md
       - file: hero.md
       - file: hub-pages.md
+      - file: directory-pages.md
       - file: icons.md
       - file: images.md
       - file: videos.md
@@ -162,6 +163,7 @@ toc:
       - file: task-lists.md
       - file: line_breaks.md
       - file: storybook.md
+      - file: schemas.md
       - file: links.md
       - file: list-sub-pages.md
       - file: page-card.md

@@ -21,12 +21,13 @@ public class RepositoryBuildMatchingService(
 	AssemblyConfiguration configuration,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	CheckoutsFileSystem fileSystem
+	CheckoutsFileSystem fileSystem,
+	ILinkIndexReader? linkIndexReader = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<RepositoryBuildMatchingService>();
 
-	private async Task<LinkRegistry> GetRegistryWithRetry(Aws3LinkIndexReader provider, Cancel ctx)
+	private async Task<LinkRegistry> GetRegistryWithRetry(ILinkIndexReader provider, Cancel ctx)
 	{
 		const int maxAttempts = 3;
 		for (var attempt = 1; attempt <= maxAttempts; attempt++)
@@ -73,7 +74,7 @@ public class RepositoryBuildMatchingService(
 		var repositoryName = repoTokens.Last();
 
 		// environment does not matter to check the configuration, defaulting to dev
-		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
+		var linkIndexProvider = linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 		var linkRegistry = await GetRegistryWithRetry(linkIndexProvider, ctx);
 		var alreadyPublishing = linkRegistry.Repositories.ContainsKey(repositoryName);
 		_logger.LogInformation(

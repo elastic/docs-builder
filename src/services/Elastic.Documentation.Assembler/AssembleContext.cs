@@ -23,6 +23,9 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 
 	public IDiagnosticsCollector Collector { get; }
 
+	/// <summary>Every docset of the build writes its <c>_static</c> bundle to the same folder, so one of them does it.</summary>
+	public OneTimeClaim StaticAssetExtraction { get; } = new();
+
 	public AssemblyConfiguration Configuration { get; }
 
 	/// <inheritdoc />
@@ -59,6 +62,9 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 
 	public PublishEnvironment Environment { get; }
 
+	/// <summary>The process environment the build reads <c>FEATURE_*</c> overrides and instance selection from.</summary>
+	public IEnvironmentVariables EnvironmentVariables { get; }
+
 	/// <inheritdoc cref="IDocsSyncContext.EnvironmentName"/>
 	public string EnvironmentName => Environment.Name;
 
@@ -88,9 +94,10 @@ public class AssembleContext : IDocumentationConfigurationContext, IDocsSyncCont
 
 		if (!Configuration.Environments.TryGetValue(environment, out var env))
 			throw new Exception($"Could not find environment {environment}");
-		Environment = ApplyInstance(env, environmentVariables ?? SystemEnvironmentVariables.Instance);
+		EnvironmentVariables = environmentVariables ?? SystemEnvironmentVariables.Instance;
+		Environment = ApplyInstance(env, EnvironmentVariables);
 
-		if (Environment.ToFeatureFlags().NavigationPreviewEnabled)
+		if (Environment.ToFeatureFlags(EnvironmentVariables).NavigationPreviewEnabled)
 			_ = ConfigurationFileProvider.UseNavigationPreview();
 
 		Endpoints.Environment = environment;

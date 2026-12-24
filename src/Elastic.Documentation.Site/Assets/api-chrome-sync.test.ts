@@ -1,6 +1,7 @@
 import {
     syncApiVersionSwitcher,
     syncIsolatedHeaderTitle,
+    syncLayoutWidth,
 } from './api-chrome-sync'
 import htmx from 'htmx.org'
 
@@ -96,5 +97,27 @@ describe('isolated header title sync', () => {
         expect(
             document.querySelector('elastic-docs-header')?.getAttribute('title')
         ).toBe('Elasticsearch API')
+    })
+})
+
+describe('layout width sync', () => {
+    beforeEach(() => {
+        document.body.className = ''
+    })
+
+    it('follows the page that was swapped in, in both directions', () => {
+        expect(
+            syncLayoutWidth('<html><body class="layout-full"></body></html>')
+        ).toBe(true)
+        expect(document.body.classList.contains('layout-full')).toBe(true)
+
+        expect(syncLayoutWidth('<html><body class="x"></body></html>')).toBe(
+            true
+        )
+        expect(document.body.classList.contains('layout-full')).toBe(false)
+    })
+
+    it('reports no change when the width already matches', () => {
+        expect(syncLayoutWidth('<html><body></body></html>')).toBe(false)
     })
 })

@@ -17,7 +17,8 @@ namespace Elastic.Documentation.Codex;
 public static partial class CodexConfigurationConstraints;
 
 /// <summary>Every rule a codex must satisfy to be published, on top of being readable: the stage's own set, in the order they are reported.</summary>
-[Constraints<PublishedCodexConfiguration>]
+// Not nested: the read stage's set is checked when the codex is read; nesting it adds a rule that cannot fire here.
+[Constraints<PublishedCodexConfiguration>(ValidateNested = false)]
 public static partial class PublishedCodexConfigurationConstraints
 {
 	public static readonly Constraint<PublishedCodexConfiguration> EnvironmentRequired = Constraints<PublishedCodexConfiguration>.Always(

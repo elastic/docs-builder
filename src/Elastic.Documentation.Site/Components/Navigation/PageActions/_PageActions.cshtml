@@ -1,23 +1,66 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.PageActions.PageActionsModel>
-<ul class="page-actions">
-	@if (Model.MarkdownUrl is { } markdown)
-	{
-		<li><a class="page-actions__link" href="@markdown" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "document", Size = IconSize.Small }))<span>View as Markdown</span></a></li>
-	}
-	@foreach (var download in Model.Downloads)
-	{
-		<li><a class="page-actions__link" href="@download.Url" download hx-boost="false">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "download", Size = IconSize.Small }))<span>@download.Label</span></a></li>
-	}
-	@if (Model.ReportIssueUrl is { } issue)
-	{
-		<li><a class="page-actions__link" href="@issue" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "flag", Size = IconSize.Small }))<span>Report a docs issue</span></a></li>
-	}
-	@if (Model.EditUrl is { } edit)
-	{
-		<li><a class="page-actions__link" href="@edit" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "pencil", Size = IconSize.Small }))<span>Edit this page</span></a></li>
-	}
-	@if (Model.ContributeUrl is { } contribute)
-	{
-		<li><a class="page-actions__link" href="@contribute" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "help", Size = IconSize.Small }))<span>Learn how to contribute</span></a></li>
-	}
-</ul>
+@* Wide: one split button (copy the page) whose menu holds the other actions. Narrow, where the rail is a row above the article:
+   the same actions as a row of icons. Both are in the markup and CSS shows one, so each is a complete, working set of links. *@
+@{
+	var menuId = "page-actions-menu";
+}
+<div class="page-actions">
+	<div class="page-actions__split">
+		@if (Model.MarkdownUrl is { } copy)
+		{
+			<button class="page-actions__copy" type="button" data-copy-page="@copy" hidden>
+				@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "copy", Size = IconSize.Small }))
+				<span class="page-actions__label">Copy page</span>
+			</button>
+		}
+		<button class="page-actions__more" type="button" popovertarget="@menuId" aria-label="More page actions">
+			<span class="page-actions__more-label">Page actions</span>
+			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_down", Size = IconSize.Small }))
+		</button>
+		<ul class="page-actions__menu" id="@menuId" popover data-placement="bottom-start" aria-label="Page actions">
+			@if (Model.MarkdownUrl is { } markdown)
+			{
+				<li><a class="page-actions__item" href="@markdown" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "document", Size = IconSize.Small }))<span>View as Markdown</span></a></li>
+			}
+			@foreach (var download in Model.Downloads)
+			{
+				<li><a class="page-actions__item" href="@download.Url" download hx-boost="false">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "download", Size = IconSize.Small }))<span>@download.Label</span></a></li>
+			}
+			@if (Model.EditUrl is { } edit)
+			{
+				<li><a class="page-actions__item" href="@edit" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "pencil", Size = IconSize.Small }))<span>Edit this page</span></a></li>
+			}
+			@if (Model.ReportIssueUrl is { } issue)
+			{
+				<li><a class="page-actions__item" href="@issue" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "flag", Size = IconSize.Small }))<span>Report a docs issue</span></a></li>
+			}
+			@if (Model.ContributeUrl is { } contribute)
+			{
+				<li><a class="page-actions__item" href="@contribute" target="_blank" rel="noopener">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "help", Size = IconSize.Small }))<span>Learn how to contribute</span></a></li>
+			}
+		</ul>
+	</div>
+	<ul class="page-actions__row">
+		@if (Model.MarkdownUrl is { } rowCopy)
+		{
+			<li><button class="page-actions__tool" type="button" data-copy-page="@rowCopy" data-tip="Copy page" aria-label="Copy page" hidden>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "copy", Size = IconSize.Small }))</button></li>
+			<li><a class="page-actions__tool" href="@rowCopy" target="_blank" rel="noopener" data-tip="View as Markdown" aria-label="View as Markdown">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "document", Size = IconSize.Small }))</a></li>
+		}
+		@foreach (var download in Model.Downloads)
+		{
+			<li><a class="page-actions__tool" href="@download.Url" download hx-boost="false" data-tip="@download.Label" aria-label="@download.Label">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "download", Size = IconSize.Small }))</a></li>
+		}
+		@if (Model.EditUrl is { } rowEdit)
+		{
+			<li><a class="page-actions__tool" href="@rowEdit" target="_blank" rel="noopener" data-tip="Edit this page" aria-label="Edit this page">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "pencil", Size = IconSize.Small }))</a></li>
+		}
+		@if (Model.ReportIssueUrl is { } rowIssue)
+		{
+			<li><a class="page-actions__tool" href="@rowIssue" target="_blank" rel="noopener" data-tip="Report a docs issue" aria-label="Report a docs issue">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "flag", Size = IconSize.Small }))</a></li>
+		}
+		@if (Model.ContributeUrl is { } rowContribute)
+		{
+			<li><a class="page-actions__tool" href="@rowContribute" target="_blank" rel="noopener" data-tip="Learn how to contribute" aria-label="Learn how to contribute">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "help", Size = IconSize.Small }))</a></li>
+		}
+	</ul>
+</div>

@@ -100,6 +100,20 @@ public class ChangelogConfigurationConstraintsTests
 	private static ChangelogConfiguration WithProfile(ChangelogConfiguration c, BundleProfile profile) =>
 		WithBundle(c, b => b with { Profiles = new Dictionary<string, BundleProfile> { ["release"] = profile } });
 
+	private static ChangelogConfiguration WithTwoProfilesOfOneProduct(ChangelogConfiguration c) =>
+		WithBundle(
+			c,
+			b =>
+				b with
+				{
+					Profiles = new Dictionary<string, BundleProfile>
+					{
+						["release"] = new() { Product = "elasticsearch" },
+						["patch"] = new() { Product = "elasticsearch" }
+					}
+				}
+		);
+
 	private static Dictionary<string, Func<ChangelogConfiguration, ChangelogConfiguration>> ConfigurationCounterExamples =>
 		new()
 		{
@@ -136,6 +150,14 @@ public class ChangelogConfigurationConstraintsTests
 					c,
 					BundleRules(PerProductRule with { ExcludeProducts = ["kibana"] }, includeProducts: ["elasticsearch"])
 				),
+			["pivot-label-unique"] =
+				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
+			["bundle-rule-types-and-areas-known"] =
+				c => WithBundleRules(c, BundleRules(PerProductRule with { Blocker = new PublishBlocker { Types = ["nope"] } })),
+#pragma warning disable CS0618 // the rules check the obsolete fields
+			["output-directory-not-file"] = c => WithBundle(c, b => b with { OutputDirectory = "docs/releases/bundle.yaml" }),
+#pragma warning restore CS0618
+			["profile-primary-product-unique"] = c => WithTwoProfilesOfOneProduct(c),
 		};
 
 	// Stays hand-written: the rules are referential across Pivot, Bundle, Rules and ProductsConfiguration (a profile names a product of the
@@ -300,6 +322,26 @@ public class ChangelogConfigurationConstraintsTests
 				"filename-keyed-by-pr",
 				c => c with { Filename = FilenameStrategy.Timestamp },
 				"filename: 'timestamp' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
+			),
+			new MessageCase(
+				"pivot-label-unique",
+				c => WithPivot(c, p => p with { Products = new() { ["elasticsearch 9.0"] = "label", ["kibana"] = "label" } }),
+				"Label 'label' is mapped in pivot.products to 'elasticsearch 9.0', 'kibana'; only the last one wins."
+			),
+			new MessageCase(
+				"bundle-rule-types-and-areas-known",
+				c => WithBundleRules(c, BundleRules(PerProductRule with { Blocker = new PublishBlocker { Types = ["nope"] } })),
+				"rules.bundle.products.elasticsearch.exclude_types: 'nope' is not a changelog entry type, so it never matches an entry. Valid types: feature, enhancement, security, bug-fix, breaking-change, deprecation, known-issue, docs, regression, other"
+			),
+			new MessageCase(
+				"output-directory-not-file",
+				c => WithBundle(c, b => b with { OutputDirectory = "docs/releases/bundle.yaml" }),
+				"bundle.output_directory 'docs/releases/bundle.yaml' must be a directory, not a file path. The bundle file name is derived by convention."
+			),
+			new MessageCase(
+				"profile-primary-product-unique",
+				WithTwoProfilesOfOneProduct,
+				"Profiles 'patch', 'release' all resolve to the same '{repo}-elasticsearch-{version}.yaml' bundle target for any given version. Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product."
 			)
 		}.Select(m => (Func<MessageCase>)(() => m));
 

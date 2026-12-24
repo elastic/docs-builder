@@ -74,7 +74,9 @@ public partial class DesignSystemCssTests
 			.Select(m => m.Value)
 			.Should()
 			.BeEmpty($"{Path.GetFileName(file)} must use colour roles, not colour functions");
-		css.Should().NotContain("!important", $"{Path.GetFileName(file)} relies on layer order, not !important");
+		// The injected masthead marks some of its own rules !important, and it is unlayered, so its restyling is the one place that must too.
+		if (!file.EndsWith("elastic-nav.css", StringComparison.Ordinal))
+			css.Should().NotContain("!important", $"{Path.GetFileName(file)} relies on layer order, not !important");
 	}
 
 	public static IEnumerable<string> AllCssFiles() => DesignSystemFiles.AllCss();
@@ -127,6 +129,64 @@ public partial class DesignSystemCssTests
 
 		theme.Should().Contain(":root,\n[data-theme] {");
 		theme.Should().Contain("[data-theme='dark']").And.Contain("[data-theme='light']").And.Contain("prefers-color-scheme: dark");
+	}
+
+	// The roles a component reads. A family that leaves one out would fall back to Bold's navy inside its own look.
+	private static readonly string[] CoreRoles =
+	[
+		"--color-page",
+		"--color-surface",
+		"--color-surface-sunken",
+		"--color-heading",
+		"--color-text",
+		"--color-text-muted",
+		"--color-border",
+		"--color-border-strong",
+		"--color-border-control",
+		"--color-accent",
+		"--color-accent-hover",
+		"--color-on-accent",
+		"--color-accent-surface",
+		"--color-accent-border",
+		"--color-code-bg",
+		"--color-focus-ring",
+		"--gradient-wash",
+		"--shadow-slab",
+		"--shadow-slab-rest",
+		"--radius-md"
+	];
+
+	[Test]
+	[Arguments("aurora")]
+	public void Family_RedeclaresEveryCoreRoleAndPinsTrueBlack(string family)
+	{
+		var css = File.ReadAllText(
+			Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "themes", $"{family}.css")
+		).ReplaceLineEndings("\n");
+
+		// The roles must be in the family's main rule, not only in its black or contrast overrides.
+		var open = css.IndexOf($":root[data-family='{family}'],", StringComparison.Ordinal);
+		open.Should().BeGreaterThan(-1);
+		var close = css.IndexOf("\n}\n", open, StringComparison.Ordinal);
+		close.Should().BeGreaterThan(open);
+		var main = css[open..close];
+		foreach (var role in CoreRoles)
+			main.Should().Contain($"\t{role}:", $"{family}.css must define {role} in its main rule");
+		css
+			.Should()
+			.Contain($"[data-family='{family}'][data-theme='black']")
+			.And
+			.Contain($"[data-family='{family}'][data-contrast='more']");
+	}
+
+	[Test]
+	public void Families_AreImportedAfterTheBaseThemeSoTheyWin()
+	{
+		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds.css"));
+
+		var bold = css.IndexOf("themes/bold-minimal.css", StringComparison.Ordinal);
+		bold.Should().BeGreaterThan(-1);
+		css.IndexOf("themes/aurora.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 	}
 
 	[GeneratedRegex(@"(?<![\w&-])#[0-9a-fA-F]{3,8}\b", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]

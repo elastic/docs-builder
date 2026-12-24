@@ -12,6 +12,7 @@ using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -29,7 +30,8 @@ public class AssemblerBuildService(
 	AssemblyConfiguration assemblyConfiguration,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	AssemblerBuildSeams? seams = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<AssemblerBuildService>();
@@ -65,7 +67,18 @@ public class AssemblerBuildService(
 
 		_logger.LogInformation("Creating assemble context");
 
-		var assembleContext = new AssembleContext(assemblyConfiguration, configurationContext, environment, collector, fileSystem);
+		var assembleContext = new AssembleContext(
+			assemblyConfiguration,
+			configurationContext,
+			environment,
+			collector,
+			fileSystem,
+			seams?.CheckoutDirectory,
+			seams?.OutputDirectory,
+			_env
+		);
+		SearchTuningLoader.ReportFindings(configurationContext.SearchTuning, configurationContext.ConfigurationFileProvider, collector);
+		CatalogLoader.ReportFindings(configurationContext.Catalog, configurationContext.ConfigurationFileProvider, collector);
 
 		// Explicit --assume-build on CI is not allowed: CI must produce fresh, reproducible output.
 		if (assumeBuild == true && _env.IsRunningOnCI)
@@ -79,7 +92,7 @@ public class AssemblerBuildService(
 		// Read checkout SHAs up front — needed both for the stamp and for the build proper.
 		// This is a cheap, network-free operation (one git rev-parse per repo).
 		_logger.LogInformation("Get all clone directory information");
-		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext);
+		var cloner = new AssemblerRepositorySourcer(logFactory, assembleContext, seams?.CurrentCommit);
 		var checkoutResult = cloner.GetAll();
 		var checkouts = checkoutResult.Checkouts.ToArray();
 
@@ -87,7 +100,7 @@ public class AssemblerBuildService(
 		if (effectiveAssumeBuild && !elasticsearchExportOnly)
 		{
 			var stampPath = Path.Join(assembleContext.OutputDirectory.FullName, AssemblerBuildStampService.StampFileName);
-			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx);
+			var existingStamp = await AssemblerBuildStampService.ReadAsync(stampPath, ctx, fileSystem.InnerFileSystem);
 			var currentStamp = ComputeStamp(assembleContext, checkouts, exporters);
 			var (isUpToDate, reason) = AssemblerBuildStampService.IsUpToDate(existingStamp, currentStamp);
 			AssemblerBuildStampService.LogResult(_logger, isUpToDate, reason);
@@ -122,7 +135,8 @@ public class AssemblerBuildService(
 			checkouts,
 			configurationContext,
 			exporters,
-			ctx
+			ctx,
+			seams
 		);
 
 		var navigationFileInfo = configurationContext.ConfigurationFileProvider.NavigationFile;
@@ -132,7 +146,10 @@ public class AssemblerBuildService(
 			navigationFileInfo.FullName
 		);
 		var documentationSets = assembleSources.AssembleSets.Values.Select(s => s.DocumentationSet.Navigation).ToArray();
-		var navigationPreviewEnabled = assembleContext.Environment.ToFeatureFlags().NavigationPreviewEnabled;
+		var navigationPreviewEnabled = assembleContext
+			.Environment
+			.ToFeatureFlags(assembleContext.EnvironmentVariables)
+			.NavigationPreviewEnabled;
 		using var apiSections = AssemblerApiSections.For(assembleContext, assembleSources, exporters);
 		var navigation = new SiteNavigation(
 			siteNavigationFile,
@@ -142,6 +159,7 @@ public class AssemblerBuildService(
 			navigationPreviewEnabled,
 			new FloatingSectionRegistry([apiSections])
 		);
+		seams?.NavigationBuilt?.Invoke(navigation);
 
 		_logger.LogInformation("Validating navigation.yml does not contain colliding path prefixes");
 		// this validates all path prefixes are unique, early exit if duplicates are detected
@@ -153,7 +171,7 @@ public class AssemblerBuildService(
 
 		// AssembleAsync has already resolved the docsets' trees, before any generator existed, so their API sections
 		// stayed empty. Attach the generators, then resolve the floating sections again.
-		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav);
+		_ = apiSections.EnsureGenerators(logFactory, assembleContext, navigation.TopNav, seams?.VersionIndexClient);
 		await Task.WhenAll(
 			documentationSets.Select(n => n.FloatingSections.Select(section => section.ResolveAsync(ctx))).SelectMany(t => t)
 		);
@@ -215,7 +233,7 @@ public class AssemblerBuildService(
 			var stamp = ComputeStamp(assembleContext, checkouts, exporters);
 			if (stamp is not null)
 			{
-				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx);
+				await AssemblerBuildStampService.WriteAsync(stampPath, stamp, ctx, fileSystem.InnerFileSystem);
 				_logger.LogInformation("Wrote build stamp to {StampPath}", stampPath);
 			}
 		}
@@ -231,12 +249,13 @@ public class AssemblerBuildService(
 	)
 	{
 		var pathPrefixedOutputFolder = context.OutputWithPathPrefixDirectory;
-		var llmsTxtPath = context.ReadFileSystem.Path.Join(pathPrefixedOutputFolder.FullName, "llms.txt");
+		// the file is the build's own output, so it is read back from where it was written
+		var llmsTxtPath = context.WriteFileSystem.Path.Join(pathPrefixedOutputFolder.FullName, "llms.txt");
 
-		if (!context.ReadFileSystem.File.Exists(llmsTxtPath))
+		if (!context.WriteFileSystem.File.Exists(llmsTxtPath))
 			return; // No llms.txt file to enhance
 
-		var existingContent = await context.ReadFileSystem.File.ReadAllTextAsync(llmsTxtPath, ctx);
+		var existingContent = await context.WriteFileSystem.File.ReadAllTextAsync(llmsTxtPath, ctx);
 		// Assembler always uses the production URL as canonical base URL
 		var canonicalBaseUrl = new Uri(context.Environment.Uri);
 		var navigationSections = enhancer.GenerateNavigationSections(navigation, canonicalBaseUrl);

@@ -801,3 +801,41 @@
 		margin-bottom: var(--rhythm-block);
 	}
 }
+
+@layer ds.patterns {
+	.sg-states {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--text-sm);
+	}
+
+	.sg-states th,
+	.sg-states td {
+		padding: var(--space-2) var(--space-3);
+		border-bottom: var(--border-width) solid var(--color-border);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.sg-states thead th {
+		color: var(--color-text-muted);
+		font-weight: var(--weight-semibold);
+	}
+
+	.sg-states tbody tr:hover {
+		background: var(--color-surface-sunken);
+	}
+
+	.sg-states__open {
+		font-weight: var(--weight-semibold);
+	}
+
+	.sg-states__id {
+		text-decoration: none;
+	}
+
+	.sg-states__filter {
+		min-width: 18rem;
+		margin-left: var(--space-2);
+	}
+}

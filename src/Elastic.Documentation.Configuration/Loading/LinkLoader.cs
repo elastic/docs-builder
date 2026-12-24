@@ -57,6 +57,30 @@ public static class LinkLoader
 	public static LinkRegistry ReadRegistry(string json, string file, string? eTag = null) =>
 		IsNullLiteral(json) ? NullRegistry(eTag) : LoadRegistry(json, file, eTag).OrThrowAsJsonException();
 
+	/// <summary>
+	/// What a consumer of another repository's <c>links.json</c> is told about it: the rules' findings as hints, one per rule with a count (a manifest can
+	/// break one rule on hundreds of pages), reported against <paramref name="file"/>. A consumer cannot fix the file, so nothing here fails a build; the
+	/// rules keep their own severities for the tools that own the file.
+	/// </summary>
+	public static IReadOnlyList<Diagnostic> ManifestHints(LinkManifest manifest, string file) =>
+		AsHints(manifest.Check(file).Findings, file);
+
+	/// <summary>The hints for a <c>link-index.json</c>, as <see cref="ManifestHints"/>.</summary>
+	public static IReadOnlyList<Diagnostic> RegistryHints(LinkRegistry registry, string file) =>
+		AsHints(registry.Check(file).Findings, file);
+
+	private static IReadOnlyList<Diagnostic> AsHints(IReadOnlyList<Diagnostic> findings, string file) =>
+		[
+			.. findings.GroupBy(f => f.RuleId ?? string.Empty).Select(rule =>
+			{
+				var first = rule.First();
+				var more = rule.Count() - 1;
+				var rest = more > 0 ? $" (and {more} more of the same rule)" : string.Empty;
+				var id = string.IsNullOrEmpty(rule.Key) ? string.Empty : $" [{rule.Key}]";
+				return first with { Severity = Severity.Hint, File = file, Message = $"{first.Message}{rest}{id}" };
+			})
+		];
+
 	// the S3 reader always wrote the ETag with `with`, which throws on the null the raw reader returned for a literal null; the other readers returned the null
 	private static LinkRegistry NullRegistry(string? eTag) => eTag is null ? null! : ((LinkRegistry)null!) with { ETag = eTag };
 
@@ -64,5 +88,7 @@ public static class LinkLoader
 	private static bool IsNullLiteral(string json) => json.AsSpan().Trim(" \t\r\n").SequenceEqual("null");
 
 	private static T OrThrowAsJsonException<T>(this LoadResult<T> result) where T : class =>
-		result.ValueOrNull() ?? throw new JsonException(result.Findings().Last(d => d.Severity == Severity.Error).Message);
+		result is Loaded<T> loaded
+			? loaded.Value
+			: throw new JsonException(result.Findings().Last(d => d.Severity == Severity.Error).Message);
 }

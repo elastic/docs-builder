@@ -107,22 +107,23 @@ public class SearchTuningLoaderTests
 	}
 
 	[Test]
-	public void Check_SynonymTermWithASpace_SaysItIsSkippedAsALookupKey()
+	public void Check_SynonymGroupOfMultiWordTermsOnly_SaysItHasNoLookupKey()
+	{
+		var tuning = Load("synonyms:\n  - ['ice cream', 'frozen dessert']\n");
+
+		tuning.SynonymBiDirectional.Should().BeEmpty();
+		var finding = tuning.Check("search.yml").Findings.Should().ContainSingle().Which;
+		finding.Severity.Should().Be(Severity.Hint);
+		finding.Message.Should().Contain("group starting with 'ice cream' has only multi-word terms");
+	}
+
+	[Test]
+	public void Check_SynonymTermWithASpaceNextToASingleWordTerm_IsIntentional()
 	{
 		var tuning = Load("synonyms:\n  - [gelato, 'ice cream']\n");
 
 		tuning.SynonymBiDirectional.Keys.Should().Equal("gelato");
-		tuning
-			.Check("search.yml")
-			.Findings
-			.Should()
-			.ContainSingle()
-			.Which
-			.Message
-			.Should()
-			.Be(
-				"Synonym term 'ice cream' of the group starting with 'gelato' contains a space, so it is skipped as a lookup key of the bidirectional synonym map; it is still an expansion of the single-word terms of its group."
-			);
+		tuning.Check("search.yml").Findings.Should().BeEmpty();
 	}
 
 	[Test]

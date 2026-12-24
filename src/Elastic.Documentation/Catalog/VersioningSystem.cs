@@ -49,6 +49,7 @@ public readonly record struct VersioningSystemId
 	public static readonly VersioningSystemId Ecctl = new("ecctl");
 	public static readonly VersioningSystemId Curator = new("curator");
 	public static readonly VersioningSystemId Serverless = new("serverless");
+	public static readonly VersioningSystemId Cloud = new("cloud");
 	public static readonly VersioningSystemId ElasticsearchProject = new("elasticsearch");
 	public static readonly VersioningSystemId ObservabilityProject = new("observability");
 	public static readonly VersioningSystemId SecurityProject = new("security");
@@ -116,6 +117,7 @@ public readonly record struct VersioningSystemId
 			Ecctl,
 			Curator,
 			Serverless,
+			Cloud,
 			ElasticsearchProject,
 			ObservabilityProject,
 			SecurityProject,

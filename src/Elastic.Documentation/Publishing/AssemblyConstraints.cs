@@ -10,7 +10,8 @@ namespace Elastic.Documentation.Publishing;
 /// The rules an <see cref="AssemblyConfiguration"/> must satisfy, in the order they are reported. They state what <c>AssemblyLoader</c>
 /// guarantees about the repository sets it derives; none of them fires on a configuration the loader produced.
 /// </summary>
-[Constraints<AssemblyConfiguration>]
+// Not nested: the repositories' set holds laws of an operation, not rules of a loaded file; nesting adds rules that cannot fire.
+[Constraints<AssemblyConfiguration>(ValidateNested = false)]
 public static partial class AssemblyConstraints
 {
 	public static readonly Constraint<AssemblyConfiguration> RepositoryNameMatchesKey = Constraints<AssemblyConfiguration>

@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Elastic.Documentation.Versions;
@@ -11,7 +10,7 @@ namespace Elastic.Documentation.AppliesTo;
 
 /// <summary>
 /// JSON converter for ApplicableTo that serializes to a flat array of objects with:
-/// - type: stack, deployment, serverless, or product
+/// - type: stack, deployment, serverless, cloud, or product
 /// - sub-type: the property name (e.g., "self", "ece", "elasticsearch", "vectordb", "ecctl")
 /// - lifecycle: the lifecycle value (if applicable)
 /// - version: the version value (if applicable)
@@ -26,12 +25,9 @@ public class ApplicableToJsonConverter : JsonConverter<ApplicableTo>
 		if (reader.TokenType != JsonTokenType.StartArray)
 			throw new JsonException("Expected array");
 
-		var result = new ApplicableTo();
-		var deploymentProps = new Dictionary<string, List<Applicability>>();
-		var serverlessProps = new Dictionary<string, List<Applicability>>();
-		var productProps = new Dictionary<string, List<Applicability>>();
-		var stackItems = new List<Applicability>();
-		var productItems = new List<Applicability>();
+		// Items per (wire type, sub-type), in the order read. Stack and cloud take their items whatever the sub-type says.
+		var read = new Dictionary<(string Type, string SubType), List<Applicability>>();
+		var groupsRead = new HashSet<string>();
 
 		while (reader.Read())
 		{
@@ -89,90 +85,60 @@ public class ApplicableToJsonConverter : JsonConverter<ApplicableTo>
 
 			var applicability = new Applicability { Lifecycle = lifecycle, Version = version };
 
-			switch (type)
+			var group = type switch
 			{
-				case "stack":
-					stackItems.Add(applicability);
-					break;
-				case "deployment":
-					if (!deploymentProps.ContainsKey(subType))
-						deploymentProps[subType] = [];
-					deploymentProps[subType].Add(applicability);
-					break;
-				case "serverless":
-					if (!serverlessProps.ContainsKey(subType))
-						serverlessProps[subType] = [];
-					serverlessProps[subType].Add(applicability);
-					break;
-				case "product" when subType == "product":
-					productItems.Add(applicability);
-					break;
-				case "product":
-					if (!productProps.ContainsKey(subType))
-						productProps[subType] = [];
-					productProps[subType].Add(applicability);
-					break;
-			}
-		}
-
-		// Create Stack collection
-		if (stackItems.Count > 0)
-			result = result with { Stack = new AppliesCollection(stackItems.ToArray()) };
-
-		// Create Product collection
-		if (productItems.Count > 0)
-			result = result with { Product = new AppliesCollection(productItems.ToArray()) };
-
-		// Reconstruct DeploymentApplicability
-		if (deploymentProps.Count > 0)
-		{
-			result = result with
-			{
-				Deployment = new DeploymentApplicability
-				{
-					Self = deploymentProps.TryGetValue("self", out var self) ? new AppliesCollection(self.ToArray()) : null,
-					Ece = deploymentProps.TryGetValue("ece", out var ece) ? new AppliesCollection(ece.ToArray()) : null,
-					Eck = deploymentProps.TryGetValue("eck", out var eck) ? new AppliesCollection(eck.ToArray()) : null,
-					Ess = deploymentProps.TryGetValue("ech", out var ess) || deploymentProps.TryGetValue("ess", out ess)
-						? new AppliesCollection(ess.ToArray())
-						: null
-				}
+				"stack" or "cloud" => type,
+				"product" when subType == "product" => type,
+				"deployment" or "serverless" => type,
+				"product" => ApplicabilityKeys.Products,
+				_ => null
 			};
+			if (group is null)
+				continue;
+			// A group written with no key the model knows still reads back as an (empty) group.
+			_ = groupsRead.Add(group);
+			var subTypeKey = type is "stack" or "cloud" ? type : subType;
+			if (!read.TryGetValue((type, subTypeKey), out var items))
+				read[(type, subTypeKey)] = items = [];
+			items.Add(applicability);
 		}
 
-		// Reconstruct ServerlessProjectApplicability
-		if (serverlessProps.Count > 0)
+		var result = new ApplicableTo();
+		foreach (var key in ApplicabilityKeys.All)
 		{
-			result = result with
-			{
-				Serverless = new ServerlessProjectApplicability
+			var wireType = ApplicabilityKeys.WireType(key.Group);
+			if (!TryGetItems(read, wireType, key, out var items))
+				continue;
+			result = key.Set(result, new AppliesCollection(items.ToArray()));
+		}
+
+		return EmptyGroupsRead(result, groupsRead);
+	}
+
+	private static bool TryGetItems(
+		Dictionary<(string Type, string SubType), List<Applicability>> read,
+		string wireType,
+		ApplicabilityKey key,
+		[System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out List<Applicability>? items
+	)
+	{
+		if (key.ReadAlias is not null && read.TryGetValue((wireType, key.ReadAlias), out items))
+			return true;
+		return read.TryGetValue((wireType, key.WireName), out items);
+	}
+
+	private static ApplicableTo EmptyGroupsRead(ApplicableTo result, HashSet<string> groupsRead)
+	{
+		foreach (var group in ApplicabilityKeys.Groups)
+		{
+			if (groupsRead.Contains(group.Id) && group.Get(result) is null)
+				result = group.Id switch
 				{
-					Elasticsearch = serverlessProps.TryGetValue("elasticsearch", out var es) ? new AppliesCollection(es.ToArray()) : null,
-					Observability = serverlessProps.TryGetValue("observability", out var obs) ? new AppliesCollection(obs.ToArray()) : null,
-					Security = serverlessProps.TryGetValue("security", out var sec) ? new AppliesCollection(sec.ToArray()) : null,
-					VectorDatabase = serverlessProps.TryGetValue("vectordb", out var vdb) ? new AppliesCollection(vdb.ToArray()) : null
-				}
-			};
+					ApplicabilityKeys.Deployment => result with { Deployment = new DeploymentApplicability() },
+					ApplicabilityKeys.Serverless => result with { Serverless = new ServerlessProjectApplicability() },
+					_ => result with { ProductApplicability = new ProductApplicability() }
+				};
 		}
-
-		// Reconstruct ProductApplicability
-		if (productProps.Count > 0)
-		{
-			var productApplicability = new ProductApplicability();
-			var productType = typeof(ProductApplicability);
-
-			foreach (var (key, items) in productProps)
-			{
-				var property = productType.GetProperties().FirstOrDefault(
-					p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name == key
-				);
-
-				property?.SetValue(productApplicability, new AppliesCollection(items.ToArray()));
-			}
-
-			result = result with { ProductApplicability = productApplicability };
-		}
-
 		return result;
 	}
 
@@ -180,54 +146,8 @@ public class ApplicableToJsonConverter : JsonConverter<ApplicableTo>
 	{
 		writer.WriteStartArray();
 
-		// Stack
-		if (value.Stack != null)
-			WriteApplicabilityEntries(writer, "stack", "stack", value.Stack);
-
-		// Deployment
-		if (value.Deployment != null)
-		{
-			if (value.Deployment.Self != null)
-				WriteApplicabilityEntries(writer, "deployment", "self", value.Deployment.Self);
-			if (value.Deployment.Ece != null)
-				WriteApplicabilityEntries(writer, "deployment", "ece", value.Deployment.Ece);
-			if (value.Deployment.Eck != null)
-				WriteApplicabilityEntries(writer, "deployment", "eck", value.Deployment.Eck);
-			if (value.Deployment.Ess != null)
-				WriteApplicabilityEntries(writer, "deployment", "ess", value.Deployment.Ess);
-		}
-
-		// Serverless
-		if (value.Serverless != null)
-		{
-			if (value.Serverless.Elasticsearch != null)
-				WriteApplicabilityEntries(writer, "serverless", "elasticsearch", value.Serverless.Elasticsearch);
-			if (value.Serverless.Observability != null)
-				WriteApplicabilityEntries(writer, "serverless", "observability", value.Serverless.Observability);
-			if (value.Serverless.Security != null)
-				WriteApplicabilityEntries(writer, "serverless", "security", value.Serverless.Security);
-			if (value.Serverless.VectorDatabase != null)
-				WriteApplicabilityEntries(writer, "serverless", "vectordb", value.Serverless.VectorDatabase);
-		}
-
-		// Product (simple)
-		if (value.Product != null)
-			WriteApplicabilityEntries(writer, "product", "product", value.Product);
-
-		// ProductApplicability (specific products)
-		if (value.ProductApplicability != null)
-		{
-			var productType = typeof(ProductApplicability);
-			foreach (var property in productType.GetProperties())
-			{
-				var jsonName = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name;
-				if (jsonName != null)
-				{
-					if (property.GetValue(value.ProductApplicability) is AppliesCollection propertyValue)
-						WriteApplicabilityEntries(writer, "product", jsonName, propertyValue);
-				}
-			}
-		}
+		foreach (var entry in value.Entries)
+			WriteApplicabilityEntries(writer, entry.WireType, entry.WireName, entry.Items);
 
 		writer.WriteEndArray();
 	}

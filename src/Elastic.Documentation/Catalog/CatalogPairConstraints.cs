@@ -30,7 +30,8 @@ public sealed record LegacyUrlMappingCatalogInProductCatalog(
 /// <remarks>The loader's map step fails on the same condition first, so a catalog read from files never reports it twice; the rule guards a catalog built by hand.</remarks>
 // A catalog built by hand may hold a null where the types forbid one (a missing catalog, product or mapping); a loaded catalog never does, so
 // the null guards below change no finding.
-[Constraints<ProductCatalogInVersioningSystemCatalog>]
+// Not nested: the catalogs' own sets run when each is read, so running them again would report their findings twice.
+[Constraints<ProductCatalogInVersioningSystemCatalog>(ValidateNested = false)]
 public static partial class ProductCatalogInVersioningSystemCatalogConstraints
 {
 	public static readonly Constraint<ProductCatalogInVersioningSystemCatalog> ProductVersioningSystemDefined = Constraints<ProductCatalogInVersioningSystemCatalog>.References(
@@ -45,7 +46,8 @@ public static partial class ProductCatalogInVersioningSystemCatalogConstraints
 
 /// <summary>Every rule that spans the <see cref="LegacyUrlMappingCatalog"/> and the <see cref="ProductCatalog"/> it refers to.</summary>
 /// <remarks>The loader's map step fails on the same condition first, so a catalog read from files never reports it twice; the rule guards a catalog built by hand.</remarks>
-[Constraints<LegacyUrlMappingCatalogInProductCatalog>]
+// Not nested: the catalogs' own sets run when each is read, so running them again would report their findings twice.
+[Constraints<LegacyUrlMappingCatalogInProductCatalog>(ValidateNested = false)]
 public static partial class LegacyUrlMappingCatalogInProductCatalogConstraints
 {
 	// Looked up in the products as the catalog itself looks them up: its key comparer is not known to a rule that is declared once.

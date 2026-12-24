@@ -16,7 +16,8 @@ namespace Elastic.Documentation.Journeys.Tests.Targets;
 /// <summary>
 /// The site the journeys run against, started once for the whole test session. <c>JOURNEY_TARGET</c> picks it:
 /// <c>isolated</c> (the default) serves this repository's <c>docs/</c> folder, <c>assembler</c> and <c>codex</c> serve
-/// the output of an earlier build in <c>.artifacts/</c>.
+/// the output of an earlier build in <c>.artifacts/</c>, and <c>fake-assembler</c>, <c>fake-codex</c> and <c>fake-isolated</c>
+/// build a small generated world in memory (<c>docs-fake</c>) and serve it.
 /// </summary>
 public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 {
@@ -58,6 +59,20 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 		return options;
 	}
 
+	/// <summary>
+	/// The options for a journey of the generated world, which the <c>fake-*</c> targets serve. The test is skipped on the other
+	/// targets, and when the journey's <c># @requires</c> does not hold, such as a journey for the assembler on the fake codex.
+	/// </summary>
+	public JourneySnapshotOptions OptionsForFake(SnapshotFile journey)
+	{
+		if (!Name.StartsWith("fake-", StringComparison.Ordinal))
+			Skip.Test($"These journeys target a generated world; the target is '{Name}'.");
+		var options = new JourneySnapshotOptions { BaseUrl = BaseUrl, Features = Features, BuildType = BuildType, Env = "fake" };
+		if (JourneyTest.SkipReason(journey, options) is { } reason)
+			Skip.Test(reason);
+		return options;
+	}
+
 	public async Task InitializeAsync()
 	{
 		Name = Environment.GetEnvironmentVariable("JOURNEY_TARGET")?.Trim().ToLowerInvariant() is { Length: > 0 } name ? name : "isolated";
@@ -86,11 +101,19 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 					"--path",
 					RequireFolder(root, ".artifacts/codex/docs", "codex build")
 				}),
-			_ => throw new InvalidOperationException($"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex.")
+			"fake-assembler" or "fake-codex" or "fake-isolated" => (root, FakeArguments(Name["fake-".Length..], port)),
+			_ =>
+				throw new InvalidOperationException(
+					$"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex, fake-assembler, fake-codex, fake-isolated."
+				)
 		};
 
 		BaseUrl = new Uri($"http://localhost:{port}/");
-		_host = StartHost(FindDocsBuilderDll(root), workingDirectory, arguments);
+		_host = StartHost(
+			FindToolDll(root, Name.StartsWith("fake-", StringComparison.Ordinal) ? "docs-fake" : "docs-builder"),
+			workingDirectory,
+			arguments
+		);
 		var landingPage = await WaitUntilReadyAsync().ConfigureAwait(false);
 		(Features, BuildType) = ReadSiteMetadata(landingPage);
 	}
@@ -105,6 +128,8 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 		_host?.Dispose();
 		return ValueTask.CompletedTask;
 	}
+
+	private static string[] FakeArguments(string kind, int port) => [kind, "--small", "--seed", "1", "--serve", "--port", $"{port}"];
 
 	private static Process StartHost(string dll, string workingDirectory, string[] arguments)
 	{
@@ -174,18 +199,18 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 			: throw new DirectoryNotFoundException($"{path} does not exist. Build it first: docs-builder {command}.");
 	}
 
-	private static string FindDocsBuilderDll(string root)
+	private static string FindToolDll(string root, string tool)
 	{
 		var configuration = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).Name.ToLowerInvariant();
 		string[] candidates = [configuration, "release", "debug"];
 		foreach (var candidate in candidates)
 		{
-			var dll = Path.Combine(root, ".artifacts", "bin", "docs-builder", candidate, "docs-builder.dll");
+			var dll = Path.Combine(root, ".artifacts", "bin", tool, candidate, $"{tool}.dll");
 			if (File.Exists(dll))
 				return dll;
 		}
 		throw new FileNotFoundException(
-			$"docs-builder.dll not found under {Path.Combine(root, ".artifacts/bin/docs-builder")}. Build src/tooling/docs-builder first."
+			$"{tool}.dll not found under {Path.Combine(root, ".artifacts/bin", tool)}. Build src/tooling/{tool} first."
 		);
 	}
 

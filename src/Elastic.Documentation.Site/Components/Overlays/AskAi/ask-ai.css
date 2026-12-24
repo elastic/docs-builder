@@ -102,7 +102,7 @@
 	font-size: var(--text-xs);
 	font-weight: var(--weight-semibold);
 	letter-spacing: 0.04em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .ask-ai__message[data-role='user'] {

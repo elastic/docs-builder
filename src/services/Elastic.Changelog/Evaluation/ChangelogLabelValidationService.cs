@@ -41,7 +41,15 @@ public class ChangelogLabelValidationService(
 	/// </summary>
 	public async Task<bool> ValidateLabels(IDiagnosticsCollector collector, ValidateLabelsArguments input, Cancel ctx)
 	{
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) ?? ChangelogConfiguration.Default;
+		// A missing file loads the defaults; Unreadable means the configuration is invalid and its errors are already reported.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
+			return false;
+
 		var defaultBranch = config.Bundle?.Branch ?? "main";
 
 		// Label-based skip check: all products blocked → skipped
@@ -187,7 +195,7 @@ public class ChangelogLabelValidationService(
 					CommentOnSuccess = input.CommentOnSuccess,
 					Outcome = input.CommentOnSuccess ? outcome : null
 				};
-				await _metadataWriter.WriteAsync(metadata, ctx);
+				await _metadataWriter.WriteAsync(collector, metadata, ctx);
 			}
 		}
 	}

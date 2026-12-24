@@ -21,15 +21,21 @@ public class CheckoutsFileSystem : ScopedFileSystem, ICheckoutsFileSystem
 {
 	private static readonly FileSystem Physical = new();
 
+	/// <param name="writeInner">
+	/// The file system the write scope writes to, when it is not the one the checkouts are read from. A fake build keeps its inputs in memory
+	/// and writes the site to a folder on disk.
+	/// </param>
 	public CheckoutsFileSystem(
 		IDirectoryInfo root,
 		IDirectoryInfo? output = null,
 		IFileSystem? inner = null,
-		IEnumerable<string>? extraRoots = null
+		IEnumerable<string>? extraRoots = null,
+		IFileSystem? writeInner = null
 	) : base(inner ?? Physical, BuildReadOptions(root, extraRoots))
 	{
 		InnerFileSystem = inner ?? Physical;
-		Write = new DocumentationWriteFileSystem(root, output, InnerFileSystem);
+		InnerWriteFileSystem = writeInner ?? InnerFileSystem;
+		Write = new DocumentationWriteFileSystem(root, output, InnerWriteFileSystem);
 	}
 
 	/// <summary>
@@ -40,6 +46,9 @@ public class CheckoutsFileSystem : ScopedFileSystem, ICheckoutsFileSystem
 
 	/// <summary>The unscoped file system this scope wraps: the physical one unless a test supplied another.</summary>
 	public IFileSystem InnerFileSystem { get; }
+
+	/// <summary>The unscoped file system the write scope writes to: <see cref="InnerFileSystem"/> unless a fake build writes the site elsewhere.</summary>
+	public IFileSystem InnerWriteFileSystem { get; }
 
 	/// <summary>Write scope for this checkout tree.</summary>
 	public DocumentationWriteFileSystem Write { get; }

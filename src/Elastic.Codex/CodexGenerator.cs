@@ -29,7 +29,7 @@ public interface ICodexPageRenderer
 	/// <summary>
 	/// Renders the page to the given stream.
 	/// </summary>
-	Task RenderAsync(FileSystemStream stream, CodexRenderContext context, CancellationToken ctx = default);
+	Task RenderAsync(Stream stream, CodexRenderContext context, CancellationToken ctx = default);
 }
 
 /// <summary>

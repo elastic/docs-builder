@@ -12,86 +12,70 @@ namespace Elastic.Codex;
 internal static class CodexConfigurationLoader
 {
 	/// <summary>
-	/// Loads a <see cref="CodexConfiguration"/> and its required <paramref name="environment"/>
-	/// field from <paramref name="configFile"/>. Returns <c>false</c> and emits a diagnostic on
-	/// any failure (file missing, unreadable, missing environment). Use <c>out _</c> to discard
-	/// the environment when the caller resolves it from other sources.
+	/// Loads a <see cref="CodexConfiguration"/> and its required <c>environment</c> field from <paramref name="configFile"/>
+	/// (<see cref="PublishedCodexConfiguration"/>, whose <c>Configuration.Environment</c> is set). A file that is missing, cannot be
+	/// read or holds any error is <see cref="Unreadable{T}"/>. Report the findings with <see cref="ReportGlobally{T}"/>.
 	/// </summary>
-	internal static bool TryLoad(
-		IFileInfo configFile,
-		string originalPath,
-		IDiagnosticsCollector collector,
-		out CodexConfiguration config,
-		out string environment
-	)
-	{
-		config = default!;
-		environment = string.Empty;
-		if (!TryReadText(configFile, originalPath, collector, out var text))
-			return false;
-
-		var result = CodexSiteLoader.LoadForPublish(text, originalPath);
-		if (!Report(result.Findings(), collector) || result.ValueOrNull() is not { } published)
-			return false;
-
-		config = published.Configuration;
-		environment = config.Environment!;
-		return true;
-	}
+	internal static LoadResult<PublishedCodexConfiguration> LoadForPublish(IFileInfo configFile, string originalPath) =>
+		Load(configFile, originalPath, CodexSiteLoader.LoadForPublish);
 
 	/// <summary>
 	/// Loads a <see cref="CodexConfiguration"/> without requiring the <c>environment</c> field.
 	/// Use for commands that resolve the environment from other sources (CLI argument, env var).
 	/// </summary>
-	internal static bool TryLoad(IFileInfo configFile, string originalPath, IDiagnosticsCollector collector, out CodexConfiguration config)
+	internal static LoadResult<CodexConfiguration> Load(IFileInfo configFile, string originalPath) =>
+		Load(configFile, originalPath, CodexSiteLoader.Load);
+
+	/// <summary>
+	/// Writes the findings of a codex load. Errors are global (no file), as the codex commands have always reported them;
+	/// the rest are written as found. Returns <paramref name="result"/> so the caller matches on the case.
+	/// </summary>
+	internal static LoadResult<T> ReportGlobally<T>(this LoadResult<T> result, IDiagnosticsCollector collector) where T : class
 	{
-		config = default!;
-		if (!TryReadText(configFile, originalPath, collector, out var text))
-			return false;
-
-		var result = CodexSiteLoader.Load(text, originalPath);
-		if (!Report(result.Findings(), collector) || result.ValueOrNull() is not { } loaded)
-			return false;
-
-		config = loaded;
-		return true;
-	}
-
-	private static bool TryReadText(IFileInfo configFile, string originalPath, IDiagnosticsCollector collector, out string text)
-	{
-		text = string.Empty;
-		try
-		{
-			if (!configFile.Exists)
-			{
-				collector.EmitGlobalError($"Codex configuration file not found: {originalPath}");
-				return false;
-			}
-
-			text = configFile.OpenText().ReadToEnd();
-			return true;
-		}
-		catch (Exception ex)
-		{
-			collector.EmitGlobalError($"Failed to read codex configuration '{originalPath}': {ex.Message}", ex);
-			return false;
-		}
-	}
-
-	// Errors are global (no file), as the codex commands have always reported them; returns whether there were none.
-	private static bool Report(IReadOnlyList<Diagnostic> findings, IDiagnosticsCollector collector)
-	{
-		var ok = true;
-		foreach (var finding in findings)
+		foreach (var finding in result.Findings())
 		{
 			if (finding.Severity == Severity.Error)
-			{
 				collector.EmitGlobalError(finding.Message);
-				ok = false;
-			}
 			else
 				collector.Write(finding);
 		}
-		return ok;
+		return result;
 	}
+
+	private static LoadResult<T> Load<T>(
+		IFileInfo configFile,
+		string originalPath,
+		Func<string, string, LoadResult<T>> load
+	) where T : class
+	{
+		string text;
+		try
+		{
+			if (!configFile.Exists)
+				return Failed<T>($"Codex configuration file not found: {originalPath}");
+
+			using var reader = configFile.OpenText();
+			text = reader.ReadToEnd();
+		}
+		catch (Exception ex)
+		{
+			return Failed<T>($"Failed to read codex configuration '{originalPath}': {ex.Message}", ex);
+		}
+
+		var result = load(text, originalPath);
+		// A load that holds any error is a failure, even when it produced a record: the codex commands stop on it.
+		return result is Loaded<T> && !result.HasErrors() ? result : new Unreadable<T>(result.Findings());
+	}
+
+	// Same text as IDiagnosticsCollector.EmitGlobalError(message, exception) writes.
+	private static LoadResult<T> Failed<T>(string message, Exception? exception = null) where T : class =>
+		new Unreadable<T>([
+			new Diagnostic
+			{
+				Severity = Severity.Error,
+				File = string.Empty,
+				Message = message + (exception != null ? Environment.NewLine + exception : string.Empty) +
+					(exception?.InnerException != null ? Environment.NewLine + exception.InnerException : string.Empty)
+			}
+		]);
 }

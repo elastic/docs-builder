@@ -15,10 +15,10 @@ public sealed class FeatureFlags
 	private readonly Dictionary<string, bool> _featureFlags;
 	private readonly IEnvironmentVariables _environment;
 
-	public FeatureFlags(Dictionary<string, bool> initFeatureFlags, IEnvironmentVariables? environment = null)
+	public FeatureFlags(Dictionary<string, bool> initFeatureFlags, IEnvironmentVariables environment)
 	{
 		_featureFlags = [with(initFeatureFlags)];
-		_environment = environment ?? SystemEnvironmentVariables.Instance;
+		_environment = environment;
 	}
 
 	private FeatureFlags(

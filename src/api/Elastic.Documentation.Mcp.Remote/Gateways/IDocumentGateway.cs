@@ -42,6 +42,8 @@ public record DocumentResult
 	public string[] Links { get; init; } = [];
 	public DocumentProduct? Product { get; init; }
 	public DocumentProduct[]? RelatedProducts { get; init; }
+	/// <summary>Page-level applicability in the readable form of the <c>.md</c> export, such as <c>Elastic Stack: Generally available since 9.5</c>.</summary>
+	public string? AppliesTo { get; init; }
 	public DocumentApi? Api { get; init; }
 }
 

@@ -1,22 +1,24 @@
 {
   "origin": {
     "branch": "main",
-    "remote": "elastic/kibana",
+    "remote": "elastic/docs-content",
     "ref": "0000000000000000000000000000000000000000",
-    "name": "kibana",
+    "name": "docs-content",
     "github_ref": null
   },
   "url_path_prefix": "/docs",
   "links": {
-    "dashboards.md": {
+    "get-started/concepts.md": {
       "anchors": [
-        "dashboard-basics"
+        "core-concepts"
       ]
     },
-    "experimental.md": {
+    "get-started/index.md": {},
+    "get-started/install.md": {},
+    "index.md": {},
+    "internal.md": {
       "hidden": true
-    },
-    "index.md": {}
+    }
   },
   "cross_links": [
     "docs-content://get-started/concepts.md",
@@ -25,5 +27,12 @@
     "elasticsearch://search-apis.md#search-basics",
     "kibana://dashboards.md#dashboard-basics"
   ],
-  "redirects": null
+  "redirects": {
+    "old-start.md": {
+      "to": "get-started/index.md"
+    },
+    "old-search.md": {
+      "to": "elasticsearch://search-apis.md"
+    }
+  }
 }

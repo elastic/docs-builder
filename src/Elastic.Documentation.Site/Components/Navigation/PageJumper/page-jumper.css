@@ -79,7 +79,7 @@
 	font-family: var(--font-display);
 	font-size: var(--text-xs);
 	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 /* A specimen of a state keeps its panel in the flow, so the cell around it grows instead of the panel covering its neighbours. */

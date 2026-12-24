@@ -23,6 +23,9 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 {
 	private const string EmptyDocumentMessage = "Failed to deserialize changelog configuration YAML.";
 
+	// An unreadable load whose errors were already written to the caller's collector, so it carries no findings of its own.
+	private static readonly LoadResult<ChangelogConfiguration> Reported = new Unreadable<ChangelogConfiguration>([]);
+
 	private readonly ILogger _logger = logFactory.CreateLogger<ChangelogConfigurationLoader>();
 
 	private static readonly YamlSerializerOptions ConfigurationOptions = YamlStaticContext.Default.CreateOptions(
@@ -68,32 +71,13 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 	}
 
 	/// <summary>
-	/// Loads the publish blocker configuration from a changelog.
+	/// Loads changelog configuration from file; a missing file loads the defaults. Findings are written to the collector and also ride in the result.
 	/// </summary>
-	/// <param name="fileSystem">The file system to read from.</param>
-	/// <param name="configPath">The path to the changelog.yml configuration file.</param>
-	/// <returns>The publish blocker configuration, or null if not found.</returns>
-	public static PublishBlocker? LoadPublishBlocker(IFileSystem fileSystem, string configPath)
-	{
-		if (!fileSystem.File.Exists(configPath))
-			return null;
-
-		var yamlContent = fileSystem.File.ReadAllText(configPath);
-		var yamlConfig = DeserializeConfiguration(yamlContent, configPath);
-
-		if (yamlConfig.Rules?.Publish == null)
-			return null;
-
-		var globalMatch = ParseMatchMode(yamlConfig.Rules.Match) ?? MatchMode.Any;
-		var publishMatchAreas = ParseMatchMode(yamlConfig.Rules.Publish.MatchAreas) ?? globalMatch;
-
-		return ParsePublishBlocker(yamlConfig.Rules.Publish, publishMatchAreas);
-	}
-
-	/// <summary>
-	/// Loads changelog configuration from file or returns default configuration
-	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfiguration(IDiagnosticsCollector collector, string? configPath, Cancel ctx)
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfiguration(
+		IDiagnosticsCollector collector,
+		string? configPath,
+		Cancel ctx
+	)
 	{
 		// Determine config file path
 		var finalConfigPath = configPath ?? fileSystem.Path.Join(fileSystem.Directory.GetCurrentDirectory(), "docs", "changelog.yml");
@@ -103,14 +87,14 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 
 		// Use default configuration if file doesn't exist. It goes through the same set as a file would (and satisfies it: a test pins that).
 		_logger.LogWarning("Changelog configuration not found at {ConfigPath}, using defaults", finalConfigPath);
-		return Check(ChangelogConfiguration.Default, finalConfigPath).Report(collector).ValueOrNull();
+		return Check(ChangelogConfiguration.Default, finalConfigPath).Report(collector);
 	}
 
 	/// <summary>
 	/// Loads changelog configuration from a specific path, treating a missing file as a hard error.
 	/// Used in profile mode when an explicit config path was provided (e.g. in tests).
 	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfigurationRequired(
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfigurationRequired(
 		IDiagnosticsCollector collector,
 		string configPath,
 		Cancel ctx
@@ -124,7 +108,7 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			$"Changelog configuration file not found at '{configPath}'. " + "Either run 'docs-builder changelog init' to create one, " +
 				"or re-run from the folder where changelog.yml exists."
 		);
-		return null;
+		return Reported;
 	}
 
 	/// <summary>
@@ -133,7 +117,10 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 	/// hard error. It searches for <c>changelog.yml</c> then <c>docs/changelog.yml</c> relative to the
 	/// current working directory, so the command works when run from any folder that contains the file.
 	/// </summary>
-	public async Task<ChangelogConfiguration?> LoadChangelogConfigurationForProfileMode(IDiagnosticsCollector collector, Cancel ctx)
+	public async Task<LoadResult<ChangelogConfiguration>> LoadChangelogConfigurationForProfileMode(
+		IDiagnosticsCollector collector,
+		Cancel ctx
+	)
 	{
 		var cwd = fileSystem.Directory.GetCurrentDirectory();
 		var candidates = new[] { fileSystem.Path.Join(cwd, "changelog.yml"), fileSystem.Path.Join(cwd, "docs", "changelog.yml") };
@@ -149,10 +136,10 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 				"or re-run this command from the folder where changelog.yml exists " +
 				"(e.g. the project root if the file is at docs/changelog.yml)."
 		);
-		return null;
+		return Reported;
 	}
 
-	private async Task<ChangelogConfiguration?> LoadFileAsync(IDiagnosticsCollector collector, string configPath, Cancel ctx)
+	private async Task<LoadResult<ChangelogConfiguration>> LoadFileAsync(IDiagnosticsCollector collector, string configPath, Cancel ctx)
 	{
 		try
 		{
@@ -161,17 +148,17 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			// an empty document has always thrown here rather than reporting
 			if (result is Unreadable<ChangelogConfiguration> { Findings: [{ Message: EmptyDocumentMessage }] })
 				throw new InvalidOperationException(EmptyDocumentMessage);
-			return result.Report(collector).ValueOrNull();
+			return result.Report(collector);
 		}
 		catch (IOException ex)
 		{
 			collector.EmitError(configPath, $"I/O error loading changelog configuration: {ex.Message}", ex);
-			return null;
+			return Reported;
 		}
 		catch (UnauthorizedAccessException ex)
 		{
 			collector.EmitError(configPath, $"Access denied loading changelog configuration: {ex.Message}", ex);
-			return null;
+			return Reported;
 		}
 	}
 
@@ -344,7 +331,12 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 		// Process products configuration
 		ProductsConfig? productsConfig = null;
 		if (yamlConfig.Products != null)
+		{
+			// A misconfigured products block fails the load: falling back without it would hide the repository's defaults and implied products.
 			productsConfig = ParseProductsConfig(collector, yamlConfig.Products, configPath, validProductIds);
+			if (productsConfig == null)
+				return null;
+		}
 
 		// An implied-products key only fires for a product that a label maps to. Warn, not fail: a config can
 		// name a product before its labels exist.
@@ -1351,32 +1343,6 @@ public class ChangelogConfigurationLoader(ILoggerFactory logFactory, IConfigurat
 			TypesMode = typesMode,
 			Areas = areas?.Count > 0 ? areas.ToList() : null,
 			AreasMode = areasMode,
-			MatchAreas = matchAreas
-		};
-	}
-
-	private static PublishBlocker? ParsePublishBlocker(ChangelogPublishRulesDto? yaml, MatchMode matchAreas)
-	{
-		if (yaml == null)
-			return null;
-
-		var excludeTypes = yaml.ExcludeTypes?.Values;
-		var includeTypes = yaml.IncludeTypes?.Values;
-		var excludeAreas = yaml.ExcludeAreas?.Values;
-		var includeAreas = yaml.IncludeAreas?.Values;
-
-		var types = excludeTypes ?? includeTypes;
-		var areas = excludeAreas ?? includeAreas;
-
-		if ((types == null || types.Count == 0) && (areas == null || areas.Count == 0))
-			return null;
-
-		return new PublishBlocker
-		{
-			Types = types?.Count > 0 ? types.ToList() : null,
-			TypesMode = includeTypes is { Count: > 0 } ? FieldMode.Include : FieldMode.Exclude,
-			Areas = areas?.Count > 0 ? areas.ToList() : null,
-			AreasMode = includeAreas is { Count: > 0 } ? FieldMode.Include : FieldMode.Exclude,
 			MatchAreas = matchAreas
 		};
 	}

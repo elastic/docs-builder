@@ -100,6 +100,10 @@ public class DocSetConfigurationCrossLinkFetcher(
 				linkReferences.Add(entry.Repository, LinkManifest.Empty(entry.Repository));
 		}
 
+		RecordRegistryHints(publicRegistry, publicReader.RegistryUrl, [.. declaredRepositories.Except(codexRepositories)]);
+		if (useDualRegistry)
+			RecordRegistryHints(codexRegistry, _codexReader!.RegistryUrl, codexRepositories);
+
 		return new FetchedCrossLinks
 		{
 			DeclaredRepositories = declaredRepositories,
@@ -109,6 +113,7 @@ public class DocSetConfigurationCrossLinkFetcher(
 			RegistryByRepository = registryByRepository.ToFrozenDictionary(),
 			CodexRepositories = codexRepositories.Count > 0 ? codexRepositories.ToFrozenSet() : null,
 			FetchFailures = fetchFailures.ToFrozenDictionary(),
+			LinkHints = CollectedLinkHints,
 		};
 	}
 

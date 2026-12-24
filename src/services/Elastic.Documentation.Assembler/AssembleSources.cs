@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using System.IO.Abstractions;
+using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
@@ -40,18 +41,26 @@ public class AssembleSources
 		Checkout[] checkouts,
 		IConfigurationContext configurationContext,
 		IReadOnlySet<Exporter> availableExporters,
-		Cancel ctx
+		Cancel ctx,
+		AssemblerBuildSeams? seams = null
 	)
 	{
 		var logger = logFactory.CreateLogger<AssembleSources>();
 
-		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
+		var linkIndexProvider = seams?.LinkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
+		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
 
 		var sw = System.Diagnostics.Stopwatch.StartNew();
-		var crossLinkFetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexProvider);
+		var crossLinkFetcher = new AssemblerCrossLinkFetcher(
+			logFactory,
+			context.Configuration,
+			context.Environment,
+			linkIndexProvider,
+			seams?.ApplicationData
+		);
 		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
+		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
 		var crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
 		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
 
@@ -98,7 +107,12 @@ public class AssembleSources
 
 		if (declaredProducts.Length > 0 || inferredProducts.Length > 0)
 		{
-			var releaseNotesFetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem);
+			var releaseNotesFetcher = new ReleaseNotesFetcher(
+				logFactory,
+				context.ReadFileSystem,
+				context.EnvironmentVariables,
+				seams?.ReleaseNotesHandler
+			);
 			var fetched = await releaseNotesFetcher.FetchAsync(
 				context.Collector,
 				declaredProducts,
@@ -122,39 +136,6 @@ public class AssembleSources
 		return sources;
 	}
 
-	/// <summary>
-	/// The sources of an assembled build from cross links the caller already has: no link index and no release notes are
-	/// fetched. A seam for tests that assemble a site offline; <see cref="AssembleAsync"/> remains the build's entry point.
-	/// </summary>
-	internal static async Task<AssembleSources> AssembleOfflineAsync(
-		ILoggerFactory logFactory,
-		AssembleContext context,
-		Checkout[] checkouts,
-		IConfigurationContext configurationContext,
-		IReadOnlySet<Exporter> availableExporters,
-		FetchedCrossLinks crossLinks,
-		Cancel ctx
-	)
-	{
-		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
-		var sources = new AssembleSources(
-			logFactory,
-			context,
-			checkouts,
-			configurationContext,
-			navigationTocMappings,
-			configurationContext.Catalog.LegacyUrlMappings,
-			uriResolver,
-			new CrossLinkResolver(crossLinks, uriResolver),
-			new ReleaseNotesResolver(),
-			availableExporters
-		);
-		foreach (var (_, set) in sources.AssembleSets)
-			await set.DocumentationSet.ResolveDirectoryTree(ctx);
-		return sources;
-	}
-
 	internal static AssembleSources ForTests(AssembleContext context, FrozenDictionary<string, AssemblerDocumentationSet> assembleSets) =>
 		new(context, assembleSets);
 
@@ -164,7 +145,7 @@ public class AssembleSources
 		AssembleSets = assembleSets;
 		NavigationTocMappings = [];
 		LegacyUrlMappings = context.Catalog.LegacyUrlMappings;
-		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment);
+		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment, context.EnvironmentVariables);
 		CrossLinkResolver = NoopCrossLinkResolver.Instance;
 	}
 

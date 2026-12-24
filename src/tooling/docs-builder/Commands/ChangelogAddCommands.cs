@@ -202,17 +202,20 @@ internal sealed class ChangelogAddCommands(
 		await using var serviceInvoker = new ServiceInvoker(collector);
 
 		// Precedence: CLI option > bundle section in changelog.yml > built-in default.
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			options.Config?.FullName,
 			ctx
 		);
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, options.Config?.FullName, bundleConfig?.Bundle?.Repo);
-		var resolvedRepo = !string.IsNullOrWhiteSpace(options.Repo) ? options.Repo : bundleConfig?.Bundle?.Repo;
-		var resolvedOwner = options.Owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, options.Config?.FullName, bundleConfig.Bundle?.Repo);
+		var resolvedRepo = !string.IsNullOrWhiteSpace(options.Repo) ? options.Repo : bundleConfig.Bundle?.Repo;
+		var resolvedOwner = options.Owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
-		var resolvedOutput = !string.IsNullOrWhiteSpace(options.Output) ? options.Output : bundleConfig?.Bundle?.Directory;
+		var resolvedOutput = !string.IsNullOrWhiteSpace(options.Output) ? options.Output : bundleConfig.Bundle?.Directory;
 
 		var prs = await ResolvePullRequestsAsync(options, ctx);
 		var issues = options.Issues is { Length: > 0 } ? await ReadValuesAsync(options.Issues, "issues", ctx) : [];

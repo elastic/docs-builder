@@ -15,7 +15,7 @@ versioning_systems:
   # Ece version updates are manual
   ece:
     base: 4.0
-    current: 4.2.3
+    current: 4.2.4
   ech: *all
   eck:
     base: 3.0
@@ -34,23 +34,31 @@ versioning_systems:
 
   # Serverless
   serverless: *all
+  # Elastic Cloud platform layer (console, organization, billing): a lifecycle only, no version
+  cloud: *all
   elasticsearch: *all
   observability: *all
   security: *all
 
   # APM agents
+  apm-agent-android: # same repository and releases as edot-android
+    base: 1.0
+    current: 1.11.0
   apm-agent-dotnet:
     base: 1.0
     current: 1.36.0
   apm-agent-go:
     base: 2.0
     current: 2.7.12
+  apm-agent-ios: # same repository and releases as edot-ios
+    base: 1.0
+    current: 2.4.0
   apm-agent-java:
     base: 1.0
     current: 1.57.2
   apm-agent-node:
     base: 4.0
-    current: 4.19.0
+    current: 4.20.0
   apm-agent-php:
     base: 1.0
     current: 1.17.2
@@ -76,7 +84,7 @@ versioning_systems:
     current: 9.6.0
   edot-ios:
     base: 1.0
-    current: 2.3.0
+    current: 2.4.0
   edot-android:
     base: 1.0
     current: 1.11.0
@@ -85,7 +93,7 @@ versioning_systems:
     current: 1.1.0
   edot-react-native:
     base: 0.1
-    current: 0.2.0
+    current: 0.4.0
   edot-dotnet:
     base: 1.0
     current: 1.8.0
@@ -94,7 +102,7 @@ versioning_systems:
     current: 1.14.0
   edot-node:
     base: 1.0
-    current: 1.20.2
+    current: 1.20.3
   edot-php:
     base: 1.0
     current: 1.11.0
@@ -161,16 +169,16 @@ versioning_systems:
     current: 9.6.1
   elastic-transport-net:
     base: 1.0
-    current: 2.0.1
+    current: 2.2.0
   elasticsearch-client-dotnet:
     base: 9.0
-    current: 9.6.1
+    current: 9.6.2
   elasticsearch-client-php:
     base: 9.0
-    current: 9.6.0
+    current: 9.6.1
   elasticsearch-client-python:
     base: 9.0
-    current: 9.6.1
+    current: 9.6.2
   elasticsearch-client-ruby:
     base: 9.0
     current: 9.6.0

@@ -1,0 +1,35 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts.RailFactsModel>
+@using Elastic.Documentation.Site.Components.Primitives.CopyButton
+<dl class="@Model.CssClass">
+	@foreach (var fact in Model.Facts)
+	{
+		<div class="api-rail-fact">
+			<dt>@fact.Label</dt>
+			@* The values sit tight against the dd: a plain value is read as text, so whitespace around it would show. *@
+			<dd class="@(fact.Stacked ? "api-rail-fact-list" : null)">@foreach (var value in fact.Values)
+				{
+					@if (value.Href is { } href)
+					{
+						<a href="@href" class="docs-reference-btn" target="@(value.External ? "_blank" : null)" rel="@(value.External ? "noopener noreferrer" : null)">@value.Text</a>
+					}
+					else if (value.Copyable)
+					{
+						<span class="api-server">
+							<span class="api-server-field">
+								<code>@value.Text</code>
+								@await RenderPartialAsync(_CopyButton.Create(new CopyButtonModel { Text = value.Text, Label = "Copy endpoint", ExtraClass = "api-url-copy" }))
+							</span>
+							@if (!string.IsNullOrEmpty(value.Description))
+							{
+								<span class="api-server-description">@value.Description</span>
+							}
+						</span>
+					}
+					else
+					{
+						<text>@value.Text</text>
+					}
+				}</dd>
+		</div>
+	}
+</dl>

@@ -1,5 +1,8 @@
 .toc {
 	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 	font-family: var(--font-body);
 }
 
@@ -10,10 +13,58 @@
 	font-weight: var(--weight-bold);
 }
 
+/* A long outline scrolls inside its own box, so what is below it in the rail stays on screen. */
 .toc__list {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
 	margin: 0;
 	padding: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
 	list-style: none;
+}
+
+/* The fade says there is more above or below. It follows the scroll, which the script reads into data-more-*. */
+.toc__list[data-more-below] {
+	mask-image: linear-gradient(
+		to bottom,
+		currentcolor calc(100% - 2rem),
+		transparent
+	);
+}
+
+.toc__list[data-more-above] {
+	mask-image: linear-gradient(to bottom, transparent, currentcolor 2rem);
+}
+
+.toc__list[data-more-above][data-more-below] {
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		currentcolor 2rem,
+		currentcolor calc(100% - 2rem),
+		transparent
+	);
+}
+
+/* With script the marker slides to the current entry; without it, the entry's own border carries the accent (below). */
+.toc__list[data-marked]::after {
+	content: '';
+	position: absolute;
+	top: var(--toc-y, 0);
+	left: 0;
+	width: var(--border-width-strong);
+	height: var(--toc-h, 0);
+	background: var(--color-accent);
+	transition:
+		top var(--duration-base) var(--ease-standard),
+		height var(--duration-base) var(--ease-standard);
+}
+
+.toc__list[data-marked] > .toc__item:has(.toc__link[aria-current='location']) {
+	border-left-color: var(--color-border);
 }
 
 .toc__item {

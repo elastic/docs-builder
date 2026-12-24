@@ -22,6 +22,19 @@ namespace Elastic.Documentation.Build.Tests;
 
 public static class TestHelpers
 {
+	/// <summary>Every well-known versioning system but the none sentinel, so a test that counts the build's warnings does not count G90's.</summary>
+	public static VersioningSystemCatalog CompleteVersioningSystems() =>
+		new()
+		{
+			VersioningSystems = VersioningSystemId
+				.GetWellKnown()
+				.Where(id => id != VersioningSystemId.None)
+				.ToDictionary(
+					id => id,
+					id => new VersioningSystem { Id = id, Base = new SemVersion(1, 0, 0), Current = new SemVersion(2, 0, 0) }
+				)
+		};
+
 	public static IConfigurationContext CreateConfigurationContext(
 		IFileSystem fileSystem,
 		VersioningSystemCatalog? versionsConfiguration = null,

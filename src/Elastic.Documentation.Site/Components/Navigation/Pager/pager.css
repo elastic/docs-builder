@@ -23,8 +23,12 @@
 }
 
 .pager__link--next {
-	justify-content: space-between;
+	justify-content: flex-end;
 	text-align: right;
+}
+
+.pager__link--next .pager__text {
+	align-items: flex-end;
 }
 
 .pager__text {

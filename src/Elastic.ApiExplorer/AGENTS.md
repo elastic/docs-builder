@@ -58,10 +58,11 @@ Copy page moves up beside the menu button. The spec download lives in the Copy p
 **Layering.** `Model/` and `Infrastructure/` never reference components or slices.
 `Components/*` may use both layers but no slice. Slices may use everything. Never backwards.
 
-**Proxy over copying.** View models do not copy scalars Microsoft.OpenAPI already exposes — they
-wrap the raw object (`ApiProperty.Schema`) and views read scalars off it verbatim. View models own
-*structure and decisions*: anything requiring $ref resolution, classification, recursion detection,
-URL building or markdown rendering is precomputed at build time.
+**Precompute decisions.** View models own *structure and decisions*: anything requiring $ref resolution,
+classification, recursion detection, URL building or markdown rendering is precomputed at build time. The
+property tree (`ApiProperty`) is format-neutral and carries no OpenAPI object: `ApiPropertyTreeBuilder` builds it
+from OpenAPI, and the `{schema}` directive in `Elastic.Markdown` builds it from Arrow schemas, so both share the
+views and styles.
 
 **Views only iterate and print.** No `@{ }` decision blocks, no walking
 `schema.Properties/OneOf/Items`, no JsonNode parsing, no StringBuilder HTML in `.cshtml`.

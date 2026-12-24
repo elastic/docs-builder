@@ -208,7 +208,8 @@ public class SiteTableOfContentsCollectionYamlConverter(
 		"toc",
 		"path_prefix",
 		"island",
-		"navigation_title"
+		"navigation_title",
+		"layout"
 	];
 	private static readonly string[] KnownDropdownKeys = ["title", "url"];
 
@@ -371,7 +372,7 @@ public class SiteTableOfContentsCollectionYamlConverter(
 
 public class SiteTableOfContentsRefYamlConverter : YamlConverter<SiteTableOfContentsRef>
 {
-	private static readonly string[] KnownKeys = ["toc", "path_prefix", "children", "island", "navigation_title"];
+	private static readonly string[] KnownKeys = ["toc", "path_prefix", "children", "island", "navigation_title", "layout"];
 
 	public override SiteTableOfContentsRef? Read(YamlReader reader)
 	{
@@ -513,8 +514,13 @@ public class SiteTableOfContentsRefYamlConverter : YamlConverter<SiteTableOfCont
 			&& titleObj is string title
 			&& !string.IsNullOrWhiteSpace(title) ? title : null;
 
+		var pageLayout = dictionary.TryGetValue("layout", out var layoutObj)
+			&& layoutObj is string layout
+			&& !string.IsNullOrWhiteSpace(layout) ? layout : null;
+
 		return new SiteTableOfContentsRef(source, pathPrefix, children, island, navigationTitle)
 		{
+			PageLayout = pageLayout,
 			ShorthandPath = shorthand,
 			DeclaredPathPrefix = DeclaredPathPrefix(dictionary, shorthand),
 			RepoKey = dictionary.TryGetValue("repo", out var repo) ? repo as string : null,

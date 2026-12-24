@@ -1,0 +1,188 @@
+/*
+ * The section links: one row above the description that stays under the header as the reader scrolls. The section in
+ * view reads like an active tab: accent colour, underlined on the rule. Where the bar pins, the scroll margins at the end
+ * of this file clear it: under the header, and lower by the title row it shows above itself once pinned.
+ */
+#elastic-api-v3 {
+	--api-section-links-top: calc(
+		var(--offset-top, 0px) + var(--api-section-links-title-height, 0px)
+	);
+}
+
+#elastic-api-v3:has(.api-section-links-title) {
+	--api-section-links-title-height: 2.625rem;
+}
+
+.api-section-links {
+	position: sticky;
+	top: var(--api-section-links-top);
+	z-index: 5;
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: var(--space-2);
+	height: 2.75rem;
+	/* In the page, as much space above as the title row takes once pinned, so the bar sits the same under what is above it. */
+	margin: max(var(--space-5), var(--api-section-links-title-height, 0px)) 0
+		var(--space-6);
+	background: var(--color-surface);
+	border-bottom: var(--border-width) solid var(--color-border);
+}
+
+/*
+ * Which operation this is, like the title bar a pull request pins on GitHub: its method and title on a row over the
+ * page, just above the links, shown once the bar has pinned (the page script sets data-pinned). Until then the row is
+ * hidden, and as it sits over the page, it takes no room in it and nothing moves when it shows.
+ */
+.api-section-links-title {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	display: flex;
+	/* On the links, not centred in its own row: closer to the links than to the header, so the two read as one block. */
+	align-items: flex-end;
+	gap: var(--space-2);
+	height: var(--api-section-links-title-height);
+	background: var(--color-surface);
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity 120ms ease,
+		visibility 120ms;
+}
+
+.api-section-links[data-pinned] .api-section-links-title {
+	visibility: visible;
+	opacity: 1;
+}
+
+.api-section-links-title a {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--color-heading);
+	font-size: var(--text-base);
+	font-weight: var(--weight-semibold);
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.api-section-links-title a:hover {
+	color: var(--color-accent);
+}
+
+/* A chip of several methods aligns itself to the top of its row elsewhere; here it sits on the links like the title. */
+.api-section-links-title .api-method-group {
+	align-self: auto;
+}
+
+.api-section-links-track {
+	display: flex;
+	flex: 0 1 auto;
+	gap: var(--space-1);
+	min-width: 0;
+	/* The first label starts at the text edge. */
+	margin-left: -10px;
+	/* A thin scrollbar, not none: where the links do not fit, it shows there are more. The track fills the row's
+	   height, so a scrollbar that takes space comes out of the row, not below its rule. */
+	align-self: stretch;
+	overflow: auto hidden;
+	scrollbar-width: thin;
+}
+
+/* As tall as the track, less any scrollbar in it. */
+.api-section-links-track a {
+	display: flex;
+	align-items: center;
+	padding: 0 10px;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	text-decoration: none;
+	white-space: nowrap;
+	transition: color 150ms ease;
+}
+
+.api-section-links-track a:hover {
+	color: var(--color-text);
+}
+
+.api-section-links-track a[aria-current],
+.api-section-links-track a[aria-current]:hover {
+	color: var(--color-accent);
+	font-weight: var(--weight-semibold);
+	/* Underlined like the active item of the secondary nav: square, the item's full width, just above the rule. */
+	box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+/* Forced colours drop box shadows, so the underline is a border there, in the system colour for a selected item. */
+@media (forced-colors: active) {
+	.api-section-links-track a[aria-current] {
+		border-bottom: 2px solid Highlight;
+	}
+}
+
+.api-section-links-track a:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: -6px;
+	border-radius: var(--radius-sm);
+}
+
+/* An action beside the links, not a place: as quiet as they are, so the accent keeps meaning the section in view. */
+.api-section-links .api-expand-toggle {
+	color: var(--color-text-muted);
+	font-weight: var(--weight-medium);
+	text-decoration: none;
+}
+
+.api-section-links .api-expand-toggle:hover {
+	color: var(--color-text);
+	text-decoration: none;
+}
+
+/*
+ * Expand all only means something among the collapsible sections, which are every link in the row but Overview: until
+ * the scroll-spy marks one of them current, the reader is still above them, where the page's own Expand all sits.
+ * Hidden, not removed, so the row does not shift when it shows.
+ */
+.api-section-links:not(
+		:has([aria-current]:not([href='#api-operation-overview']))
+	)
+	.api-expand-toggle {
+	visibility: hidden;
+}
+
+/*
+ * Below 1100px the article column is too narrow for the links and Expand all on one row, so the row leaves Expand all
+ * to the page's own one above the sections.
+ */
+@media (max-width: 1100px) {
+	.api-section-links .api-expand-toggle {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.api-section-links-track a,
+	.api-section-links-title {
+		transition: none;
+	}
+}
+
+/* A section reached from the bar stops below the bar instead of under it. */
+#elastic-api-v3 .api-param-section-header,
+#elastic-api-v3 .responses-header,
+#elastic-api-v3 #required-privileges {
+	scroll-margin-top: calc(var(--api-section-links-top) + 3.25rem);
+}
+
+/* A supplemental section is a plain h2.section-header. Only a page with the row clears it; the others keep the site's usual margin. */
+#elastic-api-v3.api-has-toolbar h2.section-header {
+	scroll-margin-top: calc(var(--api-section-links-top) + 3.25rem);
+}
+
+/* On a page with the section bar, a property or response header reached from a link stops below it, with a gap. */
+#elastic-api-v3.api-has-toolbar dt[id] {
+	scroll-margin-top: calc(var(--api-section-links-top) + 3.75rem);
+}

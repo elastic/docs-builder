@@ -323,6 +323,12 @@ public partial class DocumentationGenerator
 			return;
 		}
 
+		if (Context.StaticAssetExtraction is { } claim && !claim.TryClaim())
+		{
+			_logger.LogDebug("Skipping static asset extraction (another documentation set of the build copies them)");
+			return;
+		}
+
 		_logger.LogInformation($"Copying static files to output directory");
 		var assembly = typeof(EmbeddedOrPhysicalFileProvider).Assembly;
 		const string prefix = "Elastic.Documentation.Site._static.";
@@ -489,7 +495,7 @@ public partial class DocumentationGenerator
 		if (generationState == null)
 			return CompilationMode.Full;
 
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
+		if (!string.IsNullOrEmpty(Context.Environment.GetEnvironmentVariable("CI")))
 			return CompilationMode.Full;
 
 		if (Context.Force)
@@ -552,10 +558,11 @@ public partial class DocumentationGenerator
 		var state = DocumentationSet.CreateLinkReference();
 		if (writeToDisk)
 		{
-			if (!file.Directory!.Exists)
-				file.Directory.Create();
+			var directory = file.Directory!.FullName;
+			if (!_writeFileSystem.Directory.Exists(directory))
+				_ = _writeFileSystem.Directory.CreateDirectory(directory);
 			var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.LinkManifest);
-			await DocumentationSet.OutputDirectory.FileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
+			await _writeFileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
 		}
 		return state;
 	}

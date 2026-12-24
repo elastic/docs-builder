@@ -72,12 +72,36 @@ public static partial class ReleaseNotesSerialization
 	/// <summary>
 	/// Deserializes bundled changelog data YAML content to domain type.
 	/// </summary>
-	public static Bundle DeserializeBundle(string yaml, string? sourceName = null)
+	public static Bundle DeserializeBundle(string yaml, string? sourceName = null) => ReadBundle(yaml, sourceName ?? "", sourceName).Value;
+
+	/// <summary>
+	/// Reads a bundle and reports what it tolerated: a <c>release-date</c> that is not a date is dropped and named, so the bundle still renders.
+	/// </summary>
+	/// <param name="yaml">The bundle YAML.</param>
+	/// <param name="file">The path or name reported on a finding.</param>
+	/// <param name="sourceName">The name used in parse errors.</param>
+	public static Loaded<Bundle> ReadBundle(string yaml, string file, string? sourceName = null)
 	{
 		yaml = Utf8TextNormalization.StripLeadingUtf8Bom(yaml)!;
 		var yamlDto = YamlSerializer.Deserialize<BundleDto>(yaml, GetEntryDeserializerOptions(sourceName))
 			?? throw new InvalidOperationException("Failed to deserialize bundle YAML.");
-		return ToBundle(yamlDto);
+		return new Loaded<Bundle>(ToBundle(yamlDto), ReleaseDateFindings(yamlDto, file));
+	}
+
+	private static List<Diagnostic> ReleaseDateFindings(BundleDto dto, string file)
+	{
+		if (string.IsNullOrWhiteSpace(dto.ReleaseDate) || ParseReleaseDate(dto.ReleaseDate) is not null)
+			return [];
+
+		return [
+			new Diagnostic
+			{
+				Severity = Severity.Warning,
+				File = file,
+				Message = $"Bundle '{Path.GetFileName(file)}' has release-date '{dto.ReleaseDate}', which is not a date, so no release date is shown. "
+					+ "Write it as YYYY-MM-DD, for example 2026-03-27."
+			}
+		];
 	}
 
 	/// <summary>
@@ -405,49 +429,6 @@ public static partial class ReleaseNotesSerialization
 		var normalized = VersionToTargetRegex().Replace(yamlWithoutComments, "$1target:");
 		return normalized;
 	}
-
-	/// <summary>
-	/// Loads the publish blocker configuration from a changelog.yml file.
-	/// Uses AOT-compatible deserialization via YamlStaticContext.
-	/// Supports the new 'rules:' format with include/exclude modes.
-	/// </summary>
-	/// <param name="fileSystem">The file system to read from.</param>
-	/// <param name="configPath">The path to the changelog.yml configuration file.</param>
-	/// <param name="productId">Optional product ID to load product-specific blocker.</param>
-	/// <returns>The publish blocker configuration, or null if not found or not configured.</returns>
-	private static PublishBlocker? ParsePublishBlocker(PublishRulesMinimalDto? dto, MatchMode matchAreas)
-	{
-		if (dto == null)
-			return null;
-
-		var excludeTypes = dto.ExcludeTypes?.Count > 0 ? dto.ExcludeTypes.ToList() : null;
-		var includeTypes = dto.IncludeTypes?.Count > 0 ? dto.IncludeTypes.ToList() : null;
-		var excludeAreas = dto.ExcludeAreas?.Count > 0 ? dto.ExcludeAreas.ToList() : null;
-		var includeAreas = dto.IncludeAreas?.Count > 0 ? dto.IncludeAreas.ToList() : null;
-
-		var types = excludeTypes ?? includeTypes;
-		var areas = excludeAreas ?? includeAreas;
-
-		if (types == null && areas == null)
-			return null;
-
-		return new PublishBlocker
-		{
-			Types = types,
-			TypesMode = includeTypes != null ? FieldMode.Include : FieldMode.Exclude,
-			Areas = areas,
-			AreasMode = includeAreas != null ? FieldMode.Include : FieldMode.Exclude,
-			MatchAreas = matchAreas
-		};
-	}
-
-	private static MatchMode? ParseMatchMode(string? value) => value?.ToLowerInvariant() switch
-	{
-		"any" => MatchMode.Any,
-		"all" => MatchMode.All,
-		"conjunction" => MatchMode.Conjunction,
-		_ => null
-	};
 }
 
 /// <summary>

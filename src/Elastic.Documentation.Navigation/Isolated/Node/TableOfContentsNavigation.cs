@@ -9,7 +9,7 @@ using Elastic.Documentation.Extensions;
 namespace Elastic.Documentation.Navigation.Isolated.Node;
 
 [DebuggerDisplay("{Url}")]
-public class TableOfContentsNavigation<TModel> : IRootNavigationItem<TModel, INavigationItem>, INavigationHomeAccessor, INavigationHomeProvider, IAssignableIslandNavigation, IAssignableNavigationTitle where TModel : class, IDocumentationFile
+public class TableOfContentsNavigation<TModel> : IRootNavigationItem<TModel, INavigationItem>, INavigationHomeAccessor, INavigationHomeProvider, IAssignableIslandNavigation, IAssignableNavigationTitle, IAssignablePageLayout where TModel : class, IDocumentationFile
 {
 	public TableOfContentsNavigation(
 		IDirectoryInfo tableOfContentsDirectory,
@@ -55,6 +55,7 @@ public class TableOfContentsNavigation<TModel> : IRootNavigationItem<TModel, INa
 
 	/// <inheritdoc />
 	public string? NavigationTitleOverride { get; set; }
+	public string? PageLayoutOverride { get; set; }
 
 	/// <inheritdoc />
 	public string NavigationTitle => NavigationTitleOverride ?? Index.NavigationTitle;

@@ -1,6 +1,8 @@
 {
   "fromFolder": {
-    "warnings": [],
+    "warnings": [
+      "Amend 'elasticsearch-9.3.0.amend-1.yaml' adds 'keep.yaml', which 'elasticsearch-9.3.0.yaml' already lists, so it appears twice. Delete it from the amend, or remove the first one with exclude-entries."
+    ],
     "bundles": [
       {
         "version": "9.3.0",
@@ -34,7 +36,9 @@
     ]
   },
   "fromContentInGivenOrder": {
-    "warnings": [],
+    "warnings": [
+      "Amend 'elasticsearch-9.3.0.amend-1.yaml' adds 'keep.yaml', which 'elasticsearch-9.3.0.yaml' already lists, so it appears twice. Delete it from the amend, or remove the first one with exclude-entries."
+    ],
     "bundles": [
       {
         "version": "9.3.0",

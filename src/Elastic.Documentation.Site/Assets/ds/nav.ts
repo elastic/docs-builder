@@ -66,7 +66,102 @@ export function initNav(scope: ParentNode = document) {
             })
 
             markCurrent(side)
+            bindGutter(side)
         })
+}
+
+// The gutter path: a lane left of the tree that runs from the top-level ancestor of the current page down to it, one dot
+// per ancestor. When an ancestor is folded the path stops at it, so the dot says where the current page is hidden.
+// A top-level current page has no path. Dots are mouse shortcuts to the ancestors; the links in the tree are what
+// keyboards and screen readers use, so the lane is hidden from both.
+export type GutterStop = {
+    link: HTMLAnchorElement
+    kind: 'ancestor' | 'folded' | 'current'
+}
+
+export function gutterPath(tree: Element): GutterStop[] {
+    const current = tree.querySelector<HTMLAnchorElement>(
+        'a.nav-tree__link[aria-current="page"]'
+    )
+    if (!current) return []
+
+    const ancestors: HTMLAnchorElement[] = []
+    const folded = new Set<HTMLAnchorElement>()
+    for (
+        let node = current.parentElement;
+        node && node !== tree;
+        node = node.parentElement
+    ) {
+        if (!node.classList.contains('nav-tree__group')) continue
+        const link = node.querySelector<HTMLAnchorElement>(
+            ':scope > .nav-tree__row > a.nav-tree__link'
+        )
+        if (!link || link === current) continue
+        ancestors.unshift(link)
+        if (toggleOf(node)?.checked === false) folded.add(link)
+    }
+    if (ancestors.length === 0) return []
+
+    const stops: GutterStop[] = []
+    for (const link of ancestors) {
+        if (folded.has(link)) return [...stops, { link, kind: 'folded' }]
+        stops.push({ link, kind: 'ancestor' })
+    }
+    return [...stops, { link: current, kind: 'current' }]
+}
+
+const laneHeight = 34
+
+export function drawGutter(side: Element) {
+    const scroller = side.querySelector<HTMLElement>('.nav-side__scroll')
+    const tree = side.querySelector('.nav-tree')
+    if (!scroller || !tree) return
+
+    scroller.querySelector(':scope > .nav-gutter')?.remove()
+    const stops = gutterPath(tree)
+    if (stops.length === 0) return
+
+    const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+    const rows = stops.map(({ link }) => {
+        const box = link.getBoundingClientRect()
+        return box.top - origin + Math.min(box.height, laneHeight) / 2
+    })
+
+    const lane = document.createElement('div')
+    lane.className = 'nav-gutter'
+    lane.setAttribute('aria-hidden', 'true')
+    if (stops.length > 1) {
+        const line = document.createElement('span')
+        line.className = 'nav-gutter__line'
+        line.style.top = `${rows[0]}px`
+        line.style.height = `${rows[rows.length - 1] - rows[0]}px`
+        lane.append(line)
+    }
+    stops.forEach(({ link, kind }, i) => {
+        const dot = document.createElement('a')
+        dot.className = `nav-gutter__dot nav-gutter__dot--${kind}`
+        dot.setAttribute('href', link.getAttribute('href') ?? '')
+        dot.tabIndex = -1
+        dot.style.top = `${rows[i]}px`
+        dot.title = link.textContent?.trim() ?? ''
+        lane.append(dot)
+    })
+    scroller.append(lane)
+}
+
+function bindGutter(side: HTMLElement) {
+    const draw = () => drawGutter(side)
+    // A folder opens with its own animation: draw once the rows have moved, then again as it settles.
+    side.addEventListener('change', (event) => {
+        if (!(event.target instanceof HTMLInputElement)) return
+        if (!event.target.matches('[data-nav-toggle]')) return
+        requestAnimationFrame(draw)
+        window.setTimeout(draw, 260)
+    })
+    const tree = side.querySelector('.nav-tree')
+    if (tree && typeof ResizeObserver !== 'undefined')
+        new ResizeObserver(draw).observe(tree)
+    draw()
 }
 
 export function markCurrent(side: ParentNode = document) {
@@ -80,12 +175,23 @@ export function markCurrent(side: ParentNode = document) {
         (a) =>
             normalize(new URL(a.href, window.location.href).pathname) === path
     )
+    const title = side.querySelector<HTMLAnchorElement>(
+        'a.nav-side__heading-link'
+    )
+    const titleIsCurrent =
+        !link &&
+        title !== null &&
+        normalize(new URL(title.href, window.location.href).pathname) === path
     // A page shown under another address, such as a preview, keeps the mark the server put on its own link.
-    if (!link) return
+    if (!link && !titleIsCurrent) return
 
-    tree.querySelectorAll('[aria-current="page"]').forEach((current) =>
+    side.querySelectorAll('[aria-current="page"]').forEach((current) =>
         current.removeAttribute('aria-current')
     )
+    if (!link) {
+        title?.setAttribute('aria-current', 'page')
+        return
+    }
     link.setAttribute('aria-current', 'page')
     openAncestors(link, tree)
 

@@ -1,0 +1,11 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Pages.ApiReference.ExpandAll.ExpandAllModel>
+@if (Model.Standalone)
+{
+	<div class="api-expand-standalone">
+		<button type="button" class="api-expand-toggle" data-api-expand-all>Expand all</button>
+	</div>
+}
+else
+{
+	<button type="button" class="api-expand-toggle" data-api-expand-all>Expand all</button>
+}

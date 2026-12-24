@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Net;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
@@ -9,6 +10,7 @@ using Elastic.Changelog.GitHub;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Testing;
 using FakeItEasy;
 using Nullean.Snapshots;
@@ -105,6 +107,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			    feature: ">feature"
 			    bug-fix: ">bug"
 			    breaking-change: ">breaking"
+			    deprecation: ">deprecation"
 			PIVOT_PRODUCTS
 			TOP_LEVEL
 			bundle:
@@ -122,10 +125,13 @@ public class BundleGitRefTests() : ChangelogTestBase()
 				    feature: ">feature"
 				    bug-fix: ">bug"
 				    breaking-change: ">breaking"
+				    deprecation: ">deprecation"
 				""".ReplaceLineEndings(
 					"\n"
 				),
-				mapTypes ? "  types:\n    feature: \">feature\"\n    bug-fix: \">bug\"\n    breaking-change: \">breaking\"" : "  # no types"
+				mapTypes
+					? "  types:\n    feature: \">feature\"\n    bug-fix: \">bug\"\n    breaking-change: \">breaking\"\n    deprecation: \">deprecation\""
+					: "  # no types"
 			)
 			.Replace("PLACEHOLDER", outputDir)
 			.Replace("PIVOT_PRODUCTS", pivotProducts)
@@ -417,6 +423,154 @@ public class BundleGitRefTests() : ChangelogTestBase()
 
 		result.Should().BeTrue();
 		A.CallTo(backports).MustNotHaveHappened();
+	}
+
+	[Test]
+	public async Task ProfileMode_LocalChangelogDirectoryDoesNotExist_FailsWithoutWritingABundle()
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, bundleExtra: "use_local_changelogs: true");
+		var missingDirectory = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelogs");
+
+		var service = Service(PoolHandler(), RangeService(100));
+		var input = new BundleChangelogsArguments
+		{
+			Profile = "promotion",
+			ProfileArgument = "2026-08-13",
+			Config = configPath,
+			Directory = missingDirectory,
+			StartGitRef = StartRef,
+			EndGitRef = EndRef
+		};
+
+		var result = await service.BundleChangelogs(Collector, input, TestContext.Current!.Execution.CancellationToken);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			warning {repo}/Guid_1/changelog.yml bundle.profiles.promotion.output_products is deprecated. Use 'product: <id>' instead.
+			error {repo}/Guid_2/changelogs Directory does not exist
+			"""
+			);
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public async Task ProfileMode_LocalEntryThatCannotBeRead_FailsNamingTheFileAndWritesNoBundle(Type failure)
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, bundleExtra: "use_local_changelogs: true");
+		var directory = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelogs");
+		FileSystem.Directory.CreateDirectory(directory);
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		foreach (var name in new[] { "100.yaml", "200.yaml", "300.yaml" })
+			await FileSystem.File.WriteAllTextAsync(FileSystem.Path.Join(directory, name), PoolEntryByName, ct);
+		var unreadable = FileSystem.Path.Join(directory, "200.yaml");
+
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+		var service = new ChangelogBundlingService(
+			LoggerFactory,
+			fileSystem,
+			ConfigurationContext,
+			Fetcher(PoolHandler()),
+			A.Fake<IGitHubPrService>(),
+			RangeService(100)
+		);
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				Directory = directory,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef
+			},
+			ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("200.yaml") && d.Message.Contains("denied"));
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
+	}
+
+	[Test]
+	public async Task ProfileMode_LocalEntryThatFailsAfterDiscoveryRead_FailsNamingTheFileAndWritesNoBundle()
+	{
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir, bundleExtra: "use_local_changelogs: true");
+		var directory = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "changelogs");
+		FileSystem.Directory.CreateDirectory(directory);
+		var ct = TestContext.Current!.Execution.CancellationToken;
+		await FileSystem.File.WriteAllTextAsync(FileSystem.Path.Join(directory, "100.yaml"), PoolEntryByName, ct);
+		var unreadable = FileSystem.Path.Join(directory, "100.yaml");
+
+		// Discovery reads the file to tell entries from bundles; the file goes bad before the second read that collects its content.
+		var reads = 0;
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).ReturnsLazily(
+			call => ++reads == 1
+				? FileSystem.File.ReadAllTextAsync(unreadable, call.GetArgument<CancellationToken>(1))
+				: throw new IOException("disk")
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+		var service = new ChangelogBundlingService(
+			LoggerFactory,
+			fileSystem,
+			ConfigurationContext,
+			Fetcher(PoolHandler()),
+			A.Fake<IGitHubPrService>(),
+			RangeService(100)
+		);
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				Directory = directory,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef
+			},
+			ct
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("'100.yaml'") && d.Message.Contains("disk"));
+		FileSystem.Directory.GetFiles(outputDir, "*.yaml", SearchOption.AllDirectories).Should().BeEmpty();
 	}
 
 	[Test]
@@ -943,7 +1097,8 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		string topLevel,
 		string outputProduct,
 		Func<BundleChangelogsArguments, BundleChangelogsArguments>? configure = null,
-		bool mapTypes = true
+		bool mapTypes = true,
+		string? prBody = null
 	)
 	{
 		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
@@ -960,7 +1115,7 @@ public class BundleGitRefTests() : ChangelogTestBase()
 		_ = A.CallTo(() => prService.FetchPrInfoAsync(A<string>._, A<string?>._, A<string?>._, A<Cancel>._)).Returns(new GitHubPrInfo
 		{
 			Title = "Faster entity resolution",
-			Body = "## Release Note\nEntity resolution runs faster.",
+			Body = prBody ?? "## Release Note\nEntity resolution runs faster.",
 			Labels = [.. labels],
 			LinkedIssues = []
 		});
@@ -1218,6 +1373,323 @@ public class BundleGitRefTests() : ChangelogTestBase()
 			hint  1 pull request(s) of elastic/widget have no label that maps to a type and default to 'other'; the preview lists them.
 			"""
 			);
+	}
+
+	[Test]
+	public async Task InferredEntry_BreakingChangeMissingImpactAndAction_ReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, bundle) = await BundleSinglePr(
+			[">breaking"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeTrue();
+		bundle.Should().Contain("Faster entity resolution");
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction).Which.Number.Should().Be(300);
+	}
+
+	[Test]
+	public async Task InferredEntry_BreakingChangeWithImpactAndAction_DoesNotReportIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, _) = await BundleSinglePr(
+			[">breaking"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add },
+			prBody: "## Release Note\nEntity resolution runs faster.\n\n## Impact\nUsers of the old API.\n\n## Action\nMigrate to the new API.\n"
+		);
+
+		result.Should().BeTrue();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
+	public async Task InferredEntry_DeprecationMissingImpact_ReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+
+		var (result, _) = await BundleSinglePr(
+			[">deprecation"],
+			string.Empty,
+			KibanaProducts,
+			"cloud-serverless",
+			arguments => arguments with { OnPullRequestProblem = problems.Add }
+		);
+
+		result.Should().BeTrue();
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingDeprecationImpactAction);
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeMissingAction_ReportsIt()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+		var yaml =
+			"""
+			title: Remove the legacy API
+			type: breaking-change
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			impact: Callers of the legacy API.
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		problems.Should().ContainSingle(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeBarePrsReference_ReportsCanonicalUrl()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+		var yaml =
+			"""
+			title: Remove the legacy API
+			type: breaking-change
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			impact: Callers of the legacy API.
+			prs:
+			  - "300"
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		problems
+			.Should()
+			.ContainSingle(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction)
+			.Which
+			.Url
+			.Should()
+			.Be("https://github.com/elastic/widget/pull/300");
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeHiddenByFeatureId_DoesNotReportMissingImpactAction()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(outputDir);
+		var config = await FileSystem.File.ReadAllTextAsync(configPath, TestContext.Current!.Execution.CancellationToken);
+		await FileSystem.File.WriteAllTextAsync(
+			configPath,
+			config.Replace(
+				"output_products:",
+				"hide_features:\n        - hidden-feature\n      output_products:",
+				StringComparison.Ordinal
+			),
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var yaml =
+			"""
+			title: Hidden break
+			type: breaking-change
+			feature-id: hidden-feature
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeHiddenByFeatureIdFile_DoesNotReportMissingImpactAction()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var hideFile = FileSystem.Path.Join(outputDir, "hidden-features.txt");
+		await FileSystem.File.WriteAllTextAsync(hideFile, "hidden-feature\n", TestContext.Current!.Execution.CancellationToken);
+		var configPath = await WriteProfileConfig(outputDir);
+		var config = await FileSystem.File.ReadAllTextAsync(configPath, TestContext.Current!.Execution.CancellationToken);
+		await FileSystem.File.WriteAllTextAsync(
+			configPath,
+			config.Replace(
+				"output_products:",
+				$"hide_features:\n        - '{hideFile.Replace('\\', '/')}'\n      output_products:",
+				StringComparison.Ordinal
+			),
+			TestContext.Current!.Execution.CancellationToken
+		);
+		var yaml =
+			"""
+			title: Hidden break
+			type: breaking-change
+			feature-id: hidden-feature
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeTrue();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
+	}
+
+	[Test]
+	public async Task PoolEntry_BreakingChangeExcludedByBundleRules_DoesNotReportMissingImpactAction()
+	{
+		var problems = new List<GitRangePrProblem>();
+		var outputDir = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString());
+		FileSystem.Directory.CreateDirectory(outputDir);
+		var configPath = await WriteProfileConfig(
+			outputDir,
+			topLevel: """
+				rules:
+				  bundle:
+				    products:
+				      cloud-hosted:
+				        exclude_types: [breaking-change]
+				"""
+		);
+		var yaml =
+			"""
+			title: Remove the legacy API
+			type: breaking-change
+			products:
+			  - product: cloud-hosted
+			    target: 2026-08-13
+			impact: Callers of the legacy API.
+			""";
+		var handler = new StubHandler(req =>
+		{
+			var path = req.RequestUri!.AbsolutePath;
+			if (path.EndsWith("/registry.json", StringComparison.Ordinal))
+				return Json("""{ "schema_version": 1, "product": "widget", "bundles": [ { "file": "300.yaml" } ] }""");
+			if (path.EndsWith("300.yaml", StringComparison.Ordinal))
+				return Yaml(yaml);
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		var service = Service(handler, RangeService(300));
+
+		var result = await service.BundleChangelogs(
+			Collector,
+			new BundleChangelogsArguments
+			{
+				Profile = "promotion",
+				ProfileArgument = "2026-08-13",
+				Config = configPath,
+				StartGitRef = StartRef,
+				EndGitRef = EndRef,
+				OnPullRequestProblem = problems.Add
+			},
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		problems.Should().NotContain(p => p.Kind == PreviewProblemKind.MissingBreakingImpactAction);
 	}
 
 	[Test]

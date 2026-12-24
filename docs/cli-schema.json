@@ -74,7 +74,7 @@
           "name": "metadata-only",
           "type": "boolean",
           "required": false,
-          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
         },
         {
           "role": "flag",
@@ -174,7 +174,7 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Root directory of the documentation source. Defaults to cwd/docs.",
+          "summary": "Folder to search for docset.yml or _docset.yml: the folder itself, then its docs subfolder, then any subfolder. Defaults to the current folder.",
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -190,7 +190,7 @@
           "shortName": "o",
           "type": "string",
           "required": false,
-          "summary": "Destination for generated HTML. Defaults to .artifacts/html.",
+          "summary": "Destination for generated HTML. Defaults to .artifacts/docs/html in the git checkout of the documentation set.",
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -230,7 +230,7 @@
           "name": "metadata-only",
           "type": "boolean",
           "required": false,
-          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+          "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
         },
         {
           "role": "flag",
@@ -333,7 +333,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Root of the documentation source. Defaults to cwd/docs."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -388,7 +389,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation root. Defaults to cwd."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -698,8 +700,11 @@
         {
           "role": "flag",
           "name": "path",
+          "shortName": "p",
           "type": "string",
-          "required": false
+          "required": false,
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -778,7 +783,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation root. Defaults to cwd."
+          "summary": "Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+          "hidden": true
         },
         {
           "role": "flag",
@@ -837,7 +843,8 @@
           "shortName": "p",
           "type": "string",
           "required": false,
-          "summary": "Documentation source directory. Defaults to the cwd/docs folder.",
+          "summary": "Documentation source directory. Folder to search for docset.yml or _docset.yml: the folder itself, then its docs subfolder, then any subfolder. Defaults to the current folder.",
+          "hidden": true,
           "validations": [
             {
               "kind": "rejectSymbolicLinks"
@@ -1248,7 +1255,7 @@
               "name": "metadata-only",
               "type": "boolean",
               "required": false,
-              "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set."
+              "summary": "Write only metadata files; skip HTML generation. Ignored when --exporters is also set, and a warning says so."
             },
             {
               "role": "flag",
@@ -1714,6 +1721,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to the built site. Defaults to .artifacts/docs/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -4988,7 +4996,8 @@
                       "type": "string",
                       "required": false,
                       "summary": "Directory that receives the generated entry before it is packaged",
-                      "defaultValue": ".artifacts/changelog-staging"
+                      "defaultValue": ".artifacts/changelog-staging",
+                      "hidden": true
                     },
                     {
                       "role": "flag",
@@ -4996,7 +5005,8 @@
                       "type": "string",
                       "required": false,
                       "summary": "Directory that receives the packaged entry and metadata.json",
-                      "defaultValue": ".artifacts/changelog-artifact"
+                      "defaultValue": ".artifacts/changelog-artifact",
+                      "hidden": true
                     },
                     {
                       "role": "flag",
@@ -5294,6 +5304,7 @@
             "type": "string",
             "required": false,
             "summary": "Output directory for the built portal. Defaults to .artifacts/codex/.",
+            "hidden": true,
             "validations": [
               {
                 "kind": "rejectSymbolicLinks"
@@ -5394,6 +5405,7 @@
               "type": "string",
               "required": false,
               "summary": "Output directory. Defaults to .artifacts/codex/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -5875,6 +5887,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to the portal output. Defaults to .artifacts/codex/docs/.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -6392,6 +6405,7 @@
               "type": "string",
               "required": false,
               "summary": "Path to links.json. Defaults to .artifacts/docs/html/links.json.",
+              "hidden": true,
               "validations": [
                 {
                   "kind": "rejectSymbolicLinks"
@@ -6413,7 +6427,8 @@
               "shortName": "p",
               "type": "string",
               "required": false,
-              "summary": "Root of the documentation source. Defaults to cwd."
+              "summary": "Folder that --file is resolved against. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.",
+              "hidden": true
             },
             {
               "role": "flag",
@@ -6960,7 +6975,8 @@
               "name": "output-dir",
               "type": "string",
               "required": false,
-              "summary": "Directory for the bundle file. Defaults to ./bundles."
+              "summary": "Directory for the bundle file. Defaults to ./bundles.",
+              "hidden": true
             },
             {
               "role": "flag",
@@ -7103,7 +7119,7 @@
               ],
               "name": "bundle",
               "summary": "Generate the changelog bundles of everything the preview site shows.",
-              "notes": "The DRA products are bundled like release unified bundle preview, for the next patch and minor versions.\n\n\n\nEach serverless service (Kibana, Elasticsearch, and the Elastic Cloud Hosted frontend-adminconsole) is bundled twice,\nas the commits since the version in production: up to the version on its staging slice (staging), and up to the head\nof its base branch (edge). A release without changes has no bundle. The bundles are written to the folder of the\nproduct of the service: cloud-serverless for Kibana and Elasticsearch, cloud-hosted for the hosted service.\n\n\n\nA pull request that lacks a product or area label that the repository requires is bundled anyway, under the product of the bundle\nprofile, and not an error. It is listed, with the labels to add, in _diagnostics/preview-problems.json in the output\nfolder, which release preview build turns into a diagnostics page. So is a pull request without a type label.\nA pull request of a private repository is listed by repository and number only.\nA run limited by --products or --services replaces the problems of the bundles it refreshed, and keeps the rest.\n\n\nRequires GITHUB_TOKEN with read access to elastic/serverless-gitops and the repositories of the services.",
+              "notes": "The DRA products are bundled like release unified bundle preview, for the next patch and minor versions.\n\n\n\nEach serverless service (Kibana, Elasticsearch, and the Elastic Cloud Hosted frontend-adminconsole) is bundled twice,\nas the commits since the version in production: up to the version on its staging slice (staging), and up to the head\nof its base branch (edge). A release without changes has no bundle. The bundles are written to the folder of the\nproduct of the service: cloud-serverless for Kibana and Elasticsearch, cloud-hosted for the hosted service.\n\n\n\nA pull request that lacks a product or area label that the repository requires is bundled anyway, under the product of the bundle\nprofile, and not an error. It is listed, with the labels to add, in _diagnostics/preview-problems.json in the output\nfolder, which release preview build turns into a diagnostics page. So is a pull request without a type label, and a\nbreaking change or deprecation that is missing Impact or Action.\nA pull request of a private repository is listed by repository and number only.\nA run limited by --products or --services replaces the problems of the bundles it refreshed, and keeps the rest.\n\n\nRequires GITHUB_TOKEN with read access to elastic/serverless-gitops and the repositories of the services.",
               "usage": "docs-builder release preview bundle [options]",
               "examples": [],
               "parameters": [

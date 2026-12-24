@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Elastic.Changelog.Bundling;
@@ -56,9 +57,12 @@ public sealed class ServerlessBundler(
 	IDiagnosticsCollector collector,
 	IConfigurationContext configurationContext,
 	HttpClient http,
-	ChangelogCache? cache = null
+	ChangelogCache? cache = null,
+	IFileSystem? fileSystem = null,
+	ChangelogBundlingService? bundlingService = null
 )
 {
+	private readonly IFileSystem _fileSystem = fileSystem ?? new FileSystem();
 	private readonly ILogger _logger = logFactory.CreateLogger<ServerlessBundler>();
 
 	public async Task<ServerlessBundleResult> BundleAsync(ServerlessBundleRequest request, Cancel ctx)
@@ -144,7 +148,7 @@ public sealed class ServerlessBundler(
 
 		var output = request.OutputDirectory;
 		var tempConfig = Path.Join(output.FullName, $"changelog-config-{repository}-{endRef[..Math.Min(8, endRef.Length)]}.yml");
-		await File.WriteAllTextAsync(tempConfig, changelogYaml, ctx);
+		await _fileSystem.File.WriteAllTextAsync(tempConfig, changelogYaml, ctx);
 		try
 		{
 			var paths = new List<string>();
@@ -176,12 +180,13 @@ public sealed class ServerlessBundler(
 				endRef,
 				svc.Profile
 			);
-			var bundleService = new ChangelogBundlingService(
-				logFactory,
-				ChangelogFileSystem.FromWorkingDirectory(extraRoots: [output.FullName]),
-				configurationContext,
-				cache: cache
-			);
+			var bundleService = bundlingService
+				?? new ChangelogBundlingService(
+					logFactory,
+					ChangelogFileSystem.FromWorkingDirectory(fileSystem, extraRoots: [output.FullName]),
+					configurationContext,
+					cache: cache
+				);
 			var success = await bundleService.BundleChangelogs(collector, arguments, ctx);
 			if (success && request.ShortRefOf is { } shortRefOf)
 				return new ServerlessBundleResult(true, [.. paths.Select(path => AddShortRef(path, shortRefOf))]);
@@ -189,16 +194,16 @@ public sealed class ServerlessBundler(
 		}
 		finally
 		{
-			File.Delete(tempConfig);
+			_fileSystem.File.Delete(tempConfig);
 		}
 	}
 
 	// A bundle is named {repo}-{product}-{date}. The short ref of the promotion keeps two promotions on one day apart.
-	private static string AddShortRef(string path, string serviceVersion)
+	private string AddShortRef(string path, string serviceVersion)
 	{
 		var target = Path.Join(Path.GetDirectoryName(path), ServerlessPromotion.WithShortRef(Path.GetFileName(path), serviceVersion));
 		if (target != path)
-			File.Move(path, target, overwrite: true);
+			_fileSystem.File.Move(path, target, overwrite: true);
 		return target;
 	}
 

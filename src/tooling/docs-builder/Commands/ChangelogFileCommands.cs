@@ -79,8 +79,8 @@ internal sealed class ChangelogFileCommands(
 		string? prLabels = null,
 		string? headRef = null,
 		string? headSha = null,
-		string stagingDir = ".artifacts/changelog-staging",
-		string outputDir = ".artifacts/changelog-artifact",
+		[Hidden(Schema = true)] string stagingDir = ".artifacts/changelog-staging",
+		[Hidden(Schema = true)] string outputDir = ".artifacts/changelog-artifact",
 		bool stripTitlePrefix = false,
 		bool? isFork = null,
 		bool? canCommit = null,
@@ -95,6 +95,7 @@ internal sealed class ChangelogFileCommands(
 		var (resolvedOwner, resolvedRepo, repoRoot) = ResolveOwnerRepo(owner, repo, environmentVariables);
 		var configPath = config?.FullName ?? FileSystem.Path.Join(repoRoot, "docs", "changelog.yml");
 		var pr = await new PrCheckContextResolver(new GitHubPrService(logFactory), environmentVariables, new FileSystem()).ResolveAsync(
+			collector,
 			prNumber,
 			resolvedOwner,
 			resolvedRepo,
@@ -126,15 +127,18 @@ internal sealed class ChangelogFileCommands(
 			? await ChangelogPrBodyReader.ReadAsync(prBodyFile, collector, evaluateFs, ctx)
 			: environmentVariables.GetEnvironmentVariable("PR_BODY") ?? pr.Body;
 
-		var bundleConfig = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
+		var bundleLoad = await new ChangelogConfigurationLoader(logFactory, configurationContext, FileSystem).LoadChangelogConfiguration(
 			collector,
 			configPath,
 			ctx
 		);
+		// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+		if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+			return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig?.Bundle?.Repo);
-		var entryRepo = bundleConfig?.Bundle?.Repo;
-		var entryOwner = bundleConfig?.Bundle?.Owner ?? "elastic";
+		BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, configPath, bundleConfig.Bundle?.Repo);
+		var entryRepo = bundleConfig.Bundle?.Repo;
+		var entryOwner = bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 		var state = new ChangelogFileGenerateState
@@ -296,7 +300,7 @@ internal sealed class ChangelogFileCommands(
 
 		var args = new GithubDecisionArguments { MetadataPath = metadata, CommitOutcome = commitOutcome, CommittedFile = committedFile };
 
-		serviceInvoker.AddCommand(service, args, static async (s, _, state, ctx) => await s.RecordDecision(state, ctx));
+		serviceInvoker.AddCommand(service, args, static async (s, collector, state, ctx) => await s.RecordDecision(collector, state, ctx));
 
 		return await serviceInvoker.InvokeAsync(ctx);
 	}

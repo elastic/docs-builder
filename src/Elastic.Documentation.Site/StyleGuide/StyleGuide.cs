@@ -26,6 +26,8 @@ using Elastic.Documentation.Site.Components.Forms.Switch;
 using Elastic.Documentation.Site.Components.Forms.TextField;
 using Elastic.Documentation.Site.Components.Navigation.Breadcrumb;
 using Elastic.Documentation.Site.Components.Navigation.DocsBar;
+using Elastic.Documentation.Site.Components.Navigation.Finder;
+using Elastic.Documentation.Site.Components.Navigation.IdentityMenu;
 using Elastic.Documentation.Site.Components.Navigation.LinkMenu;
 using Elastic.Documentation.Site.Components.Navigation.NavSide;
 using Elastic.Documentation.Site.Components.Navigation.PageActions;
@@ -36,11 +38,17 @@ using Elastic.Documentation.Site.Components.Overlays.AskAi;
 using Elastic.Documentation.Site.Components.Overlays.Flyout;
 using Elastic.Documentation.Site.Components.Overlays.SearchDialog;
 using Elastic.Documentation.Site.Components.Overlays.Toast;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ExpandAll;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.Privileges;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.SectionLinks;
 using Elastic.Documentation.Site.Components.Pages.SearchPage;
 using Elastic.Documentation.Site.Components.Primitives.AppliesBadge;
 using Elastic.Documentation.Site.Components.Primitives.AppliesPopover;
 using Elastic.Documentation.Site.Components.Primitives.Badge;
 using Elastic.Documentation.Site.Components.Primitives.Button;
+using Elastic.Documentation.Site.Components.Primitives.CopyButton;
 using Elastic.Documentation.Site.Components.Primitives.Kbd;
 using Elastic.Documentation.Site.Components.Primitives.Link;
 using Elastic.Documentation.Site.Components.Primitives.Method;
@@ -159,10 +167,22 @@ public static class StyleGuideCatalog
 		),
 		new("badges", "Labels and badges", "Components", "Status and tag badges, HTTP methods, applies-to badges and keyboard keys."),
 		new(
+			"api",
+			"API reference",
+			"Components",
+			"The pieces of the API pages: the facts beside the intro, and the rest as they are built."
+		),
+		new(
 			"previews",
 			"Page previews",
 			"Previews",
 			"Whole pages of the isolated, assembler and Codex builds, rendered with placeholder content."
+		),
+		new(
+			UiStateCatalog.StatesPage,
+			"All states",
+			"Previews",
+			"Every page, component example, layout and preview the UI exposes, each with its own address, with the design system on and off."
 		)
 	];
 
@@ -181,7 +201,16 @@ public static class StyleGuideCatalog
 			ChipExamples.Chips,
 			SegmentedExamples.Segmenteds,
 			FilterBarExamples.FilterBars,
-			SplitButtonExamples.SplitButtons
+			SplitButtonExamples.SplitButtons,
+			CopyButtonExamples.Buttons
+		],
+		["api"] =
+		[
+			RailFactsExamples.Facts,
+			ParamSummaryExamples.Summaries,
+			ExpandAllExamples.Toggles,
+			PrivilegesExamples.Privileges,
+			SectionLinksExamples.Bars
 		],
 		["content"] = [],
 		["chrome"] =
@@ -191,6 +220,7 @@ public static class StyleGuideCatalog
 			DeploymentInfoExamples.Deployments,
 			DocsBarExamples.Bars,
 			LinkMenuExamples.Menus,
+			IdentityMenuExamples.Menus,
 			SiteFooterExamples.Footers,
 			DiagnosticsPanelExamples.Panels
 		],
@@ -202,7 +232,14 @@ public static class StyleGuideCatalog
 			CtaCardExamples.Ctas,
 			FeedbackExamples.Feedbacks
 		],
-		["search"] = [SearchFieldExamples.Searches, SearchDialogExamples.Dialogs, PageJumperExamples.Jumpers, SearchPageExamples.Pages],
+		["search"] =
+		[
+			SearchFieldExamples.Searches,
+			FinderExamples.Finders,
+			SearchDialogExamples.Dialogs,
+			PageJumperExamples.Jumpers,
+			SearchPageExamples.Pages
+		],
 		["feedback"] =
 		[
 			AskAiExamples.Assistants,
@@ -271,7 +308,9 @@ public static class StyleGuideCatalog
 		if (page is null)
 			return null;
 
-		var model = new StyleGuideViewModel { Page = page, Pages = Pages, Static = staticUrl, Offline = offline };
+		// The states page links to routes only the dev server has, so an exported copy leaves it out.
+		var pages = offline ? Pages.Where(p => p.Slug != UiStateCatalog.StatesPage).ToList() : Pages;
+		var model = new StyleGuideViewModel { Page = page, Pages = pages, Static = staticUrl, Offline = offline };
 		using var writer = new StringWriter();
 		if (ComponentPages.TryGetValue(page.Slug, out var sections))
 		{
@@ -313,6 +352,9 @@ public static class StyleGuideCatalog
 				break;
 			case "previews":
 				await Previews.Create(model).RenderAsync(writer, cancellationToken: ctx);
+				break;
+			case UiStateCatalog.StatesPage:
+				await States.Create(model).RenderAsync(writer, cancellationToken: ctx);
 				break;
 			case "decisions":
 				await Decisions.Create(model).RenderAsync(writer, cancellationToken: ctx);

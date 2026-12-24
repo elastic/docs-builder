@@ -20,6 +20,7 @@ internal static class PreviewSamples
 		  - file: landing.md
 		  - file: archive.md
 		  - file: not-found.md
+		  - file: search.md
 		  - folder: guides
 		    children:
 		      - file: index.md
@@ -54,6 +55,14 @@ internal static class PreviewSamples
 		---
 
 		# Archive
+		""";
+
+	public const string Search = """
+		---
+		layout: full-search
+		---
+
+		# Search
 		""";
 
 	public const string NotFound = """

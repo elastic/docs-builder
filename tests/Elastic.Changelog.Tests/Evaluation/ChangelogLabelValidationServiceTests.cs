@@ -8,6 +8,7 @@ using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Tests.Changelogs;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Testing;
 using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Evaluation;
@@ -52,7 +53,7 @@ public class ChangelogLabelValidationServiceTests() : ChangelogTestBase()
 	private async Task<GithubDecisionMetadata?> ReadMetadata()
 	{
 		var reader = new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem);
-		return await reader.ReadAsync(MetadataPath, CancellationToken.None);
+		return (await reader.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
 	}
 
 	private ChangelogLabelValidationService CreateService(IEnvironmentVariables? env = null) =>

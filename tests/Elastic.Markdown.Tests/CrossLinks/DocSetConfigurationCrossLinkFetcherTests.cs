@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Loading;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
@@ -99,6 +100,28 @@ public class DocSetConfigurationCrossLinkFetcherTests
 		fetched.FetchFailures.Keys.Should().BeEquivalentTo(["alpha", "beta"]);
 		fetched.FetchFailures.Values.Should().AllBeOfType<RegistryUnavailable>().And.OnlyContain(failure => failure.Reason == "offline");
 		new CrossLinkResolver(fetched).Resolve(new Uri("alpha://index.md", UriKind.Absolute)).ResolvedUri().Should().NotBeNull();
+	}
+
+	/// <summary>
+	/// Law: the registry hints of a build are those of the repositories it declares. The registry holds every repository, so a legacy entry of one this
+	/// build never reads would add the same hint to every build.
+	/// </summary>
+	[Test]
+	[Arguments("alpha", false)]
+	[Arguments("zeta", true)]
+	public async Task FetchCrossLinks_ALegacyRegistryEntry_IsHintedOnlyWhenTheBuildDeclaresItsRepository(string declared, bool hinted)
+	{
+		var registry = RegistryOf("alpha", "zeta");
+		registry.Repositories["zeta"]["main"] = registry.Repositories["zeta"]["main"] with
+		{
+			GitReference = LinkRegistryEntry.UnknownGitReference
+		};
+		var reader = new FakeReader(() => registry, LinksOf);
+
+		var fetched = await FetchAsync(Configuration(declared), reader);
+
+		fetched.LinkHints.Select(h => h.RuleId).Contains(LinkRegistryConstraints.Ids.RegistryEntryGitRefKnown).Should().Be(hinted);
+		fetched.LinkHints.Should().OnlyContain(h => h.Severity == Severity.Hint);
 	}
 
 	[Test]

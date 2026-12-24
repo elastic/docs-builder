@@ -30,7 +30,8 @@ public sealed record ChangelogConfigurationInCatalog(
 /// product ids while reading, since it normalizes them and only it still sees the authored spelling; the product rules
 /// here hold a configuration built any other way to the same standard.
 /// </summary>
-[Constraints<ChangelogConfigurationInCatalog>]
+// Not nested: the product catalog's own set runs when products.yml is read; running it here would add its findings to every changelog.yml.
+[Constraints<ChangelogConfigurationInCatalog>(ValidateNested = false)]
 public static partial class ChangelogConfigurationConstraints
 {
 	private static readonly string BreakingChange = ChangelogEntryType.BreakingChange.ToStringFast(true);
@@ -169,6 +170,100 @@ public static partial class ChangelogConfigurationConstraints
 			$"filename: '{strategy.ToStringFast(true)}' is no longer supported. Changelog entries are keyed by PR number; for items with no PR use 'release note'."
 	).Describe("Changelog entries are keyed by pull request.");
 
+	public static readonly Constraint<ChangelogConfigurationInCatalog> PivotLabelUnique = Constraints<ChangelogConfigurationInCatalog>
+		.Consistent(
+			LabelMappings,
+			x => (x.Section, x.Label),
+			x => x.Owner,
+			new SectionLabelComparer(),
+			StringComparer.Ordinal,
+			describe: (key, owners) =>
+				$"Label '{key.Label}' is mapped in {key.Section} to {string.Join(", ", owners.Select(o => $"'{o}'"))}; only the last one wins."
+		)
+		.WithSeverity(Severity.Warning)
+		.Describe(
+			"R13: A label is mapped to one pivot type, one pivot product and one pivot feature; mapped twice, the last wins (areas allow many)."
+		);
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> BundleRuleTypesAndAreasKnown = Constraints<ChangelogConfigurationInCatalog>
+		.Each(BundleRuleTypeAndAreaReferences, (m, r) => r.IsType ? UnknownBundleRuleType(r) : UnknownBundleRuleArea(m, r))
+		.WithSeverity(Severity.Warning)
+		.Describe(
+			"R17: A type in rules.bundle is a changelog entry type, and an area is one of pivot.areas when the pivot lists areas; anything else never matches an entry."
+		);
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> OutputDirectoryNotFile = Constraints<ChangelogConfigurationInCatalog>.Each(
+		OutputDirectories,
+		d => IsYamlFilePath(d.Directory)
+			? d.Profile is null
+				? $"bundle.output_directory '{d.Directory}' must be a directory, not a file path. The bundle file name is derived by convention."
+				: $"Profile '{d.Profile}': 'output_directory' must be a directory, not a file path. The bundle file name is derived by convention as '{{repo}}-{{product}}-{{version}}.yaml'. " +
+					"To choose a folder, set output_directory the same way option-mode --output does when it is a directory."
+			: null
+	).Describe("R26: A bundle output_directory is a directory, not a .yml or .yaml file path.");
+
+	public static readonly Constraint<ChangelogConfigurationInCatalog> ProfilePrimaryProductUnique = Constraints<ChangelogConfigurationInCatalog>.Unique(
+		m => Profiles(m).Select(kv => (Name: kv.Key, Product: PrimaryProduct(kv.Value))).Where(p => !string.IsNullOrWhiteSpace(p.Product)),
+		p => p.Product!,
+		StringComparer.OrdinalIgnoreCase,
+		describeGroup: (
+			product,
+			profiles
+		) => $"Profiles '{string.Join("', '", profiles.Select(p => p.Name).Order(StringComparer.Ordinal))}' all resolve to the same '{{repo}}-{product}-{{version}}.yaml' bundle target for any given version. " +
+			"Bundle names are derived by convention from the authoring repo and the profile's primary output product, so each profile must target a distinct product."
+	).Describe("R29: No two bundle profiles share a primary product, since the bundle file name is derived from it.");
+
+#pragma warning disable CS0618 // the rules read the obsolete profile fields
+	private static IEnumerable<(string? Profile, string? Directory)> OutputDirectories(ChangelogConfigurationInCatalog m)
+	{
+		yield return (null, m.Configuration.Bundle?.OutputDirectory);
+		foreach (var (name, profile) in Profiles(m))
+			yield return (name, profile.OutputDirectory);
+	}
+
+	private static bool IsYamlFilePath(string? path) =>
+		!string.IsNullOrWhiteSpace(path)
+			&& (path.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".yml", StringComparison.OrdinalIgnoreCase));
+
+	// The primary product is `product`, else the first product id of the (deprecated) output_products or the products pattern.
+	private static string? PrimaryProduct(BundleProfile profile)
+	{
+		if (!string.IsNullOrWhiteSpace(profile.Product))
+			return profile.Product;
+		var pattern = profile.OutputProducts ?? profile.Products;
+		if (string.IsNullOrWhiteSpace(pattern))
+			return null;
+		var group = pattern.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+		var id = group?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+		return !string.IsNullOrWhiteSpace(id) && id != "*" ? id : null;
+	}
+#pragma warning restore CS0618
+
+	private static string[] SplitLabels(string? labels) =>
+		labels?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
+	private static IEnumerable<(string Section, string Owner, string Label)> LabelMappings(ChangelogConfigurationInCatalog m) =>
+		m.Configuration.Pivot is not { } pivot
+			? []
+			: Mappings("pivot.types", (pivot.Types ?? []).Select(kv => (Owner: kv.Key, kv.Value?.Labels)))
+				.Concat(Mappings("pivot.products", (pivot.Products ?? []).Select(kv => (Owner: kv.Key, Labels: kv.Value))))
+				.Concat(Mappings("pivot.features", (pivot.Features ?? []).Select(kv => (Owner: kv.Key, Labels: kv.Value))));
+
+	private static IEnumerable<(string Section, string Owner, string Label)> Mappings(
+		string section,
+		IEnumerable<(string Owner, string? Labels)> items
+	) => items.SelectMany(i => SplitLabels(i.Labels).Select(label => (section, i.Owner, label)));
+
+	// A label is the same label whatever its case, within one section.
+	private sealed class SectionLabelComparer : IEqualityComparer<(string Section, string Label)>
+	{
+		public bool Equals((string Section, string Label) x, (string Section, string Label) y) =>
+			x.Section == y.Section && string.Equals(x.Label, y.Label, StringComparison.OrdinalIgnoreCase);
+
+		public int GetHashCode((string Section, string Label) key) =>
+			HashCode.Combine(key.Section, StringComparer.OrdinalIgnoreCase.GetHashCode(key.Label));
+	}
+
 	private static IReadOnlyDictionary<string, TypeEntry?> PivotTypes(ChangelogConfigurationInCatalog m) =>
 		m.Configuration.Pivot?.Types ?? [];
 
@@ -238,6 +333,55 @@ public static partial class ChangelogConfigurationConstraints
 			foreach (var id in ProductIds(rule.IncludeProducts))
 				yield return ($"rules.bundle.products.{product}.include_products", id, false);
 		}
+	}
+
+	// Every type and area a rules.bundle blocker names, global and per product. A type need not be a key of pivot.types: entries
+	// made from a GitHub release carry any entry type (`other` for sections the pivot does not map), so only the type itself is checked.
+	private static IEnumerable<(string Path, string Value, bool IsType)> BundleRuleTypeAndAreaReferences(ChangelogConfigurationInCatalog m)
+	{
+		if (BundleRules(m) is not { } rules)
+			yield break;
+		foreach (var reference in BlockerReferences("rules.bundle", rules.Blocker))
+			yield return reference;
+		foreach (var (product, rule) in rules.ByProduct ?? new Dictionary<string, BundlePerProductRule>())
+		{
+			foreach (var reference in BlockerReferences($"rules.bundle.products.{product}", rule.Blocker))
+				yield return reference;
+		}
+	}
+
+	private static IEnumerable<(string Path, string Value, bool IsType)> BlockerReferences(string path, PublishBlocker? blocker)
+	{
+		var typesKey = blocker?.TypesMode == FieldMode.Include ? "include_types" : "exclude_types";
+		var areasKey = blocker?.AreasMode == FieldMode.Include ? "include_areas" : "exclude_areas";
+		foreach (var type in blocker?.Types ?? [])
+			yield return ($"{path}.{typesKey}", type, true);
+		foreach (var area in blocker?.Areas ?? [])
+			yield return ($"{path}.{areasKey}", area, false);
+	}
+
+	// The blocker compares the written text with the entry's type name, so only the display names match: `bugfix` is the enum member but never `bug-fix`.
+	private static string? UnknownBundleRuleType((string Path, string Value, bool IsType) reference)
+	{
+		var types = ChangelogEntryTypeValues();
+		return types.Contains(reference.Value, StringComparer.OrdinalIgnoreCase)
+			? null
+			: $"{reference.Path}: '{reference.Value}' is not a changelog entry type, so it never matches an entry. Valid types: {string.Join(", ", types)}";
+	}
+
+	private static string[] ChangelogEntryTypeValues() =>
+		[
+			.. ChangelogConfiguration.DefaultTypes.Where(
+				t => !t.Equals(ChangelogEntryType.Invalid.ToStringFast(true), StringComparison.Ordinal)
+			)
+		];
+
+	private static string? UnknownBundleRuleArea(ChangelogConfigurationInCatalog m, (string Path, string Value, bool IsType) reference)
+	{
+		var areas = Keys(m.Configuration.Pivot?.Areas).ToArray();
+		return areas.Length == 0 || areas.Contains(reference.Value, StringComparer.OrdinalIgnoreCase)
+			? null
+			: $"{reference.Path}: '{reference.Value}' is not in pivot.areas, so it never matches an entry. Areas: {string.Join(", ", areas)}";
 	}
 
 	private static IEnumerable<string> ProductIds(IReadOnlyList<string>? ids) => ids ?? [];

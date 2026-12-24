@@ -37,10 +37,10 @@ public sealed record ApiVersionSwitcherItem(string Moniker, string Label, string
 }
 
 public record ApiRenderContext(
-	BuildContext BuildContext,
+	ISiteRenderSettings Settings,
 	OpenApiDocument Model,
 	StaticFileContentHashProvider StaticFileContentHashProvider
-) : RenderContext<OpenApiDocument>(BuildContext, Model)
+)
 {
 	public required string NavigationHtml { get; init; }
 	public required INavigationItem CurrentNavigation { get; init; }
@@ -92,7 +92,7 @@ public record ApiRenderContext(
 	public string CanonicalUrl(string pageUrl)
 	{
 		var path = ApiPageTypes.CanonicalPath(PageType, pageUrl, CurrentNavigation.NavigationRoot.Url, VersionlessRootUrl).TrimEnd('/');
-		return UrlPath.MakeAbsolute(BuildContext.CanonicalBaseUrl, path)?.TrimEnd('/') ?? path;
+		return UrlPath.MakeAbsolute(Settings.CanonicalBaseUrl, path)?.TrimEnd('/') ?? path;
 	}
 
 	/// <summary>Product bound to this API key, or <see langword="null"/> on the combined catalog.</summary>

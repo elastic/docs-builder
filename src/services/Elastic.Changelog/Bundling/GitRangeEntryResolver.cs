@@ -50,12 +50,12 @@ public record GitRangeEntryResolutionOptions
 	public Action<GitRangePrProblem>? OnProblem { get; init; }
 }
 
-/// <summary>A pull request of a commit range whose labels leave its release note in the wrong place.</summary>
+/// <summary>A pull request of a commit range whose labels leave its release note in the wrong place, or whose breaking change or deprecation is missing Impact or Action.</summary>
 /// <param name="Number">Pull request number.</param>
 /// <param name="Url">Pull request URL.</param>
 /// <param name="Title">Pull request title.</param>
 /// <param name="Kind">What is missing.</param>
-/// <param name="Labels">The labels that would fix it, comma separated.</param>
+/// <param name="Labels">The labels that would fix it, comma separated. Empty for missing Impact or Action.</param>
 public record GitRangePrProblem(int Number, string Url, string Title, PreviewProblemKind Kind, string Labels);
 
 /// <summary>How a pull request's changelog entry was sourced for a commit-range bundle.</summary>
@@ -516,11 +516,6 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		return (Row(pr, kind, fileName), entry, false);
 	}
 
-	/// <summary>
-	/// The products of a pull request from the configuration, in the order <c>changelog add</c> uses: the products its
-	/// labels map to and imply (<paramref name="labelProducts"/>), else <c>products.default</c>, else the
-	/// concrete (non-wildcard) fallback products from the profile/CLI. Empty when none applies.
-	/// </summary>
 	private static void ReportProblem(
 		GitRangeEntryResolutionOptions options,
 		CommitRangePullRequest pr,
@@ -529,6 +524,11 @@ public class GitRangeEntryResolver(IPullRequestSummaryProvider summaries, Decisi
 		IEnumerable<string>? labels
 	) => options.OnProblem?.Invoke(new GitRangePrProblem(pr.Number, pr.Url, summary.Title, kind, string.Join(", ", labels ?? [])));
 
+	/// <summary>
+	/// The products of a pull request from the configuration, in the order <c>changelog add</c> uses: the products its
+	/// labels map to and imply (<paramref name="labelProducts"/>), else <c>products.default</c>, else the
+	/// concrete (non-wildcard) fallback products from the profile/CLI. Empty when none applies.
+	/// </summary>
 	private static List<ProductArgument> ResolveProductsFromConfiguration(
 		List<ProductArgument> labelProducts,
 		ChangelogConfiguration? config,

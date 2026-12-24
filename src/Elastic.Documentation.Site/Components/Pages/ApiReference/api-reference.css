@@ -33,7 +33,7 @@
 	border: 0;
 	background-color: transparent;
 	color: var(--color-heading);
-	font-weight: 400;
+	font-weight: var(--weight-regular);
 	text-decoration: none;
 	cursor: default;
 }
@@ -91,7 +91,7 @@
 	padding: 0.1875rem 0.625rem 0.1875rem 0.1875rem;
 	border-radius: 0.625rem;
 	color: var(--color-heading);
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	font-weight: 300;
 	line-height: 1.25rem;
 	overflow-wrap: anywhere;
@@ -100,8 +100,8 @@
 /* The first route is the one to read; the alternates below it are compact and muted. */
 .api-page-intro .api-url-listing > li:first-child .api-url {
 	padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-	font-size: 1rem;
-	font-weight: 400;
+	font-size: var(--text-base);
+	font-weight: var(--weight-regular);
 	line-height: 1.375rem;
 }
 
@@ -131,17 +131,11 @@
 	gap: var(--space-4);
 }
 
-/* Operation / group page title — Figma APIs 10079:2802 */
+/* The page title is the docs page title (prose.css): same face, size and margin, so a page moves between docs and API without the title jumping. */
 .api-page-intro h1,
 #elastic-api-v3 h1 {
-	margin: 0;
+	margin-bottom: 0;
 	padding-top: 0;
-	color: var(--color-heading);
-	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 1.875rem;
-	font-weight: 600;
-	line-height: 2.25rem;
-	letter-spacing: 0;
 }
 
 .api-page-heading {
@@ -158,6 +152,11 @@
 	min-width: 0;
 }
 
+/* The rail is a docs rail (layout.css: sticky, level with the title); its cards shrink to the width the column handle sets. */
+.layout__rail.api-page-rail > * {
+	min-width: 0;
+}
+
 /* Docs reading measure (--max-text-width): group-page intros and the product landing text. */
 .docs-measure {
 	max-width: var(--max-text-width);
@@ -165,15 +164,12 @@
 
 .api-page-toolbar {
 	min-width: 0;
-	margin-bottom: calc(
-		var(--spacing) * 6
-	); /* docs h1 mt-6; API headings set margin: 0 */
 }
 
 .api-pages-nav-toggle {
 	display: inline-flex;
 	align-items: center;
-	margin: calc(var(--spacing) * 6) 0 12px; /* replaces .api-page-main pt-6 above the mobile toggle */
+	margin: calc(var(--spacing) * 6) 0 var(--space-3); /* replaces .api-page-main pt-6 above the mobile toggle */
 	padding: 0;
 	border: 0;
 	background: none;
@@ -199,11 +195,6 @@
 	align-items: flex-start;
 }
 
-.api-group .api-page-heading > h1 {
-	font-size: 1.5rem;
-	line-height: 2rem;
-}
-
 /* The group's intro is the page's lead: a step up from body text, a step quieter in color. */
 .api-group .api-tag-description {
 	margin-top: var(--space-3);
@@ -215,7 +206,7 @@
 .api-group-count {
 	margin: 0 0 var(--space-2);
 	color: var(--color-text-muted);
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	line-height: 1.25rem;
 }
 
@@ -308,8 +299,8 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	column-gap: 0.5rem;
-	row-gap: 0.25rem;
+	column-gap: var(--space-2);
+	row-gap: var(--space-1);
 	min-width: 0;
 }
 
@@ -318,13 +309,13 @@
 	display: inline-flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem 0.5rem;
+	gap: var(--space-1) var(--space-2);
 }
 
 .api-group-row .api-overview-title {
 	color: inherit;
 	font-size: 0.9375rem;
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	line-height: 1.5rem;
 	text-decoration: none;
 }
@@ -375,11 +366,11 @@
 /* Product landing: each endpoint group is a row of the group page's list. The endpoint count follows the name the way
    badges follow an operation title, then comes what the group is for, which the sidebar does not say. */
 .api-index .api-index-heading {
-	margin: var(--space-6) 0 8px;
-	font-size: 16px;
+	margin: var(--space-6) 0 var(--space-2);
+	font-size: var(--text-base);
 	line-height: 24px;
 	color: var(--color-heading);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .api-group-row.api-index-row {
@@ -409,7 +400,7 @@
 	grid-area: summary;
 	overflow: hidden;
 	color: var(--color-text-muted);
-	font-size: 14px;
+	font-size: var(--text-sm);
 	line-height: 20px;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
@@ -420,7 +411,7 @@
 .api-index .api-group-list {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: 12px;
+	gap: var(--space-3);
 }
 
 .api-index .api-group-list > li {
@@ -508,11 +499,6 @@
 }
 
 @container api-group (min-width: 40rem) {
-	.api-group .api-page-heading > h1 {
-		font-size: 1.875rem;
-		line-height: 2.25rem;
-	}
-
 	.api-group-row {
 		grid-template-columns:
 			var(--api-group-method-column) minmax(12rem, 1fr)
@@ -552,8 +538,8 @@
 	border: 1px solid;
 	border-radius: 0.5rem;
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -652,7 +638,7 @@
 }
 
 .nav-v2-api-method-group {
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 }
 
 .api-method-group > .api-method,
@@ -702,11 +688,11 @@
 }
 
 #pages-nav .nav-v2-api-method-group > .nav-v2-api-method:not(:last-child) {
-	padding-right: calc(4px + 0.35em);
+	padding-right: calc(var(--space-1) + 0.35em);
 }
 
 #pages-nav .nav-v2-api-method-group > .nav-v2-api-method:not(:first-child) {
-	padding-left: calc(4px + 0.35em);
+	padding-left: calc(var(--space-1) + 0.35em);
 }
 
 /* The dominant method keeps its colour; the others recede to the old "also" look: no fill, dashed grey outline, muted text. */
@@ -722,7 +708,7 @@
 }
 
 .api-method-group > .api-method:not(:first-child) {
-	font-weight: 400;
+	font-weight: var(--weight-regular);
 }
 
 #pages-nav .nav-v2-api-method-group {
@@ -783,7 +769,7 @@
 	border: 1px solid;
 	border-radius: 0.25rem;
 	font-size: 0.5625rem;
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 	letter-spacing: 0.02em;
 	line-height: 1;
 	white-space: nowrap;
@@ -891,9 +877,9 @@
 .api-url {
 	margin-left: calc(var(--spacing) * 2);
 	min-width: 0;
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	line-height: 1.0625rem;
-	font-weight: 400;
+	font-weight: var(--weight-regular);
 	overflow-wrap: anywhere;
 	word-break: break-word;
 }
@@ -1051,8 +1037,8 @@ button.response-status-toggle:focus {
 	border: 1px solid;
 	border-radius: 0.5rem;
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 }
 
@@ -1122,8 +1108,8 @@ button.response-status-toggle:focus {
 	margin: 0;
 	padding: 2px 0 0;
 	color: inherit;
-	font-size: 0.875rem;
-	font-weight: 400;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-regular);
 	line-height: 1.5;
 	text-align: left;
 }
@@ -1137,7 +1123,7 @@ button.response-status-toggle:focus {
 }
 
 .response-description li {
-	margin-top: 0.25rem;
+	margin-top: var(--space-1);
 }
 
 .response-description li:first-child {
@@ -1149,8 +1135,8 @@ button.response-status-toggle:focus {
 	justify-self: end;
 	color: var(--color-text-muted);
 	font-family: var(--font-mono, ui-monospace, monospace);
-	font-size: 0.75rem;
-	font-weight: 400;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-regular);
 	line-height: 1.5rem;
 	background: none;
 	white-space: nowrap;
@@ -1161,8 +1147,8 @@ button.response-status-toggle:focus {
 	flex-shrink: 0;
 	color: var(--color-text-muted);
 	font-family: var(--font-mono, ui-monospace, monospace);
-	font-size: 0.875rem;
-	font-weight: 600;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
 	line-height: 1.5rem;
 }
 
@@ -1238,7 +1224,7 @@ button.response-status-toggle:focus {
 		> a.property-anchor {
 			position: absolute;
 			right: 100%;
-			top: 1rem;
+			top: var(--space-4);
 			z-index: 2;
 			display: block;
 			box-sizing: content-box;
@@ -1263,7 +1249,7 @@ button.response-status-toggle:focus {
 			border: 1px solid var(--color-border-control);
 			border-radius: 0.5rem;
 			background-color: var(--color-surface);
-			background-image: url("data:image/svg+xml,%3Csvg preserveAspectRatio='none' overflow='visible' style='display: block;' width='10.4997' height='10.5003' viewBox='0 0 10.4997 10.5003' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cg id='Glyph'%3E%3Cpath d='M6.542 4.95118C7.29377 4.75083 8.12919 4.94391 8.71802 5.53272L9.84083 6.65919C10.7192 7.53789 10.7194 8.96297 9.84083 9.84156C8.96223 10.7199 7.53783 10.7199 6.65919 9.84156L5.53272 8.71802C4.9441 8.12935 4.75183 7.29435 4.95191 6.54273L5.6272 7.21802C5.6488 7.57098 5.79323 7.91777 6.06226 8.18702L7.18873 9.31055C7.77451 9.89634 8.72477 9.89634 9.31055 9.31055C9.89616 8.72475 9.89628 7.77519 9.31055 7.18946L8.18775 6.06299C7.91856 5.79392 7.57174 5.64975 7.21876 5.62794L6.542 4.95118Z' fill='%235A6D8C'/%3E%3Cpath d='M7.76514 7.23487L7.23487 7.76514L2.73487 3.26514L3.26514 2.73487L7.76514 7.23487Z' fill='%235A6D8C'/%3E%3Cpath d='M0.659186 0.659186C1.53774 -0.219367 2.96212 -0.219846 3.84083 0.658454L4.96802 1.78272C5.55661 2.37148 5.74833 3.20596 5.5481 3.95728L4.87208 3.28126C4.85032 2.92856 4.70669 2.58205 4.43775 2.31299L3.31055 1.18946C2.72477 0.603687 1.77524 0.603678 1.18946 1.18946C0.603678 1.77524 0.603687 2.72477 1.18946 3.31055L2.313 4.43702C2.58184 4.70569 2.92808 4.84927 3.28052 4.87134L3.95655 5.54737C3.20507 5.7472 2.37053 5.55573 1.78199 4.96729L0.658454 3.84083C-0.219846 2.96212 -0.219367 1.53774 0.659186 0.659186Z' fill='%235A6D8C'/%3E%3C/g%3E%3C/svg%3E");
+			background-image: url("data:image/svg+xml,%3Csvg preserveAspectRatio='none' overflow='visible' style='display: block;' width='10.4997' height='10.5003' viewBox='0 0 10.4997 10.5003' fill='none' xmlns='http: //www.w3.org/2000/svg'%3E%3Cg id='Glyph'%3E%3Cpath d='M6.542 4.95118C7.29377 4.75083 8.12919 4.94391 8.71802 5.53272L9.84083 6.65919C10.7192 7.53789 10.7194 8.96297 9.84083 9.84156C8.96223 10.7199 7.53783 10.7199 6.65919 9.84156L5.53272 8.71802C4.9441 8.12935 4.75183 7.29435 4.95191 6.54273L5.6272 7.21802C5.6488 7.57098 5.79323 7.91777 6.06226 8.18702L7.18873 9.31055C7.77451 9.89634 8.72477 9.89634 9.31055 9.31055C9.89616 8.72475 9.89628 7.77519 9.31055 7.18946L8.18775 6.06299C7.91856 5.79392 7.57174 5.64975 7.21876 5.62794L6.542 4.95118Z' fill='%235A6D8C'/%3E%3Cpath d='M7.76514 7.23487L7.23487 7.76514L2.73487 3.26514L3.26514 2.73487L7.76514 7.23487Z' fill='%235A6D8C'/%3E%3Cpath d='M0.659186 0.659186C1.53774 -0.219367 2.96212 -0.219846 3.84083 0.658454L4.96802 1.78272C5.55661 2.37148 5.74833 3.20596 5.5481 3.95728L4.87208 3.28126C4.85032 2.92856 4.70669 2.58205 4.43775 2.31299L3.31055 1.18946C2.72477 0.603687 1.77524 0.603678 1.18946 1.18946C0.603678 1.77524 0.603687 2.72477 1.18946 3.31055L2.313 4.43702C2.58184 4.70569 2.92808 4.84927 3.28052 4.87134L3.95655 5.54737C3.20507 5.7472 2.37053 5.55573 1.78199 4.96729L0.658454 3.84083C-0.219846 2.96212 -0.219367 1.53774 0.659186 0.659186Z' fill='%235A6D8C'/%3E%3C/g%3E%3C/svg%3E");
 			background-repeat: no-repeat;
 			background-position: center;
 			background-size: 12px 12px;
@@ -1291,8 +1277,8 @@ button.response-status-toggle:focus {
 			font-family:
 				'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
 				Consolas, monospace;
-			font-size: 0.875rem;
-			font-weight: 700;
+			font-size: var(--text-sm);
+			font-weight: var(--weight-bold);
 			line-height: 1.5rem;
 			background: none;
 			border: 0;
@@ -1322,8 +1308,8 @@ button.response-status-toggle:focus {
 			system-ui,
 			sans-serif
 		);
-		font-size: 0.875rem;
-		font-weight: 400;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-regular);
 		line-height: 1.25rem;
 
 		p {
@@ -1586,102 +1572,6 @@ button.response-status-toggle:focus {
 	display: none;
 }
 
-.api-param-section.expanded .api-param-summary {
-	display: none;
-}
-
-.api-param-summary {
-	display: flex;
-	align-items: center;
-	flex: 1 1 auto;
-	min-width: 0;
-	height: 1.5rem;
-	margin: 0;
-	color: var(--color-text-muted);
-	font-family:
-		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-		monospace;
-	font-size: 0.875rem;
-	font-weight: 400;
-	line-height: 1.5rem;
-}
-
-.api-param-summary-line {
-	display: flex;
-	align-items: center;
-	width: 100%;
-	height: 1.5rem;
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-}
-
-.api-param-summary-brace,
-.api-param-summary-sep {
-	display: flex;
-	align-items: center;
-	flex: 0 0 auto;
-	height: 1.5rem;
-	color: var(--color-text-muted);
-	font-size: 0.875rem;
-	font-weight: 400;
-	line-height: 1.5rem;
-	white-space: pre;
-}
-
-.api-param-summary-item {
-	display: flex;
-	align-items: center;
-	flex: 0 0 auto;
-	height: 1.5rem;
-	line-height: 1.5rem;
-}
-
-.api-param-summary-item code {
-	color: var(--color-heading);
-	font-family:
-		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-		monospace;
-	font-size: 0.875rem;
-	font-weight: 700;
-	line-height: 1.5rem;
-	background: none;
-	border: 0;
-	padding: 0;
-	margin: 0;
-	border-radius: 0;
-}
-
-.api-param-more {
-	display: inline-flex;
-	align-items: center;
-	flex: 0 0 auto;
-	height: 1.5rem;
-}
-
-.api-param-more[hidden] {
-	display: none;
-}
-
-.api-param-more:not(.has-leading-sep) > .api-param-summary-sep {
-	display: none;
-}
-
-.api-param-more-badge {
-	display: inline-flex;
-	align-items: center;
-	height: 1.25rem;
-	margin-left: 2px;
-	padding: 0 0.375rem;
-	border-radius: 0.25rem;
-	background: var(--color-surface-sunken);
-	color: var(--color-text-muted);
-	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
-	line-height: 1rem;
-}
-
 .type-primitive,
 .schema-type .type-primitive,
 .union-type-option.type-primitive,
@@ -1743,6 +1633,17 @@ a.type-linked:hover {
 	color: var(--color-important);
 }
 
+/* Muted, unlike required: it describes the value rather than asking the reader for something. */
+.nullable-badge.type-status {
+	color: var(--color-text-muted);
+	padding: 0;
+	background-color: transparent;
+	border-radius: 0;
+	font-size: 0.8125rem;
+	font-weight: var(--weight-regular, 400);
+	line-height: 1rem;
+}
+
 /* Auth scheme link — compact outlined button with a leading icon */
 .api-page-intro .api-security-badges .api-auth-button {
 	display: inline-flex;
@@ -1756,8 +1657,8 @@ a.type-linked:hover {
 	background-color: var(--color-surface);
 	color: var(--color-accent);
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 	white-space: nowrap;
 	text-decoration: none;
@@ -1791,8 +1692,8 @@ a.type-linked:hover {
 	background-color: var(--color-surface-sunken);
 	color: var(--color-text-muted);
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 	white-space: nowrap;
 	vertical-align: middle;
@@ -1815,7 +1716,7 @@ a.type-linked:hover {
 		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
 		monospace;
 	font-size: 0.8125rem;
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 	letter-spacing: -0.4px;
 	word-spacing: -4px;
@@ -1958,7 +1859,7 @@ a.docs-reference-btn {
 	display: inline-block;
 	width: fit-content;
 	max-width: 100%;
-	margin-top: 0.75rem;
+	margin-top: var(--space-3);
 	padding: 0;
 	border: none;
 	border-radius: 0;
@@ -2053,7 +1954,7 @@ a.docs-reference-btn::after {
 	&:hover {
 		text-decoration: underline;
 	}
-	margin-left: 0.25rem;
+	margin-left: var(--space-1);
 }
 .external-docs-inline::before {
 	content: '↗';
@@ -2487,7 +2388,7 @@ a.docs-reference-btn::after {
 	padding: calc(var(--spacing) * 0.5) 0;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .union-separator::before,
@@ -2554,8 +2455,8 @@ a.docs-reference-btn::after {
 	background-color: var(--color-surface-sunken);
 	color: var(--color-text-muted);
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.75rem;
-	font-weight: 500;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 	white-space: nowrap;
 	vertical-align: middle;
@@ -2640,8 +2541,8 @@ a.docs-reference-btn::after {
 	border-bottom: 1px solid var(--color-border);
 	color: var(--color-heading);
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 1rem;
-	font-weight: 600;
+	font-size: var(--text-base);
+	font-weight: var(--weight-semibold);
 	line-height: 1.5rem;
 }
 
@@ -2670,16 +2571,16 @@ a.docs-reference-btn::after {
 	padding-inline: var(--space-2);
 	padding-block: 0.125rem;
 	font-size: var(--text-xs);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 }
 
 .api-operation-description {
 	color: var(--color-text-muted);
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.875rem;
-	font-weight: 400;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-regular);
 	line-height: 1.25rem;
-	margin: 0 0 0.5rem;
+	margin: 0 0 var(--space-2);
 
 	> :first-child {
 		margin-top: 0;
@@ -2693,7 +2594,7 @@ a.docs-reference-btn::after {
 		margin-top: 0;
 		margin-bottom: var(--space-5);
 		color: inherit;
-		font-size: 0.875rem;
+		font-size: var(--text-sm);
 		line-height: 1.25rem;
 	}
 
@@ -2712,8 +2613,8 @@ a.docs-reference-btn::after {
 			system-ui,
 			sans-serif
 		);
-		font-size: 0.875rem;
-		font-weight: 600;
+		font-size: var(--text-sm);
+		font-weight: var(--weight-semibold);
 		line-height: 1.25rem;
 	}
 
@@ -2724,13 +2625,13 @@ a.docs-reference-btn::after {
 		padding-bottom: var(--space-4);
 		border-bottom: 1px solid var(--color-border);
 		color: var(--color-heading);
-		font-size: 1rem;
+		font-size: var(--text-base);
 		line-height: 1.5rem;
 	}
 
 	strong,
 	b {
-		font-weight: 600;
+		font-weight: var(--weight-semibold);
 	}
 
 	a:not(.docs-reference-btn, .headerlink),
@@ -2781,7 +2682,7 @@ a.docs-reference-btn::after {
 
 	/* Space the URL listing block away from the prose that follows it */
 	div:has(.operation-path) {
-		margin-bottom: 1.5rem;
+		margin-bottom: var(--space-5);
 	}
 }
 
@@ -2910,8 +2811,8 @@ a.docs-reference-btn::after {
 	/* 3px top vs 0 bottom recovers the 2px underline so the label centers in the 48px header. */
 	padding: 0.1875rem var(--space-1) 0;
 	font-family: var(--font-body, Inter, ui-sans-serif, system-ui, sans-serif);
-	font-size: 0.875rem;
-	font-weight: 400;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-regular);
 	line-height: 1rem;
 	white-space: nowrap;
 	color: var(--api-code-muted);
@@ -2932,10 +2833,9 @@ a.docs-reference-btn::after {
 .example-response-tab.is-active {
 	position: relative;
 	z-index: 1;
-	/* On the dark code panel in both themes, so the accent that reads on it is the teal, not the blue that reads on the page. */
-	color: var(--color-on-emphasis);
-	border-bottom-color: var(--color-on-emphasis);
-	font-weight: 600;
+	color: var(--api-code-text);
+	border-bottom-color: var(--api-code-text);
+	font-weight: var(--weight-semibold);
 	cursor: pointer;
 }
 
@@ -2988,12 +2888,17 @@ button.example-response-tab:focus-visible {
 	--layout-rail-max: 30rem;
 }
 
-/* Three real columns up to a 1920px window: the shell takes the wide limit and is centred beyond it. The token changes on the shell
-   only. The header keeps the page's --layout-max, because the elastic.co masthead follows that token and the assembler has to stay
-   contained. */
-@media (min-width: 1101px) {
-	.api-page-shell.layout--three {
-		--layout-max: var(--layout-max-wide);
+/* Three real columns up to a 1920px window. The page is full width (layout-full on the body), which widens the header's content
+   too. The shell keeps the contained columns, because its content takes the room the rail leaves instead of a reading measure. */
+.layout-full .api-page-shell.layout--three {
+	--layout-columns: var(--layout-columns-contained);
+	--layout-areas: var(--layout-areas-contained);
+}
+
+@media (max-width: 1100px) {
+	.layout-full .api-page-shell.layout--three {
+		--layout-columns: var(--layout-columns-tablet);
+		--layout-areas: var(--layout-areas-contained-tablet);
 	}
 }
 
@@ -3058,13 +2963,6 @@ button.example-response-tab:focus-visible {
 	.api-page-columns > * {
 		flex: 1 1 0;
 		min-width: 0;
-	}
-
-	/* The examples are normal page flow: no sticky, no scrolling box. Long examples make the page long. */
-	.layout__rail.api-page-rail {
-		position: static;
-		max-height: none;
-		overflow: visible;
 	}
 
 	#api-examples-panel .api-examples-panel-nav {
@@ -3141,7 +3039,7 @@ button.example-response-tab:focus-visible {
 	font-family:
 		'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
 		monospace;
-	font-size: 0.75rem;
+	font-size: var(--text-xs);
 	font-weight: 300;
 	line-height: 1.25rem;
 	text-overflow: ellipsis;
@@ -3150,8 +3048,8 @@ button.example-response-tab:focus-visible {
 
 .api-code-sample-title .api-code-sample-heading {
 	color: var(--api-code-text);
-	font-size: 0.75rem;
-	font-weight: 600;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
 	line-height: 1.25rem;
 	white-space: nowrap;
 }
@@ -3340,7 +3238,7 @@ button.example-response-tab:focus-visible {
 	color: var(--color-text-muted);
 	font-size: 0.9em;
 	line-height: 1.5;
-	margin-bottom: 0.75rem;
+	margin-bottom: var(--space-3);
 
 	p {
 		margin: 0;
@@ -3354,17 +3252,17 @@ button.example-response-tab:focus-visible {
 	box-shadow: var(--shadow-overlay);
 	color: white;
 	position: fixed;
-	bottom: 2rem;
+	bottom: var(--space-6);
 	/* Align with right edge of content area (account for TOC sidebar) */
-	right: calc(var(--max-sidebar-width) + 2rem);
-	padding: 0.75rem 1.25rem;
-	font-size: 0.875rem;
-	font-weight: 500;
+	right: calc(var(--max-sidebar-width) + var(--space-6));
+	padding: var(--space-3) 1.25rem;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
 	cursor: pointer;
 	z-index: 50;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	transition: all 0.2s ease;
 	opacity: 0;
 	transform: translateY(1rem);
@@ -3388,7 +3286,7 @@ button.example-response-tab:focus-visible {
 }
 
 .examples-jump-btn .icon {
-	font-size: 1rem;
+	font-size: var(--text-base);
 	color: white;
 }
 
@@ -3401,13 +3299,9 @@ button.example-response-tab:focus-visible {
 
 /* API catalog. The cards use the docs landing page's Tailwind classes and the applies_to pill look,
    so this file only holds what those utilities cannot express. */
+/* The title is the docs page title; the heading row carries its drop, so the mark beside it stays level with it. */
 .api-landing-heading h1 {
 	margin: 0;
-	font-size: var(--text-4xl);
-	font-weight: 700;
-	line-height: 1.2;
-	letter-spacing: -0.5px;
-	color: var(--color-heading);
 }
 
 /* Light grouping: a small label per group, with the gap between groups kept tight so the page still fits one screen. */
@@ -3418,8 +3312,8 @@ button.example-response-tab:focus-visible {
 .api-catalog .api-catalog-group-title {
 	margin: 0 0 var(--space-2);
 	font-family: var(--font-heading);
-	font-size: 0.75rem;
-	font-weight: 700;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-bold);
 	letter-spacing: 0.06em;
 	line-height: 1rem;
 	text-transform: uppercase;
@@ -3450,7 +3344,7 @@ button.example-response-tab:focus-visible {
    The type sizes are tokens, so they scale with the root font size like the type of the attached card. */
 .api-catalog .api-catalog-card:not(.api-catalog-card-attached) {
 	gap: 0.875rem;
-	padding: 1rem 1.25rem;
+	padding: var(--space-4) 1.25rem;
 }
 
 .api-catalog
@@ -3470,7 +3364,7 @@ button.example-response-tab:focus-visible {
 .api-catalog
 	.api-catalog-card:not(.api-catalog-card-attached)
 	.api-catalog-desc {
-	margin-top: 0.25rem;
+	margin-top: var(--space-1);
 	font-size: var(--text-sm);
 	line-height: 1.45;
 }
@@ -3527,6 +3421,64 @@ button.example-response-tab:focus-visible {
 	line-clamp: 1;
 }
 
+/* The catalog grids step from one to two to three columns at the same widths, so cards of different groups stay the same size.
+   Two featured cards fill a row of two, so the pairs modifier keeps every grid on the page at two columns. */
+.api-catalog-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.api-catalog-item {
+	margin: 0;
+	list-style: none;
+}
+
+.api-catalog-featured {
+	margin-bottom: var(--space-4);
+}
+
+@media (min-width: 761px) {
+	.api-catalog-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1101px) {
+	.api-catalog-grid:not(.api-catalog-grid--pairs) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+.api-catalog .api-catalog-card-attached .api-catalog-desc {
+	margin-top: 0.125rem;
+}
+
+/* The finder under the catalog lede: the box is narrower than the hero so its results open below it at the same width, and 640px
+   is the width the sidebar's results get, which a route line needs to read in full. */
+.api-catalog-finder {
+	max-width: 640px;
+	margin: 14px auto 0;
+	text-align: left;
+}
+
+.api-catalog-finder navigation-search {
+	width: 100%;
+}
+
+/* EUI caps an input popover at 400px unless it is told to be full width. The cap left the box at the left edge of the finder instead of filling it. */
+.api-catalog-finder .euiInputPopover {
+	max-width: none;
+}
+
+/* The hero is left-aligned, so the finder lines up with its title and lede. */
+.landing__hero-text .api-catalog-finder {
+	margin-inline: 0;
+}
+
 .api-catalog .api-catalog-card-parent {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
@@ -3543,6 +3495,7 @@ button.example-response-tab:focus-visible {
 	display: flex;
 	align-items: center;
 	column-gap: 0.875rem;
+	margin-top: var(--space-5);
 }
 
 .api-landing-icon,
@@ -3584,6 +3537,25 @@ html:has(.api-page-shell) {
 	cursor: help;
 }
 
+/* A path placeholder links to its parameter. Markdown links set their own font; it must match the monospace path around it. */
+a.api-url-param {
+	text-decoration: underline dotted var(--color-text-muted);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	border-radius: 2px;
+}
+
+a.api-url-param:hover,
+a.api-url-param:focus-visible {
+	color: var(--color-accent);
+	background: var(--color-surface-sunken);
+	text-decoration-style: solid;
+	text-decoration-color: currentColor;
+}
+
 .optional.type-status {
 	color: var(--color-text-muted);
 	padding: 0;
@@ -3604,8 +3576,8 @@ html:has(.api-page-shell) {
 .api-examples-heading {
 	margin: 0 0 var(--space-2);
 	color: var(--color-text-muted);
-	font-size: 0.75rem;
-	font-weight: 600;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
 	letter-spacing: 0.06em;
 	line-height: 1rem;
 	text-transform: uppercase;
@@ -3655,7 +3627,12 @@ html:has(.api-page-shell) {
 	border-color: var(--color-accent);
 	background: var(--color-accent-surface);
 	color: var(--color-accent);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
+}
+
+/* One sample has nothing to scroll to, so its card takes the rail's whole width. */
+#api-examples-panel .api-code-carousel-card:only-child {
+	flex-basis: 100%;
 }
 
 /* Inset: the rail clips its overflow, and a chip sits flush against the left edge, so an outer ring would be cut off. */
@@ -3780,7 +3757,7 @@ html:has(.api-page-shell) {
 	background: var(--color-surface-sunken);
 	color: var(--color-text-muted);
 	font-size: 0.6875rem;
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	line-height: 1rem;
 }
 
@@ -3819,7 +3796,7 @@ html:has(.api-page-shell) {
 }
 
 .api-example-description :not(pre) > code {
-	font-size: 0.75rem;
+	font-size: var(--text-xs);
 }
 
 .api-example-description-toggle {
@@ -3828,8 +3805,8 @@ html:has(.api-page-shell) {
 	border: 0;
 	background: none;
 	color: var(--color-accent);
-	font-size: 0.75rem;
-	font-weight: 600;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
 	cursor: pointer;
 }
 
@@ -3858,7 +3835,7 @@ html:has(.api-page-shell) {
 	margin-right: 0.375rem;
 	color: var(--color-text-muted);
 	font-size: 0.6875rem;
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 	letter-spacing: 0.06em;
 	line-height: 1rem;
 	text-transform: uppercase;
@@ -3879,7 +3856,7 @@ html:has(.api-page-shell) {
 .api-code-carousel-position span {
 	margin-left: var(--space-1);
 	color: var(--color-text-muted);
-	font-size: 0.75rem;
+	font-size: var(--text-xs);
 }
 
 .api-code-carousel-arrow {
@@ -3889,7 +3866,7 @@ html:has(.api-page-shell) {
 	border-radius: 50%;
 	background: var(--color-surface);
 	color: var(--color-heading);
-	font-size: 1rem;
+	font-size: var(--text-base);
 	line-height: 1;
 	cursor: pointer;
 }
@@ -3983,7 +3960,7 @@ html:has(.api-page-shell) {
 
 .api-code-carousel-card-language {
 	color: var(--api-code-text);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .api-code-carousel-card-client {
@@ -3996,15 +3973,15 @@ html:has(.api-page-shell) {
 	white-space: nowrap;
 }
 
-/* The client label links to the client's docs page; a light blue reads as a link on the dark card. */
+/* The client label links to the client's docs page, in the code theme's own link colour so it reads on a dark and a light card. */
 .markdown-content a.api-code-carousel-card-client {
-	color: var(--color-on-emphasis);
+	color: var(--color-code-keyword);
 	text-decoration: none;
 }
 
 .markdown-content a.api-code-carousel-card-client:hover,
 .markdown-content a.api-code-carousel-card-client:focus-visible {
-	color: var(--color-on-emphasis);
+	color: var(--color-code-text);
 	text-decoration: underline;
 }
 
@@ -4185,8 +4162,8 @@ html:has(.api-page-shell) {
 		padding: 2.5rem 0 var(--space-4);
 		border-bottom: 1px solid var(--color-border);
 		color: var(--color-heading);
-		font-size: 1rem;
-		font-weight: 600;
+		font-size: var(--text-base);
+		font-weight: var(--weight-semibold);
 		letter-spacing: 0;
 		line-height: 1.5rem;
 		text-transform: none;
@@ -4248,29 +4225,44 @@ html:has(.api-page-shell) {
 		translate: -3px 0;
 	}
 
-	/* The grab bar sits at the middle of the window, so it stays in reach however far the page is scrolled. */
+	/* The grab handle sits at the middle of the window, so it stays in reach however far the page is scrolled: a small pill with a
+	   grip of two columns of three dots, which the line it sits on takes the accent from when hovered. */
 	.api-column-handle::before {
 		content: '';
 		display: block;
 		position: sticky;
-		top: calc(50vh - 20px);
-		width: 4px;
-		height: 40px;
+		top: calc(50vh - 0.875rem);
+		box-sizing: border-box;
+		width: 1rem;
+		height: 1.75rem;
 		margin-inline: auto;
-		border-radius: 2px;
-		background: var(--color-border-control);
+		border: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-pill);
+		background:
+			radial-gradient(
+					circle,
+					var(--color-text-muted) 1.1px,
+					transparent 1.5px
+				)
+				0 0 / 50% 33.3334%,
+			var(--color-surface);
 		transition:
-			background-color 100ms,
-			width 100ms,
-			border-radius 100ms;
+			border-color var(--duration-fast),
+			background-color var(--duration-fast);
 	}
 
 	.api-column-handle:hover::before,
 	.api-column-handle:focus-visible::before,
 	.api-column-handle[data-dragging]::before {
-		width: 6px;
-		border-radius: 3px;
-		background: var(--color-accent);
+		border-color: var(--color-accent);
+		background:
+			radial-gradient(
+					circle,
+					var(--color-accent) 1.1px,
+					transparent 1.5px
+				)
+				0 0 / 50% 33.3334%,
+			var(--color-accent-surface);
 	}
 }
 
@@ -4387,44 +4379,144 @@ body[data-api-column-dragging] {
 	}
 }
 
-/* The docs list's Tailwind classes, which the design system bundle does not build: no bullets, a rule down the left that
-   marks the current heading, and level 3 headings set in. */
-.api-rail-toc ul {
+/* A sample docs-builder built says so at the end of its own code block, so the note is about this sample and no other.
+   It is part of the scrolling code area (so the strip height measured from it counts the note) but not of the code:
+   selection and the copy button leave it out, like the line numbers. */
+#api-examples-panel .api-code-carousel-card-note {
+	/* Pinned to the bottom-right of the visible code, not to the code: it neither rides along a wide line's horizontal
+	   scroll nor disappears below a long body. Sticky keeps it in flow, so the strip height still counts it. */
+	position: sticky;
+	bottom: 0;
+	left: 0;
 	margin: 0;
+	padding: 2px 14px 10px;
+	background: var(--api-code-bg);
+	color: var(--api-code-muted);
+	font-size: var(--text-xs);
+	line-height: 1.45;
+	/* Right-aligned, it reads as an attribution under the code rather than as one more line of it. */
+	text-align: right;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* In a response the note sits in .example-media-body, and a sticky box cannot leave its parent: the media body
+   spans the full code width so the note can stay put, and everything in it that is not code keeps to the visible
+   width and to the left. The panel is the container because, as a block inside the scroll body, it is exactly the
+   visible width; 100cqi of the scroll body itself would include its vertical scrollbar. */
+#api-examples-panel .example-response-panel {
+	container-type: inline-size;
+}
+
+#api-examples-panel .example-media-body {
+	width: max-content;
+	min-width: 100%;
+
+	> :not(.notranslate) {
+		position: sticky;
+		left: 0;
+		box-sizing: border-box;
+		width: 100cqi;
+	}
+}
+
+/* The short line carries the full explanation in a tooltip; the dotted underline says there is one. */
+.api-code-carousel-card-note > span {
+	cursor: help;
+	text-decoration: underline dotted;
+	text-underline-offset: 2px;
+}
+
+.api-code-carousel-card-note > span:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+.responses-block {
+	margin-top: var(--space-6);
+}
+
+/* A constraint and the separator before it wrap as one, so no line starts with a lone separator. */
+.schema-type-group {
+	display: inline-flex;
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* Two or more variants: the examples rail's chips pick the one shown. */
+.union-chips-row {
+	margin: var(--space-1) 0;
+}
+
+/* A long list's search box is one more chip at the end of the row: same height, border and type, fitted with the chips. */
+.union-variant-search {
+	appearance: none;
+	box-sizing: border-box;
+	width: 180px;
+	max-width: 100%;
+	height: var(--api-chip-height);
+	margin: 0;
+	padding: var(--space-1) var(--space-3);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-pill);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	line-height: 1.125rem;
+}
+
+.union-variant-search:hover {
+	border-color: var(--color-border-control);
+}
+
+.union-variant-search:focus-visible {
+	outline: var(--outline-size) solid var(--color-accent);
+	outline-offset: -2px;
+}
+
+/* hidden="until-found" keeps a box in the layout: without its padding, a hidden variant takes no room, so the picked
+   one sits right under the chips whichever it is. */
+.union-variant-chips > .union-variants > .union-variant-item[hidden] {
 	padding: 0;
-	list-style: none;
 }
 
-.api-rail-toc li {
-	padding: 0 1rem;
-	border-left: 1px solid var(--color-border);
+/* Authentication section: the credential schemes are tabs, kept compact since most readers already have auth set up. */
+.api-authentication-tabs {
+	margin-top: var(--space-2);
+
+	.tabs-label {
+		padding: var(--space-2) var(--space-4);
+		font-size: var(--text-sm);
+	}
+
+	.tabs-content {
+		padding: var(--space-3) var(--space-4);
+	}
 }
 
-/* The scroll spy (Assets/ds/toc.ts) marks the heading in view with aria-current, as the docs outline does. */
-.api-rail-toc li:has([aria-current='location']) {
-	border-left-color: var(--color-accent);
+.api-authorization-panel > * + * {
+	margin-top: var(--space-2);
 }
 
-.api-rail-toc .sidebar-link[aria-current='location'] {
-	color: var(--color-accent);
-	font-weight: var(--weight-semibold);
-}
-
-.api-rail-toc .sidebar-link.ml-4 {
-	margin-left: 1rem;
-}
-
-/* The API rail is not inside the docs .sidebar, so its On this page links take the docs sidebar link size here. */
-.api-rail-toc .sidebar-link {
-	display: inline-block;
-	margin: 0.375rem 0;
-	color: var(--color-text-muted);
-	font-size: 0.875rem;
-	line-height: 1.2em;
-	text-wrap: pretty;
-	word-break: break-word;
-}
-
-.api-rail-toc .sidebar-link:hover {
+/* A Markdown page listed under the API keeps its H1 in its own Markdown, so its first heading takes the page-title style, and its
+   section headings step down from it. */
+.api-markdown-page > .heading-wrapper:first-child h1 {
+	margin: 0;
+	padding-top: 0;
 	color: var(--color-heading);
+	font-family: var(--font-body);
+	font-size: var(--text-3xl);
+	font-weight: var(--weight-semibold);
+	line-height: 1.2;
+	letter-spacing: 0;
+}
+
+.api-markdown-page h2 {
+	margin-top: var(--space-6);
+	font-size: var(--text-2xl);
+}
+
+.api-markdown-page h3 {
+	font-size: var(--text-xl);
 }

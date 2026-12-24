@@ -35,7 +35,7 @@ jobs:
       - name: Check every test class is in a shard
         working-directory: tests/Elastic.Documentation.Journeys.Tests
         run: |
-          declared=$(grep -rhE '^public class [A-Za-z0-9]+' --include='*.cs' Areas ./*.cs | sed -E 's/^public class ([A-Za-z0-9]+).*/\1/' | sort)
+          declared=$(grep -rhE '^public (partial |sealed )*class [A-Za-z0-9]+' --include='*.cs' Areas ./*.cs | sed -E 's/^public (partial |sealed )*class ([A-Za-z0-9]+).*/\2/' | sort)
           listed=$(jq -r '.shards[].classes[]' shards.json | sort)
           if [ "${declared}" != "${listed}" ]; then
             echo "::error::The test classes and the shards.json classes differ. Classes: ${declared//$'\n'/ } Listed: ${listed//$'\n'/ }"
@@ -149,4 +149,22 @@ jobs:
           path: |
             TestResults
             .artifacts/.snapshots/received/
+          if-no-files-found: ignore
+
+      # The report is built here and published by snapshot-report.yml, which holds the only write token and never checks
+      # out this pull request's code, so it also works for pull requests from forks. Nothing is uploaded when nothing differs.
+      - name: Build the snapshot report
+        id: snap-report
+        if: ${{ failure() && inputs.run }}
+        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # 0.28.0
+        with:
+          data: snap-report.json
+          publish: false
+
+      - name: Upload the snapshot report
+        if: ${{ failure() && inputs.run && steps.snap-report.outputs.changed != '0' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: snap-report-journeys-${{ matrix.name }}
+          path: snap-report.json
           if-no-files-found: ignore

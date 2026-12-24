@@ -193,6 +193,8 @@ docs-builder changelog bundle elasticsearch-release 9.2.0
 docs-builder changelog remove elasticsearch-release 9.2.0
 ```
 
+Each profile produces its own bundle, named `{repo}-{product}-{version}.yaml` from the profile's primary product: `product`, or the first product of the deprecated `output_products` or `products` pattern. Two profiles with the same primary product would write the same file and overwrite each other, so the configuration is invalid and every command that reads it fails with an error that names the profiles. A profile's `output_directory`, and `bundle.output_directory`, that ends in `.yml` or `.yaml` is also an error: it must be a folder, because the file name comes from the convention.
+
 ## Extract [extract]
 
 Controls how the `changelog add` command extracts information from PR descriptions and titles.
@@ -312,12 +314,18 @@ pivot:
       - ":Feature/NewSearchApi"
 ```
 
+A label maps to one type, one product and one feature. When the same label is listed under two keys of `pivot.types`, `pivot.products` or `pivot.features`, the loader uses the last mapping, and the configuration check warns and names the label, the section and the keys. To map one label to several areas, list it under each area in `pivot.areas`; that is not reported.
+
 ## Products [products]
 
 Specifies the allowed product values, the default products, and the products that a label-derived product implies.
 
 :::{note}
 The product values must exist in [products.yml](https://github.com/elastic/docs-builder/blob/main/config/products.yml). All products in the catalog are valid for changelogs, including those that have `public-reference` disabled.
+:::
+
+:::{important}
+An invalid `products` block fails the configuration load, so every changelog command that reads `changelog.yml` stops with the error and none falls back to the default configuration. This covers a `products.default` entry without a `product`, and a product ID in `products.available`, `products.default`, or `products.implies` that is not in `products.yml`. A repository without a `changelog.yml` still uses the defaults.
 :::
 
 :::{table}
@@ -481,6 +489,10 @@ These settings are located in the `rules.bundle` section of the configuration fi
 
 :::{important}
 You cannot specify both `exclude_products` and `include_products`, both `exclude_types` and `include_types`, or both `exclude_areas` and `include_areas`. You can mix exclude and include across different fields (for example, `exclude_types` with `include_areas`).
+:::
+
+:::{note}
+A type in `exclude_types` or `include_types` must be a changelog entry type, for example `bug-fix` or `other`. It does not need to be listed in `pivot.types`, because entries created from a GitHub release can carry any type. When `pivot.areas` lists areas, an area in `exclude_areas` or `include_areas` must be one of them. A value that never matches an entry reports a warning and does not stop the command.
 :::
 
 For examples, go to [](#example-product-matching).

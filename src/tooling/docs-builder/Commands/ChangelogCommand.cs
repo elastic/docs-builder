@@ -282,15 +282,18 @@ internal sealed partial class ChangelogCommands(
 			}
 
 			// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-			var bundleConfig = await new ChangelogConfigurationLoader(
+			var bundleLoad = await new ChangelogConfigurationLoader(
 				logFactory,
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+			// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+			if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+				return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
+			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig.Bundle?.Repo;
+			var resolvedOwner = owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 			if (string.IsNullOrWhiteSpace(resolvedRepo))
@@ -572,6 +575,7 @@ internal sealed partial class ChangelogCommands(
 			MaintainerCanModify = maintainerCanModify
 		};
 		var pr = await new PrCheckContextResolver(prService, environmentVariables, new FileSystem()).ResolveAsync(
+			collector,
 			prNumber,
 			resolvedOwner,
 			resolvedRepo,
@@ -852,15 +856,18 @@ internal sealed partial class ChangelogCommands(
 			}
 
 			// Precedence: --repo CLI > bundle.repo config; --owner CLI > bundle.owner config > "elastic"
-			var bundleConfig = await new ChangelogConfigurationLoader(
+			var bundleLoad = await new ChangelogConfigurationLoader(
 				logFactory,
 				configurationContext,
 				FileSystem
 			).LoadChangelogConfiguration(collector, config?.FullName, ctx);
+			// An invalid changelog.yml is a global precondition: its errors are reported and nothing else runs.
+			if (bundleLoad is not Loaded<ChangelogConfiguration> { Value: var bundleConfig })
+				return await StopOnInvalidConfigurationAsync(collector, ctx);
 #pragma warning disable CS0618
-			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig?.Bundle?.Repo);
-			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig?.Bundle?.Repo;
-			var resolvedOwner = owner ?? bundleConfig?.Bundle?.Owner ?? "elastic";
+			BundleOutputNaming.ValidateBundleRepo(collector, FileSystem, config?.FullName, bundleConfig.Bundle?.Repo);
+			var resolvedRepo = !string.IsNullOrWhiteSpace(repo) ? repo : bundleConfig.Bundle?.Repo;
+			var resolvedOwner = owner ?? bundleConfig.Bundle?.Owner ?? "elastic";
 #pragma warning restore CS0618
 
 			if (string.IsNullOrWhiteSpace(resolvedRepo))

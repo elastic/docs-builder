@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
@@ -11,11 +12,13 @@ using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Site.FileProviders;
 using Elastic.Documentation.Site.Navigation;
 using Elastic.Documentation.Site.StyleGuide;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.OpenApi;
 
 namespace Elastic.ApiExplorer.StyleGuide;
 
@@ -29,10 +32,19 @@ public static class ApiStyleGuidePreviews
 	[
 		"api-catalog",
 		"api-product",
+		"api-group",
 		"api-operation",
 		"api-operation-plain",
+		"api-operation-deprecated",
+		"api-operation-union",
+		"api-operation-auth",
+		"api-schema",
+		"api-markdown",
+		"api-structural-auth",
+		"api-structural-servers",
 		"api-operation-older-major",
-		"api-operation-next"
+		"api-operation-next",
+		"api-operation-newest-major-copy"
 	];
 
 	private sealed class PassthroughMarkdown : IMarkdownStringRenderer
@@ -41,23 +53,28 @@ public static class ApiStyleGuidePreviews
 	}
 
 	/// <summary>Renders a preview as a complete HTML document, or <c>null</c> when the id is unknown.</summary>
-	/// <param name="template">The context of the running site. A copy of it, with the new design on, renders the pages.</param>
+	/// <param name="template">The context of the running site. A copy of it, with the new design on or off as asked, renders the pages.</param>
 	public static async Task<string?> RenderAsync(
-		string id,
+		PreviewRequest request,
 		BuildContext template,
 		EmbeddedOrPhysicalFileProvider staticFiles,
 		Cancel ctx = default
 	)
 	{
+		var id = request.Id;
 		if (!Ids.Contains(id))
 			return null;
 
-		var context = Context(template);
+		var context = Context(template, request.NavigationPreview);
 		var markdown = new PassthroughMarkdown();
 		var collector = new DiagnosticsCollector([]);
 		using var spec = new MemoryStream(Encoding.UTF8.GetBytes(LoremApiSpec.Json));
-		var document = await OpenApiReader.Instance.ReadAsync(spec, LoremApiSpec.FileName, collector)
-			?? throw new InvalidOperationException("The placeholder API spec could not be read.");
+		var document = await OpenApiReader.Instance.ReadAsync(spec, LoremApiSpec.FileName, collector) switch
+		{
+			Loaded<OpenApiDocument> loaded => loaded.Value,
+			Unreadable<OpenApiDocument> => throw new InvalidOperationException("The placeholder API spec could not be read."),
+			_ => throw new InvalidOperationException("LoadResult has no value")
+		};
 
 		var generator = new OpenApiGenerator(NullLoggerFactory.Instance, context, markdown);
 		var navigation = generator.CreateNavigation("lorem", document);
@@ -65,10 +82,10 @@ public static class ApiStyleGuidePreviews
 
 		return id == "api-catalog"
 			? await RenderCatalogAsync(context, markdown, hashes, ctx)
-			: await RenderPageAsync(context, document, navigation, markdown, hashes, id, ctx);
+			: await RenderPageAsync(context, document, navigation, markdown, hashes, request, ctx);
 	}
 
-	private static BuildContext Context(BuildContext template)
+	private static BuildContext Context(BuildContext template, bool navigationPreview)
 	{
 		var configuration = new ConfigurationContext
 		{
@@ -77,9 +94,38 @@ public static class ApiStyleGuidePreviews
 			Endpoints = template.Endpoints,
 			SearchTuning = template.SearchTuning
 		};
+		// The sample pages live in memory: the Markdown page of an API is read through the build context.
+		var fileSystem = new MockFileSystem();
+		var root = fileSystem.Path.Combine(fileSystem.Path.GetPathRoot(Environment.CurrentDirectory)!, "style-guide-api");
+		_ = fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(root, ".git"));
+		var docs = fileSystem.Path.Combine(root, "docs");
+		_ = fileSystem.Directory.CreateDirectory(docs);
+		fileSystem.File.WriteAllText(fileSystem.Path.Combine(docs, "docset.yml"), "project: lorem\ntoc:\n  - file: introduction.md\n");
+		fileSystem.File.WriteAllText(
+			fileSystem.Path.Combine(docs, "introduction.md"),
+			"# Introduction\n\nLorem ipsum dolor sit amet, **consectetur** adipiscing elit.\n\n## Getting started\n\nSed do eiusmod tempor incididunt ut labore.\n"
+		);
+		var docFs = DocumentationFileSystem.Resolve(
+			fileSystem.DirectoryInfo.New(docs),
+			new DocumentationScopeOptions
+			{
+				Inner = fileSystem,
+				Git = new GitCheckoutInformation
+				{
+					Branch = "main",
+					Remote = "https://github.com/acme/lorem-ipsum.git",
+					Ref = "45954b6e0b1d4b0d8f5c6c0c3f1b4a5d9a7c2e11",
+					RepositoryName = "lorem-ipsum",
+					GitHubRef = "refs/pull/42/merge"
+				}
+			}
+		);
 		// The API reference is part of the assembled site, so its pages are written with the assembler chrome.
-		var context = new BuildContext(template.Collector, template.FileSystem, configuration) { BuildType = BuildType.Assembler };
-		context.OverrideFeatures(f => f.With("navigation-preview", true));
+		var context = new BuildContext(template.Collector, docFs, configuration, EmptyEnvironmentVariables.Instance)
+		{
+			BuildType = BuildType.Assembler
+		};
+		context.OverrideFeatures(f => f.With("navigation-preview", navigationPreview));
 		return context;
 	}
 
@@ -135,15 +181,20 @@ public static class ApiStyleGuidePreviews
 		LandingNavigationItem navigation,
 		IMarkdownStringRenderer markdown,
 		StaticFileContentHashProvider hashes,
-		string id,
+		PreviewRequest request,
 		Cancel ctx
 	)
 	{
+		var id = request.Id;
 		INavigationItem? current = id switch
 		{
-			"api-product" => navigation,
-			"api-operation" or "api-operation-older-major" or "api-operation-next" =>
+			"api-product" or "api-schema" or "api-markdown" or "api-structural-auth" or "api-structural-servers" => navigation,
+			"api-group" => Tags(navigation).FirstOrDefault(),
+			"api-operation" or "api-operation-older-major" or "api-operation-next" or "api-operation-newest-major-copy" =>
 				Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "search"),
+			"api-operation-deprecated" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "mapping"),
+			"api-operation-auth" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "health"),
+			"api-operation-union" => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "bulk"),
 			_ => Operations(navigation).FirstOrDefault(o => o.Model.Operation.OperationId == "get")
 		};
 		if (current is null)
@@ -154,14 +205,17 @@ public static class ApiStyleGuidePreviews
 		{
 			"api-operation-older-major" => (ApiPageType.OlderMajor, "8"),
 			"api-operation-next" => (ApiPageType.Unreleased, "main"),
+			"api-operation-newest-major-copy" => (ApiPageType.NewestMajorCopy, "9"),
 			_ => (ApiPageType.Versionless, "9")
 		};
 		// Each version links to the preview of the same operation in that version, because the lorem API is not served.
+		// The link keeps the flag, so the reader stays on the design they came in on.
+		var flags = request.NavigationPreview ? string.Empty : "?flags=off";
 		ApiVersionSwitcherItem[] versions =
 		[
-			new("main", "Next (unreleased)", $"{StyleGuidePreviewCatalog.Route}/api-operation-next", selected == "main", "Next"),
-			new("9", "v9 (latest)", $"{StyleGuidePreviewCatalog.Route}/api-operation", selected == "9", "v9"),
-			new("8", "v8", $"{StyleGuidePreviewCatalog.Route}/api-operation-older-major", selected == "8", "v8")
+			new("main", "Next (unreleased)", $"{StyleGuidePreviewCatalog.Route}/api-operation-next{flags}", selected == "main", "Next"),
+			new("9", "v9 (latest)", $"{StyleGuidePreviewCatalog.Route}/api-operation{flags}", selected == "9", "v9"),
+			new("8", "v8", $"{StyleGuidePreviewCatalog.Route}/api-operation-older-major{flags}", selected == "8", "v8")
 		];
 		var renderer = new IsolatedBuildNavigationHtmlWriter(
 			context,
@@ -183,13 +237,42 @@ public static class ApiStyleGuidePreviews
 			CurrentApiKey = "lorem"
 		};
 
-		IApiModel model = current switch
-		{
-			OperationNavigationItem operation => operation.Model,
-			_ => navigation.Index.Model
-		};
+		IApiModel model = id == "api-markdown"
+			? MarkdownPage(context, navigation)
+			: id == "api-schema" && document.Components?.Schemas is { } schemas && schemas.TryGetValue("SearchRequest", out var schema)
+				? new Elastic.ApiExplorer.Types.ApiSchema("SearchRequest", "SearchRequest", "Types", schema)
+				: id == "api-structural-auth"
+					? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Authentication)
+					: id == "api-structural-servers"
+						? new Elastic.ApiExplorer.Structural.ApiStructuralPage(Elastic.ApiExplorer.Structural.ApiStructuralKind.Servers)
+						: current switch
+						{
+							OperationNavigationItem operation => operation.Model,
+							TagNavigationItem tag => tag.Index.Model,
+							_ => navigation.Index.Model
+						};
 		var pageModel = model.CreatePageModel(renderContext);
 		return await WriteAsync(stream => model.RenderAsync(stream, renderContext, pageModel, ctx));
+	}
+
+	// An introduction page of an API is a Markdown file listed under `api:`, read through the build context's file system.
+	private static SimpleMarkdownNavigationItem MarkdownPage(BuildContext context, LandingNavigationItem navigation) =>
+		new("/api/lorem/introduction", "Introduction", context.ReadFileSystem.FileInfo.New(IntroductionPath(context)), navigation);
+
+	private static string IntroductionPath(BuildContext context) =>
+		Path.Join(context.DocumentationSourceDirectory.FullName, "introduction.md");
+
+	private static IEnumerable<TagNavigationItem> Tags(INavigationItem item)
+	{
+		if (item is TagNavigationItem tag)
+			yield return tag;
+		if (item is not INodeNavigationItem<INavigationModel, INavigationItem> node)
+			yield break;
+		foreach (var child in node.NavigationItems)
+		{
+			foreach (var found in Tags(child))
+				yield return found;
+		}
 	}
 
 	private static IEnumerable<OperationNavigationItem> Operations(INavigationItem item)
@@ -205,20 +288,10 @@ public static class ApiStyleGuidePreviews
 		}
 	}
 
-	// The views write to a file stream, so a page is rendered to a temporary file and read back.
-	private static async Task<string> WriteAsync(Func<FileSystemStream, Task> render)
+	private static async Task<string> WriteAsync(Func<Stream, Task> render)
 	{
-		var fileSystem = new FileSystem();
-		var path = fileSystem.Path.Combine(fileSystem.Path.GetTempPath(), $"style-guide-api-{Guid.NewGuid():N}.html");
-		try
-		{
-			await using (var stream = fileSystem.FileStream.New(path, FileMode.Create))
-				await render(stream);
-			return await fileSystem.File.ReadAllTextAsync(path);
-		}
-		finally
-		{
-			fileSystem.File.Delete(path);
-		}
+		await using var stream = new MemoryStream();
+		await render(stream);
+		return Encoding.UTF8.GetString(stream.ToArray());
 	}
 }

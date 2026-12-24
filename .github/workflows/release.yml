@@ -88,10 +88,12 @@ jobs:
           done
 
   containers:
-    needs: 
+    needs:
       - release-drafter
-    # Native AOT links against the host glibc; keep in sync with the noble-chiseled base image (build/Targets.fs).
-    runs-on: ubuntu-24.04
+    uses: $/.github/workflows/publish-images.yml
+    with:
+      channel: release
+      ref: ${{ needs.release-drafter.outputs.tag_name }}
     permissions:
       contents: read
       packages: write
@@ -99,88 +101,7 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    outputs:
-      full-version: ${{ steps.bootstrap.outputs.full-version }}
-      major-version: ${{ steps.bootstrap.outputs.major-version }}
 
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-drafter.outputs.tag_name }}
-          persist-credentials: false
-      - name: Bootstrap Action Workspace
-        id: bootstrap
-        uses: $/.github/actions/bootstrap
-
-      - name: Restore npm dependencies
-        working-directory: src/Elastic.Documentation.Site
-        run: npm ci
-
-      - name: Check shai-hulud supply-chain hashes
-        uses: $/.github/actions/check-shai-hulud
-        with:
-          path: src/Elastic.Documentation.Site
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish Containers
-        run: ./build.sh publish-containers
-
-      # Resolve the manifest digest of each pushed image so we can
-      # mint a signed attestation against the immutable digest. The
-      # release version tag (e.g., :v1.4.0) is the canonical reference
-      # but we attest against the digest because tags can be moved.
-      # Consumers verify with:
-      #   gh attestation verify oci://ghcr.io/elastic/docs-builder@<digest> \
-      #     -R elastic/docs-builder
-      - name: Resolve pushed image digests
-        id: digests
-        env:
-          TAG_NAME: ${{ needs.release-drafter.outputs.tag_name }}
-        # language=bash
-        run: |
-          set -euo pipefail
-          for image in docs-builder docs-builder-mcp docs-builder-api docs-builder-journeys; do
-            ref="ghcr.io/elastic/${image}:${TAG_NAME}"
-            digest=$(docker buildx imagetools inspect "$ref" 2>/dev/null \
-              | awk '/^Digest:/ {print $2; exit}')
-            if [ -z "$digest" ]; then
-              echo "::error::Could not resolve manifest digest for ${ref}"
-              exit 1
-            fi
-            echo "${image}=${digest}" >> "$GITHUB_OUTPUT"
-            echo "Resolved ${ref} -> ${digest}"
-          done
-
-      - name: Attest docs-builder image
-        uses: $/.github/actions/attest-image
-        with:
-          subject-name: ghcr.io/elastic/docs-builder
-          subject-digest: ${{ steps.digests.outputs.docs-builder }}
-
-      - name: Attest docs-builder-mcp image
-        uses: $/.github/actions/attest-image
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-mcp
-          subject-digest: ${{ steps.digests.outputs.docs-builder-mcp }}
-
-      - name: Attest docs-builder-api image
-        uses: $/.github/actions/attest-image
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-api
-          subject-digest: ${{ steps.digests.outputs.docs-builder-api }}
-
-      - name: Attest docs-builder-journeys image
-        uses: $/.github/actions/attest-image
-        with:
-          subject-name: ghcr.io/elastic/docs-builder-journeys
-          subject-digest: ${{ steps.digests.outputs.docs-builder-journeys }}
-        
   build-link-index-lambda:
     permissions: 
       contents: read
@@ -264,7 +185,7 @@ jobs:
         run: |
           zip -j "${ZIP_FILE}" ./bootstrap
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::197730964718:role/elastic-docs-v3-link-index-updater-deployer
           aws-region: us-east-2
@@ -310,7 +231,7 @@ jobs:
         run: |
           zip -j "${ZIP_FILE}" ./bootstrap
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::197730964718:role/elastic-docs-v3-changelog-scrubber-deployer
           aws-region: us-east-1

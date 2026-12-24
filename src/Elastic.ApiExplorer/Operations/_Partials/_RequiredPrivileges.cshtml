@@ -3,5 +3,19 @@
 @* What the caller needs before using the operation: a quiet label, then each kind of privilege with its names as tags. It sits between the description and the parameters. *@
 <section class="api-requirements" id="required-privileges" aria-labelledby="required-privileges-title">
 	<h2 class="api-requirements-title" id="required-privileges-title">Required privileges</h2>
-	@(await RenderPartialAsync<_PrivilegeRows, AuthorizationSectionModel>(Model))
+	@(await RenderPartialAsync(_Privileges.Create(new PrivilegesModel { Groups = [.. Model.Privileges.Select(Group)] })))
 </section>
+@functions {
+	private const string Suffix = " privileges";
+
+	private PrivilegeGroup Group(PrivilegeRow row) =>
+		row.Values.Count == 0
+			? new PrivilegeGroup { Note = Model.RenderMarkdown(row.Label) }
+			: new PrivilegeGroup { Label = ShortLabel(row.Label), Names = [.. row.Values.Select(static v => HtmlBreaks.After(v, '_'))], Join = row.Join };
+
+	// The title or caption beside the rows already says "privileges", so "Cluster privileges" reads "Cluster" and a bare "Privileges" reads nothing.
+	private static string ShortLabel(string label) =>
+		label.Equals("Privileges", StringComparison.OrdinalIgnoreCase) ? ""
+		: label.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase) ? label[..^Suffix.Length]
+		: label;
+}

@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Changelog.Scrubbing;
 using Elastic.Documentation.Catalog;
@@ -11,23 +12,17 @@ using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.Configuration.Versions;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Isolated;
+using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Versions;
 using Nullean.Snapshots;
 
 namespace Elastic.Documentation.Build.Tests;
 
-public class UnifiedReleaseNotesTests : IDisposable
+public class UnifiedReleaseNotesTests
 {
-	private readonly FileSystem _fileSystem = new();
-	private readonly ScopedTempDirectory _temp;
-
-	public UnifiedReleaseNotesTests() => _temp = new ScopedTempDirectory(_fileSystem, "unified-release-notes");
-
-	public void Dispose()
-	{
-		_temp.Dispose();
-		GC.SuppressFinalize(this);
-	}
+	private readonly MockFileSystem _fileSystem = new(new MockFileSystemOptions { CreateDefaultTempDir = false });
+	// rooted on the current drive: the options hold real DirectoryInfo objects, which resolve a bare "/folder" against it
+	private static readonly string Root = Path.GetFullPath("/unified-release-notes");
 
 	private static Product CreateProduct(string id, string display, ReleaseNotesPath path) =>
 		new()
@@ -70,7 +65,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 	private string WriteBundle(string product, string fileName, string version, string title)
 	{
-		var folder = _fileSystem.Path.Join(_temp.FullName, "bundles", product);
+		var folder = _fileSystem.Path.Join(Root, "bundles", product);
 		_ = _fileSystem.Directory.CreateDirectory(folder);
 		_fileSystem.File.WriteAllText(_fileSystem.Path.Join(folder, fileName), Bundle(product, version, title));
 		return folder;
@@ -78,7 +73,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 	private string WriteFile(string product, string fileName, string content)
 	{
-		var folder = _fileSystem.Path.Join(_temp.FullName, "bundles", product);
+		var folder = _fileSystem.Path.Join(Root, "bundles", product);
 		_ = _fileSystem.Directory.CreateDirectory(folder);
 		_fileSystem.File.WriteAllText(_fileSystem.Path.Join(folder, fileName), content);
 		return folder;
@@ -87,8 +82,8 @@ public class UnifiedReleaseNotesTests : IDisposable
 	private UnifiedReleaseNotesBuildOptions Options(params string[] expectedVersions) =>
 		new()
 		{
-			BundlesDirectory = new DirectoryInfo(_fileSystem.Path.Join(_temp.FullName, "bundles")),
-			Output = new DirectoryInfo(_fileSystem.Path.Join(_temp.FullName, "site")),
+			BundlesDirectory = new DirectoryInfo(_fileSystem.Path.Join(Root, "bundles")),
+			Output = new DirectoryInfo(_fileSystem.Path.Join(Root, "site")),
 			ExpectedVersions = expectedVersions
 		};
 
@@ -101,7 +96,8 @@ public class UnifiedReleaseNotesTests : IDisposable
 			new TestLoggerFactory(),
 			configurationContext,
 			new NullCoreService(),
-			MockEnvironmentVariables.CreateLocal()
+			MockEnvironmentVariables.CreateLocal(),
+			_fileSystem
 		);
 	}
 
@@ -428,7 +424,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		collector.Errors.Should().Be(0);
 		collector.Warnings.Should().Be(0);
 		collector.Hints.Should().Be(0, "the generated toc should not trigger structure hints");
-		var output = _fileSystem.Path.Join(_temp.FullName, "site");
+		var output = _fileSystem.Path.Join(Root, "site");
 		_fileSystem.File.Exists(_fileSystem.Path.Join(output, "elasticsearch", "index.html")).Should().BeTrue();
 		_fileSystem.File.Exists(_fileSystem.Path.Join(output, "kibana", "9.5.0", "breaking-changes", "index.html")).Should().BeTrue();
 		_fileSystem.Directory.Exists(_fileSystem.Path.Join(output, "kibana", "breaking-changes")).Should().BeFalse();
@@ -470,7 +466,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		succeeded.Should().BeTrue();
 		collector.Errors.Should().Be(0);
 		collector.Warnings.Should().Be(0);
-		var site = _fileSystem.Path.Join(_temp.FullName, "site");
+		var site = _fileSystem.Path.Join(Root, "site");
 		var staging = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(site, "cloud-serverless", "staging", "index.html"));
 		staging.Should().Contain("Kibana staging change").And.Contain("Elasticsearch staging change").And.NotContain("Kibana edge change");
 		var head = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(site, "cloud-serverless", "edge", "index.html"));
@@ -492,7 +488,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service(Serverless).Build(collector, options, TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		var site = _fileSystem.Path.Join(_temp.FullName, "site");
+		var site = _fileSystem.Path.Join(Root, "site");
 		foreach (var release in new[] { "staging", "edge" })
 			_fileSystem
 				.File
@@ -521,7 +517,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		succeeded.Should().BeTrue();
 		_fileSystem
 			.File
-			.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "cloud-serverless", "staging", "index.html"))
+			.ReadAllText(_fileSystem.Path.Join(Root, "site", "cloud-serverless", "staging", "index.html"))
 			.Should()
 			.Contain("running on the staging environment")
 			.And
@@ -538,7 +534,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service(Serverless).Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		_fileSystem.Directory.Exists(_fileSystem.Path.Join(_temp.FullName, "site", "cloud-serverless")).Should().BeFalse();
+		_fileSystem.Directory.Exists(_fileSystem.Path.Join(Root, "site", "cloud-serverless")).Should().BeFalse();
 	}
 
 	private const string PrivateReference = "https://github.com/elastic/private-repo/pull/12";
@@ -586,7 +582,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service().Build(collector, options, TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "kibana", "9.5.0", "index.html"));
+		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(Root, "site", "kibana", "9.5.0", "index.html"));
 		html.Should().Contain("Entry with references").And.Contain("kibana/pull/99").And.NotContain("private-repo");
 		html.Should().Contain("Follows", "the description renders as a highlight, so its text is scrubbed in place and not hidden");
 	}
@@ -600,7 +596,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service().Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "kibana", "9.5.0", "index.html"));
+		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(Root, "site", "kibana", "9.5.0", "index.html"));
 		html.Should().Contain("private-repo").And.Contain("Follows");
 	}
 
@@ -614,7 +610,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var act = async () => await Service().Build(collector, options, TestContext.Current!.Execution.CancellationToken);
 
 		await act.Should().ThrowAsync<InvalidOperationException>();
-		_fileSystem.Directory.Exists(_fileSystem.Path.Join(_temp.FullName, "site", "kibana")).Should().BeFalse();
+		_fileSystem.Directory.Exists(_fileSystem.Path.Join(Root, "site", "kibana")).Should().BeFalse();
 	}
 
 	private static readonly Product Hosted = CreateProduct("cloud-hosted", "Elastic Cloud Hosted", ReleaseNotesPath.OnRelease);
@@ -672,11 +668,11 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 			# Release notes diagnostics
 
-			This page lists the pull requests whose release notes end up in the wrong place because a label is missing.
+			This page lists the pull requests whose release notes need a label, or whose breaking change or deprecation is missing Impact or Action.
 			A pull request without a product label may show under the wrong product. One without an area label has no area.
-			One without a type label shows under Other changes. Add the label to the pull request, and the next hourly rebuild of this site picks it up.
+			One without a type label shows under Other changes. A breaking change or deprecation without Impact or Action will ship without telling readers who is affected or what to do. Add the label or the fields, and the next hourly rebuild of this site picks it up.
 
-			3 pull requests lack a label. They are listed below, by product and release.
+			3 pull requests have a problem. They are listed below, by product and release.
 
 			:::{note}
 			A pull request of a private repository is named by repository and number, without a link or a title.
@@ -761,20 +757,199 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 		files["diagnostics.md"]
 			.Should()
-			.Contain("This page lists the pull requests whose release notes end up in the wrong place because a label is missing.")
+			.Contain(
+				"This page lists the pull requests whose release notes need a label, or whose breaking change or deprecation is missing Impact or Action."
+			)
 			.And
-			.Contain("**No pull request lacks a label right now.** There is nothing to fix.")
+			.Contain("**No pull request has a problem right now.** There is nothing to fix.")
 			.And
-			.NotContain("## ");
+			.NotContain("## Kibana");
 		files["docset.yml"].Should().Contain("  - file: diagnostics.md");
-		files["index.md"].Should().Contain("## Diagnostics").And.Contain("No pull request lacks a label right now.");
+		files["index.md"].Should().Contain("## Diagnostics").And.Contain("No pull request has a problem right now.");
+	}
+
+	[Test]
+	public void Count_HiddenAndOlderVersions_KeepsVisibleBreakingChangesNewestFirst()
+	{
+		LoadedBundle BundleOf(string version, params ChangelogEntry[] entries) =>
+			new(
+				version,
+				"kibana",
+				"elastic",
+				new Elastic.Documentation.ReleaseNotes.Bundle { HideFeatures = ["Hidden"] },
+				"file.yaml",
+				entries
+			);
+
+		var notices = BreakingChangeNotices.Count(
+			"kibana",
+			[
+				BundleOf(
+					"v9.4.0",
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Shown" },
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Also", FeatureId = "other" },
+					new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Skip", FeatureId = "hidden" },
+					new ChangelogEntry { Type = ChangelogEntryType.Enhancement, Title = "No" }
+				),
+				BundleOf("9.4.0", new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Again" }),
+				BundleOf("9.3.0", new ChangelogEntry { Type = ChangelogEntryType.BreakingChange, Title = "Older" }),
+				BundleOf("9.5.0", new ChangelogEntry { Type = ChangelogEntryType.Enhancement, Title = "Only" })
+			]
+		);
+
+		notices.Should().Equal(new BreakingChangeNotice("kibana", "9.4.0", 3), new BreakingChangeNotice("kibana", "9.3.0", 1));
+	}
+
+	[Test]
+	public void Generate_WithBreakingChanges_WritesTheAdmonitionAndTheIndexSentence()
+	{
+		BreakingChangeNotice[] notices = [new("kibana", "9.6.0", 2), new("kibana", "9.5.0", 1), new("cloud-serverless", "edge", 4)];
+		var files = UnifiedReleaseNotesDocset.Generate(
+			[new ProductVersions(Products[0], ["9.6.0", "9.5.0"]), new ProductVersions(Serverless, ["edge"])],
+			[],
+			breakingChanges: notices
+		);
+
+		files["diagnostics.md"]
+			.Should()
+			.Contain(
+				"""
+				:::{important}
+				These unreleased versions include breaking changes that are not in the last shipped release.
+
+				- [Kibana 9.6.0 breaking changes](kibana/9.6.0/breaking-changes.md) (2)
+				- [Kibana 9.5.0 breaking changes](kibana/9.5.0/breaking-changes.md) (1)
+				- [Elastic Cloud Serverless Edge breaking changes](cloud-serverless/edge/breaking-changes.md) (4)
+				:::
+				"""
+			);
+		files["index.md"]
+			.Should()
+			.Contain("## Diagnostics")
+			.And
+			.Contain(
+				"Unreleased versions include breaking changes that are not in the last shipped release. [See which versions](diagnostics.md)."
+			);
+		files["diagnostics.md"]
+			.Should()
+			.Contain("**No pull request has a problem right now.** There is nothing to fix.")
+			.And
+			.Contain("## Kibana")
+			.And
+			.Contain("### Kibana 9.6.0")
+			.And
+			.Contain(
+				"This version has 2 breaking changes that are not in the last shipped release. [See them](kibana/9.6.0/breaking-changes.md)."
+			)
+			.And
+			.Contain("### Kibana 9.5.0")
+			.And
+			.Contain(
+				"This version has 1 breaking change that is not in the last shipped release. [See them](kibana/9.5.0/breaking-changes.md)."
+			)
+			.And
+			.Contain("## Elastic Cloud Serverless")
+			.And
+			.Contain("### Elastic Cloud Serverless Edge")
+			.And
+			.Contain(
+				"This version has 4 breaking changes that are not in the last shipped release. [See them](cloud-serverless/edge/breaking-changes.md)."
+			)
+			.And
+			.NotContain(":::{dropdown}");
+	}
+
+	[Test]
+	public void Generate_WithBreakingChangesAndALabelProblem_PutsTheCalloutInThatVersionSection()
+	{
+		var files = UnifiedReleaseNotesDocset.Generate(
+			[new ProductVersions(Products[0], ["9.5.0"]), new ProductVersions(Hosted, ["edge"])],
+			DiagnosticsProblems,
+			breakingChanges: [new("kibana", "9.5.0", 2)]
+		);
+
+		files["diagnostics.md"]
+			.Should()
+			.Contain("These unreleased versions include breaking changes that are not in the last shipped release.")
+			.And
+			.Contain("### Kibana 9.5.0")
+			.And
+			.Contain(
+				"This version has 2 breaking changes that are not in the last shipped release. [See them](kibana/9.5.0/breaking-changes.md)."
+			)
+			.And
+			.Contain(":::{dropdown} No type label (1)")
+			.And
+			.NotContain("### Elastic Cloud Hosted Edge\n\nThis version has");
+	}
+
+	[Test]
+	public void Generate_WithMissingImpactAction_OpensBreakingDropdownAndClosesDeprecation()
+	{
+		PreviewProblem[] problems =
+		[
+			new()
+			{
+				Product = "kibana",
+				Release = "9.5.0",
+				Kind = PreviewProblemKind.MissingBreakingImpactAction,
+				Owner = "elastic",
+				Repo = "kibana",
+				Number = 8,
+				Url = "https://github.com/elastic/kibana/pull/8",
+				Title = "Remove the legacy API"
+			},
+			new()
+			{
+				Product = "kibana",
+				Release = "9.5.0",
+				Kind = PreviewProblemKind.MissingDeprecationImpactAction,
+				Owner = "elastic",
+				Repo = "kibana",
+				Number = 9,
+				Url = "https://github.com/elastic/kibana/pull/9",
+				Title = "Deprecate the old setting"
+			}
+		];
+		var files = UnifiedReleaseNotesDocset.Generate([new ProductVersions(Products[0], ["9.5.0"])], problems);
+		var page = files["diagnostics.md"].ReplaceLineEndings("\n");
+
+		page.Should().Contain(
+			"""
+			:::{dropdown} No Impact or Action on a breaking change (1)
+			:open:
+
+			The release note will ship without telling readers who is affected or what to do.
+
+			- [elastic/kibana\#8](https://github.com/elastic/kibana/pull/8) Remove the legacy API
+			"""
+		);
+		page.Should().Contain(
+			"""
+			:::{dropdown} No Impact or Action on a deprecation (1)
+
+			The release note will ship without telling readers who is affected or what to do.
+
+			- [elastic/kibana\#9](https://github.com/elastic/kibana/pull/9) Deprecate the old setting
+			"""
+		);
+		page.Should().NotContain("Add one of these labels");
+	}
+
+	[Test]
+	public void Generate_WithNoBreakingChanges_DoesNotMentionThem()
+	{
+		var files = UnifiedReleaseNotesDocset.Generate([new ProductVersions(Products[0], ["9.5.0"])], [], breakingChanges: []);
+
+		files["diagnostics.md"].Should().NotContain("not in the last shipped release").And.NotContain(":::{important}");
+		files["index.md"].Should().NotContain("not in the last shipped release");
 	}
 
 	[Test]
 	public async Task Build_WithAProblemsFileThatFoundNothing_RendersAPageThatSaysSo()
 	{
 		_ = WriteBundle("kibana", "kibana-kibana-9.5.0.yaml", "9.5.0", "Kibana unified change");
-		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(_temp.FullName, "bundles"), []);
+		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(Root, "bundles"), []);
 		var collector = new DiagnosticsCollector([]);
 
 		var succeeded = await Service().Build(
@@ -787,18 +962,78 @@ public class UnifiedReleaseNotesTests : IDisposable
 		collector.Errors.Should().Be(0);
 		_fileSystem
 			.File
-			.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "diagnostics", "index.html"))
+			.ReadAllText(_fileSystem.Path.Join(Root, "site", "diagnostics", "index.html"))
 			.Should()
-			.Contain("No pull request lacks a label right now.")
+			.Contain("No pull request has a problem right now.")
 			.And
-			.Contain("end up in the wrong place");
+			.Contain("missing Impact or Action")
+			.And
+			.NotContain("not in the last shipped release");
+	}
+
+	[Test]
+	public async Task Build_WithABreakingChange_RendersTheNoticeAndSkipsHiddenEntries()
+	{
+		_ = WriteFile(
+			"kibana",
+			"kibana-kibana-9.5.0.yaml",
+			"""
+			products:
+			- product: kibana
+			  target: 9.5.0
+			  repo: kibana
+			  owner: elastic
+			hide-features:
+			- hidden-feature
+			entries:
+			- title: Visible break
+			  type: breaking-change
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			- title: Hidden break
+			  type: breaking-change
+			  feature-id: hidden-feature
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			- title: An enhancement
+			  type: enhancement
+			  products:
+			  - product: kibana
+			    target: 9.5.0
+			"""
+		);
+		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(Root, "bundles"), []);
+		var collector = new DiagnosticsCollector([]);
+
+		var succeeded = await Service().Build(
+			collector,
+			Options("9.5.0") with { ShowDiagnostics = true },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		succeeded.Should().BeTrue();
+		collector.Errors.Should().Be(0);
+		_fileSystem
+			.File
+			.ReadAllText(_fileSystem.Path.Join(Root, "site", "diagnostics", "index.html"))
+			.Should()
+			.Contain("not in the last shipped release")
+			.And
+			.Contain("kibana/9.5.0/breaking-changes")
+			.And
+			.Contain("(1)")
+			.And
+			.NotContain("(2)");
+		_fileSystem.File.ReadAllText(_fileSystem.Path.Join(Root, "site", "index.html")).Should().Contain("not in the last shipped release");
 	}
 
 	[Test]
 	public async Task Build_WithAProblemsFile_RendersTheDiagnosticsPageAndLinksOnlyPublicPullRequests()
 	{
 		_ = WriteBundle("kibana", "kibana-kibana-9.5.0.yaml", "9.5.0", "Kibana unified change");
-		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(_temp.FullName, "bundles"), DiagnosticsProblems);
+		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(Root, "bundles"), DiagnosticsProblems);
 		var collector = new DiagnosticsCollector([]);
 
 		var succeeded = await Service(Hosted).Build(
@@ -809,7 +1044,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 		succeeded.Should().BeTrue();
 		collector.Errors.Should().Be(0);
-		var site = _fileSystem.Path.Join(_temp.FullName, "site");
+		var site = _fileSystem.Path.Join(Root, "site");
 		var page = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(site, "diagnostics", "index.html"));
 		page
 			.Should()
@@ -829,14 +1064,14 @@ public class UnifiedReleaseNotesTests : IDisposable
 	public async Task Build_WithAProblemsFileButDiagnosticsNotRequested_LeavesThePrivatePullRequestsOffTheSite()
 	{
 		_ = WriteBundle("kibana", "kibana-kibana-9.5.0.yaml", "9.5.0", "Kibana unified change");
-		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(_temp.FullName, "bundles"), DiagnosticsProblems);
+		PreviewProblemsFile.Write(_fileSystem, _fileSystem.Path.Join(Root, "bundles"), DiagnosticsProblems);
 		var collector = new DiagnosticsCollector([]);
 
 		var succeeded = await Service(Hosted).Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		_fileSystem.Directory.Exists(_fileSystem.Path.Join(_temp.FullName, "site", "diagnostics")).Should().BeFalse();
-		_fileSystem.File.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "index.html")).Should().NotContain("iagnostics");
+		_fileSystem.Directory.Exists(_fileSystem.Path.Join(Root, "site", "diagnostics")).Should().BeFalse();
+		_fileSystem.File.ReadAllText(_fileSystem.Path.Join(Root, "site", "index.html")).Should().NotContain("iagnostics");
 	}
 
 	[Test]
@@ -877,7 +1112,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service().Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		_fileSystem.Directory.Exists(_fileSystem.Path.Join(_temp.FullName, "site", "diagnostics")).Should().BeFalse();
+		_fileSystem.Directory.Exists(_fileSystem.Path.Join(Root, "site", "diagnostics")).Should().BeFalse();
 	}
 
 	[Test]
@@ -890,7 +1125,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 
 		succeeded.Should().BeTrue();
 		collector.Errors.Should().Be(0);
-		var output = _fileSystem.Path.Join(_temp.FullName, "site");
+		var output = _fileSystem.Path.Join(Root, "site");
 		_fileSystem.File.Exists(_fileSystem.Path.Join(output, "elasticsearch", "index.html")).Should().BeTrue();
 		_fileSystem.Directory.Exists(_fileSystem.Path.Join(output, "kibana")).Should().BeFalse("kibana has no bundles");
 		_fileSystem.File.ReadAllText(_fileSystem.Path.Join(output, "index.html")).Should().NotContain("kibana/");
@@ -899,14 +1134,14 @@ public class UnifiedReleaseNotesTests : IDisposable
 	[Test]
 	public async Task Build_NoProductHasBundles_FailsWithoutWritingASite()
 	{
-		_ = _fileSystem.Directory.CreateDirectory(_fileSystem.Path.Join(_temp.FullName, "bundles"));
+		_ = _fileSystem.Directory.CreateDirectory(_fileSystem.Path.Join(Root, "bundles"));
 		var collector = new DiagnosticsCollector([]);
 
 		var succeeded = await Service().Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeFalse();
 		collector.Errors.Should().Be(1);
-		_fileSystem.Directory.Exists(_fileSystem.Path.Join(_temp.FullName, "site")).Should().BeFalse();
+		_fileSystem.Directory.Exists(_fileSystem.Path.Join(Root, "site")).Should().BeFalse();
 	}
 
 	[Test]
@@ -926,7 +1161,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 			.Should()
 			.Be(0, "each version page's :version: filter should match its own bundle despite the bundle target's 'v' prefix");
 
-		var output = _fileSystem.Path.Join(_temp.FullName, "site", "elasticsearch");
+		var output = _fileSystem.Path.Join(Root, "site", "elasticsearch");
 		_fileSystem
 			.File
 			.ReadAllText(_fileSystem.Path.Join(output, "9.5.0", "index.html"))
@@ -1017,7 +1252,7 @@ public class UnifiedReleaseNotesTests : IDisposable
 		var succeeded = await Service().Build(collector, Options("9.5.0"), TestContext.Current!.Execution.CancellationToken);
 
 		succeeded.Should().BeTrue();
-		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(_temp.FullName, "site", "elasticsearch", "9.5.0", "index.html"));
+		var html = _fileSystem.File.ReadAllText(_fileSystem.Path.Join(Root, "site", "elasticsearch", "9.5.0", "index.html"));
 		html.Should().Contain("Original change");
 		html.Should().Contain("Change added by the amend");
 		html.Should().NotContain("Change removed by the amend");

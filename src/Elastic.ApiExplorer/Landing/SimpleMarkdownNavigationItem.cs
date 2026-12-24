@@ -71,9 +71,9 @@ public class SimpleMarkdownNavigationItem(
 	/// <summary>
 	/// Renders the markdown file using the API Explorer layout system.
 	/// </summary>
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, Cancel ctx = default)
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, Cancel ctx = default)
 	{
-		var markdownContent = await context.BuildContext.ReadFileSystem.File.ReadAllTextAsync(FileInfo.FullName, ctx);
+		var markdownContent = await context.Settings.ReadFileSystem.File.ReadAllTextAsync(FileInfo.FullName, ctx);
 		var rendered = context.MarkdownRenderer.RenderPreservingFirstHeadingWithMetadata(markdownContent, FileInfo);
 		var viewModel = new MarkdownPageViewModel(context)
 		{
@@ -91,7 +91,7 @@ public class SimpleMarkdownNavigationItem(
 
 	public async Task<string?> RenderCommonMarkAsync(ApiRenderContext context, Cancel ctx = default)
 	{
-		var markdownContent = await context.BuildContext.ReadFileSystem.File.ReadAllTextAsync(FileInfo.FullName, ctx).ConfigureAwait(false);
+		var markdownContent = await context.Settings.ReadFileSystem.File.ReadAllTextAsync(FileInfo.FullName, ctx).ConfigureAwait(false);
 		var apiBaseUrl = context.CurrentNavigation.NavigationRoot.Url;
 		var markdown = new StringBuilder();
 		ApiCommonMark.Prepared(markdown, markdownContent, apiBaseUrl);
