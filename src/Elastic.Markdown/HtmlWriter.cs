@@ -254,7 +254,7 @@ public class HtmlWriter(
 			NextDocument = next,
 			Breadcrumbs = breadcrumbs,
 			NavigationActiveUrl = navActiveUrl,
-			NavigationHtml = navigationHtmlRenderResult.Html,
+			NavigationHtml = navigationHtmlRenderResult.Sidebar,
 			UrlPathPrefix = markdown.UrlPathPrefix,
 			AppliesTo = markdown.YamlFrontMatter?.AppliesTo,
 			GithubEditUrl = editUrl,

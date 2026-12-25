@@ -16,6 +16,7 @@ using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.Navigation.Isolated.Node;
 using Elastic.Documentation.Site;
 using Elastic.Documentation.Site.FileProviders;
+using Elastic.Documentation.Site.Navigation;
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.StyleGuide;
 using RazorSlices;
@@ -126,7 +127,7 @@ public static class CodexStyleGuidePreviews
 			if (id == "codex-landing")
 			{
 				var rendered = await writer.RenderNavigation(navigation, navigation.Index, ctx);
-				var viewModel = new LandingViewModel(RenderContext(context, navigation, hashes, navigation.Index, rendered.Html))
+				var viewModel = new LandingViewModel(RenderContext(context, navigation, hashes, navigation.Index, rendered.Sidebar))
 				{
 					IndexPage = (CodexIndexPage)navigation.Index.Model
 				};
@@ -137,7 +138,7 @@ public static class CodexStyleGuidePreviews
 
 			var group = navigation.GroupNavigations.First(g => g.GroupSlug == "search");
 			var groupRendered = await writer.RenderNavigation(group, group.Index, ctx);
-			var groupModel = new GroupLandingViewModel(RenderContext(context, navigation, hashes, group.Index, groupRendered.Html))
+			var groupModel = new GroupLandingViewModel(RenderContext(context, navigation, hashes, group.Index, groupRendered.Sidebar))
 			{
 				Group = group
 			};
@@ -157,7 +158,7 @@ public static class CodexStyleGuidePreviews
 		CodexNavigation navigation,
 		StaticFileContentHashProvider hashes,
 		Elastic.Documentation.Navigation.INavigationItem current,
-		string navigationHtml
+		SidebarHtml navigationHtml
 	) => new(context, navigation, hashes) { NavigationHtml = navigationHtml, CurrentNavigation = current };
 
 	// A set of a Codex site is built by the real generator with the Codex page view. A set in a group has the group in its
