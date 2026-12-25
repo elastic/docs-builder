@@ -391,7 +391,7 @@ public class SchemaAnalyzer(
 
 		var shapes = labelled.DistinctBy(static x => x.Shape).ToDictionary(
 			static x => x.Shape,
-			x => (x.Schema, Properties: GetSchemaProperties(x.Schema)?.Keys.ToArray() ?? [], Constants: ConstantFields(x.Schema)),
+			x => (x.Schema, Properties: PropertyNames(x.Schema), Constants: ConstantFields(x.Schema)),
 			StringComparer.Ordinal
 		);
 		var shared = SelectingConstant(shapes.Values.Select(static s => s.Constants).ToList());
@@ -415,6 +415,16 @@ public class SchemaAnalyzer(
 		);
 		var byIndex = labelled.ToDictionary(static x => x.Index, x => labels[x.Shape]);
 		return [.. options.Select((o, i) => byIndex.TryGetValue(i, out var label) ? o with { Label = label } : o)];
+	}
+
+	private string[] PropertyNames(IOpenApiSchema schema)
+	{
+		if (_analysis.PropertyNames.TryGetValue(schema, out var cached))
+			return cached;
+
+		var names = GetSchemaProperties(schema)?.Keys.ToArray() ?? [];
+		_analysis.PropertyNames[schema] = names;
+		return names;
 	}
 
 	/// <summary>The object schema a member's label describes: the member itself, or its items for an array of objects.</summary>
@@ -461,10 +471,17 @@ public class SchemaAnalyzer(
 		return constants;
 	}
 
+	// A $ref member resolves its target on every read, and the same members are labelled on every page that lists them.
+	private static readonly SchemaMemo<string?> Titles = new(
+		static member => string.IsNullOrWhiteSpace(member.Title) ? null : member.Title
+	);
+
+	private static readonly SchemaMemo<ISet<string>?> RequiredNames = new(static member => member.Required);
+
 	private static string? ObjectLabel(IOpenApiSchema member, Dictionary<string, string> constants, string? sharedConstant)
 	{
-		if (!string.IsNullOrWhiteSpace(member.Title))
-			return member.Title;
+		if (Titles.Get(member) is { } title)
+			return title;
 
 		var constant = sharedConstant ?? constants.Keys.FirstOrDefault();
 		return constant is null ? null : $"{constant}: {constants[constant]}";
@@ -475,7 +492,7 @@ public class SchemaAnalyzer(
 		// The fields no sibling has tell the variant apart; required ones define it, so they come first.
 		var others = siblingNames.ToHashSet(StringComparer.Ordinal);
 		var distinct = own.Where(n => !others.Contains(n)).ToList();
-		var required = member.Required ?? new HashSet<string>();
+		var required = RequiredNames.Get(member) ?? new HashSet<string>();
 		var ordered = distinct.Where(required.Contains).Concat(distinct.Where(n => !required.Contains(n))).ToList();
 		return ordered.Count == 0 ? null : $"{{ {string.Join(", ", ordered.Take(3))}{(ordered.Count > 3 ? ", …" : "")} }}";
 	}
