@@ -21,7 +21,7 @@
   </PropertyGroup>
 
   <!-- API generation allocates from every core at once. Workstation GC collects on one heap and made it 4x slower. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+  <PropertyGroup>
     <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
