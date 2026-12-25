@@ -230,11 +230,21 @@ public class DocumentationSet : INavigationTraversable
 	public string FirstInterestingUrl =>
 		NavigationIndexedByOrder.Values.OfType<INodeNavigationItem<INavigationModel, INavigationItem>>().First().Url;
 
-	public DocumentationFile? TryFindDocument(IFileInfo sourceFile)
+	// Files never change once the set is built, and one file info is asked about for every link and every description
+	// of its page, so the path work (a relative path and a normalised key) is done once per instance.
+	private readonly ConditionalWeakTable<IFileInfo, DocumentHolder> _documentBySource = [];
+
+	public DocumentationFile? TryFindDocument(IFileInfo sourceFile) =>
+		_documentBySource.GetValue(
+			sourceFile,
+			file => new DocumentHolder(TryFindDocumentByRelativePath(Path.GetRelativePath(SourceDirectory.FullName, file.FullName)))
+		).Document;
+
+	private sealed class DocumentHolder(DocumentationFile? document)
 	{
-		var relativePath = Path.GetRelativePath(SourceDirectory.FullName, sourceFile.FullName);
-		return TryFindDocumentByRelativePath(relativePath);
+		public DocumentationFile? Document { get; } = document;
 	}
+
 	public DocumentationFile? TryFindDocumentByRelativePath(string relativePath)
 	{
 		var fp = new FilePath(relativePath, SourceDirectory);

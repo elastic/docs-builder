@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.IO.Abstractions;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
@@ -12,7 +13,9 @@ using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
 using Elastic.ApiExplorer.Supplemental;
 using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Extensions;
+using Elastic.Documentation.Navigation;
 using Markdig;
 using Microsoft.AspNetCore.Html;
 
@@ -210,7 +213,25 @@ public static partial class ApiMarkdown
 			return match.Groups["prefix"].Value + absolute;
 		});
 
+	// Every description of a page shares one virtual source, so the page's path is built once and the markdown parser
+	// can remember what it found for it.
+	private static readonly ConditionalWeakTable<INavigationItem, VirtualSource> VirtualSources = [];
+
+	private sealed record VirtualSource(ISiteRenderSettings Settings, IFileInfo File);
+
 	private static IFileInfo CreateVirtualSource(ApiRenderContext context)
+	{
+		var cached = VirtualSources.GetValue(
+			context.CurrentNavigation,
+			_ => new VirtualSource(context.Settings, BuildVirtualSource(context))
+		);
+		if (ReferenceEquals(cached.Settings, context.Settings))
+			return cached.File;
+
+		return BuildVirtualSource(context);
+	}
+
+	private static IFileInfo BuildVirtualSource(ApiRenderContext context)
 	{
 		var relativePath = context.CurrentNavigation.Url.TrimStart('/').TrimEnd('/');
 		if (string.IsNullOrEmpty(relativePath))
