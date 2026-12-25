@@ -1,0 +1,14 @@
+# The same for a section of the site, which has no back link: the whole tree is there once the file has loaded, and the
+# current page is in view in the menu.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 500
+open /docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+wait --load networkidle
+expect request **/_nav/*.html --status 200
+expect --not attr ".nav-tree" data-nav-src
+expect attr ".nav-tree a[aria-current=page]" href /docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+expect attached ".nav-tree a[href='/docs/get-started/page-01']"
+get box ".nav-side__scroll"
+get box ".nav-tree a[aria-current=page]"

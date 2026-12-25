@@ -67,6 +67,23 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 	{
 		if (!Name.StartsWith("fake-", StringComparison.Ordinal))
 			Skip.Test($"These journeys target a generated world; the target is '{Name}'.");
+		if (Name == PreviewWorld)
+			Skip.Test($"These journeys expect the small world; the target is '{Name}'.");
+		return OptionsFor(journey);
+	}
+
+	/// <summary>The options for a journey of the large world with the navigation preview on. Skipped on every other target.</summary>
+	public JourneySnapshotOptions OptionsForFakePreview(SnapshotFile journey)
+	{
+		if (Name != PreviewWorld)
+			Skip.Test($"These journeys target the large preview world (JOURNEY_TARGET={PreviewWorld}); the target is '{Name}'.");
+		return OptionsFor(journey);
+	}
+
+	private const string PreviewWorld = "fake-assembler-preview";
+
+	private JourneySnapshotOptions OptionsFor(SnapshotFile journey)
+	{
 		var options = new JourneySnapshotOptions { BaseUrl = BaseUrl, Features = Features, BuildType = BuildType, Env = "fake" };
 		if (JourneyTest.SkipReason(journey, options) is { } reason)
 			Skip.Test(reason);
@@ -101,10 +118,11 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 					"--path",
 					RequireFolder(root, ".artifacts/codex/docs", "codex build")
 				}),
-			"fake-assembler" or "fake-codex" or "fake-isolated" => (root, FakeArguments(Name["fake-".Length..], port)),
+			"fake-assembler" or "fake-assembler-preview" or "fake-codex" or "fake-isolated" =>
+				(root, FakeArguments(Name["fake-".Length..], port)),
 			_ =>
 				throw new InvalidOperationException(
-					$"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex, fake-assembler, fake-codex, fake-isolated."
+					$"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex, fake-assembler, fake-assembler-preview, fake-codex, fake-isolated."
 				)
 		};
 
@@ -129,7 +147,11 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 		return ValueTask.CompletedTask;
 	}
 
-	private static string[] FakeArguments(string kind, int port) => [kind, "--small", "--seed", "1", "--serve", "--port", $"{port}"];
+	// The preview world is large on purpose: its sidebars are the ones too big to repeat in every page.
+	private static string[] FakeArguments(string kind, int port) =>
+		kind == "assembler-preview"
+			? ["assembler", "--large", "--navigation-preview", "--seed", "1", "--serve", "--port", $"{port}"]
+			: [kind, "--small", "--seed", "1", "--serve", "--port", $"{port}"];
 
 	private static Process StartHost(string dll, string workingDirectory, string[] arguments)
 	{

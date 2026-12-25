@@ -1,0 +1,13 @@
+## get box .nav-side__scroll
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+> x:      -12
+> y:      247.78125
+> width:  240
+> height: 420
+
+## get box ".nav-tree a[aria-current=page]"
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+> x:      4
+> y:      440.96875
+> width:  224
+> height: 34

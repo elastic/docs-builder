@@ -37,7 +37,7 @@ mise run journeys:test -- --treenode-filter "/*/*/*/Run(sidebar)"
 
 The tasks `journeys:test:assembler` and `journeys:test:codex` serve a built assembler (`.artifacts/assembly`) or Codex (`.artifacts/codex/docs`) site, but every journey in this project checks the isolated site, so on those targets they all skip with a reason and a green run is not coverage of either site. To check a deployed assembler site, run the Synthetics journeys with `docs-journeys` below.
 
-The task `journeys:test:fake` serves a small generated world instead (`mise run journeys:test:fake assembler|codex|isolated`, see [Fake worlds](fake-worlds.md)). The journeys under `journeys/fake` run there and say `# @requires env:fake`, so every other target, and `docs-journeys` on a real site, skips them.
+The task `journeys:test:fake` serves a small generated world instead (`mise run journeys:test:fake assembler|codex|isolated`, see [Fake worlds](fake-worlds.md)). The journeys under `journeys/fake` run there and say `# @requires env:fake`, so every other target, and `docs-journeys` on a real site, skips them. The journeys under `journeys/fake-preview` run on a large world with the navigation preview on (`mise run journeys:test:fake assembler-preview`) and cover the sidebar published once per section.
 
 The test host removes every `FEATURE_*` variable from the environment of the site it starts, so a flag exported in your shell does not change what a journey sees.
 
