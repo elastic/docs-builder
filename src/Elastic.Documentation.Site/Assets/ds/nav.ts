@@ -48,25 +48,65 @@ function openAncestors(link: Element, tree: Element) {
     }
 }
 
+// A very large tree is published once, as a file, and a page carries only the folders that hold it. The file is kept
+// for the rest of the visit, so moving through the section fills the tree in the same frame the page arrives.
+const publishedTrees = new Map<string, string>()
+
+function restoreOpenFolders(side: HTMLElement) {
+    side.querySelectorAll<HTMLInputElement>('[data-nav-toggle]').forEach(
+        (toggle) => {
+            const stored = readOpen(toggle.id)
+            if (stored !== null) toggle.checked = stored
+            toggle.addEventListener('change', () =>
+                writeOpen(toggle.id, toggle.checked)
+            )
+        }
+    )
+}
+
+function fillTree(tree: HTMLElement, rows: string) {
+    tree.innerHTML = rows
+    delete tree.dataset.navSrc
+}
+
+async function fetchTree(side: HTMLElement, tree: HTMLElement, src: string) {
+    try {
+        const response = await fetch(src)
+        // The core of the page stays as it is when the file is not there.
+        if (!response.ok) return
+        const rows = await response.text()
+        publishedTrees.set(src, rows)
+        if (!tree.isConnected) return
+        fillTree(tree, rows)
+        restoreOpenFolders(side)
+        markCurrent(side)
+        drawGutter(side)
+    } catch {
+        // offline: the folders that hold the current page are already there
+    }
+}
+
 export function initNav(scope: ParentNode = document) {
     scope
         .querySelectorAll<HTMLElement>('[data-nav-side]:not([data-nav-bound])')
         .forEach((side) => {
             side.dataset.navBound = ''
 
-            // Restore what the reader opened or closed, then make sure the current page is visible.
-            side.querySelectorAll<HTMLInputElement>(
-                '[data-nav-toggle]'
-            ).forEach((toggle) => {
-                const stored = readOpen(toggle.id)
-                if (stored !== null) toggle.checked = stored
-                toggle.addEventListener('change', () =>
-                    writeOpen(toggle.id, toggle.checked)
-                )
-            })
+            const tree = side.querySelector<HTMLElement>(
+                '.nav-tree[data-nav-src]'
+            )
+            const src = tree?.dataset.navSrc
+            const published =
+                src === undefined ? undefined : publishedTrees.get(src)
+            if (tree && published !== undefined) fillTree(tree, published)
 
+            // Restore what the reader opened or closed, then make sure the current page is visible.
+            restoreOpenFolders(side)
             markCurrent(side)
             bindGutter(side)
+
+            if (tree && src !== undefined && published === undefined)
+                void fetchTree(side, tree, src)
         })
 }
 

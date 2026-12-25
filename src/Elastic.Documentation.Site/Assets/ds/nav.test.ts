@@ -339,3 +339,99 @@ describe('island title', () => {
         ).toBeNull()
     })
 })
+
+describe('initNav with a published tree', () => {
+    const rows = `
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+      <li class="nav-tree__group">
+        <input type="checkbox" id="g1" data-nav-toggle>
+        <div class="nav-tree__row"><a class="nav-tree__link" href="/docs/guide">Guide</a></div>
+        <ul class="nav-tree__children">
+          <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/guide/page">Page</a></li>
+        </ul>
+      </li>`
+
+    function core(src: string) {
+        document.body.innerHTML = `
+<div data-nav-side>
+  <nav class="nav-side__scroll">
+    <ul class="nav-tree" data-nav-src="${src}">
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+      <li class="nav-tree__group">
+        <input type="checkbox" id="g1" data-nav-toggle>
+        <div class="nav-tree__row"><a class="nav-tree__link" href="/docs/guide">Guide</a></div>
+        <ul class="nav-tree__children"></ul>
+      </li>
+    </ul>
+  </nav>
+</div>`
+    }
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(rows, { status: 200 }))
+        )
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('fills the rest of the tree, then marks the current page and opens its folders', async () => {
+        core('/docs/_nav/first.html')
+        window.history.pushState({}, '', '/docs/guide/page')
+        initNav()
+
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[aria-current="page"]')?.textContent
+            ).toBe('Page')
+        )
+        expect(document.querySelector<HTMLInputElement>('#g1')!.checked).toBe(
+            true
+        )
+        expect(
+            document.querySelector('.nav-tree')!.hasAttribute('data-nav-src')
+        ).toBe(false)
+    })
+
+    it('fills a tree it has already fetched without fetching again', async () => {
+        core('/docs/_nav/second.html')
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+        await vi.waitFor(() =>
+            expect(
+                document
+                    .querySelector('.nav-tree')!
+                    .hasAttribute('data-nav-src')
+            ).toBe(false)
+        )
+        expect(fetch).toHaveBeenCalledTimes(1)
+
+        core('/docs/_nav/second.html')
+        initNav()
+
+        expect(document.querySelectorAll('.nav-tree__link')).toHaveLength(3)
+        expect(fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the folders of the page when the file is not there', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('', { status: 404 }))
+        )
+        core('/docs/_nav/missing.html')
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(document.querySelectorAll('.nav-tree__link')).toHaveLength(2)
+        expect(
+            document.querySelector('.nav-tree')!.hasAttribute('data-nav-src')
+        ).toBe(true)
+    })
+})
