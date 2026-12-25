@@ -69,7 +69,12 @@ function fillTree(tree: HTMLElement, rows: string) {
     delete tree.dataset.navSrc
 }
 
-async function fetchTree(side: HTMLElement, tree: HTMLElement, src: string) {
+async function fetchTree(
+    side: HTMLElement,
+    tree: HTMLElement,
+    src: string,
+    saved: number | null
+) {
     try {
         const response = await fetch(src)
         // The core of the page stays as it is when the file is not there.
@@ -81,6 +86,7 @@ async function fetchTree(side: HTMLElement, tree: HTMLElement, src: string) {
         restoreOpenFolders(side)
         markCurrent(side)
         drawGutter(side)
+        settleScroll(side, saved)
     } catch {
         // offline: the folders that hold the current page are already there
     }
@@ -91,6 +97,7 @@ export function initNav(scope: ParentNode = document) {
         .querySelectorAll<HTMLElement>('[data-nav-side]:not([data-nav-bound])')
         .forEach((side) => {
             side.dataset.navBound = ''
+            const saved = readScroll(side)
 
             const tree = side.querySelector<HTMLElement>(
                 '.nav-tree[data-nav-src]'
@@ -106,7 +113,8 @@ export function initNav(scope: ParentNode = document) {
             bindGutter(side)
 
             if (tree && src !== undefined && published === undefined)
-                void fetchTree(side, tree, src)
+                void fetchTree(side, tree, src, saved)
+            else settleScroll(side, saved)
         })
 }
 
@@ -236,11 +244,78 @@ export function markCurrent(side: ParentNode = document) {
     openAncestors(link, tree)
 
     const scroller = link.closest<HTMLElement>('.nav-side__scroll')
-    if (scroller) {
-        const offset =
-            link.offsetTop - scroller.clientHeight / 2 + link.clientHeight / 2
-        scroller.scrollTop = Math.max(0, offset)
+    if (scroller) centerInScroller(link, scroller)
+}
+
+// offsetTop is measured from the row's own list item, so the position comes from the boxes.
+function centerInScroller(link: HTMLElement, scroller: HTMLElement) {
+    const box = link.getBoundingClientRect()
+    const area = scroller.getBoundingClientRect()
+    const offset =
+        scroller.scrollTop +
+        (box.top - area.top) -
+        (scroller.clientHeight - box.height) / 2
+    scroller.scrollTop = Math.max(0, offset)
+}
+
+function isInView(link: HTMLElement, scroller: HTMLElement): boolean {
+    const box = link.getBoundingClientRect()
+    const area = scroller.getBoundingClientRect()
+    return box.top >= area.top && box.bottom <= area.bottom
+}
+
+// Moving to another page of a section keeps the menu where the reader left it: the new page builds its own copy of the
+// tree, so the position is kept for the visit and put back once the tree is complete.
+const scrollPrefix = 'nav-scroll:'
+
+function scrollerOf(side: HTMLElement): HTMLElement | null {
+    return side.querySelector<HTMLElement>('.nav-side__scroll')
+}
+
+function scrollKey(side: HTMLElement): string | null {
+    const id = side.querySelector('.nav-tree')?.id
+    return id ? scrollPrefix + id : null
+}
+
+function readScroll(side: HTMLElement): number | null {
+    const key = scrollKey(side)
+    if (key === null) return null
+    try {
+        const stored = window.sessionStorage.getItem(key)
+        return stored === null ? null : Number(stored)
+    } catch {
+        return null
     }
+}
+
+// The saved position wins unless it would hide the current page, which is then centred.
+function settleScroll(side: HTMLElement, saved: number | null) {
+    const scroller = scrollerOf(side)
+    if (!scroller) return
+    const link = side.querySelector<HTMLElement>(
+        'a.nav-tree__link[aria-current="page"]'
+    )
+    if (saved !== null && Number.isFinite(saved)) {
+        scroller.scrollTop = saved
+        if (link && !isInView(link, scroller)) centerInScroller(link, scroller)
+    } else if (link && !isInView(link, scroller)) {
+        centerInScroller(link, scroller)
+    }
+
+    const key = scrollKey(side)
+    if (key === null || scroller.dataset.navScrollBound !== undefined) return
+    scroller.dataset.navScrollBound = ''
+    scroller.addEventListener(
+        'scroll',
+        () => {
+            try {
+                window.sessionStorage.setItem(key, String(scroller.scrollTop))
+            } catch {
+                // storage unavailable: the position is not kept
+            }
+        },
+        { passive: true }
+    )
 }
 
 // On a narrow screen the sidebar is a drawer that opens from a checkbox. The tree follows the content in the markup, so

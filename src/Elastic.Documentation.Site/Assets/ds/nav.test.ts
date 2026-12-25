@@ -435,3 +435,42 @@ describe('initNav with a published tree', () => {
         ).toBe(true)
     })
 })
+
+describe('initNav scroll position', () => {
+    const body = `
+<div data-nav-side>
+  <nav class="nav-side__scroll">
+    <ul class="nav-tree" id="nav-tree-kept">
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+    </ul>
+  </nav>
+</div>`
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = body
+        window.history.pushState({}, '', '/docs/start')
+    })
+
+    it('puts the menu back where the reader left it', () => {
+        window.sessionStorage.setItem('nav-scroll:nav-tree-kept', '120')
+        initNav()
+
+        expect(
+            document.querySelector<HTMLElement>('.nav-side__scroll')!.scrollTop
+        ).toBe(120)
+    })
+
+    it('keeps the position the reader scrolls to', () => {
+        initNav()
+        const scroller =
+            document.querySelector<HTMLElement>('.nav-side__scroll')!
+        scroller.scrollTop = 75
+        scroller.dispatchEvent(new Event('scroll'))
+
+        expect(window.sessionStorage.getItem('nav-scroll:nav-tree-kept')).toBe(
+            '75'
+        )
+    })
+})
