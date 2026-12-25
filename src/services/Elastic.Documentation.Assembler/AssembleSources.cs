@@ -167,21 +167,23 @@ public class AssembleSources
 		UriResolver = uriResolver;
 		CrossLinkResolver = crossLinkResolver;
 		AssembleContext = assembleContext;
-		AssembleSets = checkouts
-			.Where(c => c.Repository is { Skip: false })
-			.Select(
-				c => new AssemblerDocumentationSet(
-					logFactory,
-					assembleContext,
-					c,
-					crossLinkResolver,
-					releaseNotesResolver,
-					configurationContext,
-					availableExporters
-				)
+		var included = checkouts.Where(c => c.Repository is { Skip: false }).ToArray();
+		var sets = new AssemblerDocumentationSet[included.Length];
+		// Each docset reads its own checkout; results land at their input index so the order stays that of the checkouts.
+		_ = Parallel.For(
+			0,
+			included.Length,
+			i => sets[i] = new AssemblerDocumentationSet(
+				logFactory,
+				assembleContext,
+				included[i],
+				crossLinkResolver,
+				releaseNotesResolver,
+				configurationContext,
+				availableExporters
 			)
-			.ToDictionary(s => s.Checkout.Repository.Name, s => s)
-			.ToFrozenDictionary();
+		);
+		AssembleSets = sets.ToDictionary(s => s.Checkout.Repository.Name, s => s).ToFrozenDictionary();
 	}
 
 	public static FrozenDictionary<Uri, NavigationTocMapping> GetTocMappings(AssembleContext context)
