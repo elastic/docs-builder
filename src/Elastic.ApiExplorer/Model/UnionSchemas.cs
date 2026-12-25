@@ -43,18 +43,35 @@ public static class UnionSchemas
 	/// <summary><c>oneOf</c> before <c>anyOf</c>: the first keyword whose members are all required-only, or all not.</summary>
 	private static bool TryFind(IOpenApiSchema? schema, bool requiredOnly, out UnionKeyword keyword, out IList<IOpenApiSchema> members)
 	{
-		foreach (var (candidate, list) in new[] { (UnionKeyword.OneOf, schema?.OneOf), (UnionKeyword.AnyOf, schema?.AnyOf) })
+		if (schema is not null && (requiredOnly ? RequiredOnlyUnion : ShapeUnion).Get(schema) is { } found)
 		{
-			if (list is not { Count: > 0 } || list.All(IsRequiredOnly) != requiredOnly)
-				continue;
-			keyword = candidate;
-			members = list;
+			keyword = found.Keyword;
+			members = found.Members;
 			return true;
 		}
 
 		keyword = default;
 		members = [];
 		return false;
+	}
+
+	private sealed record Found(UnionKeyword Keyword, IList<IOpenApiSchema> Members);
+
+	// Every page that shows a schema asks whether it is a union, so the answer is worked out once per schema instance.
+	private static readonly SchemaMemo<Found?> ShapeUnion = new(static schema => Find(schema, requiredOnly: false));
+
+	private static readonly SchemaMemo<Found?> RequiredOnlyUnion = new(static schema => Find(schema, requiredOnly: true));
+
+	private static Found? Find(IOpenApiSchema schema, bool requiredOnly)
+	{
+		foreach (var (candidate, list) in new[] { (UnionKeyword.OneOf, schema.OneOf), (UnionKeyword.AnyOf, schema.AnyOf) })
+		{
+			if (list is not { Count: > 0 } || list.All(IsRequiredOnly) != requiredOnly)
+				continue;
+			return new Found(candidate, list);
+		}
+
+		return null;
 	}
 
 	/// <summary>

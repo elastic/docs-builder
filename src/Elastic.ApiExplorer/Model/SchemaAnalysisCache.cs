@@ -19,6 +19,8 @@ public sealed class SchemaAnalysisCache
 
 	public ConcurrentDictionary<IOpenApiSchema, IReadOnlyList<string>> EnumValues { get; } = new(ReferenceEqualityComparer.Instance);
 
+	public ConcurrentDictionary<IOpenApiSchema, string[]> PropertyNames { get; } = new(ReferenceEqualityComparer.Instance);
+
 	public ConcurrentDictionary<IOpenApiSchema, Dictionary<string, string>> ConstantFields { get; } = new(
 		ReferenceEqualityComparer.Instance
 	);

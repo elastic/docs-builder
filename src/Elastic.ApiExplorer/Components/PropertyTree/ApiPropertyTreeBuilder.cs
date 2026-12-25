@@ -174,6 +174,7 @@ public partial class ApiPropertyTreeBuilder(
 		var typeInfo = _analyzer.GetTypeInfo(schema);
 		var shapeKey = ShapeKey(typeInfo);
 		var ancestor = _shapes.Ancestor(shapeKey);
+		var facts = RowFacts.Get(schema);
 		return new PropertyRow(
 			name,
 			schema,
@@ -183,14 +184,21 @@ public partial class ApiPropertyTreeBuilder(
 			IsRequired: false,
 			IsLast: false,
 			IsRecursive: ancestor is not null || DetectRecursion(schema, typeInfo, scope.AncestorRefs),
-			Description: schema.Description,
-			IsDeprecated: schema.Deprecated,
-			AppliesTo: XStateApplicability.From(schema.Extensions),
+			Description: facts.Description,
+			IsDeprecated: facts.IsDeprecated,
+			AppliesTo: facts.AppliesTo,
 			ShapeKey: shapeKey,
 			Repeats: ancestor,
 			JsonPath: AppendPath(scope.JsonPath, name)
 		);
 	}
+
+	/// <summary>What a row reads off its schema directly. A $ref schema resolves its target on each read, so it is read once.</summary>
+	private sealed record SchemaRowFacts(string? Description, bool IsDeprecated, ApplicableTo? AppliesTo);
+
+	private static readonly SchemaMemo<SchemaRowFacts> RowFacts = new(
+		static schema => new SchemaRowFacts(schema.Description, schema.Deprecated, XStateApplicability.From(schema.Extensions))
+	);
 
 	/// <summary>The display form (icons, keywords, name) of a schema's type.</summary>
 	public TypeAnnotation Describe(IOpenApiSchema? schema)
@@ -201,8 +209,11 @@ public partial class ApiPropertyTreeBuilder(
 	}
 
 	/// <summary>Validation constraint labels for a schema, then its default; empty when it declares none.</summary>
-	public static IReadOnlyList<ConstraintDisplay> BuildConstraints(IOpenApiSchema schema) =>
-		DefaultConstraint(schema) is { } defaultChip ? [.. BuildLimits(schema), defaultChip] : BuildLimits(schema);
+	public static IReadOnlyList<ConstraintDisplay> BuildConstraints(IOpenApiSchema schema) => Constraints.Get(schema);
+
+	private static readonly SchemaMemo<IReadOnlyList<ConstraintDisplay>> Constraints = new(
+		static schema => DefaultConstraint(schema) is { } defaultChip ? [.. BuildLimits(schema), defaultChip] : BuildLimits(schema)
+	);
 
 	/// <summary>
 	/// The constraints a property row shows in its type. A default too long for a chip has a row of its own
@@ -218,8 +229,11 @@ public partial class ApiPropertyTreeBuilder(
 	}
 
 	/// <summary>An object or array default as one compact line; null for any other default.</summary>
-	private static string? CompactDefault(IOpenApiSchema schema) =>
-		schema.Default is JsonObject or JsonArray ? schema.Default.ToJsonString() : null;
+	private static string? CompactDefault(IOpenApiSchema schema) => CompactDefaults.Get(schema);
+
+	private static readonly SchemaMemo<string?> CompactDefaults = new(
+		static schema => schema.Default is JsonObject or JsonArray ? schema.Default.ToJsonString() : null
+	);
 
 	/// <summary>
 	/// An object or array default longer than a chip holds. It reads as one line, so the row wraps it where a chip would cut it.
@@ -228,7 +242,12 @@ public partial class ApiPropertyTreeBuilder(
 		CompactDefault(schema) is { } compact && compact.Length > TypeAnnotation.MaxInlineConstraintLength ? compact : null;
 
 	/// <summary>The format and validation limits of a schema: what a value must look like, unlike its default.</summary>
-	private static List<ConstraintDisplay> BuildLimits(IOpenApiSchema schema)
+	private static IReadOnlyList<ConstraintDisplay> BuildLimits(IOpenApiSchema schema) => Limits.Get(schema);
+
+	// A reference schema resolves its target on every read and a row reads about twenty, so the limits are worked out once per schema.
+	private static readonly SchemaMemo<IReadOnlyList<ConstraintDisplay>> Limits = new(static schema => ReadLimits(schema));
+
+	private static List<ConstraintDisplay> ReadLimits(IOpenApiSchema schema)
 	{
 		var constraints = new List<ConstraintDisplay>();
 

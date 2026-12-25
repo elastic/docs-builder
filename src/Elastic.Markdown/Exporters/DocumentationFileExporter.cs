@@ -44,8 +44,9 @@ public abstract class DocumentationFileExporterBase(IFileSystem readFileSystem, 
 		//slower when we are mocking the write-filesystem
 		else
 		{
-			var bytes = await file.SourceFile.FileSystem.File.ReadAllBytesAsync(file.SourceFile.FullName, ctx);
-			await outputFile.FileSystem.File.WriteAllBytesAsync(outputFile.FullName, bytes, ctx);
+			await using var input = file.SourceFile.FileSystem.File.OpenRead(file.SourceFile.FullName);
+			await using var output = outputFile.FileSystem.File.Create(outputFile.FullName);
+			await input.CopyToAsync(output, ctx);
 		}
 	}
 

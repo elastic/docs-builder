@@ -290,7 +290,8 @@ public class HtmlWriter(
 		return slice;
 	}
 
-	private const int FileBufferSize = 1 << 20;
+	// The pipe collects the page in large segments and writes them whole, so the stream needs no buffer of its own (a 1 MB one is a large-object allocation per page).
+	private const int FileBufferSize = 0;
 	private const int PipeSegmentSize = 1 << 18;
 
 	public async Task<MarkdownDocument> WriteAsync(
