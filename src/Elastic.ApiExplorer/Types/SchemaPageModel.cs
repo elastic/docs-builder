@@ -46,10 +46,11 @@ public record SchemaPageModel
 			ShowDeprecated = false,
 			ShowVersionInfo = false,
 			ShowExternalDocs = false,
-			SchemaResolveCache = context.SchemaResolveCache
+			SchemaResolveCache = context.SchemaResolveCache,
+			SchemaAnalysis = context.SchemaAnalysis
 		};
 		var builder = new ApiPropertyTreeBuilder(context.Model, options, schema.SchemaId);
-		var analyzer = new SchemaAnalyzer(context.Model, schema.SchemaId, context.SchemaResolveCache);
+		var analyzer = new SchemaAnalyzer(context.Model, schema.SchemaId, context.SchemaResolveCache, context.SchemaAnalysis);
 		var rootAncestors = new HashSet<string> { schema.SchemaId };
 		var typeInfo = analyzer.GetTypeInfo(openApiSchema);
 		var keyword = typeInfo.UnionKeyword ?? UnionKeyword.OneOf;

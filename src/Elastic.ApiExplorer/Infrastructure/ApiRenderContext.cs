@@ -131,5 +131,7 @@ public record ApiRenderContext(
 	/// The same descriptions repeat across many pages, and HtmlSanitizer serializes on a process-wide
 	/// AngleSharp pool lock, so sanitizing each distinct fragment once keeps parallel rendering busy.
 	/// </summary>
+	internal SchemaAnalysisCache SchemaAnalysis { get; } = new();
+
 	internal ConcurrentDictionary<string, string> SanitizedHtmlCache { get; } = new(StringComparer.Ordinal);
 }

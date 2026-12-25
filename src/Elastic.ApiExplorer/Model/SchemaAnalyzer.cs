@@ -26,9 +26,13 @@ namespace Elastic.ApiExplorer.Model;
 public class SchemaAnalyzer(
 	OpenApiDocument document,
 	string? currentPageSchemaId = null,
-	ConcurrentDictionary<string, IOpenApiSchema?>? resolveCache = null
+	ConcurrentDictionary<string, IOpenApiSchema?>? resolveCache = null,
+	SchemaAnalysisCache? analysisCache = null
 )
 {
+	// Shared by the pages of one unit when supplied; otherwise this instance keeps its own, as before.
+	private readonly SchemaAnalysisCache _analysis = analysisCache ?? new();
+
 	// Per-unit schema resolve cache; shared (by reference) across all pages that use the same ApiRenderContext.
 	// Falls back to a fresh per-instance dict when no external cache is provided.
 	private readonly ConcurrentDictionary<string, IOpenApiSchema?> _cache = resolveCache ?? new();
@@ -42,9 +46,6 @@ public class SchemaAnalyzer(
 
 	// Referenced maps this instance is classifying; a map whose values refer back to it stays a plain named type.
 	private readonly HashSet<string> _expandingMapRefs = [with(StringComparer.Ordinal)];
-
-	// Each schema's allOf folds once per page.
-	private readonly Dictionary<IOpenApiSchema, EffectiveSchema> _flattened = [with(ReferenceEqualityComparer.Instance)];
 
 	/// <summary>
 	/// Checks if a type should link to its container page, considering the current page.
@@ -133,11 +134,11 @@ public class SchemaAnalyzer(
 		var resolved = ResolveSchema(schema);
 		if (resolved is null)
 			return EffectiveSchema.Empty;
-		if (_flattened.TryGetValue(resolved, out var cached))
+		if (_analysis.Flattened.TryGetValue(resolved, out var cached))
 			return cached;
 
 		var flattened = Flatten(resolved, [with(ReferenceEqualityComparer.Instance)]);
-		_flattened[resolved] = flattened;
+		_analysis.Flattened[resolved] = flattened;
 		return flattened;
 	}
 
@@ -447,12 +448,16 @@ public class SchemaAnalyzer(
 	/// <summary>The fields an object fixes to a single value (<c>type: eql</c>), in property order.</summary>
 	private Dictionary<string, string> ConstantFields(IOpenApiSchema member)
 	{
+		if (_analysis.ConstantFields.TryGetValue(member, out var cached))
+			return cached;
+
 		var constants = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (var (name, property) in GetSchemaProperties(member) ?? new Dictionary<string, IOpenApiSchema>())
 		{
 			if (GetEnumValues(property) is [var constant])
 				constants[name] = constant;
 		}
+		_analysis.ConstantFields[member] = constants;
 		return constants;
 	}
 
@@ -574,9 +579,15 @@ public class SchemaAnalyzer(
 	/// </remarks>
 	public IReadOnlyList<string> GetEnumValues(IOpenApiSchema? schema)
 	{
+		if (schema is not null && _analysis.EnumValues.TryGetValue(schema, out var cached))
+			return cached;
+
 		var values = new List<string>();
 		CollectEnumValues(schema, values, [with(ReferenceEqualityComparer.Instance)]);
-		return values.Distinct(StringComparer.Ordinal).ToArray();
+		var distinct = values.Distinct(StringComparer.Ordinal).ToArray();
+		if (schema is not null)
+			_analysis.EnumValues[schema] = distinct;
+		return distinct;
 	}
 
 	private void CollectEnumValues(IOpenApiSchema? schema, List<string> values, HashSet<IOpenApiSchema> visited)

@@ -115,7 +115,7 @@ public partial record OperationPageModel
 	{
 		var operation = apiOperation.Operation;
 		var document = context.Model;
-		var analyzer = new SchemaAnalyzer(document, resolveCache: context.SchemaResolveCache);
+		var analyzer = new SchemaAnalyzer(document, resolveCache: context.SchemaResolveCache, analysisCache: context.SchemaAnalysis);
 		var supplemental = operation.OperationId is { Length: > 0 } operationId
 			&& context.OperationSupplemental.TryGetValue(operationId, out var doc) ? doc : null;
 		var options = new PropertyDisplayOptions
@@ -124,7 +124,8 @@ public partial record OperationPageModel
 			ApiRootUrl = context.CurrentNavigation.NavigationRoot.Url,
 			VersionsConfiguration = context.Settings.VersioningSystems,
 			DesignSystem = context.Settings.Features.NavigationPreviewEnabled,
-			SchemaResolveCache = context.SchemaResolveCache
+			SchemaResolveCache = context.SchemaResolveCache,
+			SchemaAnalysis = context.SchemaAnalysis
 		};
 		var builder = new ApiPropertyTreeBuilder(document, options);
 

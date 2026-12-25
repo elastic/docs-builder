@@ -39,4 +39,7 @@ public record PropertyDisplayOptions
 	/// <c>OpenApiDocument.Components</c> at most once per unit rather than on every proxy access.
 	/// </summary>
 	internal ConcurrentDictionary<string, IOpenApiSchema?>? SchemaResolveCache { get; init; }
+
+	/// <summary>What the analyzer works out about a schema, shared across the pages of one generation unit like <see cref="SchemaResolveCache"/>.</summary>
+	internal SchemaAnalysisCache? SchemaAnalysis { get; init; }
 }
