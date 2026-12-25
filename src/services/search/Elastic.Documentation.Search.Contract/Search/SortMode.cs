@@ -9,7 +9,7 @@ public enum SortMode
 {
 	/// <summary>Order by <c>_score</c> descending.</summary>
 	Relevance,
-	/// <summary>Order by <c>last_updated</c> descending.</summary>
+	/// <summary>Order by <c>content_last_updated</c> descending.</summary>
 	Recent,
 	/// <summary>Order by <c>title.keyword</c> ascending.</summary>
 	Alpha
