@@ -71,7 +71,7 @@ public record GlobalLayoutViewModel
 	public required INavigationItem? Previous { get; init; }
 	public required INavigationItem? Next { get; init; }
 
-	public required string NavigationHtml { get; init; }
+	public required SidebarHtml NavigationHtml { get; init; }
 	public required string? UrlPathPrefix { get; init; }
 	public required Uri? CanonicalBaseUrl { get; init; }
 
@@ -110,7 +110,7 @@ public record GlobalLayoutViewModel
 	{
 		get
 		{
-			if (!string.IsNullOrWhiteSpace(NavigationHtml))
+			if (!NavigationHtml.IsBlank)
 				return true;
 			if (!Features.NavigationPreviewEnabled)
 				return false;

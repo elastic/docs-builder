@@ -16,6 +16,7 @@ using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Site;
 using Elastic.Documentation.Site.ApplicabilityBadges;
 using Elastic.Documentation.Site.FileProviders;
+using Elastic.Documentation.Site.Navigation;
 using Elastic.Markdown.IO;
 
 namespace Elastic.Markdown.Page;
@@ -45,7 +46,7 @@ public class IndexViewModel
 	/// </summary>
 	public string? NavigationActiveUrl { get; init; }
 
-	public required string NavigationHtml { get; init; }
+	public required SidebarHtml NavigationHtml { get; init; }
 
 	public required string? CurrentVersion { get; init; }
 

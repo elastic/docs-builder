@@ -48,7 +48,7 @@ public record ApiLayoutViewModel : GlobalLayoutViewModel
 
 public abstract class ApiViewModel(ApiRenderContext context)
 {
-	public string NavigationHtml { get; } = context?.NavigationHtml ?? string.Empty;
+	public SidebarHtml NavigationHtml { get; } = context?.NavigationHtml ?? SidebarHtml.Empty;
 	public StaticFileContentHashProvider StaticFileContentHashProvider { get; } = context?.StaticFileContentHashProvider
 		?? throw new ArgumentNullException(nameof(context), "StaticFileContentHashProvider cannot be null");
 	public INavigationItem CurrentNavigationItem { get; } = context?.CurrentNavigation

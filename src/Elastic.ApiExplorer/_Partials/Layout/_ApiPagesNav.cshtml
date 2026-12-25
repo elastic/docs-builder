@@ -24,7 +24,7 @@
 		}
 		@* Only the tree scrolls, so its scrollbar starts under the switcher instead of running beside it. *@
 		<div class="sidebar-nav-scroll min-h-0 flex-1 overflow-y-auto simple-scrollbar [scrollbar-gutter:stable]">
-			@(new HtmlString(Model.NavigationHtml))
+			@Model.NavigationHtml
 		</div>
 	</nav>
 	@* ReSharper disable once Html.IdNotResolved *@

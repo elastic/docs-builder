@@ -22,7 +22,7 @@ public record CodexRenderContext(
 	/// <summary>
 	/// Pre-rendered navigation HTML.
 	/// </summary>
-	public required string NavigationHtml { get; init; }
+	public required SidebarHtml NavigationHtml { get; init; }
 
 	/// <summary>
 	/// The current navigation item being rendered.

@@ -23,19 +23,22 @@ public static class NavigationCurrentMarker
 		if (string.IsNullOrEmpty(result.Html) || string.IsNullOrEmpty(currentUrl))
 			return result;
 
-		var html = Apply(result.Html, currentUrl);
-		return ReferenceEquals(html, result.Html) ? result : result with { Html = html };
+		var sidebar = Mark(result.Html, currentUrl);
+		return new NavigationRenderResult { Id = result.Id, Sidebar = sidebar };
 	}
 
 	// The same string instance is applied to every page of an island, so the scan happens once per tree and
 	// a page only looks up the edits of its own link.
 	private static readonly ConditionalWeakTable<string, Lazy<SidebarIndex>> Indexes = [];
 
-	public static string Apply(string html, string currentUrl)
+	public static string Apply(string html, string currentUrl) => Mark(html, currentUrl).ToString();
+
+	/// <summary>The sidebar for a page, as the shared tree plus the edits of that page. It copies nothing of the tree.</summary>
+	public static SidebarHtml Mark(string html, string currentUrl)
 	{
 		var index = Indexes.GetValue(html, static h => new Lazy<SidebarIndex>(() => SidebarIndex.Build(h))).Value;
 		var edits = index.EditsFor(html, NormalizePath(currentUrl));
-		return edits.Count == 0 ? html : ApplyEdits(html, edits);
+		return edits.Count == 0 ? new SidebarHtml(html) : new SidebarHtml(html, OrderEdits(edits));
 	}
 
 	/// <summary>Where in a sidebar each page's own link sits, and which folders enclose it.</summary>
@@ -82,16 +85,16 @@ public static class NavigationCurrentMarker
 			return index;
 		}
 
-		public List<SpanEdit> EditsFor(string html, string target)
+		public List<SidebarEdit> EditsFor(string html, string target)
 		{
-			var edits = new List<SpanEdit>();
+			var edits = new List<SidebarEdit>();
 			if (!_hits.TryGetValue(target, out var hits))
 				return edits;
 
 			foreach (var hit in hits)
 			{
 				if (hit.Marked is not null)
-					edits.Add(new SpanEdit(hit.TagStart, hit.TagEnd, hit.Marked));
+					edits.Add(new SidebarEdit(hit.TagStart, hit.TagEnd, hit.Marked));
 
 				// a folder only opens through what the scan had seen of it before the link
 				for (var folder = hit.Folder; folder is not null; folder = folder.Parent)
@@ -159,13 +162,13 @@ public static class NavigationCurrentMarker
 			hits.Add(new LinkHit(tagStart, tagEnd, marked, NearestFolder(stack)));
 		}
 
-		private static void OpenFolder(string html, Folder folder, int linkStart, List<SpanEdit> edits)
+		private static void OpenFolder(string html, Folder folder, int linkStart, List<SidebarEdit> edits)
 		{
 			if (folder.InputStart >= 0 && folder.InputStart < linkStart && !folder.InputChecked)
-				edits.Add(new SpanEdit(folder.InputStart, folder.InputEnd, html[folder.InputStart..folder.InputEnd] + " checked"));
+				edits.Add(new SidebarEdit(folder.InputStart, folder.InputEnd, html[folder.InputStart..folder.InputEnd] + " checked"));
 
 			if (folder.ClipInsertAt >= 0 && folder.ClipStart < linkStart && !folder.ClipOpen)
-				edits.Add(new SpanEdit(folder.ClipInsertAt, folder.ClipInsertAt, " nav-subtree-clip--open"));
+				edits.Add(new SidebarEdit(folder.ClipInsertAt, folder.ClipInsertAt, " nav-subtree-clip--open"));
 		}
 	}
 
@@ -331,15 +334,12 @@ public static class NavigationCurrentMarker
 		return valueLength < 0 ? -1 : tagStart + valueStart + valueLength;
 	}
 
-	// Edits are applied in one pass, into a string of the exact final length: a sidebar is megabytes and the page it
-	// belongs to is rendered thousands of times, so a builder and its final copy would double what each page allocates.
-	private static string ApplyEdits(string html, List<SpanEdit> edits)
+	private static SidebarEdit[] OrderEdits(List<SidebarEdit> edits)
 	{
 		edits.Sort(static (left, right) => left.Start.CompareTo(right.Start));
-		var applied = new List<SpanEdit>(edits.Count);
+		var applied = new List<SidebarEdit>(edits.Count);
 		var position = 0;
 		var lastStart = -1;
-		var length = html.Length;
 		foreach (var edit in edits)
 		{
 			if (edit.Start == lastStart || edit.Start < position)
@@ -348,29 +348,10 @@ public static class NavigationCurrentMarker
 			lastStart = edit.Start;
 			position = edit.End;
 			applied.Add(edit);
-			length += edit.Text.Length - (edit.End - edit.Start);
 		}
 
-		return string.Create(length, (html, applied), static (destination, state) =>
-		{
-			var (source, edits) = state;
-			var read = 0;
-			var write = 0;
-			foreach (var edit in edits)
-			{
-				var gap = edit.Start - read;
-				source.AsSpan(read, gap).CopyTo(destination[write..]);
-				write += gap;
-				edit.Text.CopyTo(destination[write..]);
-				write += edit.Text.Length;
-				read = edit.End;
-			}
-
-			source.AsSpan(read).CopyTo(destination[write..]);
-		});
+		return [.. applied];
 	}
-
-	private readonly record struct SpanEdit(int Start, int End, string Text);
 
 	private sealed class Folder(Folder? parent)
 	{

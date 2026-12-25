@@ -73,6 +73,6 @@
 		{
 			<div class="layout__version">@await RenderPartialAsync(Elastic.Documentation.Site.Components.Navigation.LinkMenu._LinkMenu.Create(versions))</div>
 		}
-		@(new HtmlString(Layout.NavigationHtml))
+		@Layout.NavigationHtml
 	</aside>
 </div>

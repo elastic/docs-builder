@@ -42,7 +42,7 @@ public record ApiRenderContext(
 	StaticFileContentHashProvider StaticFileContentHashProvider
 )
 {
-	public required string NavigationHtml { get; init; }
+	public required SidebarHtml NavigationHtml { get; init; }
 	public required INavigationItem CurrentNavigation { get; init; }
 	public required IMarkdownStringRenderer MarkdownRenderer { get; init; }
 

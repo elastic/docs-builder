@@ -35,5 +35,5 @@
 	{
 		@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = "api-sidebar-finder" }))
 	}
-	@(new HtmlString(Model.NavigationHtml))
+	@Model.NavigationHtml
 </div>

@@ -1002,7 +1002,7 @@ public class OpenApiGenerator(
 		catch (IOException) { }
 
 		var navigationRenderResult = await navigationRenderer.RenderNavigation(current.NavigationRoot, current, ctx);
-		renderContext = renderContext with { CurrentNavigation = current, NavigationHtml = navigationRenderResult.Html };
+		renderContext = renderContext with { CurrentNavigation = current, NavigationHtml = navigationRenderResult.Sidebar };
 		await using var stream = _writeFileSystem.FileStream.New(outputFile.FullName, FileMode.Create);
 
 		// Build the expensive page model once and pass it to both render paths so that

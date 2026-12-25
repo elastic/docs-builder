@@ -226,7 +226,7 @@ public static class ApiStyleGuidePreviews
 		var rendered = await renderer.RenderNavigation(current.NavigationRoot, current, ctx);
 		var renderContext = new ApiRenderContext(context, document, hashes)
 		{
-			NavigationHtml = rendered.Html,
+			NavigationHtml = rendered.Sidebar,
 			CurrentNavigation = current,
 			MarkdownRenderer = markdown,
 			SiteTopNav = PreviewNavigation.TopNav,
