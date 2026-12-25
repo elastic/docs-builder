@@ -182,7 +182,9 @@ public partial class DocumentationGenerator
 			return result;
 
 		_logger.LogInformation($"Generating links.json");
-		var writeToDisk = Context.AvailableExporters.Contains(Exporter.LinkMetadata);
+		// An assembler build puts every docset in one output folder, so each would overwrite the last one's links.json.
+		// The link index is fed by the isolated builds of the repositories.
+		var writeToDisk = Context.AvailableExporters.Contains(Exporter.LinkMetadata) && Context.BuildType != BuildType.Assembler;
 		var linkReference = await GenerateLinkReference(writeToDisk, ctx);
 
 		return result with { Redirects = linkReference.Redirects ?? [] };

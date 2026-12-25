@@ -77,7 +77,6 @@ public partial class InMemoryAssemblerBuildTests
 			docs/internal.md
 			docs/internal/index.html
 			docs/link-index.snapshot.json
-			docs/links.json
 			docs/llm.zip
 			docs/llms.txt
 			docs/reference/apm/agents/java.md
@@ -109,7 +108,8 @@ public partial class InMemoryAssemblerBuildTests
 	public async Task Diagnostics_OfAGoodBuild_AreEmpty() => (await Built).Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 
 	[Test]
-	public async Task LinksJson_IsTheLastRepositoryOfTheBuild() => (await Built).Read("links.json").Should().MatchSnapshot("json");
+	public async Task LinksJson_IsNotWritten_BecauseEveryDocsetWouldOverwriteTheLast() =>
+		(await Built).Files.Should().NotContain(f => f.EndsWith("links.json", StringComparison.Ordinal));
 
 	[Test]
 	public async Task Sitemap_WithTheBuildTimeScrubbed_MatchesSnapshot() =>
