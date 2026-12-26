@@ -416,7 +416,8 @@ public class EnhancedCodeBlockParser : FencedBlockParserBase<EnhancedCodeBlock>
 		}
 
 		// only support magic callouts for smaller line lengths
-		if (callOuts.Count == 0 && span.Length < 200)
+		// the pattern needs a "//" or a "#" comment marker, so the lines without one skip its backtracking
+		if (callOuts.Count == 0 && span.Length < 200 && (span.Contains('#') || span.Contains("//", StringComparison.Ordinal)))
 		{
 			var matchInline = CallOutParser.MathInlineAnnotation().EnumerateMatches(span);
 			callOuts.AddRange(EnumerateAnnotations(matchInline, ref span, ref callOutIndex, originatingLine, true));
