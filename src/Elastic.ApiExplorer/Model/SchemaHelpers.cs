@@ -213,8 +213,8 @@ public static partial class SchemaHelpers
 	/// </summary>
 	public static string FormatSchemaName(string schemaId)
 	{
-		var parts = schemaId.Split('.');
-		return parts.Length > 0 ? parts[^1] : schemaId;
+		var lastDot = schemaId.LastIndexOf('.');
+		return lastDot < 0 ? schemaId : schemaId[(lastDot + 1)..];
 	}
 
 	/// <summary>

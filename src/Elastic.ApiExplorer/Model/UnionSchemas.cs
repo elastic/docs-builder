@@ -51,9 +51,12 @@ public static class UnionSchemas
 		}
 
 		keyword = default;
-		members = [];
+		members = NoMembers;
 		return false;
 	}
+
+	// Most schemas are no union, and `[]` for an IList builds a new list on every ask.
+	private static readonly IList<IOpenApiSchema> NoMembers = Array.Empty<IOpenApiSchema>();
 
 	private sealed record Found(UnionKeyword Keyword, IList<IOpenApiSchema> Members);
 
