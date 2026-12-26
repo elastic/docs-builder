@@ -94,7 +94,8 @@
 }
 
 .table-matrix table {
-	overflow: hidden;
+	/* clip, not hidden: a scroll container would unstick the header row */
+	overflow: clip;
 }
 
 .table-matrix th,
