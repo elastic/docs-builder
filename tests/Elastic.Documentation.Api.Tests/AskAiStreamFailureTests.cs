@@ -48,15 +48,13 @@ public class AskAiStreamFailureTests : IAsyncInitializer, IAsyncDisposable
 			if (askAiFails)
 				_ = A.CallTo(() => askAi.AskAi(A<AskAiRequest>._, A<Cancel>._)).ThrowsAsync(new InvalidOperationException(failure));
 			else
-				_ = A.CallTo(() => askAi.AskAi(A<AskAiRequest>._, A<Cancel>._)).Returns(
-					new AskAiGatewayResponse(new MemoryStream(), GeneratedConversationId: Guid.NewGuid())
-				);
+				_ = A.CallTo(() => askAi.AskAi(A<AskAiRequest>._, A<Cancel>._)).Returns(new AskAiGatewayResponse(new MemoryStream()));
 			_ = services.AddSingleton(askAi);
 
 			var transformer = A.Fake<IStreamTransformer>();
 			_ = A.CallTo(() => transformer.AgentProvider).Returns("test-provider");
 			_ = A.CallTo(() => transformer.AgentId).Returns("test-agent");
-			_ = A.CallTo(() => transformer.TransformAsync(A<Stream>._, A<Guid?>._, A<Activity?>._, A<Cancel>._)).ThrowsAsync(
+			_ = A.CallTo(() => transformer.TransformAsync(A<Stream>._, A<Activity?>._, A<Cancel>._)).ThrowsAsync(
 				new InvalidOperationException(failure)
 			);
 			_ = services.AddSingleton(transformer);

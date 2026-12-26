@@ -78,16 +78,7 @@ public static class MappingsExtension
 				{
 					var response = await askAiService.AskAi(askAiRequest, ctx);
 
-					var conversationId = response.GeneratedConversationId ?? askAiRequest.ConversationId;
-					if (conversationId is not null)
-						_ = activity?.SetTag("gen_ai.conversation.id", conversationId.ToString());
-
-					transformedStream = await streamTransformer.TransformAsync(
-						response.Stream,
-						response.GeneratedConversationId,
-						activity,
-						ctx
-					);
+					transformedStream = await streamTransformer.TransformAsync(response.Stream, activity, ctx);
 				}
 				catch (Exception ex)
 				{
