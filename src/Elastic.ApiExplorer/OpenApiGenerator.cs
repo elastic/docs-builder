@@ -1003,7 +1003,10 @@ public class OpenApiGenerator(
 
 		var navigationRenderResult = await navigationRenderer.RenderNavigation(current.NavigationRoot, current, ctx);
 		renderContext = renderContext with { CurrentNavigation = current, NavigationHtml = navigationRenderResult.Sidebar };
-		await using var stream = _writeFileSystem.FileStream.New(outputFile.FullName, FileMode.Create);
+		// The renderer writes in small pieces: the coalescing stream turns them into a few large writes, so the file needs no buffer.
+		await using var stream = new CoalescingWriteStream(
+			_writeFileSystem.FileStream.New(outputFile.FullName, FileMode.Create, FileAccess.Write, FileShare.None, 0)
+		);
 
 		// Build the expensive page model once and pass it to both render paths so that
 		// OperationPageModel.Create / SchemaPageModel.Create / StructuralViewModel.Create
