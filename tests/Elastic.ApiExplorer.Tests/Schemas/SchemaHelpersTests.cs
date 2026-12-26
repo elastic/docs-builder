@@ -11,6 +11,26 @@ namespace Elastic.ApiExplorer.Tests.Schemas;
 public class SchemaHelpersTests
 {
 	[Test]
+	[Arguments("_types.query_dsl.QueryContainer", "QueryContainer")]
+	[Arguments("QueryContainer", "QueryContainer")]
+	[Arguments("a.b.", "")]
+	[Arguments("", "")]
+	public void FormatSchemaName_SchemaId_KeepsTheLastSegment(string id, string expected) =>
+		SchemaHelpers.FormatSchemaName(id).Should().Be(expected);
+
+	[Test]
+	public void TryGet_SchemaWithoutUnion_ReturnsTheSameEmptyMembersEveryTime()
+	{
+		var schema = new Microsoft.OpenApi.OpenApiSchema();
+
+		_ = UnionSchemas.TryGet(schema, out _, out var first);
+		_ = UnionSchemas.TryGet(schema, out _, out var second);
+
+		first.Should().BeEmpty();
+		second.Should().BeSameAs(first);
+	}
+
+	[Test]
 	[Arguments("string")]
 	[Arguments("number")]
 	[Arguments("boolean")]
