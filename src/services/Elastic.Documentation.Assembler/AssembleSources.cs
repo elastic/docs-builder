@@ -59,10 +59,9 @@ public class AssembleSources
 			linkIndexProvider,
 			seams?.ApplicationData
 		);
-		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
-		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
-		var crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
-		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
+		// The docsets read their configuration while the link index is fetched; they only resolve links later.
+		var crossLinksTask = crossLinkFetcher.FetchCrossLinks(ctx);
+		var crossLinkResolver = new DeferredCrossLinkResolver(ResolverFor(crossLinksTask, uriResolver), uriResolver);
 
 		// Shared, mutable resolver: every documentation set gets the same instance now and the prefetched
 		// bundles are populated once below, after each set's docset.yml (and its `release_notes`) is parsed.
@@ -105,18 +104,28 @@ public class AssembleSources
 			.Distinct(StringComparer.Ordinal)
 			.ToArray();
 
-		await FetchReleaseNotesAsync(
+		var releaseNotes = FetchReleaseNotesAsync(
 			logFactory,
 			context,
 			releaseNotesResolver,
 			(declaredProducts, inferredProducts),
 			seams,
 			ctx
-		).ConfigureAwait(false);
+		);
+
+		// The release notes and the link index both come from the network, so they are fetched together.
+		var crossLinks = await crossLinksTask.ConfigureAwait(false);
+		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
+		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
+
+		await releaseNotes.ConfigureAwait(false);
 		await ResolveDirectoryTreesAsync(sources, logger, ctx).ConfigureAwait(false);
 
 		return sources;
 	}
+
+	private static async Task<ICrossLinkResolver> ResolverFor(Task<FetchedCrossLinks> fetch, IUriEnvironmentResolver uriResolver) =>
+		new CrossLinkResolver(await fetch.ConfigureAwait(false), uriResolver);
 
 	// A few docsets at a time: each one already parses its files in parallel, and each parse holds a document.
 	private static Task ResolveDirectoryTreesAsync(AssembleSources sources, ILogger logger, Cancel ctx) =>
