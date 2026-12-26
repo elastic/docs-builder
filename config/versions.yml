@@ -96,7 +96,7 @@ versioning_systems:
     current: 0.4.0
   edot-dotnet:
     base: 1.0
-    current: 1.8.0
+    current: 1.9.0
   edot-java:
     base: 1.0
     current: 1.14.0
@@ -105,16 +105,16 @@ versioning_systems:
     current: 1.20.3
   edot-php:
     base: 1.0
-    current: 1.11.0
+    current: 1.11.1
   edot-python:
     base: 1.0
-    current: 1.19.1
+    current: 1.20.0
   edot-cf-aws:
     base: 1.0
     current: 1.10.0
   edot-cf-azure:
     base: 0.7.1
-    current: 0.10.0
+    current: 0.10.1
   edot-cf-gcp:
     base: 0.1
     current: 0.1.4
