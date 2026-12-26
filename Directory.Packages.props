@@ -49,8 +49,8 @@
     <PackageVersion Include="Nullean.Entities.Argh" Version="0.6.1" />
     <PackageVersion Include="Nullean.Entities.CsCheck" Version="0.6.1" />
     <PackageVersion Include="Nullean.ScopedFileSystem" Version="0.7.2" />
-    <PackageVersion Include="Pagefind.Net" Version="0.6.0" />
-    <PackageVersion Include="Pagefind.Net.Frontend" Version="0.6.0" />
+    <PackageVersion Include="Pagefind.Net" Version="0.7.0" />
+    <PackageVersion Include="Pagefind.Net.Frontend" Version="0.7.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="Generator.Equals" Version="4.1.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
