@@ -133,6 +133,9 @@ The journey target can serve a fake world. Run the journeys under `journeys/fake
 mise run journeys:test:fake assembler
 mise run journeys:test:fake codex
 mise run journeys:test:fake isolated
+mise run journeys:test:fake assembler-preview
 ```
 
 A journey for a fake world says `# @requires env:fake`, so `docs-journeys` skips it on a real site. The journeys serve `--small --seed 1` with the defaults, so `alpha-000` and `bravo-001` have hub pages and `charlie-002` is a plain one: a change of the generator can move those, and the journeys say which page they expect. `assembler-hub` and `assembler-api` visit a hub page and the API landing page.
+
+`assembler-preview` serves `--large --navigation-preview --seed 1` and runs the journeys under `journeys/fake-preview`: a section whose sidebar is a fragment fetched on load, a nested island with a back link, and one that clicks a row and checks that the current row is in view on load, that the page content starts at the top after the click, and that the sidebar keeps its scroll position.

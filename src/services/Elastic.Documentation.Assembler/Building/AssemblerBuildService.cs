@@ -21,6 +21,7 @@ using Elastic.Documentation.Navigation.Assembler;
 using Elastic.Documentation.Navigation.Floating;
 using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Services;
+using Elastic.Documentation.Site.Navigation;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Building;
@@ -177,7 +178,18 @@ public class AssemblerBuildService(
 		);
 
 		var pathProvider = new GlobalNavigationPathProvider(navigation, assembleSources, assembleContext);
-		var htmlWriter = new GlobalNavigationHtmlWriter(logFactory, navigation, collector);
+		var htmlWriter = new GlobalNavigationHtmlWriter(
+			logFactory,
+			navigation,
+			collector,
+			navigationPreviewEnabled
+				? new SidebarTreeFiles(
+					assembleContext.WriteFileSystem,
+					assembleContext.OutputWithPathPrefixDirectory.FullName,
+					assembleContext.Environment.PathPrefix
+				)
+				: null
+		);
 		var legacyPageChecker = new LegacyPageService(logFactory);
 		var historyMapper = new PageLegacyUrlMapper(
 			legacyPageChecker,

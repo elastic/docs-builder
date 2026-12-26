@@ -1,0 +1,22 @@
+# Clicking around a section: each page starts at the top of its content, and the menu stays where the reader left it, so
+# the next row is still under the pointer. The row of page-03 is measured before and after the click and does not move.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 500
+open /docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+wait --load networkidle
+get box "h1"
+scroll down 120 -s .nav-side__scroll
+scroll down 400
+wait 600
+get box ".nav-side__scroll"
+get box "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+click "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+wait --url **/inspect-61/page-03
+wait --load networkidle
+expect text h1 "Disable audit logs"
+get box "h1"
+get box ".nav-side__scroll"
+get box "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+expect attr "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']" aria-current page
