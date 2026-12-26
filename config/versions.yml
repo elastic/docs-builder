@@ -114,7 +114,7 @@ versioning_systems:
     current: 1.10.0
   edot-cf-azure:
     base: 0.7.1
-    current: 0.10.0
+    current: 0.10.1
   edot-cf-gcp:
     base: 0.1
     current: 0.1.4
