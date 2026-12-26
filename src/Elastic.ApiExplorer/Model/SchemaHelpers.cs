@@ -201,11 +201,22 @@ public static partial class SchemaHelpers
 		if (type is null)
 			return "";
 
+		// The flags fit in seven bits, so each combination is spelled once. A racing write stores the same string.
+		var key = (int)type.Value;
+		if ((uint)key >= SpelledPrimitiveTypes.Length)
+			return SpellPrimitiveTypeName(type.Value);
+		return SpelledPrimitiveTypes[key] ??= SpellPrimitiveTypeName(type.Value);
+	}
+
+	private static readonly string?[] SpelledPrimitiveTypes = new string?[128];
+
+	private static string SpellPrimitiveTypeName(JsonSchemaType type)
+	{
 		// OpenAPI 3.1 allows several types (`type: [number, string]`); show them all. Null only names a type on its own.
-		var names = PrimitiveTypeOrder.Where(t => type.Value.HasFlag(t.Type)).Select(t => t.Name).ToArray();
+		var names = PrimitiveTypeOrder.Where(t => type.HasFlag(t.Type)).Select(t => t.Name).ToArray();
 		if (names.Length > 0)
 			return string.Join(" | ", names);
-		return type.Value.HasFlag(JsonSchemaType.Null) ? "null" : "";
+		return type.HasFlag(JsonSchemaType.Null) ? "null" : "";
 	}
 
 	/// <summary>

@@ -174,4 +174,20 @@ public class SchemaHelpersTests
 	[Arguments("QueryContainer", false)]
 	public void IsPrimitiveTypeName_SingleAndMultiTypeNames(string name, bool expected) =>
 		SchemaHelpers.IsPrimitiveTypeName(name).Should().Be(expected);
+
+	[Test]
+	[Arguments(JsonSchemaType.String, "string")]
+	[Arguments(JsonSchemaType.Number | JsonSchemaType.String, "number | string")]
+	[Arguments(JsonSchemaType.Integer | JsonSchemaType.Null, "integer")]
+	[Arguments(JsonSchemaType.Null, "null")]
+	[Arguments(JsonSchemaType.Array, "")]
+	public void GetPrimitiveTypeName_FlagCombinations_ListsThePrimitivesInOrder(JsonSchemaType type, string expected)
+	{
+		// the second call reads what the first one stored
+		_ = SchemaHelpers.GetPrimitiveTypeName(type).Should().Be(expected);
+		_ = SchemaHelpers.GetPrimitiveTypeName(type).Should().Be(expected);
+	}
+
+	[Test]
+	public void GetPrimitiveTypeName_NoType_IsEmpty() => SchemaHelpers.GetPrimitiveTypeName(null).Should().BeEmpty();
 }
