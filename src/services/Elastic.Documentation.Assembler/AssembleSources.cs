@@ -105,35 +105,62 @@ public class AssembleSources
 			.Distinct(StringComparer.Ordinal)
 			.ToArray();
 
-		if (declaredProducts.Length > 0 || inferredProducts.Length > 0)
-		{
-			var releaseNotesFetcher = new ReleaseNotesFetcher(
-				logFactory,
-				context.ReadFileSystem,
-				context.EnvironmentVariables,
-				seams?.ReleaseNotesHandler
-			);
-			var fetched = await releaseNotesFetcher.FetchAsync(
-				context.Collector,
-				declaredProducts,
-				inferredProducts.Length > 0 ? inferredProducts : null,
-				ctx
-			).ConfigureAwait(false);
-			releaseNotesResolver.Populate(fetched);
-			logger.LogInformation(
-				"  AssembleAsync: Fetched release notes for {Declared} declared + {Inferred} inferred product(s)",
-				declaredProducts.Length,
-				inferredProducts.Length
-			);
-		}
-
-		foreach (var (_, set) in sources.AssembleSets)
-		{
-			logger.LogInformation("Resolving directory tree for {RepositoryName}", set.Checkout.Repository.Name);
-			await set.DocumentationSet.ResolveDirectoryTree(ctx);
-		}
+		await FetchReleaseNotesAsync(
+			logFactory,
+			context,
+			releaseNotesResolver,
+			(declaredProducts, inferredProducts),
+			seams,
+			ctx
+		).ConfigureAwait(false);
+		await ResolveDirectoryTreesAsync(sources, logger, ctx).ConfigureAwait(false);
 
 		return sources;
+	}
+
+	// A few docsets at a time: each one already parses its files in parallel, and each parse holds a document.
+	private static Task ResolveDirectoryTreesAsync(AssembleSources sources, ILogger logger, Cancel ctx) =>
+		Parallel.ForEachAsync(sources.AssembleSets.Values, new ParallelOptions
+		{
+			MaxDegreeOfParallelism = 4,
+			CancellationToken = ctx
+		}, async (set, token) =>
+		{
+			logger.LogInformation("Resolving directory tree for {RepositoryName}", set.Checkout.Repository.Name);
+			await set.DocumentationSet.ResolveDirectoryTree(token).ConfigureAwait(false);
+		});
+
+	private static async Task FetchReleaseNotesAsync(
+		ILoggerFactory logFactory,
+		AssembleContext context,
+		ReleaseNotesResolver releaseNotesResolver,
+		(string[] Declared, string[] Inferred) products,
+		AssemblerBuildSeams? seams,
+		Cancel ctx
+	)
+	{
+		var (declaredProducts, inferredProducts) = products;
+		if (declaredProducts.Length == 0 && inferredProducts.Length == 0)
+			return;
+
+		var releaseNotesFetcher = new ReleaseNotesFetcher(
+			logFactory,
+			context.ReadFileSystem,
+			context.EnvironmentVariables,
+			seams?.ReleaseNotesHandler
+		);
+		var fetched = await releaseNotesFetcher.FetchAsync(
+			context.Collector,
+			declaredProducts,
+			inferredProducts.Length > 0 ? inferredProducts : null,
+			ctx
+		).ConfigureAwait(false);
+		releaseNotesResolver.Populate(fetched);
+		logFactory.CreateLogger<AssembleSources>().LogInformation(
+			"  AssembleAsync: Fetched release notes for {Declared} declared + {Inferred} inferred product(s)",
+			declaredProducts.Length,
+			inferredProducts.Length
+		);
 	}
 
 	internal static AssembleSources ForTests(AssembleContext context, FrozenDictionary<string, AssemblerDocumentationSet> assembleSets) =>
