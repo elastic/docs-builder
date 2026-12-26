@@ -23,11 +23,24 @@ Commit the file to `bundle.directory` (default `docs/changelog`) as `note-{slug}
 
 ## Amends
 
-A published bundle never changes. A PR that adds or edits a bundle that is already published fails validation and points to `release amend`. The check also fails when the release notes service can't be reached, because it can't tell whether the bundle was published. Run the check again in a few minutes. To correct a release that shipped, create an amend with [`release amend`](/cli/release/amend.md). An amend adds entries, removes entries, or replaces the intro of the bundle:
+A published bundle never changes. A PR that adds or edits a bundle that is already published fails validation and points to `release amend`. The check also fails when the release notes service can't be reached, because it can't tell whether the bundle was published. Run the check again in a few minutes.
+
+To correct a release that shipped, create an amend with [`release amend`](/cli/release/amend.md). An amend adds entries, removes entries, or replaces the intro of the bundle:
 
 ```sh
 docs-builder release amend /bundle/kibana/9.3.0.yaml \
   --add /changelog/elastic/kibana/main/138723.yaml \
+  --output docs/releases
+```
+
+To change the text of an entry that already shipped, pass `--remove` and `--add` for that same file in one command. Pass `--force` when the new file's checksum differs from the published one. One amend file is enough, because exclusions apply before additions:
+
+```sh
+docs-builder release amend /bundle/kibana/9.3.0.yaml \
+  --remove ./docs/changelog/138723.yaml \
+  --add ./docs/changelog/138723.yaml \
+  --force \
+  --force-local \
   --output docs/releases
 ```
 
