@@ -10,6 +10,7 @@ using Nullean.ScopedFileSystem;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Documentation.Builder.Diagnostics.LiveMode;
 using Elastic.Documentation;
 using Elastic.Documentation.Diagnostics;
@@ -44,7 +45,7 @@ namespace Documentation.Builder.Http;
 /// <summary>
 /// Hosts the documentation web server for local development with live reload support.
 /// </summary>
-public class DocumentationWebHost
+public partial class DocumentationWebHost
 {
 	private readonly WebApplication _webApplication;
 
@@ -268,10 +269,32 @@ public class DocumentationWebHost
 			(string path, InMemoryBuildState buildState, ReloadableGeneratorState holder) => ServePagefindFile(path, buildState, holder)
 		);
 
+		// The rows of a large sidebar, which the navigation preview writes once per section instead of into every page.
+		_ = _webApplication.MapGet(
+			"/_nav/{name}",
+			(string name, InMemoryBuildState buildState, ReloadableGeneratorState holder) => ServeSidebarTree(name, buildState, holder)
+		);
+
 		_ = _webApplication.MapGet(
 			"{**slug}",
 			(string slug, ReloadableGeneratorState holder, Cancel ctx) => ServeDocumentationFile(holder, slug, _writeFileSystem, ctx)
 		);
+	}
+
+	[GeneratedRegex(@"^[0-9a-f]{24}\.html$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex SidebarTreeName();
+
+	private static IResult ServeSidebarTree(string name, InMemoryBuildState buildState, ReloadableGeneratorState holder)
+	{
+		var writeFs = buildState.WriteFileSystem;
+		if (writeFs is null || !SidebarTreeName().IsMatch(name))
+			return Results.NotFound();
+
+		var outputDir = holder.Generator.DocumentationSet.Context.OutputDirectory.FullName;
+		var filePath = Path.Combine(outputDir, "_nav", name);
+		return writeFs.File.Exists(filePath)
+			? Results.Text(writeFs.File.ReadAllText(filePath), "text/html; charset=utf-8")
+			: Results.NotFound();
 	}
 
 	private static IResult ServePagefindFile(string path, InMemoryBuildState buildState, ReloadableGeneratorState holder)

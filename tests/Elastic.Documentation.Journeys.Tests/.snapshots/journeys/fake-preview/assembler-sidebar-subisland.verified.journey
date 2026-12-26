@@ -1,0 +1,13 @@
+## get box .nav-side__scroll
+url: {origin}/docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
+> x:      -12
+> y:      348.78125
+> width:  240
+> height: 419
+
+## get box ".nav-tree a[aria-current=page]"
+url: {origin}/docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
+> x:      4
+> y:      604.09375
+> width:  224
+> height: 47.1875
