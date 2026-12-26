@@ -38,7 +38,10 @@ public sealed class PagefindMarkdownExporter(ILoggerFactory logFactory) : IMarkd
 		if (_index is null)
 		{
 			_fileSystem = fileContext.BuildContext.WriteFileSystem;
-			_index = new PagefindIndex(new PagefindIndexOptions { Language = "en", IndexedMetaFields = ["title"] }, _fileSystem);
+			_index = new PagefindIndex(
+				new PagefindIndexOptions { Language = "en", IndexedMetaFields = ["title"], MergeBatchSize = 1_000_000 },
+				_fileSystem
+			);
 		}
 
 		var file = fileContext.SourceFile;
