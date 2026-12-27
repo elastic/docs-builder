@@ -26,6 +26,7 @@ public class HeadingAnnotationTests() : InlineTest(
 	{
 		var headings = Document
 			.Descendants<HeadingBlock>()
+			.Where(h => h.Level == 2)
 			.Select(h => (Header: h.GetData("header") as string, Anchor: h.GetData("anchor") as string))
 			.ToArray();
 
