@@ -189,6 +189,9 @@ public class IsolatedBuildService(
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("skip", "false");
 
+		// Release notes and the link index come from different hosts, so the two waits overlap.
+		var releaseNotesTask = ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx, seams?.ReleaseNotesHandler);
+
 		ICrossLinkResolver crossLinkResolver;
 		CrossLinkResolver? fetchedCrossLinkResolver = null;
 		if (settings.SkipCrossLinks)
@@ -221,8 +224,8 @@ public class IsolatedBuildService(
 			crossLinkResolver = fetchedCrossLinkResolver;
 		}
 
-		// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-		var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx, seams?.ReleaseNotesHandler);
+		// CDN-hosted release notes for products declared under `release_notes` in docset.yml.
+		var releaseNotesResolver = await releaseNotesTask;
 
 		// always delete output folder on CI
 		var apiSections = new ApiFloatingSectionProvider(context);
