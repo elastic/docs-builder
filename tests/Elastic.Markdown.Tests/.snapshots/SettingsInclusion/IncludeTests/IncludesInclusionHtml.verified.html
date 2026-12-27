@@ -1,6 +1,6 @@
 <h2 id="general-alert-action-settings">General settings</h2>
 <dl>
-	<dt id="xpack-encryptedsavedobjects-encryptionkey">xpack.encryptedSavedObjects.encryptionKey
+	<dt id="xpack-encryptedsavedobjects-encryptionkey"><code>xpack.encryptedSavedObjects.encryptionKey</code>
 	</dt>
 	<dd>
 		<p>A string of 32 or more characters used to encrypt sensitive properties on alerting rules and actions before they're stored in Elasticsearch. Third party credentials — such as the username and password used to connect to an SMTP service — are an example of encrypted properties. Kibana offers a &lt;&lt;kibana-encryption-keys, CLI tool&gt;&gt; to help generate this encryption key. If not set, Kibana will generate a random key on startup, but all alerting and action functions will be blocked. Generated keys are not allowed for alerting and actions because when a new key is generated on restart, existing encrypted data becomes inaccessible. For the same reason, alerting and actions in high-availability deployments of Kibana will behave unexpectedly if the key isn't the same on all instances of Kibana. Although the key can be specified in clear text in
@@ -9,7 +9,7 @@
 </dl>
 <h2 id="action-settings">Action settings</h2>
 <dl>
-	<dt id="xpack-actions-allowedhosts">xpack.actions.allowedHosts
+	<dt id="xpack-actions-allowedhosts"><code>xpack.actions.allowedHosts</code>
 	</dt>
 	<dd>
 		<p>A list of hostnames that Kibana is allowed to connect to when built-in actions are triggered. It defaults to
@@ -19,7 +19,7 @@
 			<code>["*"]</code>
 			setting, you must ensure that the corresponding endpoints are added to the allowed hosts as well.</p>
 	</dd>
-	<dt id="xpack-actions-customhostsettings">xpack.actions.customHostSettings
+	<dt id="xpack-actions-customhostsettings"><code>xpack.actions.customHostSettings</code>
 	</dt>
 	<dd>
 		<p>A list of custom host settings to override existing global settings. Each entry in the list must have a
@@ -64,7 +64,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-customhostsettingsn-url">xpack.actions.customHostSettings[n].url
+	<dt id="xpack-actions-customhostsettingsn-url"><code>xpack.actions.customHostSettings[n].url</code>
 	</dt>
 	<dd>
 		<p>A URL associated with this custom host setting.  Should be in the form of
@@ -94,7 +94,7 @@
 			<code>smtp</code>
 			options. No other URL values should be part of this URL, including paths, query strings, and authentication information.  When an http or smtp request is made as part of running an action, only the protocol, hostname, and port of the URL for that request are used to look up these configuration values.</p>
 	</dd>
-	<dt id="xpack-actions-customhostsettingsn-smtp-ignoretls">xpack.actions.customHostSettings[n].smtp.ignoreTLS
+	<dt id="xpack-actions-customhostsettingsn-smtp-ignoretls"><code>xpack.actions.customHostSettings[n].smtp.ignoreTLS</code>
 	</dt>
 	<dd>
 		<p>A boolean value indicating that TLS must not be used for this connection. The options
@@ -107,7 +107,7 @@
 			<code>false</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-customhostsettingsn-smtp-requiretls">xpack.actions.customHostSettings[n].smtp.requireTLS
+	<dt id="xpack-actions-customhostsettingsn-smtp-requiretls"><code>xpack.actions.customHostSettings[n].smtp.requireTLS</code>
 	</dt>
 	<dd>
 		<p>A boolean value indicating that TLS must be used for this connection. The options
@@ -120,7 +120,7 @@
 			<code>false</code>
 		</p>
 	</dd>
-	<dt id="action-config-custom-host-verification-mode">xpack.actions.customHostSettings[n].ssl.verificationMode
+	<dt id="action-config-custom-host-verification-mode"><code>xpack.actions.customHostSettings[n].ssl.verificationMode</code>
 	</dt>
 	<dd>
 		<p>Controls the verification of the server certificate that Kibana receives when making an outbound SSL/TLS connection to the host server. Valid values are
@@ -137,17 +137,17 @@
 			<code>xpack.actions.ssl.verificationMode</code>
 			configuration for requests made for this hostname/port.</p>
 	</dd>
-	<dt id="xpack-actions-customhostsettingsn-ssl-certificateauthoritiesfiles">xpack.actions.customHostSettings[n].ssl.certificateAuthoritiesFiles
+	<dt id="xpack-actions-customhostsettingsn-ssl-certificateauthoritiesfiles"><code>xpack.actions.customHostSettings[n].ssl.certificateAuthoritiesFiles</code>
 	</dt>
 	<dd>
 		<p>A file name or list of file names of PEM-encoded certificate files to use to validate the server.</p>
 	</dd>
-	<dt id="xpack-actions-customhostsettingsn-ssl-certificateauthoritiesdata">xpack.actions.customHostSettings[n].ssl.certificateAuthoritiesData
+	<dt id="xpack-actions-customhostsettingsn-ssl-certificateauthoritiesdata"><code>xpack.actions.customHostSettings[n].ssl.certificateAuthoritiesData</code>
 	</dt>
 	<dd>
 		<p>The contents of one or more PEM-encoded certificate files in multiline format. This configuration can be used for environments where the files cannot be made available.</p>
 	</dd>
-	<dt id="action-config-email-domain-allowlist">xpack.actions.email.domain_allowlist
+	<dt id="action-config-email-domain-allowlist"><code>xpack.actions.email.domain_allowlist</code>
 	</dt>
 	<dd>
 		<p>A list of allowed email domains which can be used with the email connector. When this setting is not used, all email domains are allowed. When this setting is used, if any email is attempted to be sent that (a) includes an addressee with an email domain that is not in the allowlist, or (b) includes a from address domain that is not in the allowlist, it will fail with a message indicating the email is not allowed.</p>
@@ -160,7 +160,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-enablefooterinemail">xpack.actions.enableFooterInEmail
+	<dt id="xpack-actions-enablefooterinemail"><code>xpack.actions.enableFooterInEmail</code>
 	</dt>
 	<dd>
 		<p>A boolean value indicating that a footer with a relevant link should be added to emails sent as alerting actions.</p>
@@ -169,7 +169,7 @@
 			<code>true</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-enabledactiontypes">xpack.actions.enabledActionTypes
+	<dt id="xpack-actions-enabledactiontypes"><code>xpack.actions.enabledActionTypes</code>
 	</dt>
 	<dd>
 		<ul>
@@ -209,7 +209,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-microsoftexchangeurl">xpack.actions.microsoftExchangeUrl
+	<dt id="xpack-actions-microsoftexchangeurl"><code>xpack.actions.microsoftExchangeUrl</code>
 	</dt>
 	<dd>
 		<p>The URL for the Microsoft Azure Active Directory endpoint to use for MS Exchange email authentication.</p>
@@ -218,7 +218,7 @@
 			<code>https://login.microsoftonline.com</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-microsoftgraphapiurl">xpack.actions.microsoftGraphApiUrl
+	<dt id="xpack-actions-microsoftgraphapiurl"><code>xpack.actions.microsoftGraphApiUrl</code>
 	</dt>
 	<dd>
 		<p>The URL for the Microsoft Graph API endpoint to use for MS Exchange email authentication.</p>
@@ -227,7 +227,7 @@
 			<code>https://graph.microsoft.com/v1.0</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-microsoftgraphapiscope">xpack.actions.microsoftGraphApiScope
+	<dt id="xpack-actions-microsoftgraphapiscope"><code>xpack.actions.microsoftGraphApiScope</code>
 	</dt>
 	<dd>
 		<p>The URL for the Microsoft Graph API scope endpoint to use for MS Exchange email authentication.</p>
@@ -236,7 +236,7 @@
 			<code>https://graph.microsoft.com/.default</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-proxyurl">xpack.actions.proxyUrl
+	<dt id="xpack-actions-proxyurl"><code>xpack.actions.proxyUrl</code>
 	</dt>
 	<dd>
 		<p>Specifies the proxy URL to use, if using a proxy for actions. By default, no proxy is used.</p>
@@ -257,7 +257,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-proxybypasshosts">xpack.actions.proxyBypassHosts
+	<dt id="xpack-actions-proxybypasshosts"><code>xpack.actions.proxyBypassHosts</code>
 	</dt>
 	<dd>
 		<p>Specifies hostnames which should not use the proxy, if using a proxy for actions. The value is an array of hostnames as strings. By default, all hosts will use the proxy, but if an action's hostname is in this list, the proxy will not be used.  The settings
@@ -274,7 +274,7 @@
 		</div>
 		<p>If applicable, include the subdomain in the hostname</p>
 	</dd>
-	<dt id="xpack-actions-proxyonlyhosts">xpack.actions.proxyOnlyHosts
+	<dt id="xpack-actions-proxyonlyhosts"><code>xpack.actions.proxyOnlyHosts</code>
 	</dt>
 	<dd>
 		<p>Specifies hostnames which should only use the proxy, if using a proxy for actions. The value is an array of hostnames as strings. By default, no hosts will use the proxy, but if an action's hostname is in this list, the proxy will be used.  The settings
@@ -291,7 +291,7 @@
 		</div>
 		<p>If applicable, include the subdomain in the hostname</p>
 	</dd>
-	<dt id="xpack-actions-proxyheaders">xpack.actions.proxyHeaders
+	<dt id="xpack-actions-proxyheaders"><code>xpack.actions.proxyHeaders</code>
 	</dt>
 	<dd>
 		<p>Specifies HTTP headers for the proxy, if using a proxy for actions.</p>
@@ -300,7 +300,7 @@
 			<code>{}</code>
 		</p>
 	</dd>
-	<dt id="action-config-proxy-verification-mode">xpack.actions.ssl.proxyVerificationMode
+	<dt id="action-config-proxy-verification-mode"><code>xpack.actions.ssl.proxyVerificationMode</code>
 	</dt>
 	<dd>
 		<p>Controls the verification for the proxy server certificate that Kibana receives when making an outbound SSL/TLS connection to the proxy server. Use
@@ -329,7 +329,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="action-config-verification-mode">xpack.actions.ssl.verificationMode
+	<dt id="action-config-verification-mode"><code>xpack.actions.ssl.verificationMode</code>
 	</dt>
 	<dd>
 		<p>Controls the verification for the server certificate that Elastic Maps Server receives when making an outbound SSL/TLS connection for actions. Valid values are
@@ -363,7 +363,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-maxresponsecontentlength">xpack.actions.maxResponseContentLength
+	<dt id="xpack-actions-maxresponsecontentlength"><code>xpack.actions.maxResponseContentLength</code>
 	</dt>
 	<dd>
 		<p>Specifies the max number of bytes of the http response for requests to external resources.</p>
@@ -372,7 +372,7 @@
 			<code>1000000 (1MB)</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-responsetimeout">xpack.actions.responseTimeout
+	<dt id="xpack-actions-responsetimeout"><code>xpack.actions.responseTimeout</code>
 	</dt>
 	<dd>
 		<p>Specifies the time allowed for requests to external resources. Requests that take longer are canceled. The time is formatted as a number and a time unit (<code>ms</code>,
@@ -389,7 +389,7 @@
 			<code>1w</code>. Default:
 			<code>60s</code>.</p>
 	</dd>
-	<dt id="xpack-actions-run-maxattempts">xpack.actions.run.maxAttempts
+	<dt id="xpack-actions-run-maxattempts"><code>xpack.actions.run.maxAttempts</code>
 	</dt>
 	<dd>
 		<p>Specifies the maximum number of times an action can be attempted to run.</p>
@@ -402,7 +402,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-run-connectortypeoverrides">xpack.actions.run.connectorTypeOverrides
+	<dt id="xpack-actions-run-connectortypeoverrides"><code>xpack.actions.run.connectorTypeOverrides</code>
 	</dt>
 	<dd>
 		<p>Overrides the configs under
@@ -420,7 +420,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-queued-max">xpack.actions.queued.max
+	<dt id="xpack-actions-queued-max"><code>xpack.actions.queued.max</code>
 	</dt>
 	<dd>
 		<p>Specifies the maximum number of actions that can be queued.</p>
@@ -445,7 +445,7 @@
 </div>
 <p>For more examples, go to &lt;&lt;pre-configured-connectors&gt;&gt;.</p>
 <dl>
-	<dt id="xpack-actions-preconfiguredalerthistoryesindex">xpack.actions.preconfiguredAlertHistoryEsIndex
+	<dt id="xpack-actions-preconfiguredalerthistoryesindex"><code>xpack.actions.preconfiguredAlertHistoryEsIndex</code>
 	</dt>
 	<dd>
 		<p>Enables a preconfigured alert history Elasticsearch &lt;&lt;index-action-type, Index&gt;&gt; connector.</p>
@@ -454,12 +454,12 @@
 			<code>false</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured">xpack.actions.preconfigured
+	<dt id="xpack-actions-preconfigured"><code>xpack.actions.preconfigured</code>
 	</dt>
 	<dd>
 		<p>Specifies configuration details that are specific to the type of preconfigured connector.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-actiontypeid">xpack.actions.preconfigured.&lt;connector-id&gt;.actionTypeId
+	<dt id="xpack-actions-preconfigured-connector-id-actiontypeid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.actionTypeId</code>
 	</dt>
 	<dd>
 		<p>The type of preconfigured connector.</p>
@@ -490,12 +490,12 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config">xpack.actions.preconfigured.&lt;connector-id&gt;.config
+	<dt id="xpack-actions-preconfigured-connector-id-config"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config</code>
 	</dt>
 	<dd>
 		<p>The configuration details, which are specific to the type of preconfigured connector.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-apiprovider">xpack.actions.preconfigured.&lt;connector-id&gt;.config.apiProvider
+	<dt id="xpack-actions-preconfigured-connector-id-config-apiprovider"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.apiProvider</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;openai-action-type,OpenAI connector&gt;&gt;, specifies the OpenAI API provider.</p>
@@ -511,7 +511,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-apiurl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.apiUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-apiurl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.apiUrl</code>
 	</dt>
 	<dd>
 		<p>A configuration URL that varies by connector:</p>
@@ -541,7 +541,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-appid">xpack.actions.preconfigured.&lt;connector-id&gt;.config.appId
+	<dt id="xpack-actions-preconfigured-connector-id-config-appid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.appId</code>
 	</dt>
 	<dd>
 		<p>An application ID that varies by connector:</p>
@@ -549,7 +549,7 @@
 			<li>For a &lt;&lt;swimlane-action-type,{swimlane} connector&gt;&gt;, specifies a {swimlane} application identifier.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-clientid">xpack.actions.preconfigured.&lt;connector-id&gt;.config.clientId
+	<dt id="xpack-actions-preconfigured-connector-id-config-clientid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.clientId</code>
 	</dt>
 	<dd>
 		<p>A client identifier that varies by connector:</p>
@@ -558,12 +558,12 @@
 			<li>For a &lt;&lt;servicenow-itom-action-type,{sn-itom}&gt;&gt;, &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, or &lt;&lt;servicenow-sir-action-type,{sn-sir} connector&gt;&gt; specifies the client identifier assigned to the OAuth application.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-configurl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.configUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-configurl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.configUrl</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;xmatters-action-type,xMatters connector&gt;&gt; with basic authentication, specifies the request URL for the Elastic Alerts trigger in xMatters.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createcommentjson">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentJson
+	<dt id="xpack-actions-preconfigured-connector-id-config-createcommentjson"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentJson</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a stringified JSON payload with Mustache variables that is sent to the create comment URL to create a case comment. The required variable is
@@ -577,7 +577,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createcommentmethod">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentMethod
+	<dt id="xpack-actions-preconfigured-connector-id-config-createcommentmethod"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentMethod</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies the REST API HTTP request method to create a case comment in the third-party system.</p>
@@ -600,7 +600,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createcommenturl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-createcommenturl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createCommentUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a REST API URL string to create a case comment by ID in the third-party system.</p>
@@ -615,7 +615,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentjson">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentJson
+	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentjson"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentJson</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a stringified JSON payload with Mustache variables that is sent to the create case URL to create a case. Required variables are
@@ -631,7 +631,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentmethod">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentMethod
+	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentmethod"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentMethod</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies the REST API HTTP request method to create a case in the third-party system</p>
@@ -654,7 +654,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createincidenturl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-createincidenturl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a REST API URL string to create a case in the third-party system.</p>
@@ -669,12 +669,12 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentresponsekey">xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentResponseKey
+	<dt id="xpack-actions-preconfigured-connector-id-config-createincidentresponsekey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.createIncidentResponseKey</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a string from the response body of the create case method that corresponds to the external service identifier.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-defaultmodel">xpack.actions.preconfigured.&lt;connector-id&gt;.config.defaultModel
+	<dt id="xpack-actions-preconfigured-connector-id-config-defaultmodel"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.defaultModel</code>
 	</dt>
 	<dd>
 		<p>The default model to use for requests, which varies by connector:</p>
@@ -689,24 +689,24 @@
 				<code>OpenAI</code>.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-executiontimefield">xpack.actions.preconfigured.&lt;connector-id&gt;.config.executionTimeField
+	<dt id="xpack-actions-preconfigured-connector-id-config-executiontimefield"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.executionTimeField</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;index-action-type,index connector&gt;&gt;, a field that indicates when the document was indexed.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-from">xpack.actions.preconfigured.&lt;connector-id&gt;.config.from
+	<dt id="xpack-actions-preconfigured-connector-id-config-from"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.from</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies the from address for all emails sent by the connector. It must be specified in
 			<code>user@host-name</code>
 			format.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-getincidentresponseexternaltitlekey">xpack.actions.preconfigured.&lt;connector-id&gt;.config.getIncidentResponseExternalTitleKey
+	<dt id="xpack-actions-preconfigured-connector-id-config-getincidentresponseexternaltitlekey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.getIncidentResponseExternalTitleKey</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a string from the response body of the get case method that corresponds to the external service title.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-getincidenturl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.getIncidentUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-getincidenturl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.getIncidentUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a REST API URL string with an external service ID Mustache variable to get the case from the third-party system.</p>
@@ -721,7 +721,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-hasauth">xpack.actions.preconfigured.&lt;connector-id&gt;.config.hasAuth
+	<dt id="xpack-actions-preconfigured-connector-id-config-hasauth"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.hasAuth</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email&gt;&gt;, &lt;&lt;webhook-action-type,webhook&gt;&gt;, or &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies whether a user and password are required inside the secrets configuration.</p>
@@ -730,27 +730,27 @@
 			<code>true</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-headers">xpack.actions.preconfigured.&lt;connector-id&gt;.config.headers
+	<dt id="xpack-actions-preconfigured-connector-id-config-headers"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.headers</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;webhook-action-type,webhook&gt;&gt; or &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a set of key-value pairs sent as headers with the request.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-host">xpack.actions.preconfigured.&lt;connector-id&gt;.config.host
+	<dt id="xpack-actions-preconfigured-connector-id-config-host"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.host</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies the host name of the service provider.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-index">xpack.actions.preconfigured.&lt;connector-id&gt;.config.index
+	<dt id="xpack-actions-preconfigured-connector-id-config-index"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.index</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;index-action-type,index connector&gt;&gt;, specifies the Elasticsearch index.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-isoauth">xpack.actions.preconfigured.&lt;connector-id&gt;.config.isOAuth
+	<dt id="xpack-actions-preconfigured-connector-id-config-isoauth"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.isOAuth</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies whether to use basic or OAuth authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-jwtkeyid">xpack.actions.preconfigured.&lt;connector-id&gt;.config.jwtKeyId
+	<dt id="xpack-actions-preconfigured-connector-id-config-jwtkeyid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.jwtKeyId</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies the key ID assigned to the JWT verifier map of your OAuth application. It is required when
@@ -758,12 +758,12 @@
 			is
 			<code>true</code>.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, specifies field mappings.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-alertidconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.alertIdConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-alertidconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.alertIdConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the alert identifier. You must provide
@@ -773,7 +773,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-caseidconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.caseIdConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-caseidconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.caseIdConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the case identifier. You must provide
@@ -783,7 +783,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-casenameconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.caseNameConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-casenameconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.caseNameConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the case name. You must provide
@@ -793,7 +793,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-commentsconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.commentsConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-commentsconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.commentsConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the case comments. You must provide
@@ -803,7 +803,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-descriptionconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.descriptionConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-descriptionconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.descriptionConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the case description. You must provide
@@ -813,7 +813,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-rulenameconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.ruleNameConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-rulenameconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.ruleNameConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, field mapping for the rule name. You must provide
@@ -823,7 +823,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-severityconfig">xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.severityConfig
+	<dt id="xpack-actions-preconfigured-connector-id-config-mappings-severityconfig"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.mappings.severityConfig</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;swimlane-action-type,Swimlane connector&gt;&gt;, specifies a field mapping for the severity. You must provide
@@ -833,7 +833,7 @@
 			<code>name</code>
 			values.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-method">xpack.actions.preconfigured.&lt;connector-id&gt;.config.method
+	<dt id="xpack-actions-preconfigured-connector-id-config-method"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.method</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;webhook-action-type,webhook connector&gt;&gt;, specifies the HTTP request method, either
@@ -842,27 +842,27 @@
 			<code>put</code>. Defaults to
 			<code>post</code>.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-orgid">xpack.actions.preconfigured.&lt;connector-id&gt;.config.orgId
+	<dt id="xpack-actions-preconfigured-connector-id-config-orgid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.orgId</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;resilient-action-type,{ibm-r} connector&gt;&gt;, specifies the {ibm-r} organization identifier.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-port">xpack.actions.preconfigured.&lt;connector-id&gt;.config.port
+	<dt id="xpack-actions-preconfigured-connector-id-config-port"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.port</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies the port to connect to on the service provider.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-projectkey">xpack.actions.preconfigured.&lt;connector-id&gt;.config.projectKey
+	<dt id="xpack-actions-preconfigured-connector-id-config-projectkey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.projectKey</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;jira-action-type,Jira connector&gt;&gt;, specifies the Jira project key.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-secure">xpack.actions.preconfigured.&lt;connector-id&gt;.config.secure
+	<dt id="xpack-actions-preconfigured-connector-id-config-secure"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.secure</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies whether the connection will use TLS when connecting to the service provider. If not true, the connection will initially connect over TCP then attempt to switch to TLS via the SMTP STARTTLS command.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-service">xpack.actions.preconfigured.&lt;connector-id&gt;.config.service
+	<dt id="xpack-actions-preconfigured-connector-id-config-service"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.service</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies the name of the email service. For example,
@@ -873,12 +873,12 @@
 			<code>outlook365</code>, or
 			<code>ses</code>.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-tenantid">xpack.actions.preconfigured.&lt;connector-id&gt;.config.tenantId
+	<dt id="xpack-actions-preconfigured-connector-id-config-tenantid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.tenantId</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;email-action-type,email connector&gt;&gt;, specifies a GUID format value that corresponds to a tenant ID, which is a part of OAuth 2.0 client credentials authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidentjson">xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentJson
+	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidentjson"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentJson</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a stringified JSON payload with Mustache variables that is sent to the update case URL to update a case. Required variables are
@@ -894,7 +894,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidentmethod">xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentMethod
+	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidentmethod"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentMethod</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies the REST API HTTP request method to update the case in the third-party system.</p>
@@ -917,7 +917,7 @@
 			</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidenturl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-updateincidenturl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.updateIncidentUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies the REST API URL to update the case by ID in the third-party system.</p>
@@ -932,7 +932,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-url">xpack.actions.preconfigured.&lt;connector-id&gt;.config.url
+	<dt id="xpack-actions-preconfigured-connector-id-config-url"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.url</code>
 	</dt>
 	<dd>
 		<p>A configuration URL that varies by connector:</p>
@@ -952,7 +952,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-useridentifiervalue">xpack.actions.preconfigured.&lt;connector-id&gt;.config.userIdentifierValue
+	<dt id="xpack-actions-preconfigured-connector-id-config-useridentifiervalue"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.userIdentifierValue</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies the user identifier. It is required when required when
@@ -960,7 +960,7 @@
 			is
 			<code>true</code>.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-usesbasic">xpack.actions.preconfigured.&lt;connector-id&gt;.config.usesBasic
+	<dt id="xpack-actions-preconfigured-connector-id-config-usesbasic"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.usesBasic</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;xmatters-action-type,xMatters connector&gt;&gt;, specifies whether it uses HTTP basic authentication.</p>
@@ -969,28 +969,28 @@
 			<code>true</code>
 		</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-usestableapi">xpack.actions.preconfigured.&lt;connector-id&gt;.config.usesTableApi
+	<dt id="xpack-actions-preconfigured-connector-id-config-usestableapi"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.usesTableApi</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt; or &lt;&lt;servicenow-sir-action-type,{sn-sir} connector&gt;&gt;, specifies whether the connector uses the Table API or the Import Set API. If set to
 			<code>false</code>, the Elastic application should be installed in ServiceNow.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-viewincidenturl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.viewIncidentUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-viewincidenturl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.viewIncidentUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;cases-webhook-action-type,{webhook-cm} connector&gt;&gt;, specifies a URL string with either the external service ID or external service title Mustache variable to view a case in the external system.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-config-webhookintegrationurl">xpack.actions.preconfigured.&lt;connector-id&gt;.config.webhookIntegrationUrl
+	<dt id="xpack-actions-preconfigured-connector-id-config-webhookintegrationurl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.config.webhookIntegrationUrl</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;torq-action-type,Torq connector&gt;&gt;, specifies the endpoint URL of the Elastic Security integration in Torq.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-name">xpack.actions.preconfigured.&lt;connector-id&gt;.name
+	<dt id="xpack-actions-preconfigured-connector-id-name"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.name</code>
 	</dt>
 	<dd>
 		<p>The name of the preconfigured connector.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets
+	<dt id="xpack-actions-preconfigured-connector-id-secrets"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets</code>
 	</dt>
 	<dd>
 		<p>Sensitive configuration details, such as username, password, and keys, which are specific to the connector type.</p>
@@ -1003,17 +1003,17 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-accesskey">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.accessKey
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-accesskey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.accessKey</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;bedrock-action-type,{bedrock} connector&gt;&gt;, specifies the AWS access key for authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikey">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apikey
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apikey</code>
 	</dt>
 	<dd>
 		<p>An API key secret that varies by connector.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-credentialsjson">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.credentialsJson
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-credentialsjson"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.credentialsJson</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;gemini-action-type,{gemini} connector&gt;&gt;, specifies the GCP service account credentials JSON file for authentication.</p>
@@ -1022,22 +1022,22 @@
 			<li>For an &lt;&lt;opsgenie-action-type,{opsgenie} connector&gt;&gt;, specifies the {opsgenie} API authentication key for HTTP basic authentication.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikeyid">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiKeyId
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikeyid"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiKeyId</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;resilient-action-type,{ibm-r} connector&gt;&gt;, specifies the authentication key ID for HTTP basic authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikeysecret">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiKeySecret
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-apikeysecret"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiKeySecret</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;resilient-action-type,{ibm-r} connector&gt;&gt;, specifies the authentication key secret for HTTP basic authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-apitoken">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiToken
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-apitoken"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.apiToken</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;jira-action-type,Jira&gt;&gt; or &lt;&lt;swimlane-action-type,{swimlane} connector&gt;&gt;, specifies the API authentication token for HTTP basic authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-clientsecret">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.clientSecret
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-clientsecret"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.clientSecret</code>
 	</dt>
 	<dd>
 		<p>A client secret that varies by connector:</p>
@@ -1058,7 +1058,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-email">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.email
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-email"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.email</code>
 	</dt>
 	<dd>
 		<p>An email address that varies by connector:</p>
@@ -1067,7 +1067,7 @@
 			<li>For a &lt;&lt;tines-action-type,Tines connector&gt;&gt;, specifies the email used to sign in to Tines.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-password">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.password
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-password"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.password</code>
 	</dt>
 	<dd>
 		<p>A password secret that varies by connector:</p>
@@ -1086,7 +1086,7 @@
 				<code>true</code>.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-privatekey">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.privateKey
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-privatekey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.privateKey</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies the RSA private key. It is required when
@@ -1094,22 +1094,22 @@
 			is
 			<code>true</code>.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-privatekeypassword">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.privateKeyPassword
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-privatekeypassword"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.privateKeyPassword</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies the password for the RSA private key.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-routingkey">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.routingKey
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-routingkey"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.routingKey</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;pagerduty-action-type,PagerDuty connector&gt;&gt;, specifies the 32 character PagerDuty Integration Key for an integration on a service, also referred to as the routing key.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-secret">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.secret
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-secret"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.secret</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;bedrock-action-type,{bedrock} connector&gt;&gt;, specifies the AWS secret for authentication.</p>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-secretsurl">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.secretsUrl
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-secretsurl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.secretsUrl</code>
 	</dt>
 	<dd>
 		<p>For an &lt;&lt;xmatters-action-type,xMatters connector&gt;&gt; with URL authentication, specifies the request URL for the Elastic Alerts trigger in xMatters with the API key included in the URL. It is used only when
@@ -1127,7 +1127,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-token">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.token
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-token"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.token</code>
 	</dt>
 	<dd>
 		<p>A token secret that varies by connector:</p>
@@ -1138,7 +1138,7 @@
 			<li>For a &lt;&lt;torq-action-type,Torq connector&gt;&gt;, specifies the secret of the webhook authentication header.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-user">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.user
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-user"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.user</code>
 	</dt>
 	<dd>
 		<p>A user name secret that varies by connector:</p>
@@ -1153,7 +1153,7 @@
 				<code>true</code>.</li>
 		</ul>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-webhookurl">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.webhookUrl
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-webhookurl"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.webhookUrl</code>
 	</dt>
 	<dd>
 		<p>A URL that varies by connector:</p>
@@ -1172,7 +1172,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-actions-preconfigured-connector-id-secrets-username">xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.username
+	<dt id="xpack-actions-preconfigured-connector-id-secrets-username"><code>xpack.actions.preconfigured.&lt;connector-id&gt;.secrets.username</code>
 	</dt>
 	<dd>
 		<p>For a &lt;&lt;servicenow-action-type,{sn-itsm}&gt;&gt;, &lt;&lt;servicenow-sir-action-type,{sn-sir}&gt;&gt;, or &lt;&lt;servicenow-itom-action-type,{sn-itom} connector&gt;&gt;, specifies a user name that is required when
@@ -1183,7 +1183,7 @@
 </dl>
 <h2 id="alert-settings">Alerting settings</h2>
 <dl>
-	<dt id="xpack-alerting-cancelalertsonruletimeout">xpack.alerting.cancelAlertsOnRuleTimeout
+	<dt id="xpack-alerting-cancelalertsonruletimeout"><code>xpack.alerting.cancelAlertsOnRuleTimeout</code>
 	</dt>
 	<dd>
 		<p>Specifies whether to skip writing alerts and scheduling actions if rule processing was cancelled due to a timeout. This setting can be overridden by individual rule types.</p>
@@ -1192,7 +1192,7 @@
 			<code>true</code>
 		</p>
 	</dd>
-	<dt id="xpack-alerting-rules-maxscheduledperminute">xpack.alerting.rules.maxScheduledPerMinute
+	<dt id="xpack-alerting-rules-maxscheduledperminute"><code>xpack.alerting.rules.maxScheduledPerMinute</code>
 	</dt>
 	<dd>
 		<p>Specifies the maximum number of rules to run per minute.</p>
@@ -1201,7 +1201,7 @@
 			<code>10000</code>
 		</p>
 	</dd>
-	<dt id="xpack-alerting-rules-minimumscheduleinterval-value">xpack.alerting.rules.minimumScheduleInterval.value
+	<dt id="xpack-alerting-rules-minimumscheduleinterval-value"><code>xpack.alerting.rules.minimumScheduleInterval.value</code>
 	</dt>
 	<dd>
 		<p>Specifies the minimum schedule interval for rules. This minimum is applied to all rules created or updated after you set this value. The time is formatted as a number and a time unit (<code>s</code>,
@@ -1217,7 +1217,7 @@
 			<code>1m</code>
 		</p>
 	</dd>
-	<dt id="xpack-alerting-rules-minimumscheduleinterval-enforce">xpack.alerting.rules.minimumScheduleInterval.enforce
+	<dt id="xpack-alerting-rules-minimumscheduleinterval-enforce"><code>xpack.alerting.rules.minimumScheduleInterval.enforce</code>
 	</dt>
 	<dd>
 		<p>Specifies the behavior when a new or changed rule has a schedule interval less than the value defined in
@@ -1229,12 +1229,12 @@
 			<code>false</code>
 		</p>
 	</dd>
-	<dt id="xpack-alerting-rules-run-actions-max">xpack.alerting.rules.run.actions.max
+	<dt id="xpack-alerting-rules-run-actions-max"><code>xpack.alerting.rules.run.actions.max</code>
 	</dt>
 	<dd>
 		<p>Specifies the maximum number of actions that a rule can generate each time detection checks run.</p>
 	</dd>
-	<dt id="xpack-alerting-rules-run-alerts-max">xpack.alerting.rules.run.alerts.max
+	<dt id="xpack-alerting-rules-run-alerts-max"><code>xpack.alerting.rules.run.alerts.max</code>
 	</dt>
 	<dd>
 		<p>Specifies the maximum number of alerts that a rule can generate each time detection checks run.</p>
@@ -1251,7 +1251,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-alerting-rules-run-timeout">xpack.alerting.rules.run.timeout
+	<dt id="xpack-alerting-rules-run-timeout"><code>xpack.alerting.rules.run.timeout</code>
 	</dt>
 	<dd>
 		<p>Specifies the default timeout for tasks associated with all types of rules. The time is formatted as a number and a time unit (<code>ms</code>,
@@ -1268,7 +1268,7 @@
 			<code>1w</code>. Default:
 			<code>5m</code>.</p>
 	</dd>
-	<dt id="xpack-alerting-rules-run-ruletypeoverrides">xpack.alerting.rules.run.ruleTypeOverrides
+	<dt id="xpack-alerting-rules-run-ruletypeoverrides"><code>xpack.alerting.rules.run.ruleTypeOverrides</code>
 	</dt>
 	<dd>
 		<p>Overrides the configs under
@@ -1286,7 +1286,7 @@
 			</div>
 		</div>
 	</dd>
-	<dt id="xpack-alerting-rules-run-actions-connectortypeoverrides">xpack.alerting.rules.run.actions.connectorTypeOverrides
+	<dt id="xpack-alerting-rules-run-actions-connectortypeoverrides"><code>xpack.alerting.rules.run.actions.connectorTypeOverrides</code>
 	</dt>
 	<dd>
 		<p>Overrides the configs under
