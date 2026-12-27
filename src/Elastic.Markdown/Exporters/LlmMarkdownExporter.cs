@@ -115,8 +115,20 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 
 		var content = !branded && IsRootIndexFile(fileContext) ? LlmsTxtTemplate : CreateLlmContentWithMetadata(fileContext, llmMarkdown);
 
-		await fs.File.WriteAllTextAsync(outputFile.FullName, content, Encoding.UTF8, ctx);
+		await WriteUtf8Async(fs, outputFile.FullName, content, ctx);
 		return true;
+	}
+
+	// File.WriteAllTextAsync sizes the file first (an extra ftruncate per page); the bytes are the same without it,
+	// the byte order mark of Encoding.UTF8 included.
+	private static async Task WriteUtf8Async(IFileSystem fs, string path, string content, Cancel ctx)
+	{
+		var preamble = Encoding.UTF8.GetPreamble();
+		var buffer = new byte[preamble.Length + Encoding.UTF8.GetByteCount(content)];
+		preamble.CopyTo(buffer, 0);
+		_ = Encoding.UTF8.GetBytes(content, 0, content.Length, buffer, preamble.Length);
+		await using var stream = fs.FileStream.New(path, FileMode.Create, FileAccess.Write, FileShare.None, 0);
+		await stream.WriteAsync(buffer, ctx);
 	}
 
 	public static string ConvertToLlmMarkdown(MarkdownDocument document, IDocumentationConfigurationContext context) =>
