@@ -115,22 +115,29 @@ public sealed class ReleaseNotesFetcher(
 			var isRequired = required.Contains(product, StringComparer.Ordinal);
 			var notFound = false;
 			// version: null — prefetch the full set; each directive applies its own :version: filter later.
-			var bundles = await fetcher.FetchAsync(baseUri, product, version: null, emitError: isRequired
-				? msg => collector.EmitError(string.Empty, msg)
-				: msg => collector.EmitWarning(string.Empty, msg), // inferred: real errors become warnings, not build failures
-			emitWarning: msg => collector.EmitWarning(string.Empty, msg), ctx,
-			// 404 for products registered in products.yml is a hint, not an error — products.yml
-			// membership is the authoritative gate; 404 means no release has been cut yet.
-			// 404 for inferred products is silently tracked (hint emitted by the directive).
-			emitNotFound: _ =>
-			{
-				notFound = true;
-				if (isRequired)
-					collector.EmitHint(
-						string.Empty,
-						$"No CDN bundles published yet for '{product}' (registered in products.yml). The changelog will render empty until the first release is published."
-					);
-			}).ConfigureAwait(false);
+			var bundles = await fetcher.FetchAsync(
+				baseUri,
+				product,
+				version: null,
+				emitError: isRequired
+					? msg => collector.EmitError(string.Empty, msg)
+					: msg => collector.EmitWarning(string.Empty, msg), // inferred: real errors become warnings, not build failures
+				emitWarning: msg => collector.EmitWarning(string.Empty, msg),
+				ctx,
+				// 404 for products registered in products.yml is a hint, not an error — products.yml
+				// membership is the authoritative gate; 404 means no release has been cut yet.
+				// 404 for inferred products is silently tracked (hint emitted by the directive).
+				emitNotFound: _ =>
+				{
+					notFound = true;
+					if (isRequired)
+						collector.EmitHint(
+							string.Empty,
+							$"No CDN bundles published yet for '{product}' (registered in products.yml). The changelog will render empty until the first release is published."
+						);
+				},
+				trustShallowMapForAbsence: !isRequired
+			).ConfigureAwait(false);
 			return (product, bundles, isRequired, notFound);
 		});
 
