@@ -2,6 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Frozen;
+
 namespace Elastic.Documentation.Configuration.Builder;
 
 /// <summary>
@@ -15,10 +17,14 @@ public sealed class FeatureFlags
 	private readonly Dictionary<string, bool> _featureFlags;
 	private readonly IEnvironmentVariables _environment;
 
+	// Pages ask for the same flags many times; the environment is read once per instance, on first use.
+	private readonly Lazy<FrozenDictionary<string, bool>> _resolved;
+
 	public FeatureFlags(Dictionary<string, bool> initFeatureFlags, IEnvironmentVariables environment)
 	{
 		_featureFlags = [with(initFeatureFlags)];
 		_environment = environment;
+		_resolved = new Lazy<FrozenDictionary<string, bool>>(ResolveKnownKeys);
 	}
 
 	private FeatureFlags(
@@ -30,6 +36,7 @@ public sealed class FeatureFlags
 	{
 		_featureFlags = featureFlags;
 		_environment = environment;
+		_resolved = new Lazy<FrozenDictionary<string, bool>>(ResolveKnownKeys);
 		WebsiteSearchScriptUrl = websiteSearchScriptUrl;
 		WafIntegrationUrl = wafIntegrationUrl;
 	}
@@ -94,7 +101,11 @@ public sealed class FeatureFlags
 	/// <summary>The enabled typed flags, sorted, with environment overrides applied.</summary>
 	public IReadOnlyList<string> EnabledKeys() => [.. KnownKeys.Where(IsEnabled)];
 
-	private bool IsEnabled(string key)
+	private FrozenDictionary<string, bool> ResolveKnownKeys() => KnownKeys.ToFrozenDictionary(key => key, Resolve, StringComparer.Ordinal);
+
+	private bool IsEnabled(string key) => _resolved.Value.TryGetValue(key, out var enabled) ? enabled : Resolve(key);
+
+	private bool Resolve(string key)
 	{
 		var envKey = $"FEATURE_{key.ToUpperInvariant().Replace('-', '_')}";
 		if (_environment.GetEnvironmentVariable(envKey) is { } envValue)

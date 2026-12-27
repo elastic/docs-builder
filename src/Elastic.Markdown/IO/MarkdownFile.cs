@@ -185,7 +185,19 @@ public record MarkdownFile : DocumentationFile, ITableOfContentsScope, IDocument
 	}
 
 	internal static string? ReadTitle(MarkdownDocument document) =>
-		document.FirstOrDefault(block => block is HeadingBlock { Level: 1 })?.GetData("header") as string ?? FindNestedTitle(document);
+		FirstTopLevelHeading(document)?.GetData("header") as string ?? FindNestedTitle(document);
+
+	// An indexed loop: enumerating the document through LINQ copies its block array on every call.
+	private static HeadingBlock? FirstTopLevelHeading(MarkdownDocument document)
+	{
+		for (var i = 0; i < document.Count; i++)
+		{
+			if (document[i] is HeadingBlock { Level: 1 } heading)
+				return heading;
+		}
+
+		return null;
+	}
 
 	internal static (string? Title, string? MetaTitle) ReadTitles(MarkdownDocument document, BuildContext build, IFileInfo source)
 	{

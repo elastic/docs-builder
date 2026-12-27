@@ -36,6 +36,9 @@ public class HeadingBlockWithSlugParser : HeadingBlockParser
 	private static readonly Regex IconSyntax = IconParser.IconRegex();
 	private static readonly Regex AppliesToSyntax = HeadingAppliesToParser.AppliesToSyntaxRegex();
 
+	private static string RemoveIcons(string text) =>
+		text.Contains("{icon}`", StringComparison.Ordinal) ? IconSyntax.Replace(text, "").Trim() : text.Trim();
+
 	public override bool Close(BlockProcessor processor, Block block)
 	{
 		if (block is not HeadingBlock headingBlock)
@@ -43,16 +46,17 @@ public class HeadingBlockWithSlugParser : HeadingBlockParser
 
 		var text = headingBlock.Lines.Lines[0].Slice.AsSpan();
 
-		if (AppliesToSyntax.IsMatch(text))
+		// Most headings carry none of these, and every regex call pays for its timeout check: look for the literal first.
+		if (text.Contains("{applies_to}`", StringComparison.Ordinal) && AppliesToSyntax.IsMatch(text))
 			processor.EmitWarning(
 				"Do not use inline 'applies_to' annotations with headings. Use a section 'applies_to' annotation instead."
 			);
 
 		// Remove icon syntax from the heading text
-		var cleanText = IconSyntax.Replace(text.ToString(), "").Trim();
+		var cleanText = RemoveIcons(text.ToString());
 		headingBlock.SetData("header", cleanText);
 
-		if (!HeadingAnchorParser.MatchAnchorLine().IsMatch(text))
+		if (!text.TrimEnd().EndsWith(']') || !HeadingAnchorParser.MatchAnchorLine().IsMatch(text))
 			return base.Close(processor, block);
 
 		var splits = HeadingAnchorParser.MatchAnchor().EnumerateMatches(text);
@@ -69,7 +73,7 @@ public class HeadingBlockWithSlugParser : HeadingBlockParser
 				anchor = HeadingAnchorParser.MatchAnchor().Replace(anchor.ToString(), "");
 			headingBlock.SetData("anchor", anchor.ToString());
 			// Remove icon syntax from the header text when setting it as data
-			headingBlock.SetData("header", IconSyntax.Replace(header.ToString(), "").Trim());
+			headingBlock.SetData("header", RemoveIcons(header.ToString()));
 			return base.Close(processor, block);
 		}
 
