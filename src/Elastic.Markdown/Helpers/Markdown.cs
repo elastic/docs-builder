@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using Markdig;
+using Markdig.Renderers;
 
 namespace Elastic.Markdown.Helpers;
 
@@ -24,8 +25,29 @@ public static class MarkdownStringExtensions
 		if (markdown.AsSpan().IndexOfAny(MarkdownChars) < 0)
 			return markdown;
 
-		using var writer = new StringWriter();
-		_ = Markdig.Markdown.ToPlainText(markdown, writer, PlainTextPipeline);
-		return writer.ToString().TrimEnd('\n');
+		var state = PlainTextState ??= new PlainTextRenderState();
+		_ = state.Writer.GetStringBuilder().Clear();
+		var document = Markdig.Parsers.MarkdownParser.Parse(markdown, PlainTextPipeline);
+		_ = state.Renderer.Render(document);
+		state.Writer.Flush();
+		return state.Writer.ToString().TrimEnd('\n');
+	}
+
+	// Markdig's ToPlainText builds a renderer, with its full list of object renderers, for every call. Titles come in by
+	// the thousands, so each thread keeps one renderer and the writer it renders into.
+	[ThreadStatic]
+	private static PlainTextRenderState? PlainTextState;
+
+	private sealed class PlainTextRenderState
+	{
+		public StringWriter Writer { get; } = new();
+
+		public HtmlRenderer Renderer { get; }
+
+		public PlainTextRenderState()
+		{
+			Renderer = new HtmlRenderer(Writer) { EnableHtmlForBlock = false, EnableHtmlForInline = false, EnableHtmlEscape = false };
+			PlainTextPipeline.Setup(Renderer);
+		}
 	}
 }
