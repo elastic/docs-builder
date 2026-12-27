@@ -46,6 +46,8 @@ public class CodexBuildService(
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
 
+	private const int ConcurrentLoads = 32;
+
 	// the link files one run reads are the same for every documentation set, so a hint is reported once
 	private readonly HashSet<string> _emittedLinkHints = [];
 
@@ -79,14 +81,21 @@ public class CodexBuildService(
 		var environmentName = context.Configuration.Environment ?? "internal";
 
 		// Phase 1: Load and parse all documentation sets
-		foreach (var checkout in cloneResult.Checkouts)
+		// Each docset waits on the network for its link index and release notes, so they load together. The results
+		// land at their checkout's index, so the order of the codex is that of the configuration.
+		var checkouts = cloneResult.Checkouts;
+		var loaded = new CodexDocumentationSetBuildContext?[checkouts.Count];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, checkouts.Count),
+			new ParallelOptions { MaxDegreeOfParallelism = ConcurrentLoads, CancellationToken = ctx },
+			async (i, token) => loaded[i] = await LoadDocumentationSet(context, checkouts[i], fileSystem, token)
+		);
+		foreach (var buildContext in loaded)
 		{
-			var buildContext = await LoadDocumentationSet(context, checkout, fileSystem, ctx);
-			if (buildContext != null)
-			{
-				buildContexts.Add(buildContext);
-				documentationSets[checkout.Reference.ResolvedRepoName] = buildContext.DocumentationSet.Navigation;
-			}
+			if (buildContext is null)
+				continue;
+			buildContexts.Add(buildContext);
+			documentationSets[buildContext.Checkout.Reference.ResolvedRepoName] = buildContext.DocumentationSet.Navigation;
 		}
 
 		// Phase 2: Create codex navigation
@@ -112,6 +121,7 @@ public class CodexBuildService(
 
 		var effectiveExporters = exporters ?? ExportOptions.Default;
 		var redirects = new Dictionary<string, string>();
+		// One at a time: the cross-links the collector holds when a docset writes its links.json are those of the docsets built before it.
 		foreach (var buildContext in buildContexts)
 		{
 			var buildResult = await BuildDocumentationSet(context, buildContext, sharedExporters, ctx);
@@ -232,7 +242,8 @@ public class CodexBuildService(
 					environment.ApplicationData
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
-				CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
+				lock (_emittedLinkHints)
+					CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
 				if (crossLinks.CodexRepositories is not null)
 					codexRepos.UnionWith(crossLinks.CodexRepositories);
 				var uriResolver = new CodexAwareUriResolver(codexRepos.ToFrozenSet(), useRelativePaths: true);
