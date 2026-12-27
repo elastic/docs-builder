@@ -207,7 +207,7 @@ public class IsolatedBuildService(
 		}
 
 		// CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-		var releaseNotesResolver = await releaseNotesTask;
+		var releaseNotesResolver = new DeferredReleaseNotesResolver(releaseNotesTask);
 
 		// always delete output folder on CI
 		var apiSections = new ApiFloatingSectionProvider(context);
@@ -248,6 +248,7 @@ public class IsolatedBuildService(
 			apiSections.Attach(openApiGenerator);
 
 		var result = await generator.GenerateAll(ctx);
+		_ = await releaseNotesTask;
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);

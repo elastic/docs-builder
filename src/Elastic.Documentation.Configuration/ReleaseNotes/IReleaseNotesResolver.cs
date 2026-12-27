@@ -98,3 +98,24 @@ public sealed class ReleaseNotesResolver(FetchedReleaseNotes? fetched = null) : 
 		return false;
 	}
 }
+
+/// <summary>
+/// A resolver for release notes that are still being fetched. The docset reads its files while the fetch is under
+/// way, and only a page with a <c>{changelog}</c> directive needs the bundles, so the first lookup waits for the fetch.
+/// </summary>
+public sealed class DeferredReleaseNotesResolver(Task<IReleaseNotesResolver> inner) : IReleaseNotesResolver
+{
+	private IReleaseNotesResolver Resolver => inner.GetAwaiter().GetResult();
+
+	/// <inheritdoc />
+	public bool IsDeclared(string product) => Resolver.IsDeclared(product);
+
+	/// <inheritdoc />
+	public bool IsNotFound(string product) => Resolver.IsNotFound(product);
+
+	/// <inheritdoc />
+	public bool IsNotFoundDeclared(string product) => Resolver.IsNotFoundDeclared(product);
+
+	/// <inheritdoc />
+	public bool TryGetBundles(string product, out IReadOnlyList<LoadedBundle> bundles) => Resolver.TryGetBundles(product, out bundles);
+}
