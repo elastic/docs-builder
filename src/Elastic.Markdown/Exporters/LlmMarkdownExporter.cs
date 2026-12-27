@@ -73,9 +73,19 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		await fs.File.WriteAllTextAsync(llmsTxt.FullName, branded ? string.Empty : LlmsTxtTemplate, ctx);
 
 		await using var zipStream = fs.File.Create(zipPath);
+		var sources = new List<ZipSource> { SourceOf(llmsTxt, llmsTxt.Name) };
+		foreach (var file in outputFolder.EnumerateFiles("*.md", SearchOption.AllDirectories))
+			sources.Add(SourceOf(file, fs.Path.GetRelativePath(outputDirectory, file.FullName).Replace('\\', '/')));
+
+		// The entries deflate on all cores at once; an archive too big for that writer goes through ZipArchive.
+		if (ParallelZip.Fits(sources.Count))
+		{
+			await ParallelZip.WriteAsync(zipStream, sources, ctx);
+			return true;
+		}
+
 		using var zip = new ZipArchive(zipStream, ZipArchiveMode.Create);
 		await AddFileAsync(zip, llmsTxt, llmsTxt.Name, ctx);
-
 		foreach (var file in outputFolder.EnumerateFiles("*.md", SearchOption.AllDirectories))
 		{
 			var relativePath = fs.Path.GetRelativePath(outputDirectory, file.FullName).Replace('\\', '/');
@@ -83,6 +93,9 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		}
 		return true;
 	}
+
+	private static ZipSource SourceOf(IFileInfo file, string entryName) =>
+		new(entryName, () => file.FileSystem.File.ReadAllBytes(file.FullName));
 
 	private static async Task AddFileAsync(ZipArchive archive, IFileInfo file, string entryName, Cancel ctx)
 	{
