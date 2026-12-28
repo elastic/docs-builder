@@ -209,6 +209,12 @@ public class IsolatedBuildService(
 		// CDN-hosted release notes for products declared under `release_notes` in docset.yml.
 		var releaseNotesResolver = new DeferredReleaseNotesResolver(releaseNotesTask);
 
+		// The specs are needed when the tree resolves, long after the build starts: fetch and parse them from the start.
+		// The generator renders through a renderer that exists once the docset is read.
+		var apiRenderer = new DeferredMarkdownStringRenderer();
+		var openApiGenerator = settings.SkipOpenApi ? null : new OpenApiGenerator(logFactory, context, apiRenderer);
+		openApiGenerator?.PrefetchDocuments(ctx);
+
 		// always delete output folder on CI
 		var apiSections = new ApiFloatingSectionProvider(context);
 		var set = new DocumentationSet(
@@ -242,7 +248,7 @@ public class IsolatedBuildService(
 			markdownExporters.ToArray(),
 			documentInferrer: documentInferrer
 		);
-		var openApiGenerator = settings.SkipOpenApi ? null : new OpenApiGenerator(logFactory, context, generator.MarkdownStringRenderer);
+		apiRenderer.Attach(generator.MarkdownStringRenderer);
 		// The API section roots exist already. The generator fills their children when the docset resolves its tree.
 		if (openApiGenerator is not null)
 			apiSections.Attach(openApiGenerator);
