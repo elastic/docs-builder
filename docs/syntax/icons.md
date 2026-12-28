@@ -568,6 +568,7 @@ Here is a list of all available icons:
 | `` {icon}`text_strike` ``                       |            {icon}`text_strike`            |
 | `` {icon}`text_underline` ``                    |           {icon}`text_underline`          |
 | `` {icon}`thermometer` ``                       |            {icon}`thermometer`            |
+| `` {icon}`thread` ``                            |               {icon}`thread`              |
 | `` {icon}`thumb_down` ``                        |             {icon}`thumb_down`            |
 | `` {icon}`thumb_up` ``                          |              {icon}`thumb_up`             |
 | `` {icon}`timeline` ``                          |              {icon}`timeline`             |
