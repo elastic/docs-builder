@@ -47,6 +47,7 @@ public class CodexBuildService(
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
 
 	private const int ConcurrentLoads = 32;
+	private const int ConcurrentBuilds = 6;
 
 	// the link files one run reads are the same for every documentation set, so a hint is reported once
 	private readonly HashSet<string> _emittedLinkHints = [];
@@ -121,10 +122,19 @@ public class CodexBuildService(
 
 		var effectiveExporters = exporters ?? ExportOptions.Default;
 		var redirects = new Dictionary<string, string>();
-		// One at a time: the cross-links the collector holds when a docset writes its links.json are those of the docsets built before it.
-		foreach (var buildContext in buildContexts)
+		// Documentation sets build together: each page loop is already parallel but small sets leave cores idle
+		// between them. Each set records its own cross-links, so nothing a set writes depends on build order.
+		var buildResults = new BuildDocumentationSetResult?[buildContexts.Count];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, buildContexts.Count),
+			new ParallelOptions { MaxDegreeOfParallelism = ConcurrentBuilds, CancellationToken = ctx },
+			async (i, token) => buildResults[i] = await BuildDocumentationSet(context, buildContexts[i], sharedExporters, token)
+		);
+		// Redirects are collected in configuration order, as when the sets were built one after the other.
+		for (var i = 0; i < buildContexts.Count; i++)
 		{
-			var buildResult = await BuildDocumentationSet(context, buildContext, sharedExporters, ctx);
+			var buildContext = buildContexts[i];
+			var buildResult = buildResults[i];
 			if (buildResult is { Success: true } && buildResult.Redirects.Count > 0)
 				CollectRedirects(
 					redirects,

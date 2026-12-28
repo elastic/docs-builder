@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Concurrent;
 using System.IO.Abstractions;
 using System.Reflection;
 using Elastic.Documentation;
@@ -59,6 +60,15 @@ public record BuildContext : IDocumentationSetContext, IDocumentationConfigurati
 	public SearchTuning SearchTuning { get; }
 	public IEnvironmentVariables Environment { get; }
 	public IDiagnosticsCollector Collector { get; }
+
+	/// <summary>The cross-links this documentation set uses, apart from those of other sets that share the collector.</summary>
+	public ConcurrentBag<string> CrossLinks { get; } = [];
+
+	public void EmitCrossLink(string link)
+	{
+		CrossLinks.Add(link);
+		Collector.EmitCrossLink(link);
+	}
 	public bool Force { get; init; }
 	public BuildType BuildType { get; init; } = BuildType.Isolated;
 

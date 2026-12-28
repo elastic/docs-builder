@@ -309,14 +309,7 @@ public class DocumentationSet : INavigationTraversable
 			)
 		);
 
-		return LinkManifest.From(
-			Context.Git,
-			Context.UrlPathPrefix,
-			pages,
-			Context.Collector.CrossLinks,
-			redirects,
-			CreateFloatingLinkSections()
-		);
+		return LinkManifest.From(Context.Git, Context.UrlPathPrefix, pages, Context.CrossLinks, redirects, CreateFloatingLinkSections());
 	}
 
 	private Dictionary<string, FloatingLinkSection>? CreateFloatingLinkSections()
