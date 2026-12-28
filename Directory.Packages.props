@@ -56,7 +56,7 @@
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
     <PackageVersion Include="FakeItEasy" Version="9.0.1" />
     <PackageVersion Include="Elastic.Ingest.Elasticsearch" Version="0.57.0" />
-    <PackageVersion Include="Elastic.Mapping" Version="0.57.0" />
+    <PackageVersion Include="Elastic.Mapping" Version="1.0.0" />
     <PackageVersion Include="Elastic.Transport.VirtualizedCluster" Version="1.1.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
