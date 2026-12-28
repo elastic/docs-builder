@@ -72,6 +72,10 @@
 				</span>
 			}
 			<span class="rail-head__text">
+				@if (Model.Chip is { } plainChip)
+				{
+					<span class="rail-head__chip">@plainChip</span>
+				}
 				@if (Model.Url is { } url)
 				{
 					<a class="rail-head__title" href="@url" data-rail-title>@Model.Title</a>

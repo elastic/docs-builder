@@ -106,6 +106,10 @@ public sealed record RailHeadModel
 			? this
 			: this with { Groups = [.. Groups, new IdentityMenuGroup(RailHeads.SiblingsTitle, sections)] };
 
+	/// <summary>Names the version on a page that has none to choose from, such as an index page with no legacy mapping, so the head reads the same as its sub pages.</summary>
+	public RailHeadModel WithVersionChip(string? version) =>
+		Chip is null && !string.IsNullOrWhiteSpace(version) ? this with { Chip = version } : this;
+
 	/// <summary>Puts a version choice first in the menu. The page knows its versions, the shared navigation does not.</summary>
 	public RailHeadModel WithVersions(LinkMenuModel? versions)
 	{

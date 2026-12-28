@@ -163,6 +163,14 @@ public class RailHeadRenderingTests
 	}
 
 	[Test]
+	public void WithVersionChip_NamesTheVersionOfAPageWithNoneToChoose_AndLeavesAChoiceAlone()
+	{
+		RailHeadExamples.Plain.WithVersionChip("9.0+").Chip.Should().Be("9.0+");
+		RailHeadExamples.SectionWithVersion.WithVersionChip("8.0").Chip.Should().Be(RailHeadExamples.SectionWithVersion.Chip);
+		RailHeadExamples.Plain.WithVersionChip(null).Chip.Should().BeNull();
+	}
+
+	[Test]
 	public void Head_WithoutAnythingToChoose_HasNoMenuButton()
 	{
 		RailHeadExamples.Plain.HasMenu.Should().BeFalse();
