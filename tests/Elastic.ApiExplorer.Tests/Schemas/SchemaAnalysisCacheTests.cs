@@ -86,4 +86,33 @@ public class SchemaAnalysisCacheTests
 		elsewhere.Should().NotBeSameAs(onTypePage);
 		cache.TypeInfos.Should().ContainSingle();
 	}
+
+	[Test]
+	public async Task GetListedUnion_AnalyzersSharingACache_BuildTheOptionsOnce()
+	{
+		var document = await TestSpecs.LoadSpecAsync(Union);
+		var cache = new SchemaAnalysisCache();
+		var either = document.Components!.Schemas!["Either"];
+
+		var first = new SchemaAnalyzer(document, analysisCache: cache).GetListedUnion(either);
+		var second = new SchemaAnalyzer(document, analysisCache: cache).GetListedUnion(either);
+
+		first.Should().NotBeNull();
+		second!.Value.Options.Should().BeSameAs(first!.Value.Options);
+		new SchemaAnalyzer(document, "Either", analysisCache: cache).GetListedUnion(either)!
+			.Value
+			.Options
+			.Should()
+			.NotBeSameAs(first.Value.Options);
+	}
+
+	private const string Union =
+		"""
+		{"openapi":"3.1.0","info":{"title":"t","version":"1"},"paths":{},
+		"components":{"schemas":{
+		"A":{"type":"object","properties":{"a":{"type":"string"}}},
+		"B":{"type":"object","properties":{"b":{"type":"string"}}},
+		"Either":{"oneOf":[{"$ref":"#/components/schemas/A"},{"$ref":"#/components/schemas/B"}]}
+		}}}
+		""";
 }
