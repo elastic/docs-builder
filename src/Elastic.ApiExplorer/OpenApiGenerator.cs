@@ -513,6 +513,20 @@ public class OpenApiGenerator(
 			IsolatedApiAliases.UrlKey(apiKey) is var shortKey && !keys.Contains(shortKey) ? shortKey : apiKey;
 	}
 
+	/// <summary>
+	/// Starts downloading and parsing every configured spec in the background. A spec takes about a second, and the tree
+	/// that needs it is resolved while the rest of the build is still reading pages, so starting early takes that second off
+	/// the build. Failures surface when the document is asked for, as they do without this.
+	/// </summary>
+	public void PrefetchDocuments(Cancel ctx)
+	{
+		if (context.Configuration.ApiConfigurations is null)
+			return;
+
+		foreach (var (_, prefix, apiConfig) in ApiConfigsToRender())
+			_ = DocumentsFor(prefix, apiConfig, ctx);
+	}
+
 	private Task<ResolvedProductDocuments> DocumentsFor(string apiKey, ResolvedApiConfiguration apiConfig, Cancel ctx) =>
 		_documents.GetOrAdd(apiKey, _ => LoadDocuments(apiKey, apiConfig, ctx));
 
