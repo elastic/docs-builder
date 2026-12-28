@@ -46,7 +46,7 @@ environments:
     waf_integration_url: https://33d8ddf078ac.edge.captcha-sdk.awswaf.com/33d8ddf078ac/jsapi.js
   # Edge-like environment for trying feature flags without touching edge.
   demo:
-    uri: https://docs-demo.elastic.dev
+    uri: https://demo.preview.docs-eng.elastic.dev
     path_prefix: docs
     content_source: edge
     google_tag_manager:

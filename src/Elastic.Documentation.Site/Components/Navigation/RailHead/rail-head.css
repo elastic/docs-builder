@@ -276,6 +276,17 @@ a.rail-head__title:hover {
 	background: var(--color-border);
 }
 
+/* The phone drawer lists the sections as pills above the tree, so the menu's own list of them would say it twice. A menu that holds nothing else keeps it. */
+@media (max-width: 860px) {
+	.rail-head__menu:has(> [role='group']:not([data-rail-siblings]))
+		> :is(
+			[data-rail-siblings],
+			.rail-head__separator:has(+ [data-rail-siblings])
+		) {
+		display: none;
+	}
+}
+
 /* The arrow nudges toward where the row leads. A small move, so it stays out of reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
 	.rail-head__level > .icon {

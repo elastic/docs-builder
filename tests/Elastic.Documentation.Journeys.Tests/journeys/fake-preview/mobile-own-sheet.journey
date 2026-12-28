@@ -1,0 +1,16 @@
+# A page with no sidebar of its own opens a sheet that holds the section tabs as rows. Widening the window leaves no checkbox
+# or sheet behind.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 375 800
+open /docs
+wait --load networkidle
+click ".docs-bar__toggle"
+wait 600
+expect visible ".docs-bar__sheet .docs-bar__link"
+get box ".docs-bar__sheet .docs-bar__link"
+set viewport 1280 800
+wait 300
+expect --not visible ".docs-bar__sheet-toggle"
+expect --not visible ".docs-bar__sheet"

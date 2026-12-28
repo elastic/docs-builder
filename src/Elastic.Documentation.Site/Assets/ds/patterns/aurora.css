@@ -1796,3 +1796,19 @@
 	.docs-bar__link[aria-current='page'] {
 	border-color: transparent;
 }
+
+/* The own sheet has no tree to sit above, so its tabs are rows rather than pills. */
+[data-family='aurora'] .docs-bar__sheet > .docs-bar__list {
+	flex-direction: column;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	gap: 0;
+}
+
+[data-family='aurora'] .docs-bar__sheet > .docs-bar__list .docs-bar__link {
+	display: flex;
+	min-height: var(--control-height-lg);
+	padding: var(--space-2) var(--space-3);
+	border-color: transparent;
+	border-radius: var(--radius-md);
+}

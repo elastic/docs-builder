@@ -165,6 +165,13 @@ button.docs-bar__link {
 	}
 }
 
+/* The own sheet (ds/docs-bar.ts) can outlive the phone width, so its controls stay hidden wherever the media query below does not apply. */
+.docs-bar__sheet-toggle,
+.docs-bar__sheet,
+.docs-bar__sheet-scrim {
+	display: none;
+}
+
 /*
  * A phone with a sidebar sheet: the bar is one row, the menu button and where you are. The tabs and the bar's actions move into the
  * sheet (ds/docs-bar.ts), so they are styled here by what they are, wherever they sit. Once the page title has scrolled away it
@@ -298,6 +305,7 @@ button.docs-bar__link {
 
 	/* A page with no sidebar of its own (the landing page, a hub, search) gets a sheet that holds only the tabs and actions. */
 	.docs-bar__sheet-toggle {
+		display: inline-block;
 		position: fixed;
 		top: 0;
 		left: 0;

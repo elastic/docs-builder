@@ -1,0 +1,19 @@
+# The phone drawer: a link in it opens the page at the top, not where the reader had scrolled to, and the drawer closes. The
+# section menu of the rail head does not list the sections a second time, as the drawer shows them above the tree already.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 375 800
+open /docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+wait --load networkidle
+scroll down 600
+wait 600
+click ".docs-bar__toggle"
+wait 600
+expect visible "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+click "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+wait --url **/inspect-61/page-03
+wait --load networkidle
+expect text h1 "Disable audit logs"
+expect visible "h1"
+get box "h1"

@@ -1037,6 +1037,129 @@
 	rotate: 180deg;
 }
 
+/* ---------- secondary and tertiary split buttons, the page actions' split, the link menu trigger ---------- */
+/* One glass control: the box carries the edge and fill, the halves are bare and wash with the tint on hover. */
+:root[data-family='aurora'] :is(.link-menu__trigger, .page-actions__split),
+:root[data-family='aurora'] .split-button--secondary {
+	border: var(--border-width) solid transparent;
+	border-radius: var(--control-radius-md);
+	background:
+		linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
+		linear-gradient(135deg, var(--glass-edge), var(--glass-edge)) border-box;
+	color: var(--color-heading);
+	box-shadow: var(--glass-lit), var(--glass-drop);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+}
+
+:root[data-family='aurora'] .link-menu__trigger {
+	min-height: var(--control-height-md);
+	transition:
+		box-shadow var(--motion-fade) var(--motion-ease),
+		background var(--motion-fade),
+		border-color var(--motion-fade);
+}
+
+:root[data-family='aurora'] .link-menu__trigger:hover:not(:disabled),
+:root[data-family='aurora'] .link-menu__trigger[aria-expanded='true'],
+:root[data-family='aurora'] .page-actions__split:hover,
+:root[data-family='aurora'] .split-button--secondary:hover {
+	border-color: transparent;
+	background:
+		linear-gradient(
+				135deg,
+				color-mix(
+					in srgb,
+					var(--color-accent) 7%,
+					var(--glass-fill-hover)
+				),
+				var(--glass-fill-hover)
+			)
+			padding-box,
+		var(--aurora-gradient) border-box;
+	box-shadow:
+		var(--glass-lit),
+		0 10px 22px -10px
+			color-mix(in srgb, var(--color-accent) 55%, transparent);
+	translate: 0;
+}
+
+:root[data-family='aurora'] .link-menu__trigger:active:not(:disabled) {
+	box-shadow: var(--glass-press);
+}
+
+:root[data-family='aurora'] .link-menu__trigger:focus-visible {
+	outline: none;
+	box-shadow: var(--glass-lit), var(--focus-ring);
+}
+
+:root[data-family='aurora']
+	:is(.split-button--secondary, .split-button--tertiary)
+	:is(.split-button__main, .split-button__toggle),
+:root[data-family='aurora']
+	.page-actions__split
+	:is(.page-actions__copy, .page-actions__more) {
+	height: var(--control-height-md);
+	border: 0;
+	background: transparent;
+	color: var(--color-heading);
+	box-shadow: none;
+	filter: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+:root[data-family='aurora']
+	:is(.split-button--secondary, .split-button--tertiary)
+	:is(.split-button__main, .split-button__toggle):hover:not(:disabled),
+:root[data-family='aurora']
+	.page-actions__split
+	:is(.page-actions__copy, .page-actions__more):hover:not(:disabled) {
+	background: var(--color-tint);
+	color: var(--color-heading);
+	filter: none;
+}
+
+:root[data-family='aurora']
+	:is(.split-button--secondary, .split-button--tertiary)
+	.split-button__toggle,
+:root[data-family='aurora']
+	.page-actions__split
+	.page-actions__copy
+	+ .page-actions__more {
+	border-left: var(--border-width) solid var(--glass-edge);
+}
+
+:root[data-family='aurora']
+	:is(.split-button--secondary, .split-button--tertiary)
+	:is(.split-button__main, .split-button__toggle):focus-visible,
+:root[data-family='aurora']
+	.page-actions__split
+	:is(.page-actions__copy, .page-actions__more):focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+/* Tertiary: no box at rest, the same halves wash in on hover. */
+:root[data-family='aurora'] .split-button--tertiary {
+	border-radius: var(--control-radius-md);
+	color: var(--color-accent);
+}
+
+:root[data-family='aurora']
+	.split-button--tertiary
+	:is(.split-button__main, .split-button__toggle) {
+	color: var(--color-accent);
+}
+
+:root[data-family='aurora'] .split-button--tertiary .split-button__toggle {
+	border-left-color: transparent;
+}
+
+:root[data-family='aurora'] .split-button--tertiary:hover {
+	box-shadow: inset 0 0 0 var(--border-width) var(--glass-edge);
+}
+
 /* The copy button reads the same glass as the buttons. The API pages' own copy buttons keep their rules. */
 :root[data-family='aurora']
 	.copybtn:not(

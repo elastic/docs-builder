@@ -146,7 +146,10 @@ describe('initNavSwap', () => {
         return detail
     }
 
-    beforeAll(() => initNavSwap())
+    beforeAll(() => {
+        window.scrollTo = () => {}
+        initNavSwap()
+    })
     beforeEach(() => show(page('layout--three', 'x1')))
 
     it('retargets a boosted page swap to the main area', () => {
@@ -201,6 +204,41 @@ describe('initNavSwap', () => {
         )
         expect(document.getElementById('pages-nav')).toBe(nav)
         expect(toggle.checked).toBe(false)
+    })
+
+    describe('scrolling to the top', () => {
+        const swap = (anchor?: string, sameSection = true) => {
+            beforeSwap({
+                target: document.getElementById('main-container'),
+                serverResponse: page(
+                    'layout--three',
+                    sameSection ? 'x1' : 'x2'
+                ),
+                pathInfo: { requestPath: '/docs/b', anchor },
+            })
+            document.dispatchEvent(new CustomEvent('htmx:afterSettle'))
+        }
+
+        it.each([
+            ['a partial swap', true],
+            ['a full swap', false],
+        ])('scrolls to the top after %s', (_, sameSection) => {
+            const scroll = vi
+                .spyOn(window, 'scrollTo')
+                .mockImplementation(() => {})
+            swap(undefined, sameSection)
+            expect(scroll).toHaveBeenCalledWith(0, 0)
+            scroll.mockRestore()
+        })
+
+        it('leaves the scroll to the browser when the link has an anchor', () => {
+            const scroll = vi
+                .spyOn(window, 'scrollTo')
+                .mockImplementation(() => {})
+            swap('#section')
+            expect(scroll).not.toHaveBeenCalled()
+            scroll.mockRestore()
+        })
     })
 })
 

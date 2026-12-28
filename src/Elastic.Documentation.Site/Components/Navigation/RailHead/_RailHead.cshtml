@@ -97,7 +97,7 @@
 				{
 					<div class="rail-head__separator" role="separator"></div>
 				}
-				<div role="group" aria-label="@group.Title"@(group.Id is null ? HtmlString.Empty : new HtmlString($" id=\"{group.Id}\""))>
+				<div role="group" aria-label="@group.Title"@(group.Title == RailHeads.SiblingsTitle ? new HtmlString(" data-rail-siblings") : HtmlString.Empty)@(group.Id is null ? HtmlString.Empty : new HtmlString($" id=\"{group.Id}\""))>
 					@if (group.Title is not null)
 					{
 						<div class="rail-head__group">@group.Title</div>

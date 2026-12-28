@@ -92,7 +92,7 @@ expect checked find role radio --name "Tab #2 title"
 
 ```bash
 docs-journeys list
-docs-journeys run --url https://docs-demo.elastic.dev --area landing,content --junit junit.xml
+docs-journeys run --url https://demo.preview.docs-eng.elastic.dev --area landing,content --junit junit.xml
 ```
 
 ### What a run knows about the site
@@ -217,7 +217,7 @@ To debug a single file with Nullean.Cdp's own runner, `cdp run` from `Nullean.Cd
 
 ```bash
 cdp run tests/Elastic.Documentation.Journeys.Tests/journeys/navigation/synth/main-paths.journey \
-  --base-url https://docs-demo.elastic.dev/docs/ \
+  --base-url https://demo.preview.docs-eng.elastic.dev/docs/ \
   --build-type assembler --env demo --feature navigation-preview \
   --read-only --viewport 1280x800 \
   --user-agent "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0 Safari/537.36 Elastic/Synthetics" \
@@ -234,14 +234,14 @@ cdp run tests/Elastic.Documentation.Journeys.Tests/journeys/navigation/synth/mai
 |---|---|---|
 | `https://www.elastic.co/docs/` | none | legacy |
 | `https://docs-edge.elastic.dev/docs/` | `assembler-api-explorer` | legacy |
-| `https://docs-demo.elastic.dev/docs/` | `assembler-api-explorer`, `navigation-preview` | design system |
+| `https://demo.preview.docs-eng.elastic.dev/docs/` | `assembler-api-explorer`, `navigation-preview` | design system |
 
 ## Export the monitors to Elastic Synthetics
 
 A journey marked `# @monitor` can also run as an Elastic Synthetics monitor. `docs-journeys export synthetics` writes the project for them. It runs no Node, npm or npx: validating the project and pushing it to Kibana is the caller's job, with npm.
 
 ```bash
-docs-journeys export synthetics --url https://docs-demo.elastic.dev --out synthetics
+docs-journeys export synthetics --url https://demo.preview.docs-eng.elastic.dev --out synthetics
 ```
 
 `export synthetics` reads the site the way `run` does (its `docs:*` tags, `--env`, `--build-type`, `--feature`), so a monitor is written only for a journey that applies to that site. It writes:

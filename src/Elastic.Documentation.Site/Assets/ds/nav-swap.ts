@@ -61,7 +61,7 @@ type BeforeSwapDetail = {
     xhr?: { response?: string }
     shouldSwap?: boolean
     boosted?: boolean
-    pathInfo?: { requestPath?: string }
+    pathInfo?: { requestPath?: string; anchor?: string }
 }
 
 function responseText(detail: BeforeSwapDetail): string {
@@ -70,6 +70,7 @@ function responseText(detail: BeforeSwapDetail): string {
 }
 
 let retargeted = false
+let scrollToTop = false
 let incomingHead: Element | null = null
 
 // The head of the rail is the page's own: its version chip and menu come from the page's versioning, which differs between pages of
@@ -91,6 +92,7 @@ export function syncRailHead(live: ParentNode, incoming: ParentNode | null) {
 
 function onBeforeSwap(event: Event) {
     retargeted = false
+    scrollToTop = false
     const detail = (event as CustomEvent<BeforeSwapDetail>).detail
     if (!detail || detail.shouldSwap === false) return
     // Only the page navigation: a widget that swaps something else keeps its own target.
@@ -98,6 +100,8 @@ function onBeforeSwap(event: Event) {
     if (detail.target.id !== 'main-container') return
     const html = responseText(detail)
     if (!html) return
+    // hx-swap="show:none" keeps htmx from scrolling, so a new page starts at the top here, unless the link points at an anchor.
+    scrollToTop = !detail.pathInfo?.anchor
 
     const plan = planSwap(
         document,
@@ -119,6 +123,10 @@ function onBeforeSwap(event: Event) {
 // The sidebar stayed, so its current mark moves here. The drawer a phone opened from the rail closes on navigation, as it
 // did when the whole layout was replaced.
 function onAfterSettle() {
+    if (scrollToTop) {
+        scrollToTop = false
+        window.scrollTo(0, 0)
+    }
     if (!retargeted) return
     retargeted = false
     const head = document.querySelector('#pages-nav .rail-head')
