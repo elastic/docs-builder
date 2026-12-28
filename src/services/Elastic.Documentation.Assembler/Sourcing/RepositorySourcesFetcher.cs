@@ -26,6 +26,7 @@ public class AssemblerRepositorySourcer(
 	ILinkIndexReader? linkIndexReader = null
 )
 {
+	private const int MaxConcurrentClones = 32;
 	private readonly IGitRepositoryFactory _gitFactory = gitFactory ?? new GitCommandLineRepositoryFactory(logFactory);
 	private readonly ILogger<AssemblerRepositorySourcer> _logger = logFactory.CreateLogger<AssemblerRepositorySourcer>();
 
@@ -90,34 +91,41 @@ public class AssemblerRepositorySourcer(
 		await Parallel.ForEachAsync(Configuration.AvailableRepositories, new ParallelOptions
 		{
 			CancellationToken = ctx,
-			MaxDegreeOfParallelism = Environment.ProcessorCount
+			MaxDegreeOfParallelism = MaxConcurrentClones
 		}, async (repo, c) =>
 		{
-			await Task.Run(
-				() =>
-				{
-					if (!linkRegistry.Repositories.TryGetValue(repo.Key, out var entry))
+			// Dedicated threads: the git processes block and their output readers need the thread pool, which
+			// otherwise starves and stalls the first batch of repositories for seconds.
+			await Task
+				.Factory
+				.StartNew(
+					() =>
 					{
-						context.Collector.EmitError("", $"'{repo.Key}' does not exist in link index");
-						return;
-					}
-					var branch = repo.Value.GetBranch(PublishEnvironment.ContentSource);
-					var gitRef = branch;
-					if (!fetchLatest)
-					{
-						if (!entry.TryGetValue(branch, out var entryInfo))
+						if (!linkRegistry.Repositories.TryGetValue(repo.Key, out var entry))
 						{
-							context.Collector.EmitError("", $"'{repo.Key}' does not have a '{branch}' entry in link index");
+							context.Collector.EmitError("", $"'{repo.Key}' does not exist in link index");
 							return;
 						}
-						gitRef = entryInfo.GitReference;
-					}
+						var branch = repo.Value.GetBranch(PublishEnvironment.ContentSource);
+						var gitRef = branch;
+						if (!fetchLatest)
+						{
+							if (!entry.TryGetValue(branch, out var entryInfo))
+							{
+								context.Collector.EmitError("", $"'{repo.Key}' does not have a '{branch}' entry in link index");
+								return;
+							}
+							gitRef = entryInfo.GitReference;
+						}
 
-					var cloneInformation = RepositorySourcer.CloneRef(repo.Value, gitRef, fetchLatest, assumeCloned: assumeCloned);
-					checkouts.Add(cloneInformation);
-				},
-				c
-			);
+						var cloneInformation = RepositorySourcer.CloneRef(repo.Value, gitRef, fetchLatest, assumeCloned: assumeCloned);
+						checkouts.Add(cloneInformation);
+					},
+					c,
+					TaskCreationOptions.LongRunning,
+					TaskScheduler.Default
+				)
+				.ConfigureAwait(false);
 		}).ConfigureAwait(false);
 		await context
 			.WriteFileSystem
@@ -152,6 +160,7 @@ public class RepositorySourcer(
 	IGitRepositoryFactory? gitFactory = null
 )
 {
+	private const int MaxConcurrentClones = 32;
 	private readonly IGitRepositoryFactory _gitFactory = gitFactory ?? new GitCommandLineRepositoryFactory(logFactory);
 	private readonly ILogger<RepositorySourcer> _logger = logFactory.CreateLogger<RepositorySourcer>();
 
