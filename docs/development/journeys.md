@@ -92,14 +92,14 @@ expect checked find role radio --name "Tab #2 title"
 
 ```bash
 docs-journeys list
-docs-journeys run --url https://docs-demo.elastic.dev --area landing,content --junit junit.xml
+docs-journeys run --url https://demo.preview.docs-eng.elastic.dev --area landing,content --junit junit.xml
 ```
 
 ### What a run knows about the site
 
 Journeys say what they need in header comments (`# @requires build-type:isolated`, `# @requires navigation-preview`, `# @requires !env:prod`, `# @tags smoke`, `# @mutates`). A run decides which journeys apply from three facts, and a journey that does not apply is listed as skipped with its reason, in the console, the JUnit file and the step summary:
 
-- **The environment.** `--env <name>`, or the name of the environment whose host the URL belongs to (`www.elastic.co` is `prod`, `docs-edge.elastic.dev` and its CloudFront origin are `edge`, `docs-demo.elastic.dev` is `demo`, `localhost` is `local`). Any other host is unknown.
+- **The environment.** `--env <name>`, or the name of the environment whose host the URL belongs to (`www.elastic.co` is `prod`, `docs-edge.elastic.dev` and its CloudFront origin are `edge`, `demo.preview.docs-eng.elastic.dev` and the older `docs-demo.elastic.dev` are `demo`, `localhost` is `local`). Any other host is unknown.
 - **A deployed build.** `--build <version>` and `--wait-for` hold the run until the site shows what a deploy shipped. Each look is a new browser context, so nothing is cached, and the run's read-only rule, monitor identity and allow list apply. An unmet wait runs no journey, writes a failed `preconditions/wait` case to the JUnit file and the step summary, and exits with 4, apart from 1 (a journey failed) and 2 (usage). The `docs:build` tag holds the docs-builder version, not the content, so a deploy that changes only content and keeps the version passes at once.
 - **The build type and the feature flags.** The tool reads the `docs:build-type` and `docs:features` tags from the page `--probe` names (`/docs` by default). `--build-type` and `--feature` (comma separated) override what the page says. A page that answers with neither `docs:build-type` nor a `build-type-*` body class (isolated and Codex builds always render the class) is an assembler site that predates both, so the build type is `assembler` and no feature is on. A page that does not answer leaves both unknown.
 - **Unknown is not matched.** A plain condition on something unknown fails and a negated one holds, so `# @requires !env:prod` still runs on a site whose environment is unknown.
@@ -217,7 +217,7 @@ To debug a single file with Nullean.Cdp's own runner, `cdp run` from `Nullean.Cd
 
 ```bash
 cdp run tests/Elastic.Documentation.Journeys.Tests/journeys/navigation/synth/main-paths.journey \
-  --base-url https://docs-demo.elastic.dev/docs/ \
+  --base-url https://demo.preview.docs-eng.elastic.dev/docs/ \
   --build-type assembler --env demo --feature navigation-preview \
   --read-only --viewport 1280x800 \
   --user-agent "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0 Safari/537.36 Elastic/Synthetics" \
@@ -234,14 +234,14 @@ cdp run tests/Elastic.Documentation.Journeys.Tests/journeys/navigation/synth/mai
 |---|---|---|
 | `https://www.elastic.co/docs/` | none | legacy |
 | `https://docs-edge.elastic.dev/docs/` | `assembler-api-explorer` | legacy |
-| `https://docs-demo.elastic.dev/docs/` | `assembler-api-explorer`, `navigation-preview` | design system |
+| `https://demo.preview.docs-eng.elastic.dev/docs/` | `assembler-api-explorer`, `navigation-preview` | design system |
 
 ## Export the monitors to Elastic Synthetics
 
 A journey marked `# @monitor` can also run as an Elastic Synthetics monitor. `docs-journeys export synthetics` writes the project for them. It runs no Node, npm or npx: validating the project and pushing it to Kibana is the caller's job, with npm.
 
 ```bash
-docs-journeys export synthetics --url https://docs-demo.elastic.dev --out synthetics
+docs-journeys export synthetics --url https://demo.preview.docs-eng.elastic.dev --out synthetics
 ```
 
 `export synthetics` reads the site the way `run` does (its `docs:*` tags, `--env`, `--build-type`, `--feature`), so a monitor is written only for a journey that applies to that site. It writes:

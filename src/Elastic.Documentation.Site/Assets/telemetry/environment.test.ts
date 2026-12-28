@@ -9,6 +9,7 @@ describe('detectEnvironment', () => {
         ['docs-edge.elastic.dev', 'edge'],
         ['d3fvim9nkr2bzu.cloudfront.net', 'demo'],
         ['docs-demo.elastic.dev', 'demo'],
+        ['demo.preview.docs-eng.elastic.dev', 'demo'],
         ['codex.elastic.dev', 'internal'],
         ['localhost', 'local'],
         ['127.0.0.1', 'local'],

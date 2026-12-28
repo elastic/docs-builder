@@ -23,6 +23,32 @@ public static class SplitButtonExamples
 					MenuLabel = "More deploy options",
 					Items = [new("Deploy to staging", "#staging"), new("Schedule deploy", "#schedule")]
 				}
+			),
+			ComponentExample.Of(
+				"Secondary",
+				_SplitButton.Create,
+				new SplitButtonModel
+				{
+					Id = "split-button-menu-secondary",
+					Variant = SplitButtonVariant.Secondary,
+					Label = "Copy page",
+					Href = "#copy",
+					MenuLabel = "More page actions",
+					Items = [new("View as Markdown", "#markdown"), new("Open in ChatGPT", "#chatgpt")]
+				}
+			),
+			ComponentExample.Of(
+				"Tertiary",
+				_SplitButton.Create,
+				new SplitButtonModel
+				{
+					Id = "split-button-menu-tertiary",
+					Variant = SplitButtonVariant.Tertiary,
+					Label = "Download source",
+					Href = "#download",
+					MenuLabel = "More download options",
+					Items = [new("Download as ZIP", "#zip"), new("View on GitHub", "#github")]
+				}
 			)
 		]
 	);

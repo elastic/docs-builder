@@ -123,7 +123,7 @@ site() {
   case "$1" in
     prod) echo "https://www.elastic.co/docs/" ;;
     edge) echo "https://docs-edge.elastic.dev/docs/" ;;
-    demo) echo "https://docs-demo.elastic.dev/docs/" ;;
+    demo) echo "https://demo.preview.docs-eng.elastic.dev/docs/" ;;
     http://*|https://*) echo "$1" ;;
     *) echo "'$1' is not prod, edge, demo or an http(s) URL" >&2; exit 2 ;;
   esac
