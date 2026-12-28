@@ -106,6 +106,8 @@ internal static class ListingContent
 				.Append(property.TypeLink?.Url)
 				.Append('|')
 				.Append(property.DefaultValue)
+				.Append('|')
+				.AppendJoin(',', property.Metadata.Select(m => $"{m.Key}={m.Value}"))
 				.Append('|');
 			// Children count by their hash, so a full listing and a link to an identical listing contribute the same.
 			_ = property.Repeats is { } repeats

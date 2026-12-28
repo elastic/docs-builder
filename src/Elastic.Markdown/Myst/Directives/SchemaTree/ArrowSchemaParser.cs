@@ -58,7 +58,7 @@ internal static class ArrowSchemaParser
 			throw new JsonException($"Field '{name}' requires a children array.");
 
 		var metadata = ParseMetadata(field)
-			.Select(entry => new ConstraintDisplay($"{SingleLine(entry.Key)}: ", SingleLine(entry.Value)))
+			.Select(entry => new KeyValuePair<string, string>(SingleLine(entry.Key), SingleLine(entry.Value)))
 			.ToArray();
 
 		var path = scope.Path.Length == 0 ? name : $"{scope.Path}.{name}";
@@ -76,9 +76,8 @@ internal static class ArrowSchemaParser
 			IsLast = isLast,
 			IsRecursive = false,
 			IsRequest = false,
-			Type = new TypeAnnotation([
-				new TypeSpan(SingleLine(FormatType(type) + FormatDictionary(field)), CssClassOf(typeName))
-			]).WithConstraints(metadata),
+			Type = new TypeAnnotation([new TypeSpan(SingleLine(FormatType(type) + FormatDictionary(field)), CssClassOf(typeName))]),
+			Metadata = metadata,
 			DescriptionHtml = HtmlString.Empty,
 			DescriptionMarkdown = null,
 			ShowDeprecatedBadge = false,

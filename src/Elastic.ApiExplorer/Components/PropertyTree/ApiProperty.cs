@@ -265,6 +265,9 @@ public record ApiProperty
 	public ApplicableToViewModel? Availability { get; init; }
 	public ExternalDocLink? ExternalDocs { get; init; }
 	public IReadOnlyList<ConstraintDisplay> Constraints { get; init; } = [];
+
+	/// <summary>Key-value metadata attached to a field (for example Arrow field metadata), shown on a row below the header.</summary>
+	public IReadOnlyList<KeyValuePair<string, string>> Metadata { get; init; } = [];
 	public IReadOnlyList<string> EnumValues { get; init; } = [];
 
 	/// <summary>An example that tells the reader more than the type does, as it should read; null when the row has none worth showing.</summary>
