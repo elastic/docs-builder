@@ -405,13 +405,11 @@ public class PageShellComponents : DesignSystemDirectiveTest
 		await Docs.ConvertsToContainingRawHtml("<footer class=\"site-footer\"");
 	}
 
-	[Test, DisplayName("adds a search trigger that stays hidden until script can open the dialog")]
-	public async Task SearchTrigger()
+	[Test, DisplayName("adds the inline docs search that needs no dialog")]
+	public async Task InlineSearch()
 	{
-		await Docs.ConvertsToContainingRawHtml(
-			"<button class=\"search-field search-field--trigger\" type=\"button\" data-search-open hidden"
-		);
-		await Docs.ConvertsToContainingRawHtml("<dialog class=\"search-dialog\" data-search-dialog");
+		await Docs.ConvertsToContainingRawHtml("data-finder data-finder-type=\"all\" data-finder-source=\"site\"");
+		await Docs.DoesNotConvertToContainingHtml("data-search-dialog");
 	}
 
 	[Test, DisplayName("leaves out the legacy React header")]
@@ -499,6 +497,39 @@ public class AppliesToBlockComponent : DesignSystemDirectiveTest
 		stack: ga 9.1
 		```
 		""";
+
+	[Test, DisplayName("renders HTML")]
+	public async Task RendersHtml() => await Docs.ConvertsToHtmlSnapshot();
+}
+
+/// <summary>The panels hold blocks (a details, a list), which a paragraph cannot: the browser would close it at the first one and leave the badges outside.</summary>
+public class AppliesToBlockHasNoParagraph : DesignSystemDirectiveTest
+{
+	protected override string Markdown =>
+		"""
+		```{applies_to}
+		stack: ga 9.1
+		serverless: preview
+		deployment:
+		  ece: ga 4.0
+		```
+		""";
+
+	[Test, DisplayName("wraps the badges in a div, grouped by dimension")]
+	public async Task GroupsInADiv()
+	{
+		await Docs.ConvertsToContainingRawHtml("<div class=\"applies applies-block\">");
+		await Docs.ConvertsToContainingRawHtml("<div class=\"applies-group\" role=\"group\" aria-label=\"Stack\">");
+		await Docs.ConvertsToContainingRawHtml("<div class=\"applies-group\" role=\"group\" aria-label=\"Serverless\">");
+		await Docs.ConvertsToContainingRawHtml("<div class=\"applies-group\" role=\"group\" aria-label=\"Deployment\">");
+	}
+
+	[Test, DisplayName("has no paragraph around the badges")]
+	public async Task HasNoParagraph()
+	{
+		await Docs.DoesNotConvertToContainingHtml("<p class=\"applies applies-block\"");
+		await Docs.DoesNotConvertToContainingHtml("<p></p>");
+	}
 
 	[Test, DisplayName("renders HTML")]
 	public async Task RendersHtml() => await Docs.ConvertsToHtmlSnapshot();

@@ -4,7 +4,7 @@
 
 namespace Elastic.Documentation.Site.StyleGuide;
 
-public sealed record TokenInfo(string Name, string Role);
+public sealed record TokenInfo(string Name, string Role, bool Swatch = false);
 
 /// <summary>
 /// The tokens the style guide documents. A test asserts each name is defined in the design-system CSS,
@@ -48,6 +48,16 @@ public static class StyleGuideTokens
 		new("--color-focus-ring", "Keyboard focus")
 	];
 
+	public static IReadOnlyList<TokenInfo> SectionTones { get; } =
+	[
+		new("--section-tone-default", "Rail head of a page outside a known section"),
+		new("--section-tone-guides", "Rail head in Guides"),
+		new("--section-tone-reference", "Rail head in Reference"),
+		new("--section-tone-troubleshoot", "Rail head in Troubleshoot"),
+		new("--section-tone-release-notes", "Rail head in Release notes"),
+		new("--section-tone-apis", "Rail head in the APIs")
+	];
+
 	public static IReadOnlyList<TokenInfo> Code { get; } =
 	[
 		new("--color-code-bg", "Code panel background"),
@@ -75,6 +85,20 @@ public static class StyleGuideTokens
 		new("--color-danger-surface", "Error fill"),
 		new("--color-important", "Important text and icons"),
 		new("--color-important-surface", "Important fill")
+	];
+
+	public static IReadOnlyList<TokenInfo> Lifecycle { get; } =
+	[
+		new("--lifecycle-ga", "GA: the dot and the word"),
+		new("--lifecycle-preview", "Technical preview"),
+		new("--lifecycle-beta", "Beta"),
+		new("--lifecycle-experimental", "Experimental"),
+		new("--lifecycle-planned", "Planned"),
+		new("--lifecycle-development", "Development"),
+		new("--lifecycle-deprecated", "Deprecated"),
+		new("--lifecycle-removed", "Removed"),
+		new("--lifecycle-discontinued", "Discontinued"),
+		new("--lifecycle-unavailable", "Unavailable: the product is struck through")
 	];
 
 	public static IReadOnlyList<TokenInfo> Palette { get; } =
@@ -172,22 +196,127 @@ public static class StyleGuideTokens
 		new("--layout-offset", "3rem · where the sticky sidebar and rail stick, under the header")
 	];
 
+	public static IReadOnlyList<TokenInfo> Controls { get; } =
+	[
+		new("--control-height-sm", "2rem · chips, small buttons, kbd rows"),
+		new("--control-height-md", "2.5rem · buttons, fields, selects, quiet buttons"),
+		new("--control-height-lg", "3rem · large buttons"),
+		new("--control-gap", "0.5rem · between a control's icon, label and trailing parts"),
+		new("--control-radius-sm", "8px · small controls, check boxes, kbd"),
+		new("--control-radius-md", "10px · buttons, fields, selects"),
+		new("--control-radius-lg", "12px · large buttons, toasts, pager links"),
+		new("--kbd-height", "1.375rem · every key cap, so hints align"),
+		new("--panel-radius", "14px · fold-outs: finder, jumper, menus"),
+		new("--panel-pad", "0.375rem · inside a fold-out, so rows sit inset"),
+		new("--row-radius", "9px · a row in a fold-out"),
+		new("--row-pad", "Padding of a menu row"),
+		new("--glass-blur", "The blur behind glass controls")
+	];
+
+	public static IReadOnlyList<TokenInfo> GlassRoles { get; } =
+	[
+		new("--glass-fill", "Glass control fill"),
+		new("--glass-fill-hover", "Glass control fill under the pointer"),
+		new("--glass-edge", "Glass control edge"),
+		new("--glass-lit", "The light top edge of glass"),
+		new("--glass-drop", "The small drop shadow of a resting control"),
+		new("--glass-hover-lift", "Shadow of a hovered control"),
+		new("--glass-press", "Inset shadow of a pressed control"),
+		new("--glass-track", "Inset shadow of a sunken track"),
+		new("--glass-hatch", "Disabled hatch"),
+		new("--glass-sheen", "The sweep across a hovered button"),
+		new("--glass-tooltip", "Tooltip fill"),
+		new("--glass-tooltip-edge", "Tooltip edge"),
+		new("--glass-tooltip-fg", "Tooltip text"),
+		new("--glass-tooltip-shadow", "Tooltip shadow"),
+		new("--glass-halo", "The soft halo around a hovered check box"),
+		new("--color-tint", "The accent washed thin: hover rows and tinted hover"),
+		new("--color-tint-strong", "The accent washed stronger: selected rows and chips"),
+		new("--color-tint-edge", "The accent edge of a hovered field or chip"),
+		new("--color-placeholder", "Placeholder text, lighter than the text"),
+		new("--color-placeholder-focus", "Placeholder text while the field has focus"),
+		new("--aurora-pink", "The pink end of the aurora gradient"),
+		new("--aurora-gradient", "Blue, teal and pink: the edge of a hovered secondary button and the segmented underline"),
+		new("--focus-ring", "The one focus ring of every control"),
+		new("--action-fill", "Primary action fill"),
+		new("--action-fill-hover", "Primary action fill under the pointer"),
+		new("--action-shadow", "Primary action shadow"),
+		new("--action-shadow-hover", "Primary action shadow under the pointer"),
+		new("--action-shadow-press", "Primary action shadow while pressed"),
+		new("--action-shadow-small", "Shadow of a filled check box or switch"),
+		new("--danger-fill", "Danger action fill"),
+		new("--danger-shadow", "Danger action shadow"),
+		new("--thumb-fill", "Switch thumb"),
+		new("--thumb-shadow", "Switch thumb shadow"),
+		new("--panel-bg", "Fold-out glass"),
+		new("--panel-shadow", "Fold-out shadow"),
+		new("--panel-footer", "The hint row at the foot of a fold-out"),
+		new("--glyph-check", "A tick, as a mask"),
+		new("--glyph-plus", "A plus, as a mask"),
+		new("--glyph-warning", "A warning mark, as a mask"),
+		new("--glyph-error", "An error mark, as a mask"),
+		new("--glyph-success", "A success mark, as a mask")
+	];
+
+	public static IReadOnlyList<TokenInfo> Motion { get; } =
+	[
+		new("--motion-fade", "180ms · colour and edge changes; stays under reduced motion"),
+		new("--motion-press", "60ms · a press; zero under reduced motion"),
+		new("--motion-lift", "180ms · a hover lift or a spring; zero under reduced motion"),
+		new("--motion-slide", "420ms · a thumb sliding, a tick drawing; zero under reduced motion"),
+		new("--motion-sweep", "650ms · the sweep across a button; zero under reduced motion"),
+		new("--motion-spring", "Spring easing for what moves"),
+		new("--motion-ease", "Ease for what fades")
+	];
+
+	public static IReadOnlyList<TokenInfo> Landing { get; } =
+	[
+		new("--fx-blob-1", "Moving aurora, first blob", true),
+		new("--fx-blob-2", "Moving aurora, second blob", true),
+		new("--fx-blob-3", "Moving aurora, third blob", true),
+		new("--fx-blob-4", "Moving aurora, fourth blob", true),
+		new("--fx-ribbon", "The slowly turning ribbon behind the aurora"),
+		new("--fx-ribbon-opacity", "How strongly the ribbon shows"),
+		new("--fx-lines", "Large contour lines far behind everything"),
+		new("--fx-lines-2", "A second, wider tile of lines drifting at its own pace, so the pair does not visibly repeat"),
+		new("--fx-lines-opacity", "How strongly the lines show, lighter on a light page"),
+		new("--fx-tone-1", "Section tone, blue", true),
+		new("--fx-tone-2", "Section tone, teal", true),
+		new("--fx-tone-3", "Section tone, pink", true),
+		new("--fx-tone-4", "Section tone, violet", true),
+		new("--fx-tone-5", "Section tone, amber", true),
+		new("--fx-tone-6", "Section tone, coral", true),
+		new("--landing-glass-fill", "Frosted surface fill: header, pills, hovered rows", true),
+		new("--landing-glass-fill-hi", "Frosted surface fill for cards and tiles", true),
+		new("--landing-glass-edge", "Frosted surface light edge", true),
+		new("--landing-glass-line", "Frosted surface dividers and the bar's border", true),
+		new("--landing-glass-shadow", "Shadow under a frosted card"),
+		new("--landing-glass-shadow-bar", "Shadow under a frosted header"),
+		new("--landing-glass-shadow-icon", "Shadow under a frosted icon tile")
+	];
+
 	public static IReadOnlyList<TokenInfo> AllNames { get; } =
 	[
 		.. Surfaces,
 		.. Text,
 		.. Borders,
 		.. Accent,
+		.. SectionTones,
 		.. Status,
+		.. Lifecycle,
 		.. Palette,
 		.. TextSizes,
 		.. Spacing,
 		.. Radii,
 		.. Shadows,
 		.. Durations,
+		.. Controls,
+		.. GlassRoles,
+		.. Motion,
 		.. Layouts,
 		.. Rhythm,
 		.. Fonts,
+		.. Landing,
 		new("--ease-standard", "Standard easing"),
 		new("--ease-spring", "Spring easing")
 	];

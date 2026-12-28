@@ -15,6 +15,9 @@ public enum ButtonVariant
 	Tertiary,
 	Danger,
 
+	/// <summary>The transparent toolbar button: the theme switch, header icons. It shows its chrome only on hover, focus and when pressed or selected.</summary>
+	Quiet,
+
 	/// <summary>The teal call to action, for heroes and bands only.</summary>
 	Cta
 }
@@ -41,6 +44,15 @@ public sealed record ButtonModel
 	public bool IconOnly { get; init; }
 	public bool Disabled { get; init; }
 
+	/// <summary>A pending action: the button shows a spinner and announces itself busy, and ignores clicks.</summary>
+	public bool Loading { get; init; }
+
+	/// <summary>A finished action: the button shows a tick. Scripts toggle <c>data-done</c>.</summary>
+	public bool Done { get; init; }
+
+	/// <summary>For a quiet toggle button: whether it is on. Written as <c>aria-pressed</c>.</summary>
+	public bool? Pressed { get; init; }
+
 	/// <summary>Offers the target as a download. Only an anchor can, so it is ignored without <see cref="Href"/>.</summary>
 	public bool Download { get; init; }
 
@@ -48,6 +60,13 @@ public sealed record ButtonModel
 	public IReadOnlyDictionary<string, string>? Data { get; init; }
 
 	public HtmlString DataAttributes => ComponentData.Attributes(Data);
+
+	/// <summary>State hooks as attributes: aria-busy while loading, data-done once done, aria-pressed for a toggle.</summary>
+	public HtmlString StateAttributes =>
+		new(
+			(Loading ? " aria-busy=\"true\"" : "") + (Done ? " data-done" : "") +
+				(Pressed is { } pressed ? $" aria-pressed=\"{(pressed ? "true" : "false")}\"" : "")
+		);
 
 	public string CssClass =>
 		string.Join(

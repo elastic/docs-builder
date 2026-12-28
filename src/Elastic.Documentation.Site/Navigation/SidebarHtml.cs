@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Text.Encodings.Web;
+using Elastic.Documentation.Site.Components.Navigation.RailHead;
 using Microsoft.AspNetCore.Html;
 
 namespace Elastic.Documentation.Site.Navigation;
@@ -25,6 +26,15 @@ public sealed class SidebarHtml(string source, SidebarEdit[]? edits = null) : IH
 	private readonly SidebarEdit[] _edits = edits ?? [];
 
 	public bool IsBlank => string.IsNullOrWhiteSpace(_source);
+
+	/// <summary>
+	/// The head above the tree on a navigation-preview page: the levels above, the section and the find field. It travels with the tree
+	/// so every layout that carries the sidebar can draw it, but it is not part of the shared tree string, which is the same for every
+	/// page of the island while the version menu on the head is the page's own.
+	/// </summary>
+	public RailHeadModel? Head { get; private init; }
+
+	public SidebarHtml WithHead(RailHeadModel? head) => new(_source, _edits) { Head = head };
 
 	public static implicit operator SidebarHtml(string html) => new(html);
 

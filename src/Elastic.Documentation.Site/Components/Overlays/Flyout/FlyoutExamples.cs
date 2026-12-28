@@ -10,7 +10,7 @@ public static class FlyoutExamples
 {
 	public static ComponentSection Flyouts { get; } = new(
 		"Flyout",
-		"A side panel in a native modal dialog. The trigger needs script and stays hidden without it. The slide only runs when the reader hasn't asked for reduced motion.",
+		"A docked side panel in a native non-modal dialog: no scrim, and the page stays usable. The trigger needs script and stays hidden without it. The slide only runs when the reader hasn't asked for reduced motion.",
 		"flyout",
 		[
 			ComponentExample.Of(

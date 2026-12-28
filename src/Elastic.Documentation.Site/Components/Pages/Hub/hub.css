@@ -127,25 +127,6 @@ a:focus-visible .hub-arrow {
 	margin-top: var(--space-5);
 }
 
-.hub-hero-action {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-2);
-	padding: var(--space-2) var(--space-4);
-	border: var(--border-width) solid var(--color-border-strong);
-	border-radius: var(--radius-md);
-	background: var(--color-surface);
-	color: var(--color-heading);
-	font-weight: var(--weight-semibold);
-	text-decoration: none;
-	transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.hub-hero-action:hover,
-.hub-hero-action:focus-visible {
-	background: var(--color-surface-sunken);
-}
-
 .hub-on-this-page {
 	display: flex;
 	align-items: baseline;
@@ -1008,46 +989,6 @@ a.hub-wn-card-link:hover,
 
 .hub-hero-actions {
 	margin-top: var(--space-6);
-}
-
-/* The first action is the white primary with its ledge; the rest are translucent. */
-.hub-hero-action {
-	padding: var(--space-3) var(--space-4);
-	border: var(--border-width) solid
-		color-mix(in oklab, var(--palette-white) 45%, transparent);
-	border-radius: var(--radius-sm);
-	background: color-mix(
-		in oklab,
-		var(--palette-developer-blue) 55%,
-		transparent
-	);
-	color: var(--palette-white);
-	font-size: var(--text-sm);
-}
-
-.hub-hero-action:hover,
-.hub-hero-action:focus-visible {
-	background: color-mix(
-		in oklab,
-		var(--palette-developer-blue) 75%,
-		transparent
-	);
-}
-
-.doc-button-item:first-child .hub-hero-action {
-	border-color: var(--palette-white);
-	background: var(--palette-white);
-	box-shadow: 0 3px 0
-		color-mix(
-			in oklab,
-			var(--palette-white) 55%,
-			var(--palette-elastic-blue)
-		);
-	color: var(--palette-elastic-blue-dark);
-}
-
-.doc-button-item:first-child .hub-hero-action:hover {
-	background: var(--color-surface-sunken);
 }
 
 /* Section titles are set in the display face. */

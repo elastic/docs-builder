@@ -15,62 +15,81 @@
 	<h2>Heroes</h2>
 	<p>Each page type opens with one of these. All of them sit on the page's own container and take their colours from the theme.</p>
 	<h3 class="sg-variant">Landing hero</h3>
-	<p>The docs home: eyebrow, large title, lead and two actions, over the blue gradient and the cluster artwork.</p>
-	<div class="sg-frame">
-		<section class="landing__hero">
-			<div class="band__content landing__inner landing__hero-text">
-				<p class="landing__eyebrow">Elastic Docs</p>
-				<h1 class="landing__title">Lorem ipsum dolor sit amet</h1>
-				<p class="landing__lead">Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.</p>
-				<div class="landing__actions">
-					<a class="landing__button landing__button--primary" href="#">Primary action</a>
-					<a class="landing__button" href="#">Secondary action</a>
+	<p>The docs home: eyebrow, large title, search and quick links on the left, a featured slab on the right. A section's directory page and the API catalog open the same way, with a lead and a callout or a request sample in place of the slab.</p>
+	<div class="sg-frame sg-frame--wash">
+		<section class="home">
+			<div class="home__hero home__inner">
+				<div class="home__hero-grid">
+					<div class="home__hero-text">
+						<p class="home__eyebrow">Elastic Docs</p>
+						<h1 class="home__title">Lorem ipsum dolor sit amet</h1>
+						<div class="home__ask">
+							<button class="home__search" type="button" tabindex="-1">
+								@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
+								<span class="home__search-placeholder">Search docs, APIs and guides</span>
+							</button>
+						</div>
+						<p class="home__quick"><a href="#">Primary action</a><a href="#">Secondary action</a><a href="#">Tertiary action</a></p>
+					</div>
+					<article class="home__slab" data-glow>
+						<div class="home__slab-head">
+							<span class="home__tag">New</span>
+							<h2 class="home__slab-title"><a class="home__slab-link" href="#">Consectetur adipiscing elit</a></h2>
+							<span class="home__duration">10 min</span>
+						</div>
+						<div class="home__code" aria-hidden="true">
+							<pre><code><span class="home__c"># lorem ipsum</span>
+<span class="home__k">GET</span> /dolor/_search</code></pre>
+						</div>
+						<p class="home__slab-foot">Sed do eiusmod tempor incididunt ut labore. <span class="home__slab-cta">Start tutorial @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span></p>
+					</article>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<h3 class="sg-variant">Directory hero</h3>
+	<p>A section's index page: the section's icon and name, the title, the page's lead, and a callout to the API explorer.</p>
+	<div class="sg-frame sg-frame--wash">
+		<section class="home directory">
+			<div class="home__hero home__inner">
+				<div class="home__hero-grid">
+					<div class="home__hero-text">
+						<p class="home__eyebrow home__eyebrow--icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "list_bullet", Size = IconSize.Small }))Reference</p>
+						<h1 class="home__title">Lorem ipsum</h1>
+						<p class="home__lead">Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+					</div>
+					<a class="home__callout" href="#" data-glow>
+						<span class="home__eyebrow home__eyebrow--icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "code", Size = IconSize.Small }))Raw OpenAPI docs</span>
+						<strong>Dolor sit amet explorer</strong>
+						<span>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</span>
+						<span class="home__callout-go">Open the explorer @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+					</a>
 				</div>
 			</div>
 		</section>
 	</div>
 
 	<h3 class="sg-variant">Codex hero</h3>
-	<p>A hero with a feature card beside it, and the figures that describe the site.</p>
-	<div class="sg-frame">
-		<div class="codex-hero">
-			<div class="codex-hero__inner">
-				<div class="codex-hero__text">
-					<p class="codex-hero__eyebrow">Internal docs</p>
+	<p>A centred title and lead, search beside Ask AI, the new-endpoint pill and the figures that describe the site.</p>
+	<div class="sg-frame sg-frame--wash">
+		<section class="codex-landing">
+			<div class="codex-hero">
+				<div class="codex-hero__inner">
 					<h1 class="codex-hero__title">Lorem ipsum dolor</h1>
 					<p class="codex-hero__lead">Search, browse and cite documentation from every repository.</p>
-					<div class="codex-hero__actions">
-						<a class="landing__button landing__button--primary" href="#">Primary action</a>
-						<a class="landing__button" href="#">Secondary action</a>
+					<p class="codex-hero__actions"><a href="#">Primary action</a><a href="#">Secondary action</a></p>
+					<div class="codex-mcp">
+						<a class="codex-mcp__pill" href="#"><span class="codex-mcp__tag">New</span><span class="codex-mcp__url">https://example.invalid/mcp</span></a>
 					</div>
 					<dl class="codex-stats">
-						<div><dt>groups</dt><dd>5</dd></div>
-						<div><dt>documentation sets</dt><dd>84</dd></div>
-						<div><dt>pages</dt><dd>4,987</dd></div>
+						<div><dd>5</dd><dt>groups</dt></div>
+						<div><dd>84</dd><dt>documentation sets</dt></div>
+						<div><dd>4,987</dd><dt>pages</dt></div>
 					</dl>
 				</div>
-				<aside class="codex-mcp">
-					<span class="landing__tag">New</span>
-					<h2 class="codex-mcp__title">Lorem ipsum dolor sit</h2>
-					<p class="codex-mcp__text">Amet consectetur adipiscing elit sed do eiusmod tempor.</p>
-					<p class="codex-mcp__note"><a href="#">Other details</a></p>
-				</aside>
 			</div>
-		</div>
-	</div>
-
-	<h3 class="sg-variant">Group hero</h3>
-	<p>The same band reduced to a title and a lead, above a group's grid.</p>
-	<div class="sg-frame">
-		<div class="codex-hero">
-			<div class="codex-hero__inner codex-hero__inner--group">
-				<div class="codex-hero__text">
-					<p class="codex-hero__eyebrow">Group</p>
-					<h1 class="codex-hero__title">Lorem ipsum</h1>
-					<p class="codex-hero__lead">Consectetur adipiscing elit sed do eiusmod tempor incididunt.</p>
-				</div>
-			</div>
-		</div>
+		</section>
 	</div>
 
 	<h3 class="sg-variant">Search hero</h3>
@@ -119,146 +138,163 @@
 
 <section class="sg-section">
 	<h2>Landing sections</h2>
-	<p>The sections that stack below a hero. Sections alternate between the tinted wash and the dark band, and each keeps to the page container.</p>
+	<p>The sections that stack below a hero: a sticky label beside whole-row links, tiles, wide references, promos and the close. Rows, tiles, references, promos and cards are frosted glass over the page and carry <code>data-glow</code>, so a light follows the pointer across them. The icon of a row or tile takes the next tone of the cycle and plays when you hover it.</p>
 
-	<h3 class="sg-variant">Notice strip</h3>
-	<p>A single line under the hero, for something that applies to the whole page.</p>
-	<div class="sg-frame">
-		<p class="landing__notice"><span class="band__content landing__inner">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "refresh_time", Size = IconSize.Small }))<strong>Lorem ipsum?</strong> Dolor sit amet, consectetur <a href="#">adipiscing elit</a>.</span></p>
-	</div>
-
-	<h3 class="sg-variant">Feature slab</h3>
-	<p>One featured item: a short pitch beside a code sample on a dark panel.</p>
+	<h3 class="sg-variant">Rows and references</h3>
 	<div class="sg-frame sg-frame--wash">
-		<section class="landing__section">
-			<div class="band__content landing__inner">
-				<div class="landing__slab">
-					<div class="landing__slab-text">
-						<span class="landing__tag">New</span>
-						<h2 class="landing__slab-title">Lorem ipsum dolor sit amet</h2>
-						<p>Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
-						<div class="landing__slab-actions">
-							@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Start", Href = "#", Variant = ButtonVariant.Primary }))
-							<span class="landing__duration">10 minutes</span>
+		<div class="home">
+			<div class="home__inner">
+				<section class="home__section">
+					<div class="home__label">
+						<h2 class="home__heading">Lorem ipsum</h2>
+						<p>Dolor sit amet consectetur.</p>
+					</div>
+					<div class="home__body">
+						<div class="home__rows">
+							@foreach (var (name, icon) in new[] { ("Lorem ipsum", "search"), ("Dolor sit", "database"), ("Amet elit", "code"), ("Tempor", "documentation"), ("Magna", "wrench"), ("Aliqua", "plus") })
+							{
+								<a class="home__row" href="#" data-glow>
+									<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = icon, Size = IconSize.Medium }))</span>
+									<span class="home__row-text"><strong>@name</strong><span>Consectetur adipiscing elit sed do eiusmod tempor.</span></span>
+									@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
+								</a>
+							}
 						</div>
-					</div>
-					<div class="landing__code" aria-hidden="true">
-						<span class="landing__dots"><i></i><i></i><i></i></span>
-						<pre><code><span class="landing__c"># lorem ipsum</span>
-<span class="landing__k">GET</span> /dolor/_search</code></pre>
-					</div>
-				</div>
-			</div>
-		</section>
-	</div>
-
-	<h3 class="sg-variant">Card grid</h3>
-	<p>Four cards a row. The first row uses the solid icon tile for the products; the second uses the light tile.</p>
-	<div class="sg-frame sg-frame--wash">
-		<section class="landing__section">
-			<div class="band__content landing__inner">
-				<h2 class="landing__heading">Lorem ipsum</h2>
-				<div class="grid grid--4 landing__grid">
-					@foreach (var title in new[] { "Dolor sit", "Amet elit", "Tempor", "Magna" })
-					{
-						@await RenderPartialAsync(_Card.Create(new CardModel { Title = title, Description = "Consectetur adipiscing elit sed do eiusmod tempor.", Href = "#", Icon = "search", Primary = true, CtaLabel = "View docs" }))
-					}
-				</div>
-				<div class="grid grid--4 landing__grid">
-					@foreach (var title in new[] { "Ut enim", "Minim", "Veniam", "Nostrud" })
-					{
-						@await RenderPartialAsync(_Card.Create(new CardModel { Title = title, Description = "Quis nostrud exercitation ullamco laboris.", Href = "#", Icon = "database", CtaLabel = "View docs" }))
-					}
-				</div>
-			</div>
-		</section>
-	</div>
-
-	<h3 class="sg-variant">Reference band</h3>
-	<p>A dark band of wide links with a link to all of them.</p>
-	<div class="sg-frame">
-		<section class="landing__band">
-			<div class="band__content landing__inner">
-				<div class="landing__band-head">
-					<h2 class="landing__heading landing__heading--light">Reference</h2>
-					<a class="landing__band-link" href="#">View all</a>
-				</div>
-				<div class="grid grid--2 landing__references">
-					@foreach (var name in new[] { "Lorem ipsum", "Dolor sit", "Amet elit", "Tempor" })
-					{
-						<a class="landing__reference" href="#">
-							<span class="icon-box icon-box--dark">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "code", Size = IconSize.Medium }))</span>
-							<span class="landing__reference-name">@name</span>
-							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
-						</a>
-					}
-				</div>
-			</div>
-		</section>
-	</div>
-
-	<h3 class="sg-variant">Resource tiles</h3>
-	<p>Small tiles for supporting material: an icon and a name.</p>
-	<div class="sg-frame sg-frame--wash">
-		<section class="landing__section">
-			<div class="band__content landing__inner">
-				<h2 class="landing__heading">Resources</h2>
-				<div class="grid grid--4 landing__grid">
-					@foreach (var name in new[] { "Lorem ipsum", "Dolor sit", "Amet elit", "Tempor" })
-					{
-						<a class="landing__resource" href="#">
-							<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "documentation", Size = IconSize.Medium }))</span>
-							<span class="landing__resource-name">@name @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
-						</a>
-					}
-				</div>
-			</div>
-		</section>
-	</div>
-
-	<h3 class="sg-variant">Promo tiles</h3>
-	<p>A light and a dark tile side by side, each with an eyebrow, a title and one action.</p>
-	<div class="sg-frame sg-frame--wash">
-		<section class="landing__section landing__section--last">
-			<div class="band__content landing__inner grid grid--2 landing__promos">
-				<div class="landing__promo">
-					<p class="landing__eyebrow">Lorem</p>
-					<h2 class="landing__promo-title">Ipsum dolor sit amet</h2>
-					<p>Consectetur adipiscing elit sed do eiusmod.</p>
-					@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Join now", Href = "#", Variant = ButtonVariant.Primary }))
-				</div>
-				<div class="landing__promo landing__promo--dark">
-					<p class="landing__eyebrow landing__eyebrow--light">Ipsum</p>
-					<h2 class="landing__promo-title">Tempor incididunt?</h2>
-					<p>Ut labore et dolore magna aliqua ut enim.</p>
-					<a class="landing__button landing__button--primary" href="#">Register now</a>
-				</div>
-			</div>
-		</section>
-	</div>
-
-	<h3 class="sg-variant">Codex group section</h3>
-	<p>A group's title with its count, then a grid of documentation set cards.</p>
-	<div class="sg-frame">
-		<div class="codex-wash">
-			<div class="codex-sections">
-				<section class="codex-group">
-					<h2 class="codex-group__title"><a href="#">Lorem ipsum</a> <small>3 docsets</small></h2>
-					<p class="codex-group__description">Consectetur adipiscing elit sed do eiusmod.</p>
-					<div class="grid grid--2 codex-grid">
-						@foreach (var name in new[] { "Dolor sit", "Amet elit", "Tempor" })
-						{
-							<a class="codex-card" href="#">
-								<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Large }))</span>
-								<span class="codex-card__path">/r/@name.ToLowerInvariant().Replace(' ', '-')</span>
-								<span class="codex-card__title">@name</span>
-								<span class="codex-card__description">Sed do eiusmod tempor incididunt ut labore.</span>
-								<span class="codex-card__pages">1,284 pages</span>
-							</a>
-						}
+						<div class="grid grid--2 home__references">
+							@foreach (var name in new[] { "Lorem ipsum", "Dolor sit" })
+							{
+								<a class="home__reference" href="#" data-glow>
+									<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "code", Size = IconSize.Medium }))</span>
+									<span class="home__reference-name">@name</span>
+									@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
+								</a>
+							}
+						</div>
 					</div>
 				</section>
 			</div>
 		</div>
 	</div>
+
+	<h3 class="sg-variant">Pills and promos</h3>
+	<div class="sg-frame sg-frame--wash">
+		<div class="home">
+			<div class="home__inner">
+				<p class="home__pills"><a href="#">Lorem hub</a><a href="#">Ipsum hub</a><a href="#">All dolor docs</a></p>
+				<div class="grid grid--2 home__promos">
+					<a class="home__promo" href="#" data-glow>
+						<span class="home__eyebrow">Lorem</span>
+						<strong class="home__promo-title">Ipsum dolor sit amet</strong>
+						<span>Consectetur adipiscing elit sed do eiusmod.</span>
+						<span class="home__promo-cta">Join now @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+					</a>
+					<a class="home__promo" href="#" data-glow>
+						<span class="home__eyebrow">Ipsum</span>
+						<strong class="home__promo-title">Tempor incididunt?</strong>
+						<span>Ut labore et dolore magna aliqua ut enim.</span>
+						<span class="home__promo-cta">Register now @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+					</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<h3 class="sg-variant">Tiles</h3>
+	<div class="sg-frame sg-frame--wash">
+		<div class="home">
+			<div class="home__inner">
+				<ul class="home__tiles">
+					@foreach (var name in new[] { "Lorem ipsum", "Dolor sit", "Amet elit" })
+					{
+						<li>
+							<a class="home__tile" href="#" data-glow>
+								<span class="home__api-icon" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "documentation", Size = IconSize.Medium }))</span>
+								<strong>@name</strong>
+								<span class="home__tile-text">Sed do eiusmod tempor incididunt ut labore.</span>
+								<span class="home__tile-go">Open @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
+							</a>
+						</li>
+					}
+				</ul>
+			</div>
+		</div>
+	</div>
+
+	<h3 class="sg-variant">Codex group section</h3>
+	<p>A group's title with its count, then a grid of documentation set cards, and the filter above them.</p>
+	<div class="sg-frame sg-frame--wash">
+		<section class="codex-landing">
+			<div class="codex-sections-wrap">
+				<div class="layout layout--single codex-sections">
+					<div class="codex-filter">
+						<label class="codex-filter__box">
+							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
+							<input class="codex-filter__input" type="search" placeholder="Filter documentation sets" aria-label="Filter documentation sets" autocomplete="off">
+						</label>
+						<div class="codex-filter__chips" role="group" aria-label="Show a group">
+							<button class="codex-filter__chip" type="button" aria-pressed="true">All</button>
+							<button class="codex-filter__chip" type="button" aria-pressed="false">Lorem ipsum</button>
+						</div>
+					</div>
+					<section class="codex-group">
+						<h2 class="codex-group__title"><a href="#">Lorem ipsum</a> <small>3 docsets</small></h2>
+						<p class="codex-group__description">Consectetur adipiscing elit sed do eiusmod.</p>
+						<div class="grid grid--2 codex-grid">
+							@foreach (var name in new[] { "Dolor sit", "Amet elit", "Tempor" })
+							{
+								<a class="codex-card" href="#" data-glow>
+									<span class="icon-box codex-card__icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Medium }))</span>
+									<span class="codex-card__title">@name</span>
+									<span class="codex-card__go" aria-hidden="true">Open →</span>
+									<span class="codex-card__meta"><span class="codex-card__path">/r/@name.ToLowerInvariant().Replace(' ', '-')</span><span class="codex-card__pages">1,284 pages</span></span>
+									<span class="codex-card__description">Sed do eiusmod tempor incididunt ut labore.</span>
+								</a>
+							}
+						</div>
+					</section>
+					<div class="codex-end">
+						<div class="codex-end__inner">
+							<div>
+								<h2 class="codex-end__title">Lorem ipsum dolor?</h2>
+								<p class="codex-end__text">Consectetur adipiscing elit sed do eiusmod tempor.</p>
+							</div>
+							<div class="codex-end__actions">
+								<a class="btn btn--cta" href="#">Primary action</a>
+								<a class="btn btn--secondary" href="#">Secondary action</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	</div>
+</section>
+
+<section class="sg-section">
+	<h2>Landing effects</h2>
+	<p>The landing pages (the home, a section's directory page, the Codex root and its groups, and the API catalog) are lit by four effects and drawn as glass. They are on wherever a landing is open and need no attribute: the page is a landing when it holds <code>.home</code> or <code>.codex-landing</code>. They live in <code>patterns/landing-fx.css</code> and read the roles below, which <code>themes/aurora.css</code> defines for light and dark.</p>
+	<table class="sg-table">
+		<thead><tr><th>Effect</th><th>What it does</th></tr></thead>
+		<tbody>
+			<tr><td>Fluid</td><td>Four blobs of the <code>--fx-blob-*</code> colours drift on registered properties, and a blurred ribbon (<code>--fx-ribbon</code>) turns once in 70 seconds, in place of the fixed wash.</td></tr>
+			<tr><td>Lines</td><td>Large contour lines (<code>--fx-lines</code>) far behind everything, drifting over 140 seconds and swaying over 60.</td></tr>
+			<tr><td>Icons</td><td>Rows, tiles and cards take a tone from <code>--fx-tone-1</code> to <code>--fx-tone-6</code>. On hover the icon lifts and wiggles, the arrow moves, the title is underlined and a row is washed with its tone.</td></tr>
+			<tr><td>Spot</td><td>An element with <code>data-glow</code> is lit under the pointer. <code>ds/pointer-glow.ts</code> sets <code>--mx</code> and <code>--my</code>; touch and reduced motion leave it still.</td></tr>
+			<tr><td>Glass</td><td>The header, the docs bar, cards, tiles, pills and icon tiles use the <code>--glass-*</code> roles over the moving background. Any page can wear them.</td></tr>
+		</tbody>
+	</table>
+	<p style="margin-top: var(--space-3)">Under reduced motion (the system setting, or <code>data-motion="reduce"</code>) the background stops where it is, and the hover movement is replaced by the colour change alone. A true black page keeps its flat black and shows none of the background effects.</p>
+	<table class="sg-table">
+		<thead><tr><th>Token</th><th>Use</th><th>Sample</th></tr></thead>
+		<tbody>
+		@foreach (var token in StyleGuideTokens.Landing)
+		{
+			<tr>
+				<td><code>@token.Name</code></td>
+				<td>@token.Role</td>
+				<td>@if (token.Swatch) {<span style="display: inline-block; width: 3rem; height: 1.5rem; border-radius: var(--radius-sm); background: var(@token.Name)"></span>}</td>
+			</tr>
+		}
+		</tbody>
+	</table>
 </section>

@@ -56,7 +56,7 @@ public partial class StyleGuidePreviewClassTests
 	{
 		["assembler-archive"] = ["archive__inner"],
 		["assembler-not-found"] = ["page-message__art"],
-		["assembler-product"] = ["doc-button-group", "doc-button-neutral", "get-started__text"],
+		["assembler-product"] = ["get-started__text"],
 		["codex-docs-group"] = ["site-header__logo"],
 		["codex-docs-ungrouped"] = ["site-header__logo"],
 		["codex-group"] = ["codex-hero__text", "site-header__logo"],

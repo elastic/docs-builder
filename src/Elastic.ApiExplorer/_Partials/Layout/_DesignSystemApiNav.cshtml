@@ -1,37 +1,45 @@
 @inherits RazorSlice<Elastic.ApiExplorer.Infrastructure.ApiLayoutViewModel>
 @using Elastic.Documentation.Site.Components.Navigation.Finder
 @using Elastic.Documentation.Site.Components.Navigation.IdentityMenu
+@using Elastic.Documentation.Site.Components.Navigation.RailHead
 @functions {
-	// One released version is not a choice, so it has no group, but the chip still names it. The menu label can carry a hint such as
-	// "(latest)"; the chip names just the version.
-	private static IdentityMenuModel IdentityOf(ApiIdentity api)
+	// The API sidebar opens with the same head as a docs page: the APIs as the level above, the product as the current section, and a menu
+	// that holds the versions and the other products. One released version is not a choice, so it has no group, but the button still names
+	// it. The menu label can carry a hint such as "(latest)"; the button names just the version.
+	private RailHeadModel HeadOf(ApiIdentity api)
 	{
 		var current = api.Versions.FirstOrDefault(static v => v.Selected) ?? api.Versions.FirstOrDefault();
 		var groups = new List<IdentityMenuGroup>();
 		if (api.Versions.Count > 1)
 			groups.Add(new("Version", [.. api.Versions.Select(v => new IdentityMenuItem(v.Label, v.Value, v.Selected))], "api-version-switcher"));
 		groups.AddRange(api.ProductGroups.Select(g => new IdentityMenuGroup(g.Title, [.. g.Products.Select(p => new IdentityMenuItem(p.Label, p.Url, p.Selected, p.IconSvg))])));
-		return new IdentityMenuModel
+		var hub = api.HubUrl ?? Model.ApiCatalogUrl;
+		if (api.ProductGroups.Count > 0 && api.HubUrl is { } all)
+			groups.Add(new(null, [new IdentityMenuItem("All APIs", all)]));
+		return new RailHeadModel
 		{
-			Id = "api-identity-menu",
+			Id = "api-rail-head",
+			Levels = string.IsNullOrEmpty(hub) ? [] : [new RailHeadLevel("APIs", hub, SectionIdentity.IconFor("APIs"))],
 			Title = api.Title,
-			IconSvg = api.IconSvg,
+			Icon = "logo_elastic",
+			Mark = true,
+			Tone = RailTone.Apis,
 			Chip = current is null ? null : current.ShortLabel ?? current.Label,
 			Groups = groups,
-			Footer = api.ProductGroups.Count > 0 && api.HubUrl is { } hub ? new IdentityMenuItem("All APIs", hub) : null
+			Find = Model.ShowJumpToPage ? RailHeadFind.ExploreApis : new RailHeadFind(RailFindKind.Filter, "Filter the APIs", "Filter the APIs")
 		};
 	}
 }
 @{
 	var apiContext = Model.ApiContext;
 }
-@* The API sidebar: the switchers above the shared navigation tree. The finder is the site's navigation search, scoped to the API pages. *@
+@* The API sidebar: the rail head above the shared navigation tree. The find field is the site's navigation search, scoped to the API pages, or a filter of the tree when the build has no search. *@
 <div class="api-sidebar-chrome" data-nav-filter-scope>
 	@if (apiContext is not null)
 	{
-		@await RenderPartialAsync(_IdentityMenu.Create(IdentityOf(apiContext)))
+		@await RenderPartialAsync(_RailHead.Create(HeadOf(apiContext)))
 	}
-	@if (Model.ShowJumpToPage)
+	else if (Model.ShowJumpToPage)
 	{
 		@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = "api-sidebar-finder" }))
 	}

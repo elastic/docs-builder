@@ -57,20 +57,6 @@ toc:
     external: /api/
     floating: api
 
-  ###########
-  # PRODUCTS #
-  ###########
-  - section: Products
-    dropdown:
-      - title: Elasticsearch
-        url: solutions/search/elasticsearch
-      - title: Observability
-        url: solutions/observability
-      - title: Security
-        url: solutions/security
-      - title: Elastic Cloud
-        url: deploy-manage/deploy/elastic-cloud
-
   #############
   # REFERENCE #
   #############
@@ -78,6 +64,7 @@ toc:
     children:
       - toc: reference
         path_prefix: reference
+        layout: directory
         children:
 
           # Elasticsearch

@@ -1,15 +1,46 @@
 import { initPreferences } from './preferences'
 
-// htmx swaps #main-container and the docs bar sits above it, so after a boosted navigation the bar would keep the previous page's
-// current tab. The response is a whole page, so the bar is taken from it.
+// The bar sits above #main-container, so after a boosted navigation it would keep the previous page's current tab. The response
+// is a whole page, so the bar is taken from it. When the next bar holds the same links it is only the current mark that moved,
+// and that is updated in place: the bar, its open menus and its focus stay as they are. A bar with other links is replaced.
+// On a phone the tabs and actions live in the sidebar sheet, so the links are looked up in the page and not in the bar.
+const barLinkSelector =
+    '.docs-bar__link[href], .docs-bar__menu-link, .docs-bar__actions a[href]'
+
+function barLinks(root: ParentNode): string {
+    return Array.from(root.querySelectorAll(barLinkSelector))
+        .map((a) => `${a.getAttribute('href')}|${a.textContent?.trim()}`)
+        .sort()
+        .join('\n')
+}
+
+function moveCurrentMark(next: ParentNode) {
+    const marks = new Map<string, string | null>()
+    next.querySelectorAll('.docs-bar__link[href]').forEach((link) =>
+        marks.set(
+            link.getAttribute('href') ?? '',
+            link.getAttribute('aria-current')
+        )
+    )
+    document.querySelectorAll('.docs-bar__link[href]').forEach((link) => {
+        const mark = marks.get(link.getAttribute('href') ?? '') ?? null
+        if (mark === null) link.removeAttribute('aria-current')
+        else link.setAttribute('aria-current', mark)
+    })
+}
+
 export function syncDocsBar(html: string): boolean {
     const current = document.getElementById('docs-bar')
     if (!current) return false
-    const next = new DOMParser()
-        .parseFromString(html, 'text/html')
-        .getElementById('docs-bar')
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const next = page.getElementById('docs-bar')
     // A partial response, such as a search result, has no bar and leaves ours alone.
     if (!next) return false
+    if (barLinks(document) === barLinks(page)) {
+        moveCurrentMark(page)
+        initDocsBarTitle()
+        return true
+    }
     current.replaceWith(next)
     // The htmx:load initializers only scan the swapped container, so the new bar's theme switch is bound here. Its menus are popovers
     // that need no binding.

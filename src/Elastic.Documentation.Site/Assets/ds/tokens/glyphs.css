@@ -1,0 +1,8 @@
+/* Glyph masks for the small marks controls draw with CSS (a tick, a plus, a state icon). A control paints them with currentcolor, so they follow the text. */
+:root {
+	--glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5'/%3E%3C/svg%3E");
+	--glyph-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 3.5v9M3.5 8h9'/%3E%3C/svg%3E");
+	--glyph-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l7.5 13h-15zM7.3 6h1.4v4H7.3zm0 5h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+	--glyph-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zM7.3 4h1.4v5H7.3zm0 6h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+	--glyph-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zm3.2 4.6L7 9.8 4.8 7.6l-1 1L7 11.8l5.2-5.2z'/%3E%3C/svg%3E");
+}

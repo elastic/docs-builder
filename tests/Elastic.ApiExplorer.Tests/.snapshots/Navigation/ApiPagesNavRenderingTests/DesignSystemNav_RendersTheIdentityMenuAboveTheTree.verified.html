@@ -1,46 +1,79 @@
 <div class="api-sidebar-chrome" data-nav-filter-scope="">
-	<div class="identity-menu">
-		<button type="button" class="identity-menu__trigger" popovertarget="api-identity-menu" aria-label="Elasticsearch API, v9">
-			<span class="identity-menu__title">Elasticsearch API</span>
-			<span class="identity-menu__chip">v9</span>
-			<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-				<path d="m12.354 5.646-.707.708L8.5 3.207v9.586l3.146-3.147.707.707L8 14.707l-4.354-4.354.708-.707L7.5 12.793V3.207L4.354 6.354l-.708-.708L8 1.293l4.354 4.353Z"></path>
-			</svg>
-		</button>
-		<div id="api-identity-menu" class="identity-menu__list" popover="" data-placement="bottom-start" aria-label="Elasticsearch API">
-			<div role="group" aria-label="Version" id="api-version-switcher">
-				<div class="identity-menu__group">Version</div>
-				<a class="identity-menu__item" href="/api/elasticsearch/v9/" aria-current="true">
-					<span class="identity-menu__label">v9</span>
+	<div class="rail-head" data-rail-head="" data-tone="apis">
+		<nav class="rail-head__levels" aria-label="Levels above Elasticsearch API">
+			<a class="rail-head__level" href="/api/">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path fill-rule="evenodd" d="m5.707 8 5.647-5.646-.707-.708L4.292 8l6.353 6.354.708-.707L5.707 8Z" clip-rule="evenodd"></path>
+				</svg>
+				<span class="rail-head__level-icon" aria-hidden="true">
 					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-						<path fill-rule="evenodd" d="M15.354 4.354 6.5 13.207 1.646 8.354l.708-.708L6.5 11.793l8.146-8.147.708.708Z" clip-rule="evenodd"></path>
-					</svg>
-				</a>
-				<a class="identity-menu__item" href="/api/elasticsearch/v8/">
-					<span class="identity-menu__label">v8</span>
-				</a>
-			</div>
-			<div class="identity-menu__separator" role="separator"></div>
-			<div role="group">
-				<a class="identity-menu__item" href="/api/elasticsearch/" aria-current="true">
-					<span class="identity-menu__label">Elasticsearch</span>
-					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-						<path fill-rule="evenodd" d="M15.354 4.354 6.5 13.207 1.646 8.354l.708-.708L6.5 11.793l8.146-8.147.708.708Z" clip-rule="evenodd"></path>
-					</svg>
-				</a>
-				<a class="identity-menu__item" href="/api/kibana/">
-					<span class="identity-menu__label">Kibana</span>
-				</a>
-			</div>
-			<div class="identity-menu__separator" role="separator"></div>
-			<a class="identity-menu__item" href="/api/">
-				<span class="identity-menu__mark identity-menu__mark--sm identity-menu__mark--muted" aria-hidden="true">
-					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-						<path fill-rule="evenodd" d="M6 9a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h4Zm-4 5h4v-4H2v4Zm12-5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h4Zm-4 5h4v-4h-4v4ZM6 1a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h4ZM2 6h4V2H2v4Zm12-5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h4Zm-4 5h4V2h-4v4Z" clip-rule="evenodd"></path>
+						<path d="m7.492 13.59 2-11-.984-.18-2 11 .984.18ZM4.854 5.354 2.207 8l2.647 2.646-.707.708L.793 8l3.354-3.354.707.708ZM15.207 8l-3.353-3.354-.707.708L13.793 8l-2.646 2.646.707.708L15.207 8Z"></path>
 					</svg>
 				</span>
-				<span class="identity-menu__label">All APIs</span>
+				<span class="rail-head__level-name">APIs</span>
 			</a>
+		</nav>
+		<button type="button" class="rail-head__current rail-head__trigger" id="api-rail-head-row" popovertarget="api-rail-head-menu" data-rail-trigger="" aria-label="Elasticsearch API, v9. Change version or section">
+			<span class="rail-head__tile rail-head__tile--mark" aria-hidden="true">
+				<svg class="icon icon--sm" data-type="logoElastic" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 32 32">
+					<path d="M27.5648 11.2425C32.6654 13.182 32.4373 20.6378 27.3197 22.3694L27.1576 22.4241L26.9906 22.3851L21.7103 21.1468L21.4427 21.0843L21.3158 20.8401L19.9154 18.1497L19.6986 17.7327L20.0511 17.4222L26.9554 11.3528L27.2269 11.1136L27.5648 11.2425Z" fill="#0B64DD" stroke="white" stroke-width="1.2"></path>
+					<path d="M22.0472 21.239L26.847 22.364L27.1625 22.4382L27.2738 22.7419L27.3392 22.9324C27.9615 24.8962 27.0797 26.7117 25.6869 27.7292C24.2528 28.7767 22.1775 29.0488 20.5052 27.7507L20.2152 27.5261L20.2836 27.1648L21.3207 21.7107L21.4379 21.0964L22.0472 21.239Z" fill="#9ADC30" stroke="white" stroke-width="1.2"></path>
+					<path d="M5.01074 9.62997L10.2773 10.8849L10.5596 10.9522L10.6816 11.2159L11.917 13.8653L12.1035 14.2667L11.7764 14.5636L5.04297 20.6642L4.77051 20.9122L4.42578 20.7804C1.9389 19.8303 0.720407 17.4558 0.751953 15.1534C0.783686 12.8453 2.07305 10.5094 4.68359 9.64462L4.8457 9.59091L5.01074 9.62997Z" fill="#1BA9F5" stroke="white" stroke-width="1.2"></path>
+					<path d="M6.28101 4.31982C7.69723 3.2394 9.76135 2.9334 11.5027 4.25146L11.7996 4.47705L11.7292 4.84326L10.6775 10.3169L10.5593 10.9321L9.94995 10.7876L5.15015 9.65088L4.83374 9.57568L4.72339 9.27002C4.01507 7.30295 4.87263 5.39429 6.28101 4.31982Z" fill="#F04E98" stroke="white" stroke-width="1.2"></path>
+					<path d="M12.4661 14.4331L19.4963 17.644L19.6838 17.73L19.7786 17.9126L21.3342 20.8979L21.4299 21.0825L21.3909 21.2876L20.2249 27.3892L20.2014 27.5112L20.1331 27.6138C17.4534 31.572 13.2305 32.3245 9.8645 30.8735C6.50932 29.4272 4.0307 25.8044 4.7395 21.1382L4.77173 20.9272L4.92993 20.7837L11.8137 14.5347L12.1067 14.269L12.4661 14.4331Z" fill="#02BCB7" stroke="white" stroke-width="1.2"></path>
+					<path d="M11.8923 4.41022C14.4381 0.676426 18.741 0.105303 22.1335 1.53912C25.5263 2.97302 28.1231 6.45979 27.2361 10.9024L27.197 11.1016L27.0437 11.2354L19.9783 17.4483L19.6853 17.7061L19.3318 17.543L12.3298 14.3321L12.1287 14.2403L12.0349 14.0391L10.655 11.0518L10.574 10.8751L10.6111 10.6846L11.7996 4.63287L11.823 4.51178L11.8923 4.41022Z" fill="#FEC514" stroke="white" stroke-width="1.2"></path>
+				</svg>
+			</span>
+			<span class="rail-head__text">
+				<span class="rail-head__chip">v9</span>
+				<span class="rail-head__title">Elasticsearch API</span>
+			</span>
+			<span class="rail-head__chevron" aria-hidden="true">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path d="m12.354 5.646-.707.708L8.5 3.207v9.586l3.146-3.147.707.707L8 14.707l-4.354-4.354.708-.707L7.5 12.793V3.207L4.354 6.354l-.708-.708L8 1.293l4.354 4.353Z"></path>
+				</svg>
+			</span>
+		</button>
+		<div id="api-rail-head-menu" class="rail-head__menu" popover="" data-rail-menu="" data-anchor="api-rail-head-row" data-placement="bottom-start" aria-label="Elasticsearch API">
+			<div role="group" aria-label="Version" id="api-version-switcher">
+				<div class="rail-head__group">Version</div>
+				<a class="rail-head__item" href="/api/elasticsearch/v9/" aria-current="true">
+					<span class="rail-head__item-label">v9</span>
+					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+						<path fill-rule="evenodd" d="M15.354 4.354 6.5 13.207 1.646 8.354l.708-.708L6.5 11.793l8.146-8.147.708.708Z" clip-rule="evenodd"></path>
+					</svg>
+				</a>
+				<a class="rail-head__item" href="/api/elasticsearch/v8/">
+					<span class="rail-head__item-label">v8</span>
+				</a>
+			</div>
+			<div class="rail-head__separator" role="separator"></div>
+			<div role="group">
+				<a class="rail-head__item" href="/api/elasticsearch/" aria-current="true">
+					<span class="rail-head__item-label">Elasticsearch</span>
+					<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+						<path fill-rule="evenodd" d="M15.354 4.354 6.5 13.207 1.646 8.354l.708-.708L6.5 11.793l8.146-8.147.708.708Z" clip-rule="evenodd"></path>
+					</svg>
+				</a>
+				<a class="rail-head__item" href="/api/kibana/">
+					<span class="rail-head__item-label">Kibana</span>
+				</a>
+			</div>
+			<div class="rail-head__separator" role="separator"></div>
+			<div role="group">
+				<a class="rail-head__item" href="/api/">
+					<span class="rail-head__item-label">All APIs</span>
+				</a>
+			</div>
+		</div>
+		<div class="rail-head__rule" role="separator"></div>
+		<div class="finder" data-nav-filter-field="" hidden="">
+			<div class="finder__field" role="search">
+				<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+					<path d="M6.5 1a5.5 5.5 0 0 1 4.729 8.308l3.421 2.933a1 1 0 0 1 .057 1.466l-1 1a1 1 0 0 1-1.466-.057l-2.933-3.42A5.5 5.5 0 1 1 6.5 1Zm4.139 9.12a5.516 5.516 0 0 1-.52.519L13 14l1-1-3.361-2.88ZM6.5 2a4.5 4.5 0 1 0 .314 8.987c.024-.001.047-.004.07-.006.207-.017.41-.048.607-.092l.066-.016a4.41 4.41 0 0 0 .588-.185c.012-.006.026-.01.039-.015.194-.079.382-.171.562-.275l.03-.017a4.52 4.52 0 0 0 1.605-1.605c.006-.01.01-.02.017-.03.104-.18.196-.368.275-.562l.018-.048c.074-.188.134-.38.182-.58l.016-.065a4.49 4.49 0 0 0 .093-.61l.005-.067a4.544 4.544 0 0 0 .007-.545A4.5 4.5 0 0 0 6.5 2Z"></path>
+				</svg>
+				<input class="finder__input" type="search" data-nav-filter="" autocomplete="off" spellcheck="false" placeholder="Filter the APIs" aria-label="Filter the APIs">
+			</div>
 		</div>
 	</div>
 	<nav>tree</nav>

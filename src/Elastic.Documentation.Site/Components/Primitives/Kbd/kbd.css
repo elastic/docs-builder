@@ -10,7 +10,13 @@
 }
 
 .kbd {
-	padding: 2px 7px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	height: var(--kbd-height);
+	min-width: var(--kbd-height);
+	padding: 0 var(--space-2);
 	border: var(--border-width) solid var(--color-border-control);
 	border-bottom-width: var(--border-width-strong);
 	border-radius: var(--radius-sm);
@@ -19,7 +25,7 @@
 	font-family: var(--font-body);
 	font-size: var(--text-xs);
 	font-weight: var(--weight-semibold);
-	line-height: 1.4;
+	line-height: 1;
 }
 
 /* Parts emitted by the kbd role for chords such as Ctrl+K. */

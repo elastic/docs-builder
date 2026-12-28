@@ -43,6 +43,10 @@ export function initNavFilter(scope: ParentNode = document) {
             const tree = nav?.querySelector('.nav-tree')
             if (!tree) return
             input.hidden = false
+            // The field's frame is hidden with it, so a page without script shows no field that does nothing.
+            input
+                .closest<HTMLElement>('[data-nav-filter-field]')
+                ?.removeAttribute('hidden')
             input.addEventListener('input', () =>
                 applyFilter(tree, input.value.trim())
             )

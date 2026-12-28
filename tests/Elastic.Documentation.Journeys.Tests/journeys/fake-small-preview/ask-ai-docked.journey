@@ -1,0 +1,19 @@
+# Ask AI is a docked panel, not a modal: the page behind it stays usable, Escape closes it and focus returns to its button.
+# The hero search takes focus while the panel is open.
+# @requires build-type:codex
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 800
+open /
+wait --load networkidle
+expect --not attached "dialog[open]"
+click ".codex-ask__ai"
+expect attr "dialog.ask-ai" open
+expect --not attached "dialog:modal"
+click ".codex-ask__finder .finder__input"
+expect visible ".codex-ask__finder .finder__input:focus"
+expect attr "dialog.ask-ai" open
+click "[data-ask-ai-input]"
+press Escape
+expect --not attr "dialog.ask-ai" open
+expect visible ".codex-ask__ai:focus"

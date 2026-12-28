@@ -22,7 +22,7 @@
 				</div>
 				@if (apiUrl is not null)
 				{
-					<a class="home__callout" href="@apiUrl">
+					<a class="home__callout" data-glow href="@apiUrl">
 						<span class="home__eyebrow home__eyebrow--icon">@(new HtmlString(EuiSvgIcons.GetIcon("code", "icon icon--sm") ?? ""))Raw OpenAPI docs</span>
 						<strong>Elastic OpenAPI Explorer</strong>
 						<span>Reference explains each area in prose. The explorer lists every endpoint, parameter and response straight from the OpenAPI specs.</span>
@@ -37,15 +37,29 @@
 			@foreach (var entry in entries)
 			{
 				<li>
-					<a class="home__tile" href="@entry.Url">
-						<span class="home__api-icon" aria-hidden="true">@(new HtmlString(entry.IconSvg ?? EuiSvgIcons.GetIcon("documentation", "icon") ?? ""))</span>
-						<strong>@entry.Title</strong>
+					<div class="home__tile" data-glow>
+						<a class="home__tile-main" href="@entry.Url">
+							<span class="home__api-icon" aria-hidden="true">@(new HtmlString(entry.IconSvg ?? EuiSvgIcons.GetIcon("documentation", "icon") ?? ""))</span>
+							<strong>@entry.Title</strong>
+						</a>
 						@if (!string.IsNullOrWhiteSpace(entry.Description))
 						{
 							<span class="home__tile-text">@entry.Description</span>
 						}
-						<span class="home__tile-go">Open @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
-					</a>
+						@if (entry.Children.Count > 0)
+						{
+							<ul class="home__tile-subs" aria-label="In @entry.Title">
+								@foreach (var child in entry.Children.Take(6))
+								{
+									<li><a href="@child.Url">@child.Title</a></li>
+								}
+								@if (entry.Children.Count > 6)
+								{
+									<li class="home__tile-more"><a href="@entry.Url">@(entry.Children.Count - 6) more</a></li>
+								}
+							</ul>
+						}
+					</div>
 				</li>
 			}
 		</ul>

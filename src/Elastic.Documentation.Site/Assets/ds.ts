@@ -26,7 +26,9 @@ import { initNavFilter } from './ds/nav-filter'
 import { initFlyoutResize, initFlyouts, initToasts } from './ds/overlays'
 import { placePageActions } from './ds/page-actions'
 import { initPageJumpers } from './ds/page-jumper'
+import { bindPointerGlow } from './ds/pointer-glow'
 import { initPreferences } from './ds/preferences'
+import { bindRailHeads } from './ds/rail-head'
 import './ds/runtime'
 import { bindSearchShortcut, initSearch } from './ds/search'
 import { initSearchPage } from './ds/search-page'
@@ -91,6 +93,8 @@ initSiteHeaderSync((header) => init(header))
 initApiChromeSync()
 bindSearchShortcut()
 bindDrawerFocus()
+bindPointerGlow()
+bindRailHeads()
 document.addEventListener('DOMContentLoaded', () => init())
 // htmx swaps #main-container; re-bind inside the swapped content
 document.addEventListener('htmx:load', (event) => {

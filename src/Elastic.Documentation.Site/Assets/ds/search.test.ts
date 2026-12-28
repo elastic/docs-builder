@@ -18,19 +18,6 @@ vi.mock('../web-components/ModalSearch/pagefind', () => ({
     searchPagefind: vi.fn(),
 }))
 
-const markup = `
-<button data-search-open hidden>Search</button>
-<dialog data-search-dialog>
-  <form method="dialog">
-    <input data-search-input role="combobox" aria-expanded="false">
-  </form>
-  <p data-search-status role="status">Type to search.</p>
-  <ol data-search-results role="listbox"></ol>
-  <template data-search-result>
-    <li role="option"><a href="#"><span data-search-path></span><span data-search-title></span><span data-search-deprecated hidden>Deprecated</span><span data-search-excerpt></span></a></li>
-  </template>
-</dialog>`
-
 const results = {
     results: [
         {
@@ -81,149 +68,184 @@ describe('appendExcerpt', () => {
     })
 })
 
-describe('search dialog', () => {
-    let fetchMock: Mock
+function finder(source?: 'site') {
+    const root = document.createElement('div')
+    root.setAttribute('data-finder', '')
+    if (source) root.setAttribute('data-finder-source', source)
+    const input = document.createElement('input')
+    input.setAttribute('data-finder-input', '')
+    // jsdom has no layout: a field is visible when it has an offset parent.
+    Object.defineProperty(input, 'offsetParent', { get: () => document.body })
+    root.append(input)
+    document.body.append(root)
+    return input
+}
+
+function masthead(search?: { openSearch?: () => void; trigger?: boolean }) {
+    document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="elastic-nav"><button data-testid="search-trigger">Search</button></div>'
+    )
+    const trigger = document.querySelector<HTMLButtonElement>(
+        '[data-testid="search-trigger"]'
+    )!
+    if (search?.trigger === false) trigger.remove()
+    if (search?.openSearch) {
+        const element = document.createElement('elastic-website-search')
+        ;(element as HTMLElement & { openSearch: () => void }).openSearch =
+            search.openSearch
+        document.body.append(element)
+    }
+    return trigger
+}
+
+const press = (
+    init: KeyboardEventInit,
+    target: EventTarget = document.body
+) => {
+    const event = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...init,
+    })
+    target.dispatchEvent(event)
+    return event
+}
+
+describe('search requests', () => {
+    let showModal: Mock
 
     beforeEach(() => {
-        vi.useFakeTimers()
-        document.body.innerHTML = markup
-        const dialog = document.querySelector('dialog') as HTMLDialogElement
-        dialog.showModal = function () {
-            this.setAttribute('open', '')
-        }
-        dialog.close = function () {
-            this.removeAttribute('open')
-            this.dispatchEvent(new Event('close'))
-        }
-        fetchMock = vi.fn(async () => ({
-            ok: true,
-            json: async () => results,
-        }))
-        global.fetch = fetchMock as unknown as typeof fetch
+        document.body.innerHTML =
+            '<button data-search-open hidden>Search</button>'
+        showModal = vi.fn()
+        HTMLDialogElement.prototype.showModal = showModal
         initSearch()
         bindSearchShortcut()
     })
 
-    afterEach(() => vi.useRealTimers())
-
-    const type = async (value: string) => {
-        const input = document.querySelector<HTMLInputElement>(
-            '[data-search-input]'
-        )!
-        input.value = value
-        input.dispatchEvent(new Event('input'))
-        await vi.advanceTimersByTimeAsync(350)
-    }
-
-    it('reveals the trigger and opens the dialog from it', () => {
-        const trigger =
-            document.querySelector<HTMLButtonElement>('[data-search-open]')!
-        expect(trigger.hidden).toBe(false)
-
-        trigger.click()
-
-        expect(document.querySelector('dialog')!.hasAttribute('open')).toBe(
-            true
-        )
+    afterEach(() => {
+        delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>)
+            .showModal
     })
 
-    it('opens from the keyboard shortcut', () => {
-        document.dispatchEvent(
-            new KeyboardEvent('keydown', {
-                key: 'k',
-                ctrlKey: true,
-                bubbles: true,
-            })
-        )
+    const trigger = () =>
+        document.querySelector<HTMLButtonElement>('[data-search-open]')!
 
-        expect(document.querySelector('dialog')!.hasAttribute('open')).toBe(
-            true
-        )
+    it('reveals a search button once script can act on it', () => {
+        expect(trigger().hidden).toBe(false)
     })
 
-    it('queries the search api and draws the results', async () => {
-        document.querySelector<HTMLButtonElement>('[data-search-open]')!.click()
-        await type('alpha')
+    describe('on an assembled site', () => {
+        it('hands the search button to the masthead search element', () => {
+            const openSearch = vi.fn()
+            masthead({ openSearch })
+            const field = finder('site')
 
-        expect(fetchMock.mock.calls[0][0]).toBe(
-            '/docs/_api/v1/navigation-search?q=alpha&page=1'
-        )
-        const items = document.querySelectorAll('[role="option"]')
-        expect(items).toHaveLength(2)
-        expect(items[0].querySelector('[data-search-title]')!.textContent).toBe(
-            'Alpha'
-        )
-        expect(items[0].querySelector('[data-search-path]')!.textContent).toBe(
-            'Docs'
-        )
-        expect(items[0].querySelector('a')!.getAttribute('href')).toBe(
-            '/docs/a'
-        )
-        expect(
-            items[0].querySelector<HTMLElement>('[data-search-deprecated]')!
-                .hidden
-        ).toBe(true)
-        expect(
-            items[1].querySelector<HTMLElement>('[data-search-deprecated]')!
-                .hidden
-        ).toBe(false)
-        expect(
-            document.querySelector('[data-search-status]')!.textContent
-        ).toBe('2 results.')
+            trigger().click()
+
+            expect(openSearch).toHaveBeenCalledOnce()
+            expect(document.activeElement).not.toBe(field)
+        })
+
+        it('falls back to the masthead search button when the element is not loaded', () => {
+            const button = masthead()
+            const click = vi.fn()
+            button.addEventListener('click', click)
+
+            trigger().click()
+
+            expect(click).toHaveBeenCalledOnce()
+        })
+
+        it('searches inline when the masthead has no search to hand off to', () => {
+            masthead({ trigger: false })
+            const field = finder('site')
+
+            trigger().click()
+
+            expect(document.activeElement).toBe(field)
+        })
+
+        it('leaves Ctrl+K to the masthead', () => {
+            const openSearch = vi.fn()
+            masthead({ openSearch })
+            const field = finder('site')
+
+            const event = press({ key: 'k', ctrlKey: true })
+
+            expect(event.defaultPrevented).toBe(false)
+            expect(openSearch).not.toHaveBeenCalled()
+            expect(document.activeElement).not.toBe(field)
+        })
+
+        it('still keeps "/" for the inline field', () => {
+            masthead({ openSearch: vi.fn() })
+            const field = finder('site')
+
+            const event = press({ key: '/' })
+
+            expect(event.defaultPrevented).toBe(true)
+            expect(document.activeElement).toBe(field)
+        })
     })
 
-    it('moves the selection with the arrow keys', async () => {
-        document.querySelector<HTMLButtonElement>('[data-search-open]')!.click()
-        await type('alpha')
-        const input = document.querySelector<HTMLInputElement>(
-            '[data-search-input]'
-        )!
+    describe('on an isolated or codex site', () => {
+        it('focuses the inline field from the search button', () => {
+            const field = finder('site')
 
-        input.dispatchEvent(
-            new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-        )
+            trigger().click()
 
-        const items = document.querySelectorAll('[role="option"]')
-        expect(items[1].getAttribute('aria-selected')).toBe('true')
-        expect(input.getAttribute('aria-activedescendant')).toBe(
-            'search-result-1'
-        )
+            expect(document.activeElement).toBe(field)
+        })
+
+        it.each([
+            ['Ctrl+K', { key: 'k', ctrlKey: true }],
+            ['Cmd+K', { key: 'K', metaKey: true }],
+            ['/', { key: '/' }],
+        ])('focuses the inline field on %s', (_, init) => {
+            const field = finder('site')
+
+            const event = press(init)
+
+            expect(event.defaultPrevented).toBe(true)
+            expect(document.activeElement).toBe(field)
+        })
     })
 
-    it('says so when nothing matches', async () => {
-        fetchMock.mockImplementation(async () => ({
-            ok: true,
-            json: async () => ({ results: [] }),
-        }))
-        document.querySelector<HTMLButtonElement>('[data-search-open]')!.click()
-        await type('zzz')
+    describe('the "/" key', () => {
+        it('prefers the docs search over another finder', () => {
+            finder()
+            const docs = finder('site')
 
-        expect(
-            document.querySelector('[data-search-status]')!.textContent
-        ).toBe('No results.')
+            press({ key: '/' })
+
+            expect(document.activeElement).toBe(docs)
+        })
+
+        it('leaves the key to a field that is being typed into', () => {
+            const typing = document.createElement('input')
+            document.body.append(typing)
+            finder('site')
+            typing.focus()
+
+            const event = press({ key: '/' }, typing)
+
+            expect(event.defaultPrevented).toBe(false)
+            expect(document.activeElement).toBe(typing)
+        })
     })
 
-    it('reports a failing backend', async () => {
-        fetchMock.mockImplementation(async () => ({ ok: false, status: 500 }))
-        document.querySelector<HTMLButtonElement>('[data-search-open]')!.click()
-        await type('alpha')
+    it('never opens a modal dialog', () => {
+        finder('site')
+        masthead({ openSearch: vi.fn() })
 
-        expect(
-            document.querySelector('[data-search-status]')!.textContent
-        ).toBe('Search is unavailable right now.')
-    })
+        trigger().click()
+        press({ key: 'k', ctrlKey: true })
+        press({ key: '/' })
 
-    it('clears the search when the dialog closes', async () => {
-        document.querySelector<HTMLButtonElement>('[data-search-open]')!.click()
-        await type('alpha')
-
-        document.querySelector('dialog')!.dispatchEvent(new Event('close'))
-
-        expect(
-            document.querySelector<HTMLInputElement>('[data-search-input]')!
-                .value
-        ).toBe('')
-        expect(document.querySelectorAll('[role="option"]')).toHaveLength(0)
+        expect(showModal).not.toHaveBeenCalled()
     })
 })
 

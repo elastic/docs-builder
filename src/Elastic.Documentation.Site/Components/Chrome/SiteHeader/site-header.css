@@ -33,6 +33,12 @@
 	flex: 1;
 	display: flex;
 	justify-content: center;
+	min-width: 0;
+}
+
+.site-header__search .finder {
+	min-width: 0;
+	max-width: 100%;
 }
 
 .site-header__nav {

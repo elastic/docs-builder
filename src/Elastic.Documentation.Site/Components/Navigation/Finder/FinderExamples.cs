@@ -22,7 +22,7 @@ public static class FinderExamples
 
 	public static ComponentSection Finders { get; } = new(
 		"Finder",
-		"A search field that lists matches beside it and follows one to its page, used for the APIs. It asks the navigation search, so it needs the site's search service (docs-fake serves one over its own pages). The first example is the live control, inert here; the others are open specimens of a state.",
+		"A search field that lists matches beside it and follows one to its page, used for the APIs and, as the docs search, across the whole site: no search UI of ours opens a modal. It asks the navigation search, so it needs the site's search service (docs-fake serves one over its own pages). The first example is the live control, inert here; the others are open specimens of a state.",
 		"finder",
 		[
 			ComponentExample.Of("Live markup", _Finder.Create, new FinderModel { Id = "finder-live" }),
@@ -36,7 +36,19 @@ public static class FinderExamples
 				_Finder.Create,
 				new FinderModel { Id = "finder-empty", State = FinderState.NoResults, Query = "zzz" }
 			),
-			ComponentExample.Of("Large", _Finder.Create, new FinderModel { Id = "finder-large", Large = true })
+			ComponentExample.Of("Large", _Finder.Create, new FinderModel { Id = "finder-large", Large = true }),
+			ComponentExample.Of(
+				"Docs search",
+				_Finder.Create,
+				new FinderModel
+				{
+					Id = "finder-docs",
+					Source = FinderSource.Site,
+					Type = "all",
+					Label = "Search the documentation",
+					Placeholder = "Search the docs"
+				}
+			)
 		]
 	);
 }

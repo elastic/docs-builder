@@ -8,7 +8,7 @@
 		<input class="page-jumper__input" id="@(Model.Id)-q" name="q" type="search" role="combobox" aria-expanded="@(Model.PanelOpen ? "true" : "false")" aria-controls="@(Model.Id)-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="@Model.Placeholder" aria-label="@Model.Label"@(Model.Query.Length > 0 ? new HtmlString($" value=\"{System.Net.WebUtility.HtmlEncode(Model.Query)}\"") : HtmlString.Empty)@(Model.Live ? new HtmlString(" data-page-jumper-input") : HtmlString.Empty)>
 	</div>
 	<div class="page-jumper__panel" @(Model.Live ? new HtmlString($"data-page-jumper-panel popover=\"manual\" data-anchor=\"{Model.Id}-field\"") : (Model.PanelOpen ? HtmlString.Empty : new HtmlString("hidden")))>
-		<div class="page-jumper__loading" @(Model.Live ? new HtmlString("data-page-jumper-loading hidden") : (Model.State is SearchDialogState.Loading ? HtmlString.Empty : new HtmlString("hidden")))>@await RenderPartialAsync(_LoadingBar.Create(new LoadingBarModel { Label = "Searching" }))</div>
+		<div class="page-jumper__loading" @(Model.Live ? new HtmlString("data-page-jumper-loading hidden") : (Model.State is PageJumperState.Loading ? HtmlString.Empty : new HtmlString("hidden")))>@await RenderPartialAsync(_LoadingBar.Create(new LoadingBarModel { Label = "Searching" }))</div>
 		<p class="page-jumper__status" role="status" @(Model.Live ? new HtmlString("data-page-jumper-status") : HtmlString.Empty)>@Model.StatusText</p>
 		<ol class="page-jumper__results" id="@(Model.Id)-results" role="listbox" aria-label="Pages" @(Model.Live ? new HtmlString("data-page-jumper-results") : HtmlString.Empty)>
 			@{ string? group = null; var position = 0; }

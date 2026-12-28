@@ -36,8 +36,15 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 function setup(stream: AskAiStream) {
     document.body.innerHTML = markup
     const dialog = document.getElementById('a') as HTMLDialogElement
+    // jsdom has no dialog behaviour: these stand in for the open state and the close event.
+    dialog.show = vi.fn(function (this: HTMLDialogElement) {
+        this.setAttribute('open', '')
+    })
     dialog.showModal = vi.fn()
-    dialog.close = vi.fn()
+    dialog.close = vi.fn(function (this: HTMLDialogElement) {
+        this.removeAttribute('open')
+        this.dispatchEvent(new Event('close'))
+    })
     initAskAi(document, stream)
     return dialog
 }
@@ -62,7 +69,44 @@ describe('ask ai', () => {
 
         expect(trigger.hidden).toBe(false)
         trigger.click()
-        expect(dialog.showModal).toHaveBeenCalled()
+        expect(dialog.show).toHaveBeenCalled()
+        expect(dialog.showModal).not.toHaveBeenCalled()
+        expect(document.activeElement).toBe(
+            document.querySelector('[data-ask-ai-input]')
+        )
+    })
+
+    it('closes on Escape and puts focus back on the trigger', () => {
+        const dialog = setup(async () => undefined)
+        const trigger =
+            document.querySelector<HTMLButtonElement>('[data-ask-ai-open]')!
+        trigger.click()
+        const input = document.querySelector<HTMLTextAreaElement>(
+            '[data-ask-ai-input]'
+        )!
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        })
+        input.dispatchEvent(event)
+
+        expect(dialog.close).toHaveBeenCalled()
+        expect(dialog.hasAttribute('open')).toBe(false)
+        expect(document.activeElement).toBe(trigger)
+    })
+
+    it('does not close when the page behind it is used', () => {
+        const dialog = setup(async () => undefined)
+        document.querySelector<HTMLButtonElement>('[data-ask-ai-open]')!.click()
+
+        dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+        )
+
+        expect(dialog.close).not.toHaveBeenCalled()
     })
 
     it('offers suggestions that ask the question', async () => {

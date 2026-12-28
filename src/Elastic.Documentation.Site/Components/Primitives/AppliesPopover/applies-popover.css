@@ -1,27 +1,190 @@
-/* The trigger and the static badge share the .applies-badge look; this file adds the panel and the lifecycle tones. */
-.applies-badge--block {
-	font-size: var(--text-sm);
+/*
+ * The applies-to badge and its popover.
+ *
+ * A pill: the product with a lifecycle dot, then the status. The lifecycle word takes the lifecycle colour, the version is always
+ * the heading colour and bold, so it reads the same in every state, and an unavailable product is struck through, not its status.
+ * The badge is a button when it has a panel and a plain span when it has none; both are the same pill. The panel is a timeline of
+ * the product's availability, each item marked in its own lifecycle colour.
+ */
+
+/* Every lifecycle class has a tone. The tokens live in the theme; the roles are the fallback where a family does not declare them. */
+.applies-badge--ga,
+.applies-popover__item--ga {
+	--lc: var(--lifecycle-ga, var(--color-success));
 }
 
-.applies-badge__lifecycle + .applies-badge__version {
-	margin-left: var(--space-1);
-}
-
-.applies-badge__more {
-	margin-left: var(--space-1);
-	color: var(--color-text-muted);
+.applies-badge--preview,
+.applies-popover__item--preview {
+	--lc: var(--lifecycle-preview, var(--color-warning));
 }
 
 .applies-badge--beta,
+.applies-popover__item--beta {
+	--lc: var(--lifecycle-beta, var(--color-warning));
+}
+
 .applies-badge--experimental,
+.applies-popover__item--experimental {
+	--lc: var(--lifecycle-experimental, var(--color-warning));
+}
+
 .applies-badge--planned,
-.applies-badge--development {
-	--applies-dot: var(--color-warning);
+.applies-popover__item--planned {
+	--lc: var(--lifecycle-planned, var(--color-warning));
+}
+
+.applies-badge--development,
+.applies-popover__item--development {
+	--lc: var(--lifecycle-development, var(--color-warning));
+}
+
+.applies-badge--deprecated,
+.applies-popover__item--deprecated {
+	--lc: var(--lifecycle-deprecated, var(--color-danger));
 }
 
 .applies-badge--removed,
-.applies-badge--discontinued {
-	--applies-dot: var(--color-danger);
+.applies-popover__item--removed {
+	--lc: var(--lifecycle-removed, var(--color-danger));
+}
+
+.applies-badge--discontinued,
+.applies-popover__item--discontinued {
+	--lc: var(--lifecycle-discontinued, var(--color-danger));
+}
+
+.applies-badge--unavailable,
+.applies-popover__item--unavailable {
+	--lc: var(--lifecycle-unavailable, var(--color-text-muted));
+}
+
+.applies-badge {
+	display: inline-flex;
+	align-items: center;
+	height: 1.25rem;
+	padding: 0;
+	border: var(--border-width) solid var(--applies-edge, var(--color-border));
+	border-radius: var(--radius-pill);
+	background: var(--color-surface);
+	color: var(--color-text);
+	font-size: calc(var(--text-xs) * 0.92);
+	font-weight: var(--weight-medium);
+	line-height: 1;
+	white-space: nowrap;
+	transition:
+		border-color var(--duration-fast) var(--ease-standard),
+		box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* The larger form: the page-level row under a title. */
+.applies-badge--block {
+	height: 1.625rem;
+	font-size: var(--text-xs);
+}
+
+.applies-badge__product,
+.applies-badge__status {
+	display: inline-flex;
+	align-items: center;
+	align-self: stretch;
+}
+
+.applies-badge__product {
+	gap: 0.42em;
+	padding-inline: 0.55em 0.6em;
+	color: var(--color-heading);
+	font-weight: var(--weight-semibold);
+}
+
+/* The lifecycle dot. A product with no lifecycle (an API title badge) has no dot. */
+:is(
+		.applies-badge--ga,
+		.applies-badge--preview,
+		.applies-badge--beta,
+		.applies-badge--experimental,
+		.applies-badge--planned,
+		.applies-badge--development,
+		.applies-badge--deprecated,
+		.applies-badge--removed,
+		.applies-badge--discontinued,
+		.applies-badge--unavailable
+	)
+	> .applies-badge__product::before {
+	content: '';
+	flex: none;
+	width: 0.45em;
+	height: 0.45em;
+	border-radius: 50%;
+	background: var(--lc);
+}
+
+.applies-badge--unavailable > .applies-badge__product {
+	color: var(--color-text-muted);
+	text-decoration: line-through;
+	text-decoration-color: color-mix(
+		in oklab,
+		var(--color-text-muted) 70%,
+		transparent
+	);
+}
+
+.applies-badge__status {
+	gap: 0.3em;
+	padding-inline: 0.6em 0.7em;
+	border-left: var(--border-width) solid var(--color-border);
+	color: var(--lc, var(--color-text-muted));
+	font-weight: var(--weight-semibold);
+}
+
+.applies-badge__lifecycle {
+	color: var(--lc, var(--color-text-muted));
+}
+
+.applies-badge__version {
+	color: var(--color-heading);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--weight-bold);
+}
+
+.applies-badge__more {
+	margin-left: 0.1em;
+	color: var(--color-text-muted);
+	letter-spacing: 0.06em;
+}
+
+/* GA is live: its dot pulses. Large movement is opted into, and the theme menu's reduced motion switches it off. */
+@media (prefers-reduced-motion: no-preference) {
+	:root:not([data-motion='reduce'])
+		.applies-badge--ga
+		> .applies-badge__product::before {
+		animation: applies-live 2.6s ease-out infinite;
+	}
+}
+
+@keyframes applies-live {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, var(--lc) 55%, transparent);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 0.4em transparent;
+	}
+}
+
+/* The page-level row. Dimensions (stack, serverless, deployments, products) sit together, with more room between them. */
+.applies-block {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-4);
+}
+
+.applies-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
 }
 
 .applies-popover {
@@ -38,7 +201,11 @@
 
 .applies-popover__trigger:hover,
 .applies-popover__trigger[aria-expanded='true'] {
-	border-color: var(--color-accent);
+	border-color: color-mix(
+		in oklab,
+		var(--lc, var(--color-accent)) 70%,
+		transparent
+	);
 }
 
 .applies-popover__trigger:focus-visible {
@@ -54,7 +221,7 @@
 	overflow-y: auto;
 	padding: var(--space-4);
 	border: var(--border-width) solid var(--color-border-strong);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-lg);
 	background: var(--color-surface);
 	box-shadow: var(--shadow-slab-sm);
 	color: var(--color-text);
@@ -63,6 +230,10 @@
 	line-height: var(--leading-snug);
 	text-align: left;
 	white-space: normal;
+}
+
+.applies-popover__panel:focus {
+	outline: none;
 }
 
 /* Without script or the Popover API the panel is not a popover: it shows under the badge while the button has focus. */
@@ -87,7 +258,7 @@
 	display: block;
 }
 
-.applies-popover__panel p {
+.applies-popover__panel :where(p) {
 	margin: 0;
 }
 
@@ -102,33 +273,105 @@
 
 .applies-popover__heading {
 	margin-bottom: var(--space-2);
-	color: var(--color-heading);
-	font-weight: var(--weight-bold);
+	color: var(--color-text-muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.06em;
+	line-height: 1;
+	text-transform: uppercase;
 }
 
+/* The timeline: a rail down the left, one dot per availability item in that item's lifecycle colour. */
 .applies-popover__availability {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
+	position: relative;
+	display: grid;
+	gap: var(--space-3);
 	margin: 0;
-	padding: 0;
+	padding: 0 0 0 var(--space-4);
 	list-style: none;
 }
 
+.applies-popover__availability::before {
+	content: '';
+	position: absolute;
+	top: 0.5rem;
+	bottom: 0.5rem;
+	left: 3px;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--color-border);
+}
+
+.applies-popover__item {
+	position: relative;
+	display: block;
+}
+
+.applies-popover__item::before {
+	content: '';
+	position: absolute;
+	top: 0.3rem;
+	left: calc(var(--space-4) * -1);
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--lc, var(--color-text-muted));
+	box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.applies-popover__item-name,
 .applies-popover__item > summary {
-	cursor: pointer;
-	color: var(--color-accent);
+	display: block;
+	color: var(--color-heading);
 	font-weight: var(--weight-semibold);
 }
 
+/* A lifecycle description folds under its item in a details, so it is reachable by keyboard and screen reader. */
+.applies-popover__item > summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.applies-popover__item > summary::-webkit-details-marker {
+	display: none;
+}
+
+.applies-popover__item > summary::after {
+	content: '';
+	display: inline-block;
+	width: 0.45em;
+	height: 0.45em;
+	margin-left: 0.45em;
+	border: solid var(--color-text-muted);
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+	translate: 0 -2px;
+	transition: rotate var(--duration-fast) var(--ease-standard);
+}
+
+.applies-popover__item[open] > summary::after {
+	rotate: -135deg;
+	translate: 0 1px;
+}
+
+.applies-popover__item > summary:focus-visible {
+	border-radius: var(--radius-sm);
+	outline: 2px solid var(--color-focus-ring);
+	outline-offset: 2px;
+}
+
+.applies-popover__item-description,
 .applies-popover__item > p {
+	display: block;
 	margin-top: var(--space-1);
 	color: var(--color-text-muted);
 	font-size: var(--text-xs);
+	line-height: 1.5;
 }
 
 .applies-popover__info {
-	margin-top: var(--space-3);
+	margin-top: var(--space-4);
 	padding-top: var(--space-3);
 	border-top: var(--border-width) solid var(--color-border);
 	color: var(--color-text-muted);
@@ -138,9 +381,9 @@
 .applies-popover__note {
 	margin-top: var(--space-3);
 	padding: var(--space-2) var(--space-3);
-	border-radius: var(--radius-sm);
-	background: var(--color-surface-sunken);
-	color: var(--color-text-muted);
+	border-radius: var(--radius-md);
+	background: var(--color-accent-surface);
+	color: var(--color-text);
 	font-size: var(--text-xs);
 }
 
@@ -148,29 +391,19 @@
 	color: var(--color-accent);
 }
 
-/* The inline form sits inside a paragraph, so it is built from phrasing elements only: a button and spans. */
+/* The inline form sits inside a paragraph, so it is built from phrasing elements only: a button and spans. Its descriptions are
+   always shown, since a span cannot hold a details. */
 .applies-popover--inline > .applies-popover__trigger {
 	background: var(--color-surface);
 	color: inherit;
 	font: inherit;
+	font-size: calc(var(--text-xs) * 0.92);
+	line-height: 1;
 }
 
 .applies-popover--inline .applies-popover__description,
 .applies-popover--inline .applies-popover__heading,
 .applies-popover--inline .applies-popover__info,
-.applies-popover--inline .applies-popover__note,
-.applies-popover--inline .applies-popover__item-name,
-.applies-popover--inline .applies-popover__item-description {
+.applies-popover--inline .applies-popover__note {
 	display: block;
-}
-
-.applies-popover--inline .applies-popover__item-name {
-	color: var(--color-accent);
-	font-weight: var(--weight-semibold);
-}
-
-.applies-popover--inline .applies-popover__item-description {
-	margin-top: var(--space-1);
-	color: var(--color-text-muted);
-	font-size: var(--text-xs);
 }

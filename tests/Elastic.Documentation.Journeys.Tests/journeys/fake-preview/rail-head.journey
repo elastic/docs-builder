@@ -1,0 +1,31 @@
+# The rail head above the tree: the levels above a sub-island are rows that link up, the current section is one row with a menu
+# button, and the menu opens, moves with the arrow keys, and closes with Escape. It is the same head on a section page.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 800
+open /docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
+wait --load networkidle
+expect visible ".rail-head__level"
+expect visible ".rail-head__current .rail-head__title"
+expect visible "#pages-nav .nav-tree"
+
+# The menu: a button opens it, Escape closes it and gives the focus back.
+open /docs/get-started/page-01
+wait --load networkidle
+expect visible "#pages-nav .rail-head__current"
+expect --not attached "#pages-nav .rail-head__level"
+click "#pages-nav .rail-head__trigger"
+expect attr "#pages-nav .rail-head__trigger" aria-expanded true
+expect visible "#pages-nav .rail-head__item"
+press Escape
+expect --not visible "#pages-nav .rail-head__item"
+expect visible "#pages-nav .rail-head__trigger:focus"
+
+# Keyboard: Down on the button opens the menu on its current choice, and the arrows move between the links.
+press ArrowDown
+expect visible "#pages-nav .rail-head__item:focus"
+press ArrowDown
+expect visible "#pages-nav .rail-head__item:focus"
+press Escape
+expect --not visible "#pages-nav .rail-head__item"

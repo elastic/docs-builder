@@ -6,6 +6,7 @@ using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.Components.Chrome.DiagnosticsPanel;
 using Elastic.Documentation.Site.Components.Navigation.NavSide;
+using Elastic.Documentation.Site.Components.Navigation.RailHead;
 using Elastic.Documentation.Site.Navigation;
 using Elastic.Documentation.Site.StyleGuide;
 using RazorSlices;
@@ -84,5 +85,7 @@ public static class StyleGuidePreviews
 
 	/// <summary>The tree beside a page, drawn by the sidebar component, for builds that cannot be sampled with a single set.</summary>
 	public static async Task<string> NavHtmlAsync(NavigationRenderModel navigation, Cancel ctx) =>
-		await _NavSide.Create(new NavSideModel { Navigation = navigation }).RenderAsync(cancellationToken: ctx);
+		await _NavSide.Create(new NavSideModel { Navigation = navigation, Head = RailHeadExamples.DrilledIn }).RenderAsync(
+			cancellationToken: ctx
+		);
 }

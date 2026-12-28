@@ -1,0 +1,12 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Primitives.AppliesPopover.AppliesPopoverRowModel>
+<div class="applies applies-block">
+	@foreach (var group in Model.Groups)
+	{
+		<div class="applies-group" role="group" aria-label="@group.Name">
+			@foreach (var badge in group.Badges)
+			{
+				@await RenderPartialAsync(_AppliesPopover.Create(badge))
+			}
+		</div>
+	}
+</div>

@@ -18,6 +18,11 @@ public static class ToastExamples
 				new ToastModel { Message = "Copied to the clipboard.", Kind = ToastKind.Success }
 			),
 			ComponentExample.Of(
+				"Warning",
+				_Toast.Create,
+				new ToastModel { Message = "Your trial ends in three days.", Kind = ToastKind.Warning }
+			),
+			ComponentExample.Of(
 				"Danger",
 				_Toast.Create,
 				new ToastModel { Message = "The build failed. See the console.", Kind = ToastKind.Danger }

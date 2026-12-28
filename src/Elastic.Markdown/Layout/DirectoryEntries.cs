@@ -10,7 +10,10 @@ using Elastic.Markdown.IO;
 namespace Elastic.Markdown.Layout;
 
 /// <summary>One tile of a directory page: an entry of the section's navigation with what its own index page says about it.</summary>
-public sealed record DirectoryEntry(string Title, string Url, string? Description, string? IconSvg);
+public sealed record DirectoryEntry(string Title, string Url, string? Description, string? IconSvg, IReadOnlyList<DirectoryChild> Children);
+
+/// <summary>A section one level below a tile: it is listed on the tile so a reader can go straight to it.</summary>
+public sealed record DirectoryChild(string Title, string Url);
 
 /// <summary>Builds the tiles of a <see cref="MarkdownPageLayout.Directory"/> page from the navigation, so the page follows <c>navigation_preview.yml</c> instead of a list kept by hand.</summary>
 public static class DirectoryEntries
@@ -24,7 +27,7 @@ public static class DirectoryEntries
 			.. node
 				.NavigationItems
 				.Where(item => !item.Hidden && item.Url != node.Url)
-				.Select(item => new DirectoryEntry(item.NavigationTitle, item.Url, DescriptionOf(item), IconOf(item)))
+				.Select(item => new DirectoryEntry(item.NavigationTitle, item.Url, DescriptionOf(item), IconOf(item), ChildrenOf(item)))
 		];
 	}
 
@@ -48,6 +51,16 @@ public static class DirectoryEntries
 	public static string? ApiUrl(TopNavRenderModel? topNav) =>
 		topNav?.Items.OfType<TopNavLinkItem>().FirstOrDefault(link => link.Title == "APIs")?.Url;
 
+	/// <summary>The sections under a tile. Nested islands are the products and areas a reader looks for, so they replace plain folders when there are any.</summary>
+	private static IReadOnlyList<DirectoryChild> ChildrenOf(INavigationItem item)
+	{
+		if (item is not INodeNavigationItem<INavigationModel, INavigationItem> node)
+			return [];
+		var visible = node.NavigationItems.Where(child => !child.Hidden && child.Url != node.Url).ToList();
+		var islands = visible.Where(child => child.IsIsland).ToList();
+		return [.. (islands.Count > 0 ? islands : visible).Select(child => new DirectoryChild(child.NavigationTitle, child.Url))];
+	}
+
 	private static string? DescriptionOf(INavigationItem item) => item switch
 	{
 		ILeafNavigationItem<IDocumentationFile> leaf => leaf.Model.Description,
@@ -64,6 +77,6 @@ public static class DirectoryEntries
 			_ => null
 		};
 		var productId = (model as MarkdownFile)?.YamlFrontMatter?.Products?.FirstOrDefault()?.Id;
-		return productId is null ? null : ProductIcons.Get(productId);
+		return ProductIcons.Get(productId) ?? ProductIcons.ForTitle(item.NavigationTitle);
 	}
 }

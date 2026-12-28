@@ -1,3 +1,5 @@
+import htmx from 'htmx.org'
+
 // Marks the current page in the sidebar, opens its ancestor folders and remembers which folders the reader opened.
 // The tree is rendered once per section and shared by every page in it, so "current" can only be decided in the browser.
 // Hooks are data attributes and ARIA, never styling classes.
@@ -67,6 +69,9 @@ function restoreOpenFolders(side: HTMLElement) {
 function fillTree(tree: HTMLElement, rows: string) {
     tree.innerHTML = rows
     delete tree.dataset.navSrc
+    // The rows arrive after htmx has scanned the page, so its links are not boosted until it is told about them; without
+    // this a click is a full page load, which reloads the global nav as well.
+    htmx.process(tree)
 }
 
 async function fetchTree(
@@ -223,9 +228,10 @@ export function markCurrent(side: ParentNode = document) {
         (a) =>
             normalize(new URL(a.href, window.location.href).pathname) === path
     )
-    const title = side.querySelector<HTMLAnchorElement>(
-        'a.nav-side__heading-link'
-    )
+    // The section's title is the link to its index. It sits in the rail head, above the tree, in the same sidebar.
+    const head =
+        (side instanceof Element ? side.closest('#pages-nav') : null) ?? side
+    const title = head.querySelector<HTMLAnchorElement>('a[data-rail-title]')
     const titleIsCurrent =
         !link &&
         title !== null &&
@@ -233,7 +239,7 @@ export function markCurrent(side: ParentNode = document) {
     // A page shown under another address, such as a preview, keeps the mark the server put on its own link.
     if (!link && !titleIsCurrent) return
 
-    side.querySelectorAll('[aria-current="page"]').forEach((current) =>
+    head.querySelectorAll('[aria-current="page"]').forEach((current) =>
         current.removeAttribute('aria-current')
     )
     if (!link) {
@@ -245,6 +251,22 @@ export function markCurrent(side: ParentNode = document) {
 
     const scroller = link.closest<HTMLElement>('.nav-side__scroll')
     if (scroller) centerInScroller(link, scroller)
+}
+
+// After a swap that left the sidebar in place: move the current mark to the new page without moving the tree under the
+// reader's pointer. The tree only scrolls when the new current page is out of view.
+export function refreshNav(side: HTMLElement) {
+    const scroller = side.querySelector<HTMLElement>('.nav-side__scroll')
+    const before = scroller?.scrollTop ?? 0
+    markCurrent(side)
+    if (scroller) {
+        scroller.scrollTop = before
+        const link = side.querySelector<HTMLElement>(
+            'a.nav-tree__link[aria-current="page"]'
+        )
+        if (link && !isInView(link, scroller)) centerInScroller(link, scroller)
+    }
+    drawGutter(side)
 }
 
 // offsetTop is measured from the row's own list item, so the position comes from the boxes.

@@ -1,0 +1,21 @@
+@using Elastic.Documentation.Site.Components.Primitives.AppliesPopover
+@inherits RazorSlice<Elastic.Markdown.Components.AppliesSwitch.AppliesSwitchModel>
+<div class="applies-switch">
+	@for (var i = 0; i < Model.Items.Count; i++)
+	{
+		var item = Model.Items[i];
+		var id = $"applies-switch-item-{Model.SetIndex}-{i}";
+		<input class="applies-switch-input" checked="@(i == 0 ? "checked" : null)" id="@id" name="applies-switch-set-@Model.SetIndex" type="radio" tabindex="0">
+		<label class="applies-switch-label" for="@id">
+			@if (item.Badge is { } badge)
+			{
+				<span class="applies applies-item">@await RenderPartialAsync(_AppliesPopover.Create(badge with { Popover = null }))</span>
+			}
+			else
+			{
+				<span class="applies-switch-fallback">@item.Fallback</span>
+			}
+		</label>
+		<div class="applies-switch-content" tabindex="0">@item.Body</div>
+	}
+</div>

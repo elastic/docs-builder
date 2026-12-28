@@ -1,0 +1,329 @@
+/*
+ * The rail head: levels above the current section as flat rows, the current section as one highlighted row, a find field. It reads
+ * the section tone as --rail-tone; the stylesheet of a family defines the section-tone roles, and a family without them falls back
+ * to the accent.
+ */
+.rail-head {
+	--rail-tone: var(--section-tone-default, var(--color-accent));
+	position: relative;
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: var(--space-2);
+	font-family: var(--font-body);
+}
+
+.rail-head[data-tone='guides'] {
+	--rail-tone: var(--section-tone-guides, var(--color-accent));
+}
+
+.rail-head[data-tone='reference'] {
+	--rail-tone: var(--section-tone-reference, var(--color-accent));
+}
+
+.rail-head[data-tone='troubleshoot'] {
+	--rail-tone: var(--section-tone-troubleshoot, var(--color-accent));
+}
+
+.rail-head[data-tone='release-notes'] {
+	--rail-tone: var(--section-tone-release-notes, var(--color-accent));
+}
+
+.rail-head[data-tone='apis'] {
+	--rail-tone: var(--section-tone-apis, var(--color-accent));
+}
+
+/* Levels: one flat row each on the left edge, a hairline between them. Each leads up to its level. */
+.rail-head__levels {
+	display: flex;
+	flex-direction: column;
+}
+
+.rail-head__level {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: 1.75rem;
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-md);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	text-decoration: none;
+	transition:
+		background-color var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
+}
+
+.rail-head__level:hover {
+	background: var(--color-accent-surface);
+	color: var(--color-accent);
+}
+
+.rail-head__level:focus-visible,
+.rail-head__title:focus-visible,
+.rail-head__trigger:focus-visible,
+.rail-head__item:focus-visible {
+	outline: 3px solid var(--color-focus-ring);
+	outline-offset: 2px;
+}
+
+.rail-head__level > .icon {
+	flex: none;
+}
+
+.rail-head__level-icon {
+	display: inline-flex;
+	flex: none;
+}
+
+.rail-head__level-icon svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.rail-head__level-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The current section: one row, nothing around it at rest. With a menu the whole row is the button and washes in the section tone. */
+.rail-head__current {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	width: 100%;
+	min-height: 2.5rem;
+	padding: var(--space-1) var(--space-2);
+	border: 0;
+	border-radius: var(--radius-lg);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+button.rail-head__current {
+	cursor: pointer;
+}
+
+button.rail-head__current:hover,
+button.rail-head__current[aria-expanded='true'] {
+	background: color-mix(in oklab, var(--rail-tone) 9%, transparent);
+}
+
+.rail-head__text {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+}
+
+/* The version: a small caps line over the title. */
+.rail-head__chip {
+	margin-bottom: 0.125rem;
+	color: var(--color-text-muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-bold);
+	letter-spacing: 0.06em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rail-head__chevron {
+	display: inline-flex;
+	flex: none;
+	color: var(--color-text-muted);
+	transition: color var(--duration-fast) var(--ease-standard);
+}
+
+button.rail-head__current:hover .rail-head__chevron,
+button.rail-head__current[aria-expanded='true'] .rail-head__chevron {
+	color: var(--color-accent);
+}
+
+/* A hairline between the head and the find field. */
+.rail-head__rule {
+	height: var(--border-width);
+	background: color-mix(
+		in oklab,
+		var(--color-border-strong) 60%,
+		transparent
+	);
+}
+
+.rail-head__tile {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-md);
+	background: linear-gradient(
+		160deg,
+		color-mix(in oklab, var(--rail-tone) 88%, var(--color-surface)),
+		var(--rail-tone)
+	);
+	box-shadow: var(--shadow-slab-sm);
+	color: var(--color-on-accent);
+}
+
+.rail-head__tile .icon {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+/* A product mark keeps its own colours on a quiet tile. */
+.rail-head__tile--mark {
+	border: var(--border-width) solid var(--color-border);
+	background: var(--color-surface);
+	color: var(--color-heading);
+}
+
+.rail-head__tile--mark svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.rail-head__title {
+	min-width: 0;
+	color: var(--color-heading);
+	font-size: var(--text-base);
+	font-weight: var(--weight-bold);
+	line-height: 1.2;
+	overflow-wrap: break-word;
+	hyphens: auto;
+	text-decoration: none;
+}
+
+a.rail-head__title:hover {
+	color: var(--color-accent);
+}
+
+/* The menu: glass over the page, placed under the row by floating.ts, at least as wide as the row. */
+.rail-head__menu {
+	min-width: max(14rem, var(--floating-anchor-width, 0px));
+	max-height: var(--floating-available-height, none);
+	overflow-y: auto;
+	margin: 0;
+	padding: var(--space-2);
+	border: var(--border-width) solid var(--color-border-strong);
+	border-radius: var(--radius-lg);
+	background: color-mix(in oklab, var(--color-surface) 92%, transparent);
+	backdrop-filter: blur(18px);
+	box-shadow: var(--shadow-overlay);
+}
+
+.rail-head__group {
+	padding: var(--space-2) var(--space-3) var(--space-1);
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.rail-head__item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-md);
+	color: var(--color-text);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	text-decoration: none;
+}
+
+.rail-head__item:hover,
+.rail-head__item:focus-visible {
+	background: var(--color-accent-surface);
+	color: var(--color-accent-hover);
+}
+
+.rail-head__item[aria-current='true'] {
+	color: var(--color-heading);
+	font-weight: var(--weight-bold);
+}
+
+.rail-head__item-label {
+	flex: 1;
+	min-width: 0;
+}
+
+.rail-head__item-mark {
+	display: inline-flex;
+	flex: none;
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+.rail-head__item-mark svg {
+	width: 100%;
+	height: 100%;
+}
+
+.rail-head__item > .icon {
+	flex: none;
+}
+
+.rail-head__separator {
+	height: var(--border-width);
+	margin: var(--space-2) var(--space-1);
+	background: var(--color-border);
+}
+
+/* The arrow nudges toward where the row leads. A small move, so it stays out of reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	.rail-head__level > .icon {
+		transition: translate var(--duration-base) var(--ease-standard);
+	}
+
+	.rail-head__level:hover > .icon {
+		translate: -2px 0;
+	}
+}
+
+:root[data-motion='reduce'] .rail-head__level:hover > .icon {
+	translate: none;
+}
+
+/* Without the Popover API the menu cannot open, and it is the only way to its links, so they show under the row. */
+@supports not selector(:popover-open) {
+	button.rail-head__current {
+		pointer-events: none;
+	}
+
+	.rail-head__menu[popover] {
+		display: block;
+		box-shadow: none;
+	}
+}
+
+/* A specimen of the open menu sits in the page, under the row, instead of in the top layer. */
+.rail-head__menu--open {
+	position: static;
+	width: auto;
+}
+
+/* An older major: one row that opens its versions in place. */
+.rail-head__fold-summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.rail-head__fold-summary::-webkit-details-marker {
+	display: none;
+}
+
+.rail-head__fold[open] > .rail-head__fold-summary > .icon {
+	rotate: 180deg;
+}
+
+.rail-head__fold-items {
+	display: grid;
+	padding-inline-start: var(--space-3);
+}

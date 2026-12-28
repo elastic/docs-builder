@@ -33,10 +33,10 @@ using Elastic.Documentation.Site.Components.Navigation.NavSide;
 using Elastic.Documentation.Site.Components.Navigation.PageActions;
 using Elastic.Documentation.Site.Components.Navigation.PageJumper;
 using Elastic.Documentation.Site.Components.Navigation.Pager;
+using Elastic.Documentation.Site.Components.Navigation.RailHead;
 using Elastic.Documentation.Site.Components.Navigation.Toc;
 using Elastic.Documentation.Site.Components.Overlays.AskAi;
 using Elastic.Documentation.Site.Components.Overlays.Flyout;
-using Elastic.Documentation.Site.Components.Overlays.SearchDialog;
 using Elastic.Documentation.Site.Components.Overlays.Toast;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.ExpandAll;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.ParamSummary;
@@ -44,7 +44,6 @@ using Elastic.Documentation.Site.Components.Pages.ApiReference.Privileges;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.RailFacts;
 using Elastic.Documentation.Site.Components.Pages.ApiReference.SectionLinks;
 using Elastic.Documentation.Site.Components.Pages.SearchPage;
-using Elastic.Documentation.Site.Components.Primitives.AppliesBadge;
 using Elastic.Documentation.Site.Components.Primitives.AppliesPopover;
 using Elastic.Documentation.Site.Components.Primitives.Badge;
 using Elastic.Documentation.Site.Components.Primitives.Button;
@@ -226,20 +225,14 @@ public static class StyleGuideCatalog
 		],
 		["sidebar"] =
 		[
+			RailHeadExamples.Heads,
 			NavSideExamples.Sidebars,
 			TocExamples.Tocs,
 			PageActionsExamples.Actions,
 			CtaCardExamples.Ctas,
 			FeedbackExamples.Feedbacks
 		],
-		["search"] =
-		[
-			SearchFieldExamples.Searches,
-			FinderExamples.Finders,
-			SearchDialogExamples.Dialogs,
-			PageJumperExamples.Jumpers,
-			SearchPageExamples.Pages
-		],
+		["search"] = [SearchFieldExamples.Searches, FinderExamples.Finders, PageJumperExamples.Jumpers, SearchPageExamples.Pages],
 		["feedback"] =
 		[
 			AskAiExamples.Assistants,
@@ -256,8 +249,10 @@ public static class StyleGuideCatalog
 		[
 			BadgeExamples.Badges,
 			MethodBadgeExamples.Methods,
-			AppliesBadgeExamples.Badges,
 			AppliesPopoverExamples.Popovers,
+			AppliesPopoverExamples.Lifecycles,
+			AppliesPopoverExamples.Several,
+			AppliesPopoverExamples.InPage,
 			KbdExamples.Keys
 		]
 	};

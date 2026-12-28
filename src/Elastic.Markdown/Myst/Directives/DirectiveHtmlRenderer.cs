@@ -239,7 +239,7 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 
 	private static void WriteHero(HtmlRenderer renderer, HeroBlock block)
 	{
-		var slice = HeroView.Create(new HeroViewModel
+		var model = new HeroViewModel
 		{
 			DirectiveBlock = block,
 			IconKey = block.Icon,
@@ -253,7 +253,8 @@ public class DirectiveHtmlRenderer : HtmlObjectRenderer<DirectiveBlock>
 			TertiaryActionLabel = block.TertiaryActionLabel,
 			TertiaryActionUrl = block.TertiaryActionUrl,
 			SitePathPrefix = block.Build.UrlPathPrefix
-		});
+		};
+		var slice = DesignSystemDirectives.IsEnabled(block) ? HeroDesignView.Create(model) : HeroView.Create(model);
 		RenderRazorSlice(slice, renderer);
 	}
 

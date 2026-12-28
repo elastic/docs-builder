@@ -2,10 +2,6 @@
 @if (Model.Bare)
 {
 	<header class="@Model.CssClass" id="site-header" hx-preserve>
-		@if (Model.Search)
-		{
-			@await RenderPartialAsync(_SearchDialog.Create(new SearchDialogModel()))
-		}
 		@if (Model.AskAi)
 		{
 			@await RenderPartialAsync(_AskAi.Create(new AskAiModel { Floating = false, Placeholder = "Ask me anything..." }))
@@ -33,7 +29,7 @@
 		<div class="site-header__search">
 			@if (Model.Search)
 			{
-				@await RenderPartialAsync(_SearchField.Create(new SearchFieldModel { Id = "site-header-search", Label = "Search the documentation", Placeholder = "Search", Trigger = true, Shortcut = ["Ctrl", "K"] }))
+				@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = "site-header-finder", Source = FinderSource.Site, Type = "all", Label = "Search the documentation", Placeholder = "Search the docs" }))
 			}
 			else if (Model.SearchAction is { } action)
 			{
@@ -72,8 +68,4 @@
 			}
 		</nav>
 	</div>
-	@if (Model.Search)
-	{
-		@await RenderPartialAsync(_SearchDialog.Create(new SearchDialogModel()))
-	}
 </header>

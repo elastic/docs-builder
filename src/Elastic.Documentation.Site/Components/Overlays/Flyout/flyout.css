@@ -11,10 +11,8 @@
 	background: var(--color-surface);
 	color: var(--color-text);
 	box-shadow: var(--shadow-overlay);
-}
-
-.flyout::backdrop {
-	background: var(--color-scrim);
+	/* Docked, not modal: it sits in the page's own stacking, above the content and the bars. */
+	z-index: var(--z-overlay);
 }
 
 .flyout__header {

@@ -24,7 +24,7 @@ public static class NavigationCurrentMarker
 			return result;
 
 		var sidebar = Mark(result.Html, currentUrl);
-		return new NavigationRenderResult { Id = result.Id, Sidebar = sidebar };
+		return new NavigationRenderResult { Id = result.Id, Sidebar = sidebar, RailHead = result.RailHead };
 	}
 
 	// The same string instance is applied to every page of an island, so the scan happens once per tree and

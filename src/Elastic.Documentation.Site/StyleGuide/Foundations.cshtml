@@ -10,8 +10,10 @@
 		("Text", "Three levels of text emphasis.", StyleGuideTokens.Text),
 		("Borders", "Dividers, control outlines and the strong outline used by slabs.", StyleGuideTokens.Borders),
 		("Accent and brand", "Links, primary actions, focus and brand colour.", StyleGuideTokens.Accent),
+		("Section tones", "The colour of a docs section, read by the rail head: the edge, the wash and the icon tile.", StyleGuideTokens.SectionTones),
 		("Code", "The code panel and the syntax colours used by highlighted code.", StyleGuideTokens.Code),
-	("Status", "Each status has a text/icon colour and a quiet fill.", StyleGuideTokens.Status)
+	("Status", "Each status has a text/icon colour and a quiet fill.", StyleGuideTokens.Status),
+		("Lifecycle", "The applies-to badge takes one tone per lifecycle: the dot, and the lifecycle word.", StyleGuideTokens.Lifecycle)
 	];
 }
 <section class="sg-section">
@@ -119,6 +121,38 @@
 				<td><code>@token.Name</code></td>
 				<td>@token.Role</td>
 				<td><span class="sg-radius" style="border-radius: var(@token.Name)"></span></td>
+			</tr>
+		}
+		</tbody>
+	</table>
+</section>
+<section class="sg-section">
+	<h2>Controls and glass</h2>
+	<p>Every control reads the same heights, radii, glass and one focus ring, so a button, a field and a menu row line up. The glass roles live in the theme and have a light and a dark value.</p>
+	<table class="sg-table">
+		<thead><tr><th>Token</th><th>Use</th></tr></thead>
+		<tbody>
+		@foreach (var token in StyleGuideTokens.Controls.Concat(StyleGuideTokens.GlassRoles))
+		{
+			<tr>
+				<td><code>@token.Name</code></td>
+				<td>@token.Role</td>
+			</tr>
+		}
+		</tbody>
+	</table>
+</section>
+<section class="sg-section">
+	<h2>Motion for controls</h2>
+	<p>Movement goes to zero under reduced motion, whether the device asks for it or the display menu sets it. Colour and edge changes stay.</p>
+	<table class="sg-table">
+		<thead><tr><th>Token</th><th>Use</th></tr></thead>
+		<tbody>
+		@foreach (var token in StyleGuideTokens.Motion)
+		{
+			<tr>
+				<td><code>@token.Name</code></td>
+				<td>@token.Role</td>
 			</tr>
 		}
 		</tbody>

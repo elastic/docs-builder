@@ -5,6 +5,20 @@
 
 @if (Model.DesignSystem)
 {
+	@* The page-level row (the block form) groups its badges by dimension, so the stack, serverless, deployments and products each sit together. *@
+	if (!Model.Inline)
+	{
+		foreach (var group in Model.GetApplicabilityItems().GroupBy(DesignSystemApplicability.Dimension))
+		{
+			<div class="applies-group" role="group" aria-label="@group.Key">
+				@foreach (var item in group)
+				{
+					@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))
+				}
+			</div>
+		}
+		return;
+	}
 	foreach (var item in Model.GetApplicabilityItems())
 	{
 		@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.AppliesPopover._AppliesPopover.Create(DesignSystemApplicability.ToModel(item, Model)))

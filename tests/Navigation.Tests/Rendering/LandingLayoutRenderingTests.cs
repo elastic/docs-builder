@@ -47,6 +47,51 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 	}
 
 	[Test]
+	public async Task LandingPage_WithNavigationPreview_MarksTheSurfacesThePointerLights()
+	{
+		var html = await RenderLanding(navigationPreviewEnabled: true);
+
+		var glowing = Regex.Matches(
+			html,
+			"<(?:a|article) class=\"([^\"]*)\"[^>]*data-glow",
+			RegexOptions.None,
+			RegexTimeouts.MatchTimeout
+		).Select(m => m.Groups[1].Value);
+		string
+			.Join('\n', glowing)
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+			home__slab
+			home__row
+			home__row
+			home__row
+			home__row
+			home__row home__row--more
+			home__row
+			home__row
+			home__row
+			home__row
+			home__reference
+			home__reference
+			home__reference
+			home__reference
+			home__row home__row--more
+			home__promo
+			home__promo
+			"""
+			);
+	}
+
+	[Test]
+	public async Task LandingPage_WithoutNavigationPreview_HasNoGlowingSurfaces()
+	{
+		var html = await RenderLanding(navigationPreviewEnabled: false);
+
+		html.Should().NotContain("data-glow");
+	}
+
+	[Test]
 	[Arguments(false)]
 	[Arguments(true)]
 	public async Task LandingPage_LinksToTheFourProductHubs(bool navigationPreviewEnabled)

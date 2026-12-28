@@ -132,7 +132,7 @@ With the flag on, these layouts also use design-system markup:
 | Layout | Notes |
 |---|---|
 | Full-page search | The `SearchPage` component: a form, facets and results drawn by script from the same search API as the dialog. Questions also get a streamed AI answer above the results, from the same endpoint as Ask AI |
-| Codex | The same shell as documentation pages, with the search dialog in the header and landing pages built from `codex-card` markup |
+| Codex | The same shell as documentation pages, with the inline docs search in the header and landing pages built from `codex-card` markup |
 | API reference | The documentation shell with the API switchers above the tree as link menus, a jump field that filters the tree, and `api-reference.css`, the previous API styles ported onto tokens. The pieces of an API page are components under `Components/Pages/ApiReference/`, such as the base URL and version facts. They write the same markup with the flag on or off: `api-docs.css` styles it with the flag off and the component's stylesheet with the flag on |
 | Hub | A full-bleed hero band on the gradient with the cluster art, a pastel page wash behind the sections, no sidebar, and a Get started slab built from `GetStartedDesignView.cshtml`. Compare against the Hub board in the design zip |
 | Landing, archive, 404, Codex landing, search | Built to the Landing, Archive, NotFound, Codex and Search boards. The footer is light by default and dark on archive and Codex pages, and the Codex header is a dark band |
@@ -181,12 +181,12 @@ These replace React components built on EUI. Each renders complete markup on the
 | Piece | Replaces | How it works |
 |---|---|---|
 | Applies-to badge | `applies-to-popover` | A button and a panel. `Assets/ds/applies-popover.ts` gives the panel an id and makes it a popover the button opens, in the browser's top layer, so no ancestor can clip it. Unbound, the panel shows while the button has focus |
-| Search | The modal search in the header | A native `dialog`, opened by the header field or `Ctrl+K`. Isolated builds query the Pagefind index and assembled builds query the search API. Results are drawn from a template, and highlights are built from text nodes |
+| Search | The inline docs search (`Finder`, source `site`) in the docs bar, the header and the landing heroes | No search of ours is modal. `/` focuses the field. On an assembled site `Ctrl+K` and the 404 page's search button hand off to the elastic.co masthead's site search; elsewhere they focus the field. Isolated builds query the Pagefind index and assembled builds query the search API. Results are drawn from a template, and highlights are built from text nodes |
 | Page feedback | `page-feedback` | The server renders the whole widget, hidden. Script reveals it, keeps a draft in `sessionStorage` and sends the same payload as before |
 | Version and section pickers | `version-dropdown` | A link menu: a button that opens a popover of plain links |
 | Vector sizing calculator | `vector-sizing-calculator` | The server renders the whole form, hidden, with native inputs, `datalist` presets and a `details` for advanced settings. `Assets/ds/vector-sizing.ts` reveals it and reuses the existing calculation modules for the arithmetic |
 | Ask AI | The React assistant | A button and a native `dialog` side panel. `Assets/ds/ask-ai.ts` streams the answer from the same endpoint as before and renders it as sanitized Markdown. Shown on assembler and Codex pages. Suggestions come from the existing assistant configuration, the conversation is kept in session storage, rate limits are explained, answers list their references, and thumbs feedback is sent to the existing endpoint |
-| Overlays | EUI tooltips, toasts and flyouts | `Tooltip` marks a word with `data-tooltip`, which the site's one tooltip script shows. `Toast` and `Flyout` reveal their dismiss and open buttons from script. `Banner`, `Skeleton` and `EmptyState` are plain markup |
+| Overlays | EUI tooltips, toasts and flyouts | `Tooltip` marks a word with `data-tooltip`, which the site's one tooltip script shows. `Toast` and `Flyout` reveal their dismiss and open buttons from script. `Flyout` and Ask AI are docked, non-modal panels. `Banner`, `Skeleton` and `EmptyState` are plain markup |
 | Section bar | The secondary navigation | A server-rendered docs bar. The elastic.co header on assembled sites is still loaded by script from elastic.co |
 
 The server renders each of these without the legacy custom elements, so a flag-on page loads no EUI components.

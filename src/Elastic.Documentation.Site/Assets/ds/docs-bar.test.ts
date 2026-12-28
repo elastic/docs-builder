@@ -1,7 +1,7 @@
 import { placeDocsBar, syncDocsBar } from './docs-bar'
 
 const bar = (current: string) =>
-    `<nav id="docs-bar"><a href="/a" ${current === 'a' ? 'aria-current="page"' : ''}>A</a><a href="/b" ${current === 'b' ? 'aria-current="page"' : ''}>B</a></nav>`
+    `<nav id="docs-bar"><a class="docs-bar__link" href="/a" ${current === 'a' ? 'aria-current="page"' : ''}>A</a><a class="docs-bar__link" href="/b" ${current === 'b' ? 'aria-current="page"' : ''}>B</a></nav>`
 
 describe('docs bar sync', () => {
     beforeEach(() => {
@@ -18,6 +18,30 @@ describe('docs bar sync', () => {
             document.querySelector('[aria-current="page"]')?.textContent
         ).toBe('B')
         expect(document.querySelectorAll('#docs-bar')).toHaveLength(1)
+    })
+
+    it('keeps the bar element and moves only the current mark when the links are the same', () => {
+        const before = document.getElementById('docs-bar')
+
+        syncDocsBar(`<html><body>${bar('b')}</body></html>`)
+
+        expect(document.getElementById('docs-bar')).toBe(before)
+        expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(
+            1
+        )
+    })
+
+    it('replaces the bar when its links differ', () => {
+        const before = document.getElementById('docs-bar')
+
+        syncDocsBar(
+            `<html><body><nav id="docs-bar"><a class="docs-bar__link" href="/c" aria-current="page">C</a></nav></body></html>`
+        )
+
+        expect(document.getElementById('docs-bar')).not.toBe(before)
+        expect(
+            document.querySelector('[aria-current="page"]')?.textContent
+        ).toBe('C')
     })
 
     it('binds the theme switch of the new bar so its choices apply', () => {

@@ -40,7 +40,8 @@ public static class ApplicabilityRenderer
 		string LifecycleName,
 		bool ShowLifecycleName,
 		bool ShowVersion,
-		bool HasMultipleLifecycles = false
+		bool HasMultipleLifecycles = false,
+		IReadOnlyList<string>? AvailabilityLifecycles = null
 	);
 
 	public static ApplicabilityRenderData RenderApplicability(
@@ -116,6 +117,7 @@ public static class ApplicabilityRenderer
 		badgeData ??= GetBadgeData(sortedApplicabilities.First(), versioningSystem, allApplications);
 
 		var popoverData = BuildPopoverData(applicabilities, applicabilityDefinition, versioningSystem);
+		var availabilityLifecycles = AvailabilityLifecycleClasses(applicabilities, versioningSystem);
 
 		// Check if there are multiple different lifecycles
 		var hasMultipleLifecycles = applicabilities.Select(a => a.Lifecycle).Distinct().Count() > 1;
@@ -128,9 +130,25 @@ public static class ApplicabilityRenderer
 			LifecycleName: badgeData.LifecycleName,
 			ShowLifecycleName: badgeData.ShowLifecycleName || (string.IsNullOrEmpty(badgeData.BadgeLifecycleText) && hasMultipleLifecycles),
 			ShowVersion: badgeData.ShowVersion,
-			HasMultipleLifecycles: hasMultipleLifecycles
+			HasMultipleLifecycles: hasMultipleLifecycles,
+			AvailabilityLifecycles: availabilityLifecycles
 		);
 	}
+
+	/// <summary>
+	/// The lifecycle class of each availability item, in the item's order. It is kept out of <see cref="PopoverAvailabilityItem"/>
+	/// because that record is the JSON the legacy element reads, and the design-system panel colours each item by its lifecycle.
+	/// </summary>
+	private static string[] AvailabilityLifecycleClasses(
+		IReadOnlyCollection<Applicability> applicabilities,
+		VersioningSystem versioningSystem
+	) =>
+		[
+			.. applicabilities
+				.OrderByDescending(a => a.Version?.Min ?? ZeroVersion.Instance)
+				.Where(a => GenerateAvailabilityText(a, versioningSystem, applicabilities.Count) is not null)
+				.Select(a => a.GetLifeCycleName().ToLowerInvariant().Replace(" ", "-"))
+		];
 
 	/// <summary>
 	/// Gets the badge display data for a single applicability (used internally for badge rendering decisions).

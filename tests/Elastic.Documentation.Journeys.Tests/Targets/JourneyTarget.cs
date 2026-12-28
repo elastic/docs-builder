@@ -67,7 +67,7 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 	{
 		if (!Name.StartsWith("fake-", StringComparison.Ordinal))
 			Skip.Test($"These journeys target a generated world; the target is '{Name}'.");
-		if (Name == PreviewWorld)
+		if (Name == PreviewWorld || IsSmallPreviewWorld)
 			Skip.Test($"These journeys expect the small world; the target is '{Name}'.");
 		return OptionsFor(journey);
 	}
@@ -79,6 +79,18 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 			Skip.Test($"These journeys target the large preview world (JOURNEY_TARGET={PreviewWorld}); the target is '{Name}'.");
 		return OptionsFor(journey);
 	}
+
+	/// <summary>The options for a journey of the small isolated or Codex world with the navigation preview on. Skipped on every other target.</summary>
+	public JourneySnapshotOptions OptionsForFakeSmallPreview(SnapshotFile journey)
+	{
+		if (!IsSmallPreviewWorld)
+			Skip.Test(
+				$"These journeys target the small isolated or Codex preview world (JOURNEY_TARGET=fake-isolated-preview or fake-codex-preview); the target is '{Name}'."
+			);
+		return OptionsFor(journey);
+	}
+
+	private bool IsSmallPreviewWorld => Name is "fake-isolated-preview" or "fake-codex-preview";
 
 	private const string PreviewWorld = "fake-assembler-preview";
 
@@ -118,11 +130,11 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 					"--path",
 					RequireFolder(root, ".artifacts/codex/docs", "codex build")
 				}),
-			"fake-assembler" or "fake-assembler-preview" or "fake-codex" or "fake-isolated" =>
+			"fake-assembler" or "fake-assembler-preview" or "fake-codex" or "fake-isolated" or "fake-isolated-preview" or "fake-codex-preview" =>
 				(root, FakeArguments(Name["fake-".Length..], port)),
 			_ =>
 				throw new InvalidOperationException(
-					$"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex, fake-assembler, fake-assembler-preview, fake-codex, fake-isolated."
+					$"JOURNEY_TARGET '{Name}' is not one of isolated, assembler, codex, fake-assembler, fake-assembler-preview, fake-codex, fake-isolated, fake-isolated-preview, fake-codex-preview."
 				)
 		};
 
@@ -151,7 +163,9 @@ public sealed partial class JourneyTarget : IAsyncInitializer, IAsyncDisposable
 	private static string[] FakeArguments(string kind, int port) =>
 		kind == "assembler-preview"
 			? ["assembler", "--large", "--navigation-preview", "--seed", "1", "--serve", "--port", $"{port}"]
-			: [kind, "--small", "--seed", "1", "--serve", "--port", $"{port}"];
+			: kind is "isolated-preview" or "codex-preview"
+				? [kind[..^"-preview".Length], "--small", "--navigation-preview", "--seed", "1", "--serve", "--port", $"{port}"]
+				: [kind, "--small", "--seed", "1", "--serve", "--port", $"{port}"];
 
 	private static Process StartHost(string dll, string workingDirectory, string[] arguments)
 	{

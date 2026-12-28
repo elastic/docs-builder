@@ -137,19 +137,22 @@
 	padding-top: var(--layout-lead, var(--space-5));
 }
 
-.layout__nav > .nav-side {
+/*
+ * The sidebar is one column with one scroll rule: what opens it (the rail head, or a bare version picker) holds its height, and the
+ * tree takes the rest and is the only thing that scrolls. The API sidebar's chrome is the same pair, with the head inside it.
+ */
+.layout__nav {
+	flex-direction: column;
+	gap: var(--space-3);
+}
+
+.layout__nav > :is(.nav-side, .api-sidebar-chrome) {
 	flex: 1;
 	min-height: 0;
 }
 
-/* A page with versions opens its sidebar with the version picker, above the tree. */
-.layout__nav {
-	flex-direction: column;
-}
-
-.layout__version {
+.layout__nav > :is(.rail-head, .layout__version) {
 	flex: none;
-	padding-bottom: var(--space-3);
 }
 
 .layout__version .link-menu {

@@ -9,7 +9,16 @@ public sealed record IdentityMenuItem(string Label, string Url, bool Selected = 
 
 /// <param name="Title">The label above the group; null for a group that needs none.</param>
 /// <param name="Id">An element id for a group a script finds again after a page swap, such as the versions.</param>
-public sealed record IdentityMenuGroup(string? Title, IReadOnlyList<IdentityMenuItem> Items, string? Id = null);
+public sealed record IdentityMenuGroup(string? Title, IReadOnlyList<IdentityMenuItem> Items, string? Id = null)
+{
+	/// <summary>Older entries folded behind a row each, such as every 8.x version behind "8.x". A fold that holds the selected item opens.</summary>
+	public IReadOnlyList<IdentityMenuFold> Folds { get; init; } = [];
+}
+
+public sealed record IdentityMenuFold(string Label, IReadOnlyList<IdentityMenuItem> Items)
+{
+	public bool Open => Items.Any(i => i.Selected);
+}
 
 public sealed record IdentityMenuModel
 {

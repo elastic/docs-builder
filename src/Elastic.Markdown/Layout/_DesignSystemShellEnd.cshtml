@@ -68,8 +68,16 @@
 		}
 	</div>
 	@* After the content on purpose: the tree can be megabytes and a crawler that stops early should already have the page. grid-area keeps it on the left. *@
-	<aside class="layout__nav" id="pages-nav">
-		@if (Layout.ShowVersionDropdown && Elastic.Documentation.Site.Components.Navigation.LinkMenu.VersionMenu.FromJson(Layout.VersionDropdownSerializedModel, Layout.CurrentVersion, Layout.AllVersionsUrl) is { } versions)
+	<aside class="layout__nav" id="pages-nav" data-nav-filter-scope>
+		@{
+			var versions = Layout.ShowVersionDropdown ? Elastic.Documentation.Site.Components.Navigation.LinkMenu.VersionMenu.FromJson(Layout.VersionDropdownSerializedModel, Layout.CurrentVersion, Layout.AllVersionsUrl) : null;
+		}
+		@if (Layout.NavigationHtml.Head is { } head)
+		{
+			@* The head of the rail: the levels above, the section, its version and sibling sections, the find field. The version is the page's own, so it is added here and not to the tree the island shares. *@
+			@await RenderPartialAsync(Elastic.Documentation.Site.Components.Navigation.RailHead._RailHead.Create(head.WithVersions(versions).WithVersionChip(Layout.ShowVersionDropdown ? Layout.CurrentVersion : null).WithSections(Elastic.Documentation.Site.Components.Navigation.RailHead.RailHeads.SectionsOf(Layout.TopNav, Layout.CurrentNavigationItem.NavigationRoot?.Id))))
+		}
+		else if (versions is not null)
 		{
 			<div class="layout__version">@await RenderPartialAsync(Elastic.Documentation.Site.Components.Navigation.LinkMenu._LinkMenu.Create(versions))</div>
 		}
