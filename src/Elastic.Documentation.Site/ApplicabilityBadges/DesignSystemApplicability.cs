@@ -10,6 +10,20 @@ namespace Elastic.Documentation.Site.ApplicabilityBadges;
 /// <summary>Maps the applicability data the legacy element receives as JSON onto the design-system badge.</summary>
 internal static class DesignSystemApplicability
 {
+	/// <summary>The dimension a badge belongs to, which groups the page-level row: Elastic Stack, serverless projects, deployments or products.</summary>
+	public static string Dimension(ApplicabilityItem item)
+	{
+		var definition = item.ApplicabilityDefinition;
+		if (definition == ApplicabilityMappings.Stack)
+			return "Stack";
+		if (definition == ApplicabilityMappings.Cloud || definition.Key.StartsWith("Serverless", StringComparison.Ordinal))
+			return "Serverless";
+		return definition == ApplicabilityMappings.Ech
+			|| definition == ApplicabilityMappings.Eck
+			|| definition == ApplicabilityMappings.Ece
+			|| definition == ApplicabilityMappings.Self ? "Deployment" : "Products";
+	}
+
 	public static AppliesPopoverModel ToModel(ApplicabilityItem item, ApplicableToViewModel view)
 	{
 		var data = item.RenderData;
@@ -32,7 +46,12 @@ internal static class DesignSystemApplicability
 					ProductDescription = string.IsNullOrEmpty(popover.ProductDescription)
 						? null
 						: new HtmlString(popover.ProductDescription),
-					Availability = [.. popover.AvailabilityItems.Select(a => new AvailabilityItem(a.Text, a.LifecycleDescription))],
+					Availability =
+					[
+						.. popover.AvailabilityItems.Select(
+							(a, i) => new AvailabilityItem(a.Text, a.LifecycleDescription, LifecycleAt(data.AvailabilityLifecycles, i))
+						)
+					],
 					AdditionalInfo = string.IsNullOrEmpty(popover.AdditionalInfo) ? null : popover.AdditionalInfo,
 					VersionNote = popover.ShowVersionNote && !string.IsNullOrEmpty(popover.VersionNote)
 						? new HtmlString(popover.VersionNote)
@@ -40,4 +59,7 @@ internal static class DesignSystemApplicability
 				}
 		};
 	}
+
+	private static string? LifecycleAt(IReadOnlyList<string>? lifecycles, int index) =>
+		lifecycles is not null && index < lifecycles.Count ? lifecycles[index] : null;
 }

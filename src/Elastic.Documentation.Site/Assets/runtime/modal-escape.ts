@@ -8,6 +8,9 @@
  * An open popover menu (floating.ts) loses its Escape the same way, so it gets `hidePopover()` where the key was prevented.
  * It takes the key before a dialog does, as the browser's own close requests go to the most recently opened first.
  *
+ * Only modal dialogs are handled. A docked, non-modal panel (Ask AI, a flyout; ds/docked.ts) takes its own Escape, as the browser
+ * closes nothing for it.
+ *
  * Nothing is stopped or changed while the event runs. Handlers see the key as before; only its lost default is restored.
  */
 type CloseRequestable = HTMLDialogElement & { requestClose?: () => void }

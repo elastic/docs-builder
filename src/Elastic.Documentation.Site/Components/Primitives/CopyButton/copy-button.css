@@ -1,0 +1,54 @@
+/* The standalone copy button: an icon button that is always visible. The API pages reveal their own on hover and keep their own rules. */
+.copybtn:not(.api-url-copy, .highlight .copybtn, [data-code-actions] .copybtn) {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: var(--control-height-md);
+	height: var(--control-height-md);
+	padding: 0;
+	border: var(--border-width) solid var(--color-border-control);
+	border-radius: var(--control-radius-md);
+	background: var(--color-surface);
+	color: var(--color-text-muted);
+	cursor: pointer;
+}
+
+.copybtn:not(
+		.api-url-copy,
+		.highlight .copybtn,
+		[data-code-actions] .copybtn
+	)[hidden] {
+	display: none;
+}
+
+.copybtn:not(.api-url-copy, .highlight .copybtn, [data-code-actions] .copybtn)
+	svg {
+	grid-area: 1 / 1;
+}
+
+.copybtn:not(
+		.api-url-copy,
+		.highlight .copybtn,
+		[data-code-actions] .copybtn
+	):hover {
+	border-color: var(--color-accent);
+	color: var(--color-heading);
+}
+
+.copybtn:not(
+		.api-url-copy,
+		.highlight .copybtn,
+		[data-code-actions] .copybtn
+	):focus-visible {
+	outline: var(--outline-size) var(--outline-style) var(--outline-color);
+	outline-offset: var(--outline-offset);
+}
+
+.copybtn:not(
+		.api-url-copy,
+		.highlight .copybtn,
+		[data-code-actions] .copybtn
+	)[data-copied] {
+	border-color: var(--color-success);
+	color: var(--color-success);
+}

@@ -1,0 +1,36 @@
+@using Elastic.Documentation.Site
+@inherits RazorSlice<Elastic.Markdown.Myst.Directives.Hub.HeroViewModel>
+@* The design-system hero: the same band as HeroView, with the actions as buttons. The first is the teal call to action and the rest are secondary, as in every hero. *@
+<section class="hub-hero hero-block">
+	<div class="hub-hero-inner">
+		<div class="hub-hero-top">
+			@if (!string.IsNullOrWhiteSpace(Model.IconSvg))
+			{
+				<span class="hub-hero-icon hub-hero-icon-svg">
+					@(new HtmlString(Model.IconSvg))
+				</span>
+			}
+			else if (!string.IsNullOrWhiteSpace(Model.IconKey))
+			{
+				<span class="hub-hero-icon" aria-hidden="true">@Elastic.Documentation.Site.Icons.ProductIcons.Initials(Model.IconKey)</span>
+			}
+			<h1>@Model.Title</h1>
+		</div>
+
+		@if (!string.IsNullOrWhiteSpace(Model.DescriptionHtml))
+		{
+			<p class="hub-hero-desc">@(new HtmlString(Model.DescriptionHtml))</p>
+		}
+
+		@if (Model.Actions.Count > 0)
+		{
+			<div class="hero-block__actions hub-hero-actions">
+				@for (var i = 0; i < Model.Actions.Count; i++)
+				{
+					var action = Model.Actions[i];
+					<a class="btn @(i == 0 ? "btn--cta" : "btn--secondary")" @Model.LinkAttributes(action.Url)>@action.Label</a>
+				}
+			</div>
+		}
+	</div>
+</section>

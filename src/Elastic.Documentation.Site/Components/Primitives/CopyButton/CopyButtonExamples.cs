@@ -15,6 +15,11 @@ public static class CopyButtonExamples
 				"Copy a URL",
 				_CopyButton.Create,
 				new CopyButtonModel { Text = "https://example.org/api", Label = "Copy URL" }
+			),
+			ComponentExample.Of(
+				"Copied",
+				_CopyButton.Create,
+				new CopyButtonModel { Text = "https://example.org/api", Label = "Copy URL", Copied = true }
 			)
 		]
 	);

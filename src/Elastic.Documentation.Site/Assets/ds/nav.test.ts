@@ -5,6 +5,7 @@ import {
     initNav,
     markCurrent,
 } from './nav'
+import htmx from 'htmx.org'
 
 const tree = `
 <div data-nav-side>
@@ -307,12 +308,14 @@ describe('island title', () => {
         window.sessionStorage.clear()
         document.head.innerHTML = ''
         document.body.innerHTML = `
-<div data-nav-side>
-  <p class="nav-side__heading"><a class="nav-side__heading-link" href="/docs/es/">Elasticsearch</a></p>
-  <nav class="nav-side__scroll"><ul class="nav-tree">
-    <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/es/start">Start</a></li>
-  </ul></nav>
-</div>`
+<aside id="pages-nav">
+  <div class="rail-head"><a class="rail-head__title" data-rail-title href="/docs/es/">Elasticsearch</a></div>
+  <div data-nav-side>
+    <nav class="nav-side__scroll"><ul class="nav-tree">
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/es/start">Start</a></li>
+    </ul></nav>
+  </div>
+</aside>`
     })
 
     it('marks the title as current on the island index and nothing in the tree', () => {
@@ -335,7 +338,7 @@ describe('island title', () => {
             document.querySelector('[aria-current="page"]')!.textContent
         ).toBe('Start')
         expect(
-            document.querySelector('.nav-side__heading-link[aria-current]')
+            document.querySelector('[data-rail-title][aria-current]')
         ).toBeNull()
     })
 })
@@ -396,6 +399,19 @@ describe('initNav with a published tree', () => {
         expect(
             document.querySelector('.nav-tree')!.hasAttribute('data-nav-src')
         ).toBe(false)
+    })
+
+    it('tells htmx about the rows it filled, so their links are boosted', async () => {
+        const process = vi.spyOn(htmx, 'process')
+        core('/docs/_nav/third.html')
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+
+        await vi.waitFor(() => expect(process).toHaveBeenCalled())
+        expect(process).toHaveBeenCalledWith(
+            document.querySelector('.nav-tree')
+        )
+        process.mockRestore()
     })
 
     it('fills a tree it has already fetched without fetching again', async () => {

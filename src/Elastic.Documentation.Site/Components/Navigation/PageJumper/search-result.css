@@ -1,0 +1,57 @@
+/* A result row of the page jumper. Search results elsewhere are the finder's. */
+.search-result__link {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	padding: var(--space-3);
+	border-radius: var(--radius-sm);
+	color: var(--color-text);
+}
+
+.search-result__link:hover,
+.search-result[aria-selected='true'] .search-result__link {
+	background: var(--color-accent-surface);
+}
+
+.search-result[aria-selected='true'] .search-result__link {
+	box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.search-result__path {
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+}
+
+.search-result__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.search-result__title {
+	color: var(--color-heading);
+	font-weight: var(--weight-semibold);
+}
+
+.search-result__deprecated {
+	height: 1.125rem;
+	padding: 0 var(--space-1);
+	font-size: 0.625rem;
+}
+
+/* .badge sets its own display, which would override the hidden attribute. */
+.search-result__deprecated[hidden] {
+	display: none;
+}
+
+.search-result__excerpt {
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.search-result__excerpt mark {
+	padding: 0 0.1em;
+	background: var(--color-warning-surface);
+	color: var(--color-heading);
+}

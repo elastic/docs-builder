@@ -63,7 +63,7 @@ run = "dotnet run --project src/tooling/docs-fake -- ${usage_args}"
 [tasks."journeys:test:fake"]
 description = "TUnit journey tests against a generated world that `docs-fake` builds in memory and serves: the journeys under journeys/fake, for the assembler, codex or isolated build (default assembler), or the large assembler world with the navigation preview on (assembler-preview)."
 usage = '''
-arg "[kind]" default="assembler" help="assembler, assembler-preview, codex or isolated"
+arg "[kind]" default="assembler" help="assembler, assembler-preview, codex, codex-preview, isolated or isolated-preview"
 '''
 run = "JOURNEY_TARGET=fake-${usage_kind} dotnet test --project tests/Elastic.Documentation.Journeys.Tests --treenode-filter '/*/*/Fake*Journeys/*'"
 

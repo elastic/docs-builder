@@ -22,7 +22,7 @@
 				</div>
 				@if (apiUrl is not null)
 				{
-					<a class="home__callout" href="@apiUrl">
+					<a class="home__callout" data-glow href="@apiUrl">
 						<span class="home__eyebrow home__eyebrow--icon">@(new HtmlString(EuiSvgIcons.GetIcon("code", "icon icon--sm") ?? ""))Raw OpenAPI docs</span>
 						<strong>Elastic OpenAPI Explorer</strong>
 						<span>Reference explains each area in prose. The explorer lists every endpoint, parameter and response straight from the OpenAPI specs.</span>
@@ -37,7 +37,7 @@
 			@foreach (var entry in entries)
 			{
 				<li>
-					<a class="home__tile" href="@entry.Url">
+					<a class="home__tile" data-glow href="@entry.Url">
 						<span class="home__api-icon" aria-hidden="true">@(new HtmlString(entry.IconSvg ?? EuiSvgIcons.GetIcon("documentation", "icon") ?? ""))</span>
 						<strong>@entry.Title</strong>
 						@if (!string.IsNullOrWhiteSpace(entry.Description))

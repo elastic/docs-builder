@@ -42,7 +42,12 @@ public sealed class SidebarTreeFiles(IFileSystem fileSystem, string outputDirect
 		var treeUrl = _published.GetOrAdd(rendered.Id, _ => new Lazy<string?>(() => Publish(rendered.Html))).Value;
 		return treeUrl is null
 			? NavigationCurrentMarker.Apply(rendered, url)
-			: new NavigationRenderResult { Id = rendered.Id, Sidebar = NavigationCurrentMarker.MarkCore(rendered.Html, url, treeUrl) };
+			: new NavigationRenderResult
+			{
+				Id = rendered.Id,
+				Sidebar = NavigationCurrentMarker.MarkCore(rendered.Html, url, treeUrl),
+				RailHead = rendered.RailHead
+			};
 	}
 
 	private string? Publish(string html)

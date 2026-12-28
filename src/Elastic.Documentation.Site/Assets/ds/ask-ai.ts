@@ -3,6 +3,7 @@
 import { config } from '../config'
 import { askAiConfig } from '../web-components/AskAi/askAi.config'
 import { markdownRenderer } from '../web-components/shared/markdownRenderer'
+import { openDocked } from './docked'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import DOMPurify from 'dompurify'
 
@@ -259,7 +260,7 @@ export function initAskAi(
             'dialog[data-ask-ai]:not([data-ask-ai-bound])'
         )
         .forEach((dialog) => {
-            if (typeof dialog.showModal !== 'function') return
+            if (typeof dialog.show !== 'function') return
             dialog.dataset.askAiBound = ''
             bindAskAi(dialog, stream)
         })
@@ -304,14 +305,10 @@ function bindAskAi(dialog: HTMLDialogElement, stream: AskAiStream) {
         .querySelectorAll<HTMLElement>(`[data-ask-ai-open="${dialog.id}"]`)
         .forEach((trigger) => {
             trigger.hidden = false
-            trigger.addEventListener('click', () => {
-                dialog.showModal()
-                input.focus()
-            })
+            trigger.addEventListener('click', () =>
+                openDocked(dialog, trigger, input)
+            )
         })
-    dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close()
-    })
 
     function addMessage(role: 'user' | 'assistant', text: string) {
         const item = (

@@ -1,0 +1,126 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.RailHead.RailHeadModel>
+@using Elastic.Documentation.Site.Components.Navigation.Finder
+@* The top of the left rail, the same on every page. Levels above the current section are flat rows that link up; the current section is
+   the one highlighted row; with a version or sibling sections the whole row is the button that opens them as a popover placed by floating.ts. *@
+<div class="rail-head" data-rail-head data-tone="@Model.ToneSlug">
+	@if (Model.Levels.Count > 0)
+	{
+		<nav class="rail-head__levels" aria-label="Levels above @Model.Title">
+			@foreach (var level in Model.Levels)
+			{
+				<a class="rail-head__level" href="@level.Url">
+					@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_left", Size = IconSize.Small }))
+					<span class="rail-head__level-icon" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = level.Icon, Size = IconSize.Small }))</span>
+					<span class="rail-head__level-name">@level.Title</span>
+				</a>
+			}
+		</nav>
+	}
+	@{
+		var hasTile = Model.IconSvg is not null || Model.Icon is not null;
+	}
+	@if (Model.HasMenu)
+	{
+		@* The whole row is the menu button: the version is text in it, the chevron says it opens. *@
+		<button type="button" class="rail-head__current rail-head__trigger" id="@(Model.Id)-row"@(Model.Open ? new HtmlString(" aria-expanded=\"true\"") : new HtmlString($" popovertarget=\"{Model.Id}-menu\" data-rail-trigger")) aria-label="@Model.TriggerLabel">
+			@if (hasTile)
+			{
+				<span class="rail-head__tile@(Model.Mark || Model.IconSvg is not null ? " rail-head__tile--mark" : "")" aria-hidden="true">
+					@if (Model.IconSvg is { } svg)
+					{
+						@(new HtmlString(svg))
+					}
+					else
+					{
+						@await RenderPartialAsync(_Icon.Create(new IconModel { Name = Model.Icon!, Size = IconSize.Small }))
+					}
+				</span>
+			}
+			<span class="rail-head__text">
+				@if (Model.Chip is { } chip)
+				{
+					<span class="rail-head__chip">@chip</span>
+				}
+				<span class="rail-head__title">@Model.Title</span>
+			</span>
+			<span class="rail-head__chevron" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "sortable", Size = IconSize.Small }))</span>
+		</button>
+	}
+	else
+	{
+		<div class="rail-head__current" id="@(Model.Id)-row">
+			@if (hasTile)
+			{
+				<span class="rail-head__tile@(Model.Mark || Model.IconSvg is not null ? " rail-head__tile--mark" : "")" aria-hidden="true">
+					@if (Model.IconSvg is { } plainSvg)
+					{
+						@(new HtmlString(plainSvg))
+					}
+					else
+					{
+						@await RenderPartialAsync(_Icon.Create(new IconModel { Name = Model.Icon!, Size = IconSize.Small }))
+					}
+				</span>
+			}
+			<span class="rail-head__text">
+				@if (Model.Url is { } url)
+				{
+					<a class="rail-head__title" href="@url" data-rail-title>@Model.Title</a>
+				}
+				else
+				{
+					<span class="rail-head__title">@Model.Title</span>
+				}
+			</span>
+		</div>
+	}
+	@if (Model.HasMenu)
+	{
+		<div id="@(Model.Id)-menu" class="rail-head__menu@(Model.Open ? " rail-head__menu--open" : "")"@(Model.Open ? HtmlString.Empty : new HtmlString($" popover data-rail-menu data-anchor=\"{Model.Id}-row\" data-placement=\"bottom-start\"")) aria-label="@Model.Title">
+			@for (var g = 0; g < Model.Groups.Count; g++)
+			{
+				var group = Model.Groups[g];
+				if (g > 0)
+				{
+					<div class="rail-head__separator" role="separator"></div>
+				}
+				<div role="group" aria-label="@group.Title"@(group.Id is null ? HtmlString.Empty : new HtmlString($" id=\"{group.Id}\""))>
+					@if (group.Title is not null)
+					{
+						<div class="rail-head__group">@group.Title</div>
+					}
+					@foreach (var item in group.Items)
+					{
+						<a class="rail-head__item" href="@item.Url"@(item.Selected ? new HtmlString(" aria-current=\"true\"") : HtmlString.Empty)>
+							@if (item.IconSvg is not null)
+							{
+								<span class="rail-head__item-mark" aria-hidden="true">@(new HtmlString(item.IconSvg))</span>
+							}
+							<span class="rail-head__item-label">@item.Label</span>
+							@if (item.Selected)
+							{
+								@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "check", Size = IconSize.Small }))
+							}
+						</a>
+					}
+				</div>
+			}
+		</div>
+	}
+	<div class="rail-head__rule" role="separator"></div>
+	@switch (Model.Find.Kind)
+	{
+		case RailFindKind.Finder:
+			@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = Model.Id + "-finder", Label = Model.Find.Label, Placeholder = Model.Find.Placeholder }))
+			break;
+		case RailFindKind.Filter:
+			@* The field filters the tree below, so it needs script: it stays hidden until nav-filter.ts finds it. *@
+			<div class="finder" data-nav-filter-field hidden>
+				<div class="finder__field" role="search">
+					@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
+					<input class="finder__input" type="search" data-nav-filter autocomplete="off" spellcheck="false" placeholder="@Model.Find.Placeholder" aria-label="@Model.Find.Label">
+				</div>
+			</div>
+			break;
+	}
+</div>

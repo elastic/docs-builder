@@ -15,5 +15,8 @@ public sealed record CopyButtonModel
 	/// <summary>Extra classes, for a caller that styles or binds to its own copy button.</summary>
 	public string? ExtraClass { get; init; }
 
+	/// <summary>Draws the copied state, which a script sets with <c>data-copied</c>.</summary>
+	public bool Copied { get; init; }
+
 	public string CssClass => string.Join(' ', new[] { "copybtn", ExtraClass }.Where(c => !string.IsNullOrEmpty(c)));
 }

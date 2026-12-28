@@ -1,0 +1,20 @@
+# No search UI of ours is modal. "/" and Ctrl+K focus the inline docs search where there is no elastic.co masthead, and nothing
+# opens a dialog. The isolated site's search is in the header.
+# @requires build-type:isolated
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 800
+open /
+wait --load networkidle
+expect --not attached "dialog[open]"
+press /
+expect visible ".finder__input:focus"
+expect --not attached "dialog[open]"
+press Escape
+expect --not attached "dialog[open]"
+click ".site-header .finder__input"
+press Escape
+expect --not visible ".finder__input:focus"
+press Control+k
+expect visible ".finder__input:focus"
+expect --not attached "dialog[open]"

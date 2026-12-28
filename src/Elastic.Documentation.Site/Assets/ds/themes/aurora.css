@@ -203,6 +203,178 @@
 }
 
 /*
+ * Glass controls: the roles every control, field, menu and row reads, so the component files hold no colour. Each is a light and a
+ * dark value (the --ds-l / --ds-d pair) or a mix of roles above, so a nested [data-theme] gets its own.
+ * Fill, edge, lit and drop make the glass; tint and tint-strong are the accent washed thin, for hover and selected.
+ */
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme],
+[data-family='aurora'] .hero-block:not(.hero-block--paper),
+[data-family='aurora'] .band--ink,
+[data-family='aurora'] .band--blue,
+[data-family='aurora'] .band--dusk,
+[data-family='aurora'] .band--aurora,
+[data-family='aurora'] .cta-band:not(.cta-band--teal),
+[data-family='aurora'] .band--lagoon,
+[data-family='aurora'] .cta-band--teal {
+	--control-radius: var(--control-radius-md);
+	--control-top: color-mix(in oklab, var(--color-surface) 96%, transparent);
+	--control-bottom: color-mix(
+		in oklab,
+		var(--color-surface) 70%,
+		var(--color-accent-surface)
+	);
+	--control-border: var(--color-border-control);
+	--control-shadow:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0.25rem 0.75rem -0.45rem var(--aurora-shadow);
+	--control-top-hover: color-mix(
+		in oklab,
+		var(--color-surface) 85%,
+		var(--color-accent-surface)
+	);
+	--control-bottom-hover: color-mix(
+		in oklab,
+		var(--color-accent) 18%,
+		var(--color-surface)
+	);
+	--control-border-hover: var(--color-accent);
+	--control-fg-hover: var(--color-accent-hover);
+	--control-shadow-hover:
+		inset 0 1px 0 var(--aurora-glass-light),
+		0 0 0 3px color-mix(in oklab, var(--color-accent) 14%, transparent),
+		0 0.5rem 1rem -0.6rem var(--color-accent);
+	--surface-radius: var(--radius-lg);
+	--surface-radius-large: var(--radius-xl, 1rem);
+	--surface-edge: var(--aurora-glass-edge);
+	--surface-glass: color-mix(in oklab, var(--color-surface) 90%, transparent);
+	--surface-blur: blur(1rem) saturate(1.5);
+	--surface-light: inset 0 1px 0 var(--aurora-glass-light);
+	--surface-overlay-shadow: var(--surface-light), var(--shadow-overlay);
+	--surface-lift: 0 0.75rem 1.5rem -1rem var(--aurora-shadow);
+	--surface-hover-edge: color-mix(
+		in oklab,
+		var(--color-accent) 45%,
+		var(--color-border)
+	);
+	--surface-spot: radial-gradient(
+		18rem 12rem at 30% 0%,
+		color-mix(in oklab, var(--color-accent) 22%, transparent),
+		transparent 70%
+	);
+	--glass-fill: var(--ds-l, rgb(255 255 255 / 72%))
+		var(--ds-d, rgb(255 255 255 / 6%));
+	--glass-fill-hover: var(--ds-l, rgb(255 255 255 / 92%))
+		var(--ds-d, rgb(255 255 255 / 11%));
+	--glass-edge: var(--ds-l, rgb(16 28 63 / 20%))
+		var(--ds-d, rgb(255 255 255 / 18%));
+	--glass-lit: inset 0 1px 0 var(--ds-l, rgb(255 255 255 / 70%))
+		var(--ds-d, rgb(255 255 255 / 10%));
+	--glass-drop: 0 1px 2px var(--ds-l, rgb(16 28 63 / 10%))
+		var(--ds-d, rgb(0 0 0 / 45%));
+	--glass-hover-lift: 0 6px 14px -8px var(--ds-l, rgb(16 28 63 / 35%))
+		var(--ds-d, rgb(0 0 0 / 70%));
+	--glass-press: inset 0 2px 5px var(--ds-l, rgb(16 28 63 / 18%))
+		var(--ds-d, rgb(0 0 0 / 45%));
+	--glass-track: inset 0 1px 3px var(--ds-l, rgb(16 28 63 / 14%))
+		var(--ds-d, rgb(0 0 0 / 50%));
+	--glass-sheen: linear-gradient(
+		110deg,
+		transparent 30%,
+		rgb(255 255 255 / 38%) 50%,
+		transparent 70%
+	);
+	--glass-hatch: repeating-linear-gradient(
+		135deg,
+		transparent 0 6px,
+		var(--color-hatch) 6px 7px
+	);
+	--glass-halo: 0 0 0 4px
+		color-mix(in srgb, var(--color-accent) 10%, transparent);
+	--color-tint: color-mix(in srgb, var(--color-accent) 10%, transparent);
+	--color-tint-strong: color-mix(
+		in srgb,
+		var(--color-accent) 18%,
+		transparent
+	);
+	--color-tint-edge: color-mix(in srgb, var(--color-accent) 55%, transparent);
+	--color-placeholder: color-mix(
+		in srgb,
+		var(--color-text-muted) 62%,
+		transparent
+	);
+	--color-placeholder-focus: color-mix(
+		in srgb,
+		var(--color-text-muted) 38%,
+		transparent
+	);
+	--aurora-pink: var(--ds-l, #e86bb4) var(--ds-d, #f27cc0);
+	--aurora-gradient: linear-gradient(
+		120deg,
+		var(--color-accent),
+		var(--aurora-teal) 55%,
+		var(--aurora-pink)
+	);
+	--focus-ring: 0 0 0 3px
+		color-mix(in srgb, var(--color-focus-ring) 35%, transparent);
+	--action-fill: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--color-action) 80%, var(--palette-white)),
+		var(--color-action)
+	);
+	--action-fill-hover: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--color-action) 70%, var(--palette-white)),
+		var(--color-action-hover)
+	);
+	--action-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 32%),
+		0 6px 16px -6px color-mix(in srgb, var(--color-action) 75%, transparent);
+	--action-shadow-hover:
+		inset 0 1px 0 rgb(255 255 255 / 36%),
+		0 12px 24px -8px
+			color-mix(in srgb, var(--color-action) 85%, transparent);
+	--action-shadow-press:
+		inset 0 2px 4px rgb(0 0 0 / 25%),
+		0 2px 6px -2px color-mix(in srgb, var(--color-action) 60%, transparent);
+	--action-shadow-small:
+		inset 0 1px 0 rgb(255 255 255 / 30%),
+		0 3px 8px -3px color-mix(in srgb, var(--color-action) 70%, transparent);
+	--danger-fill: linear-gradient(
+		180deg,
+		color-mix(
+			in srgb,
+			var(--color-action-danger) 80%,
+			var(--palette-white)
+		),
+		var(--color-action-danger)
+	);
+	--danger-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 28%),
+		0 6px 16px -6px
+			color-mix(in srgb, var(--color-action-danger) 70%, transparent);
+	--thumb-fill: var(--palette-white);
+	--thumb-shadow: 0 1px 3px var(--ds-l, rgb(16 28 63 / 35%))
+		var(--ds-d, rgb(0 0 0 / 60%));
+	--panel-bg: color-mix(in srgb, var(--color-surface) 84%, transparent);
+	--panel-shadow:
+		0 18px 40px -14px var(--ds-l, rgb(16 28 63 / 40%))
+			var(--ds-d, rgb(0 0 0 / 70%)),
+		var(--glass-lit);
+	--panel-footer: color-mix(
+		in srgb,
+		var(--color-surface-sunken) 55%,
+		transparent
+	);
+	--glass-tooltip: var(--ds-l, rgb(16 28 63 / 92%))
+		var(--ds-d, rgb(32 38 52 / 94%));
+	--glass-tooltip-edge: rgb(255 255 255 / 12%);
+	--glass-tooltip-fg: var(--palette-white);
+	--glass-tooltip-shadow: 0 8px 20px -6px var(--ds-l, rgb(16 28 63 / 55%))
+		var(--ds-d, rgb(0 0 0 / 70%));
+}
+
+/*
  * Codex wears the same glass and the same roles, with its own light: violet and indigo with a touch of teal where the docs are blue,
  * teal and pink. The wash and the glow swap on any page that holds the codex landing, so nothing else has to know.
  */
@@ -369,4 +541,103 @@
 	--control-shadow-hover:
 		inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 3px rgb(97 162 255 / 14%),
 		0 0.5rem 1rem -0.6rem #61a2ff;
+}
+
+/* ===== Lifecycle tones (applies-to badges and popover timelines) =====
+ * One tone per applies_to lifecycle class. Aurora tunes them for the lifecycle word, which is text on a glass pill, so each clears
+ * contrast on a light and a dark page. A family that declares none falls back to the success, warning and danger roles in the component. */
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme] {
+	--lifecycle-ga: var(--ds-l, #007a76) var(--ds-d, #48efcf);
+	--lifecycle-preview: var(--ds-l, #a35a00) var(--ds-d, #ffb454);
+	--lifecycle-beta: var(--lifecycle-preview);
+	--lifecycle-experimental: var(--lifecycle-preview);
+	--lifecycle-planned: var(--lifecycle-preview);
+	--lifecycle-development: var(--lifecycle-preview);
+	--lifecycle-deprecated: var(--ds-l, #bd271e) var(--ds-d, #ff7e77);
+	--lifecycle-removed: var(--lifecycle-deprecated);
+	--lifecycle-discontinued: var(--lifecycle-deprecated);
+	--lifecycle-unavailable: var(--color-text-muted);
+}
+/* ===== end lifecycle tones ===== */
+
+/*
+ * Landing effects: the colours, glass and lines the landing pages (home, directory, Codex, API catalog) are built from. They are
+ * roles like the rest, so another page can use them: --glass-* is the frosted surface (a header, a card, a pill), --fx-blob-* the
+ * colours of the moving aurora, --fx-tone-* the cycle of section tones a row or tile takes, --fx-lines the large contour lines.
+ * patterns/landing-fx.css reads these and draws the effects.
+ */
+:root[data-family='aurora'] {
+	--fx-blob-1: var(--ds-l, rgb(11 100 221 / 40%))
+		var(--ds-d, rgb(36 118 240 / 42%));
+	--fx-blob-2: var(--ds-l, rgb(2 188 183 / 34%))
+		var(--ds-d, rgb(2 188 183 / 30%));
+	--fx-blob-3: var(--ds-l, rgb(221 11 106 / 16%))
+		var(--ds-d, rgb(240 36 128 / 20%));
+	--fx-blob-4: var(--ds-l, rgb(115 29 207 / 20%))
+		var(--ds-d, rgb(138 92 255 / 26%));
+	--fx-ribbon: conic-gradient(
+		from 0deg,
+		transparent 0 14%,
+		rgb(54 182 255 / 48%) 24%,
+		rgb(46 230 197 / 42%) 34%,
+		transparent 46%,
+		rgb(240 78 152 / 34%) 62%,
+		rgb(122 92 255 / 40%) 74%,
+		transparent 86%
+	);
+	--fx-ribbon-opacity: 0.75;
+	--fx-lines: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201600%20720%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%221.1%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230b64dd%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2302bcb7%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23dd0b6a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M-100%20120%20C%20250%2060%2C%20500%20180%2C%20800%20120%20S%201350%2036%2C%201700%20140%22%20/%3E%3Cpath%20d%3D%22M-100%20158%20C%20250%2092%2C%20500%20224%2C%20800%20158%20S%201350%2065%2C%201700%20178%22%20/%3E%3Cpath%20d%3D%22M-100%20196%20C%20250%20124%2C%20500%20268%2C%20800%20196%20S%201350%2095%2C%201700%20216%22%20/%3E%3Cpath%20d%3D%22M-100%20234%20C%20250%20156%2C%20500%20312%2C%20800%20234%20S%201350%20124%2C%201700%20254%22%20/%3E%3Cpath%20d%3D%22M-100%20272%20C%20250%20188%2C%20500%20356%2C%20800%20272%20S%201350%20154%2C%201700%20292%22%20/%3E%3Cpath%20d%3D%22M-100%20310%20C%20250%20220%2C%20500%20400%2C%20800%20310%20S%201350%20184%2C%201700%20330%22%20/%3E%3Cpath%20d%3D%22M-100%20348%20C%20250%20252%2C%20500%20444%2C%20800%20348%20S%201350%20213%2C%201700%20368%22%20/%3E%3Cpath%20d%3D%22M-100%20386%20C%20250%20284%2C%20500%20488%2C%20800%20386%20S%201350%20243%2C%201700%20406%22%20/%3E%3Cpath%20d%3D%22M-100%20424%20C%20250%20316%2C%20500%20532%2C%20800%20424%20S%201350%20272%2C%201700%20444%22%20/%3E%3Cpath%20d%3D%22M-100%20462%20C%20250%20348%2C%20500%20576%2C%20800%20462%20S%201350%20302%2C%201700%20482%22%20/%3E%3Cpath%20d%3D%22M-100%20500%20C%20250%20380%2C%20500%20620%2C%20800%20500%20S%201350%20332%2C%201700%20520%22%20/%3E%3Cpath%20d%3D%22M-100%20538%20C%20250%20412%2C%20500%20664%2C%20800%20538%20S%201350%20361%2C%201700%20558%22%20/%3E%3Cpath%20d%3D%22M-100%20576%20C%20250%20444%2C%20500%20708%2C%20800%20576%20S%201350%20391%2C%201700%20596%22%20/%3E%3Cpath%20d%3D%22M-100%20614%20C%20250%20476%2C%20500%20752%2C%20800%20614%20S%201350%20420%2C%201700%20634%22%20/%3E%3C/svg%3E');
+	--fx-lines-opacity: var(--ds-l, 0.32) var(--ds-d, 0.42);
+	--fx-tone-1: var(--ds-l, #0b64dd) var(--ds-d, #61a2ff);
+	--fx-tone-2: var(--ds-l, #0e9f8f) var(--ds-d, #2dd4bf);
+	--fx-tone-3: var(--ds-l, #dd0b6a) var(--ds-d, #f04e98);
+	--fx-tone-4: var(--ds-l, #7a5cff) var(--ds-d, #a58bff);
+	--fx-tone-5: var(--ds-l, #d98a00) var(--ds-d, #f5b73d);
+	--fx-tone-6: var(--ds-l, #e7664c) var(--ds-d, #ff8a6e);
+	--landing-glass-fill: var(--ds-l, rgb(255 255 255 / 46%))
+		var(--ds-d, rgb(255 255 255 / 6%));
+	--landing-glass-fill-hi: var(--ds-l, rgb(255 255 255 / 66%))
+		var(--ds-d, rgb(255 255 255 / 11%));
+	--landing-glass-edge: var(--ds-l, rgb(255 255 255 / 70%))
+		var(--ds-d, rgb(255 255 255 / 20%));
+	--landing-glass-line: var(--ds-l, rgb(16 28 63 / 12%))
+		var(--ds-d, rgb(255 255 255 / 10%));
+	--landing-glass-shadow: var(--ds-l, 0 18px 40px -22px rgb(16 28 63 / 45%))
+		var(--ds-d, 0 18px 40px -22px rgb(0 0 0 / 70%));
+	--landing-glass-shadow-bar: var(
+			--ds-l,
+			0 10px 30px -18px rgb(16 28 63 / 35%)
+		)
+		var(--ds-d, 0 10px 30px -18px rgb(0 0 0 / 60%));
+	--landing-glass-shadow-icon: var(
+			--ds-l,
+			0 6px 14px -8px rgb(16 28 63 / 40%)
+		)
+		var(--ds-d, 0 6px 14px -8px rgb(0 0 0 / 60%));
+}
+
+/* Codex is lit violet and indigo with a touch of teal where the docs are blue, teal and pink. */
+:root[data-family='aurora']:has(.codex-landing) {
+	--fx-blob-1: var(--ds-l, rgb(115 29 207 / 34%))
+		var(--ds-d, rgb(138 92 255 / 38%));
+	--fx-blob-2: var(--ds-l, rgb(23 80 186 / 32%))
+		var(--ds-d, rgb(60 110 240 / 34%));
+	--fx-blob-3: var(--ds-l, rgb(2 188 183 / 20%))
+		var(--ds-d, rgb(2 188 183 / 20%));
+	--fx-blob-4: var(--ds-l, rgb(221 11 106 / 12%))
+		var(--ds-d, rgb(240 36 128 / 18%));
+}
+
+/*
+ * Section tones (rail head): the colour a docs section is known by. The rail head reads one of these as --rail-tone; a family without
+ * them falls back to the accent. Light values are deep enough for a tile that carries white, dark values are the bright ones.
+ */
+:root[data-family='aurora'] {
+	--section-tone-default: var(--ds-l, #0b64dd) var(--ds-d, #61a2ff);
+	--section-tone-guides: var(--ds-l, #0f8f84) var(--ds-d, #3cc9b8);
+	--section-tone-reference: var(--ds-l, #0b64dd) var(--ds-d, #61a2ff);
+	--section-tone-troubleshoot: var(--ds-l, #b36b00) var(--ds-d, #f5a623);
+	--section-tone-release-notes: var(--ds-l, #dd0b6a) var(--ds-d, #f04e98);
+	--section-tone-apis: var(--ds-l, #00a39a) var(--ds-d, #2fd1c6);
 }

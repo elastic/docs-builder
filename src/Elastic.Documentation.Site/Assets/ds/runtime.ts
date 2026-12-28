@@ -20,6 +20,7 @@ import { initSmoothScroll } from '../smooth-scroll'
 import { initTable } from '../table'
 import { initTooltips } from '../tooltip'
 import { initCodeLines } from './code-lines'
+import { initNavSwap } from './nav-swap'
 import 'htmx-ext-head-support'
 import 'htmx-ext-preload'
 import 'htmx.org'
@@ -67,3 +68,4 @@ bindModalEscape()
 initFloating()
 initTooltips()
 bindHtmxHooks()
+initNavSwap()

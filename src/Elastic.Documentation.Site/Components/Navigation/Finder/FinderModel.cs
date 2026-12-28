@@ -20,6 +20,13 @@ public enum FinderState
 /// <param name="Route">The route of an API operation; null for a page.</param>
 public sealed record FinderResult(string Path, string Title, HttpVerb? Method = null, string? Route = null, bool Selected = false);
 
+/// <summary>Where a finder asks. <see cref="Navigation" /> is the navigation search, narrowed by <see cref="FinderModel.Type" />; <see cref="Site" /> is the docs search across the whole site, which an isolated build answers from its own index.</summary>
+public enum FinderSource
+{
+	Navigation,
+	Site
+}
+
 public sealed record FinderModel
 {
 	/// <summary>Prefix for ids, so a second finder on one page never shares an id.</summary>
@@ -30,6 +37,8 @@ public sealed record FinderModel
 
 	/// <summary>What the finder searches: <c>api</c>, <c>docs</c> or <c>all</c>. Sent to the navigation search as its type filter.</summary>
 	public string Type { get; init; } = "api";
+
+	public FinderSource Source { get; init; } = FinderSource.Navigation;
 
 	/// <summary>The key that focuses the field, shown at its end and wired by the script.</summary>
 	public IReadOnlyList<string> Shortcut { get; init; } = ["/"];

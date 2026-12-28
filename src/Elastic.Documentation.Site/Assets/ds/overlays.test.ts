@@ -24,32 +24,65 @@ describe('flyout', () => {
         document.body.innerHTML =
             '<button data-flyout-open="f" hidden>Open</button><dialog id="f"><p>x</p></dialog>'
         const dialog = document.getElementById('f') as HTMLDialogElement
+        dialog.show = vi.fn(function (this: HTMLDialogElement) {
+            this.setAttribute('open', '')
+        })
         dialog.showModal = vi.fn()
-        dialog.close = vi.fn()
+        dialog.close = vi.fn(function (this: HTMLDialogElement) {
+            this.removeAttribute('open')
+            this.dispatchEvent(new Event('close'))
+        })
         initFlyouts()
     })
 
-    it('reveals the trigger and opens the dialog', () => {
+    it('reveals the trigger and docks the panel without a modal', () => {
         const trigger =
             document.querySelector<HTMLButtonElement>('[data-flyout-open]')!
         expect(trigger.hidden).toBe(false)
 
         trigger.click()
 
-        expect(
-            (document.getElementById('f') as HTMLDialogElement).showModal
-        ).toHaveBeenCalled()
+        const dialog = document.getElementById('f') as HTMLDialogElement
+        expect(dialog.show).toHaveBeenCalled()
+        expect(dialog.showModal).not.toHaveBeenCalled()
     })
 
-    it('closes on a click on the backdrop only', () => {
+    it('stays open for a click on itself or on the page', () => {
         const dialog = document.getElementById('f') as HTMLDialogElement
-        dialog
-            .querySelector('p')!
-            .dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        expect(dialog.close).not.toHaveBeenCalled()
+        document.querySelector<HTMLButtonElement>('[data-flyout-open]')!.click()
 
         dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        expect(dialog.close).toHaveBeenCalled()
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+
+        expect(dialog.close).not.toHaveBeenCalled()
+    })
+
+    it('closes on Escape from inside and returns focus to the trigger', () => {
+        const dialog = document.getElementById('f') as HTMLDialogElement
+        const trigger =
+            document.querySelector<HTMLButtonElement>('[data-flyout-open]')!
+        trigger.click()
+
+        dialog
+            .querySelector('p')!
+            .dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+            )
+
+        expect(dialog.hasAttribute('open')).toBe(false)
+        expect(document.activeElement).toBe(trigger)
+    })
+
+    it('leaves focus where the reader put it outside after a close', () => {
+        const dialog = document.getElementById('f') as HTMLDialogElement
+        document.querySelector<HTMLButtonElement>('[data-flyout-open]')!.click()
+        const elsewhere = document.createElement('input')
+        document.body.append(elsewhere)
+        elsewhere.focus()
+
+        dialog.close()
+
+        expect(document.activeElement).toBe(elsewhere)
     })
 
     it('leaves a trigger hidden when its dialog is missing', () => {

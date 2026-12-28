@@ -19,7 +19,7 @@
 				<span class="applies-popover__availability" role="list">
 					@foreach (var item in inlineContent.Availability)
 					{
-						<span class="applies-popover__item" role="listitem">
+						<span class="@item.CssClass" role="listitem">
 							<span class="applies-popover__item-name">@item.Text</span>
 							@if (item.LifecycleDescription is { Length: > 0 } itemDescription)
 							{
@@ -60,14 +60,14 @@ else if (Model.Interactive && Model.Popover is { } content)
 						<li>
 							@if (item.LifecycleDescription is { Length: > 0 } lifecycleDescription)
 							{
-								<details class="applies-popover__item">
+								<details class="@item.CssClass">
 									<summary>@item.Text</summary>
 									<p>@lifecycleDescription</p>
 								</details>
 							}
 							else
 							{
-								<span>@item.Text</span>
+								<span class="@item.CssClass">@item.Text</span>
 							}
 						</li>
 					}

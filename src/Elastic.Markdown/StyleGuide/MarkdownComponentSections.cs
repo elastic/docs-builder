@@ -4,6 +4,7 @@
 
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.Components.Admonition;
+using Elastic.Markdown.Components.AppliesSwitch;
 using Elastic.Markdown.Components.ButtonGroup;
 using Elastic.Markdown.Components.CodeBlock;
 using Elastic.Markdown.Components.Disclosure;
@@ -28,6 +29,7 @@ public static class MarkdownComponentSections
 			DisclosureExamples.Disclosures,
 			StepperExamples.Steppers,
 			TabsExamples.Tabs,
+			AppliesSwitchExamples.Switches,
 			ButtonDirectiveExamples.Buttons,
 			CodeBlockExamples.CodeBlocks,
 			ProseExamples.Articles,

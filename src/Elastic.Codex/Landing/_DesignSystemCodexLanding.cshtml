@@ -1,6 +1,7 @@
 @inherits RazorSlice<Elastic.Codex.Landing.CodexLandingContent>
 @using Elastic.Codex.Landing
 @using Elastic.Documentation.Site.Components.Primitives.Icon
+@using Elastic.Documentation.Site.Components.Navigation.Finder
 @using Elastic.Documentation.Site.Components.Primitives.Kbd
 @using Elastic.Documentation.Site.Components.Chrome.ThemeSwitch
 <section id="elastic-docs-v3" class="codex-landing codex-root-landing">
@@ -17,11 +18,7 @@
 			<h1 class="codex-hero__title">@Model.Title</h1>
 			<p class="codex-hero__lead">Elastic's internal documentation platform. Discover docs, best practices, and resources across all teams and organizations.</p>
 			<div class="codex-ask">
-				<button class="codex-ask__search" type="button" data-search-open hidden>
-					@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
-					<span class="codex-ask__placeholder">Search</span>
-					@await RenderPartialAsync(_Kbd.Create(new KbdModel { Keys = ["Ctrl", "K"] }))
-				</button>
+				<div class="codex-ask__finder">@await RenderPartialAsync(_Finder.Create(new FinderModel { Id = "codex-finder", Large = true, Source = FinderSource.Site, Type = "all", Label = "Search the documentation", Placeholder = "Search" }))</div>
 				<span class="codex-ask__or" aria-hidden="true">or</span>
 				<button class="btn btn--cta codex-ask__ai" type="button" data-ask-ai-open="ask-ai" hidden>@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "sparkles", Size = IconSize.Small }))<span>Ask AI</span></button>
 			</div>

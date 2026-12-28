@@ -1,5 +1,16 @@
 import { initFinders, queryFinder } from './finder'
 
+vi.mock('../config', () => ({
+    config: {
+        buildType: 'assembler',
+        apiBasePath: '/docs/_api',
+        rootPath: '/docs',
+    },
+}))
+vi.mock('../web-components/ModalSearch/pagefind', () => ({
+    searchPagefind: vi.fn(),
+}))
+
 const answer = {
     results: [
         {
@@ -138,5 +149,69 @@ describe('initFinders', () => {
         expect(
             document.querySelector('[data-finder-status]')!.textContent
         ).toBe('No results.')
+    })
+    it('leaves the "/" key to the one binding in search.ts', () => {
+        const input = document.querySelector<HTMLInputElement>(
+            '[data-finder-input]'
+        )!
+        Object.defineProperty(input, 'offsetParent', {
+            get: () => document.body,
+        })
+
+        document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: '/', bubbles: true })
+        )
+
+        expect(document.activeElement).not.toBe(input)
+    })
+})
+
+describe('the docs search source', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        document.body.innerHTML = `
+<div data-finder data-finder-type="all" data-finder-source="site">
+  <div class="finder__field"><input data-finder-input disabled></div>
+  <div data-finder-panel>
+    <p data-finder-status></p>
+    <ol id="d-results" data-finder-results></ol>
+    <template data-finder-result>
+      <li><a href="#"><span data-finder-path></span><span data-finder-title></span>
+        <span data-finder-route hidden><span data-finder-method></span><code data-finder-route-path></code></span></a>
+        <span data-finder-go></span></li>
+    </template>
+  </div>
+</div>`
+        const panel = document.querySelector<HTMLElement>(
+            '[data-finder-panel]'
+        )!
+        panel.showPopover = () => undefined
+        panel.hidePopover = () => undefined
+        Element.prototype.scrollIntoView = vi.fn()
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+    })
+
+    it('asks the whole-site search and shows the full breadcrumb of a result', async () => {
+        history.pushState({}, '', '/docs/get-started')
+        const fetchMock = respond(answer)
+        initFinders()
+        const input = document.querySelector<HTMLInputElement>(
+            '[data-finder-input]'
+        )!
+        input.value = 'create'
+        input.dispatchEvent(new Event('input'))
+        await vi.advanceTimersByTimeAsync(300)
+
+        const url = String((fetchMock.mock.calls[0] as unknown[])[0])
+        expect(url).toContain('/v1/navigation-search?q=create')
+        expect(url).not.toContain('type=')
+        const first = document.querySelector('[data-finder-results] li')!
+        expect(first.querySelector('[data-finder-path]')!.textContent).toBe(
+            'Docs / APIs'
+        )
     })
 })

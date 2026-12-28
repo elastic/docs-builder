@@ -6,7 +6,7 @@
 	{
 		<label class="segmented__option">
 			<input class="segmented__input" type="radio" name="@Model.Name" value="@option.Value"@(option.Selected ? new HtmlString(" checked") : HtmlString.Empty)>
-			<span class="segmented__label">@option.Label@if (option.Count is { } count){<span class="segmented__count">@count</span>}</span>
+			<span class="segmented__label">@if (option.Icon is { } icon){@await RenderPartialAsync(_Icon.Create(new IconModel { Name = icon, Size = IconSize.Small }))<span>@option.Label</span>}else{@option.Label}@if (option.Count is { } count){<span class="segmented__count">@count</span>}</span>
 		</label>
 	}
 </fieldset>

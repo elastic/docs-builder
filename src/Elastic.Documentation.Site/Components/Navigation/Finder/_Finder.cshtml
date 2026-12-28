@@ -1,7 +1,7 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.Finder.FinderModel>
 @* A search field with its results beside it, for a search that stays on the page: the API sidebar and the API landing page. Needs the search service, so the live
    control stays inert until the script finds it; a specimen of a state is drawn open and carries no script hooks. *@
-<div class="finder@(Model.Large ? " finder--lg" : "")@(Model.Live ? "" : " finder--static")" @(Model.Live ? new HtmlString($"data-finder data-finder-type=\"{Model.Type}\"") : HtmlString.Empty)>
+<div class="finder@(Model.Large ? " finder--lg" : "")@(Model.Live ? "" : " finder--static")" @(Model.Live ? new HtmlString($"data-finder data-finder-type=\"{Model.Type}\"{(Model.Source is FinderSource.Site ? " data-finder-source=\"site\"" : "")}") : HtmlString.Empty)>
 	<div class="finder__field" role="search">
 		@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Small }))
 		<input class="finder__input" type="search" @(Model.Live ? new HtmlString("data-finder-input disabled") : HtmlString.Empty) role="combobox" aria-expanded="@(Model.Live ? "false" : "true")" aria-controls="@(Model.Id)-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="@Model.Placeholder" aria-label="@Model.Label"@(Model.Query.Length > 0 ? new HtmlString($" value=\"{System.Net.WebUtility.HtmlEncode(Model.Query)}\"") : HtmlString.Empty)>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Documentation.Site.Components.Navigation.NavTree;
+using Elastic.Documentation.Site.Components.Navigation.RailHead;
 using Elastic.Documentation.Site.Navigation;
 
 namespace Elastic.Documentation.Site.Components.Navigation.NavSide;
@@ -79,11 +80,19 @@ public static class NavSideExamples
 
 	public static ComponentSection Sidebars { get; } = new(
 		"Sidebar navigation",
-		"A server-rendered tree. Folders expand with a native checkbox, so they work without JavaScript; a small enhancement marks the current page, opens its ancestors and remembers what you expanded. An island link opens a section as its own tree, with back links and the section's title.",
+		"A server-rendered tree. Folders expand with a native checkbox, so they work without JavaScript; a small enhancement marks the current page, opens its ancestors and remembers what you expanded. An island link opens a section as its own tree; the rail head above it names the section and the levels it sits in.",
 		"nav-side",
 		[
-			ComponentExample.Of("Top level, without an island", _NavSide.Create, new NavSideModel { Navigation = TopLevel }),
-			ComponentExample.Of("Inside an island", _NavSide.Create, new NavSideModel { Navigation = Navigation })
+			ComponentExample.Of(
+				"Top level, without an island",
+				_NavSide.Create,
+				new NavSideModel { Navigation = TopLevel, Head = RailHeads.FromNavigation(TopLevel) with { Id = "rail-head-top" } }
+			),
+			ComponentExample.Of(
+				"Inside an island",
+				_NavSide.Create,
+				new NavSideModel { Navigation = Navigation, Head = RailHeads.FromNavigation(Navigation) with { Id = "rail-head-island" } }
+			)
 		]
 	);
 }

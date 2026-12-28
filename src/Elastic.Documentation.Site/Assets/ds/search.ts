@@ -1,5 +1,7 @@
-// The search dialog. A <dialog> gives focus handling, Escape and the backdrop; this module opens it, queries the right backend
-// and draws results from a server-provided <template>. Hooks are data attributes, never styling classes.
+// Search for the docs. No search UI of ours is modal: on a site with the elastic.co masthead, Ctrl+K and every search button hand
+// off to the masthead's site search, and the inline finder (ds/finder.ts) is the docs search everywhere else. This module holds
+// the shared pieces: the docs search query, the result drawing, and the single place that decides where a search request goes.
+// Hooks are data attributes, never styling classes.
 import { apiPageSearchParams } from '../api-tree'
 import { config } from '../config'
 import { searchPagefind } from '../web-components/ModalSearch/pagefind'
@@ -23,8 +25,6 @@ export interface SearchResult {
     parents: Array<{ url: string; title: string }>
     deprecated?: boolean
 }
-
-const debounceMs = 300
 
 export async function querySearch(
     term: string,
@@ -111,146 +111,9 @@ export function drawResults(
     })
 }
 
-class SearchDialog {
-    private readonly input: HTMLInputElement
-    private readonly status: HTMLElement
-    private readonly list: HTMLElement
-    private readonly template: HTMLTemplateElement
-    private timer = 0
-    private controller: AbortController | null = null
-    private active = -1
+const siteSearchTrigger = '#elastic-nav [data-testid="search-trigger"]'
 
-    constructor(private readonly dialog: HTMLDialogElement) {
-        this.input = dialog.querySelector<HTMLInputElement>(
-            '[data-search-input]'
-        )!
-        this.status = dialog.querySelector<HTMLElement>('[data-search-status]')!
-        this.list = dialog.querySelector<HTMLElement>('[data-search-results]')!
-        this.template = dialog.querySelector<HTMLTemplateElement>(
-            'template[data-search-result]'
-        )!
-
-        this.input.addEventListener('input', () => this.schedule())
-        this.input.addEventListener('keydown', (event) => this.keydown(event))
-        // A click on the backdrop lands on the dialog element itself.
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) dialog.close()
-        })
-        dialog.addEventListener('close', () => this.reset())
-        // Following a result closes the dialog; the page swap then replaces the page behind it.
-        this.list.addEventListener('click', (event) => {
-            if ((event.target as Element).closest('a')) dialog.close()
-        })
-    }
-
-    open() {
-        if (!this.dialog.open) this.dialog.showModal()
-        this.input.focus()
-        this.input.select()
-    }
-
-    private reset() {
-        window.clearTimeout(this.timer)
-        this.controller?.abort()
-        this.input.value = ''
-        this.list.replaceChildren()
-        this.input.setAttribute('aria-expanded', 'false')
-        this.status.textContent = 'Type to search.'
-        this.loading(false)
-        this.active = -1
-    }
-
-    private schedule() {
-        window.clearTimeout(this.timer)
-        const term = this.input.value.trim()
-        if (!term) {
-            this.list.replaceChildren()
-            this.status.textContent = 'Type to search.'
-            this.input.setAttribute('aria-expanded', 'false')
-            return
-        }
-        this.timer = window.setTimeout(() => void this.run(term), debounceMs)
-    }
-
-    private async run(term: string) {
-        this.controller?.abort()
-        this.controller = new AbortController()
-        this.status.textContent = 'Searching…'
-        this.loading(true)
-        try {
-            const results = await querySearch(term, this.controller.signal)
-            if (this.input.value.trim() !== term) return
-            this.loading(false)
-            this.render(results)
-        } catch (error) {
-            if ((error as Error).name === 'AbortError') return
-            this.loading(false)
-            this.list.replaceChildren()
-            this.status.textContent = 'Search is unavailable right now.'
-        }
-    }
-
-    // The loading bar is a single accent bar under the field; it is absent from the markup of a page without script.
-    private loading(on: boolean) {
-        const bar = this.dialog.querySelector<HTMLElement>(
-            '[data-search-loading]'
-        )
-        if (bar) bar.hidden = !on
-    }
-
-    private render(results: SearchResult[]) {
-        this.active = -1
-        this.input.setAttribute('aria-expanded', String(results.length > 0))
-        this.status.textContent =
-            results.length === 0
-                ? 'No results.'
-                : `${results.length} ${results.length === 1 ? 'result' : 'results'}.`
-
-        drawResults(this.list, this.template, results, {
-            groupClass: 'search-dialog__group',
-            idPrefix: 'search-result',
-        })
-        if (results.length > 0) this.move(0)
-    }
-
-    private items(): HTMLElement[] {
-        return Array.from(
-            this.list.querySelectorAll<HTMLElement>('[role="option"]')
-        )
-    }
-
-    private move(index: number) {
-        const items = this.items()
-        if (items.length === 0) return
-        this.active = (index + items.length) % items.length
-        items.forEach((item, i) =>
-            item.setAttribute('aria-selected', String(i === this.active))
-        )
-        this.input.setAttribute('aria-activedescendant', items[this.active].id)
-        items[this.active].scrollIntoView?.({ block: 'nearest' })
-    }
-
-    private keydown(event: KeyboardEvent) {
-        if (event.key === 'ArrowDown') {
-            event.preventDefault()
-            this.move(this.active + 1)
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault()
-            this.move(this.active - 1)
-        } else if (event.key === 'Enter') {
-            const link =
-                this.items()[this.active]?.querySelector<HTMLAnchorElement>('a')
-            if (link) {
-                event.preventDefault()
-                link.click()
-            }
-        }
-    }
-}
-
-// The dialog lives in the swapped page content, so a new page brings a new dialog element and needs a new controller.
-let current: { element: HTMLDialogElement; controller: SearchDialog } | null =
-    null
+type SiteSearchElement = HTMLElement & { openSearch?: () => void }
 
 function isTyping(target: EventTarget | null): boolean {
     return (
@@ -260,20 +123,50 @@ function isTyping(target: EventTarget | null): boolean {
     )
 }
 
-function controllerFor(dialog: HTMLDialogElement): SearchDialog {
-    if (current?.element !== dialog) {
-        current = { element: dialog, controller: new SearchDialog(dialog) }
-    }
-    return current.controller
+// A site with the elastic.co masthead has the masthead's search: it listens for Ctrl+K itself and opens from its search button.
+export function hasSiteSearch(): boolean {
+    return document.getElementById('elastic-nav') !== null
 }
 
-export function initSearch(scope: ParentNode = document) {
-    const dialog = document.querySelector<HTMLDialogElement>(
-        'dialog[data-search-dialog]'
+// Hands a search request to the masthead's site search. False when it is not there (yet), so the caller can search inline.
+export function openSiteSearch(): boolean {
+    const element = document.querySelector<SiteSearchElement>(
+        'elastic-website-search'
     )
-    if (!dialog || typeof dialog.showModal !== 'function') return
+    if (typeof element?.openSearch === 'function') {
+        element.openSearch()
+        return true
+    }
+    const trigger = document.querySelector<HTMLElement>(siteSearchTrigger)
+    if (!trigger) return false
+    trigger.click()
+    return true
+}
 
-    const controller = controllerFor(dialog)
+// The inline docs search: the first visible finder that searches the whole site, else the first visible finder.
+export function focusInlineSearch(): boolean {
+    const inputs = Array.from(
+        document.querySelectorAll<HTMLInputElement>('[data-finder-input]')
+    ).filter((input) => !input.disabled && input.offsetParent !== null)
+    const input =
+        inputs.find(
+            (candidate) =>
+                candidate.closest<HTMLElement>('[data-finder]')?.dataset
+                    .finderSource === 'site'
+        ) ?? inputs[0]
+    if (!input) return false
+    input.focus()
+    input.select()
+    return true
+}
+
+// Anything that asks for a search: the masthead's site search where there is one, the inline field otherwise.
+export function requestSearch(): boolean {
+    return (hasSiteSearch() && openSiteSearch()) || focusInlineSearch()
+}
+
+// A search button on a page, such as the 404 page's. It is hidden until script can act on it.
+export function initSearch(scope: ParentNode = document) {
     scope
         .querySelectorAll<HTMLElement>(
             '[data-search-open]:not([data-search-bound])'
@@ -281,27 +174,28 @@ export function initSearch(scope: ParentNode = document) {
         .forEach((trigger) => {
             trigger.dataset.searchBound = ''
             trigger.hidden = false
-            trigger.addEventListener('click', () => controller.open())
+            trigger.addEventListener('click', () => requestSearch())
         })
 }
 
 let shortcutBound = false
+
+// The one owner of the search keys. "/" focuses the inline field unless a field already has the keys. Ctrl+K is the masthead's
+// where there is one (it listens itself, so this stays out of its way) and the inline field's everywhere else.
 export function bindSearchShortcut() {
     if (shortcutBound) return
     shortcutBound = true
     document.addEventListener('keydown', (event) => {
-        const opensWithModifier =
-            (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+        if (event.defaultPrevented) return
+        const modifier = event.metaKey || event.ctrlKey
+        const opensWithModifier = modifier && event.key.toLowerCase() === 'k'
         const opensWithSlash =
-            event.key === '/' && !isTyping(event.composedPath()[0])
+            event.key === '/' &&
+            !modifier &&
+            !event.altKey &&
+            !isTyping(event.composedPath()[0])
         if (!opensWithModifier && !opensWithSlash) return
-
-        const dialog = document.querySelector<HTMLDialogElement>(
-            'dialog[data-search-dialog]'
-        )
-        if (!dialog || typeof dialog.showModal !== 'function') return
-
-        event.preventDefault()
-        controllerFor(dialog).open()
+        if (opensWithModifier && hasSiteSearch()) return
+        if (focusInlineSearch()) event.preventDefault()
     })
 }

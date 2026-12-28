@@ -15,6 +15,7 @@
 @import './ds/tokens/primitives.css' layer(ds.tokens);
 @import './ds/tokens/art.css' layer(ds.tokens);
 @import './ds/tokens/scales.css' layer(ds.tokens);
+@import './ds/tokens/glyphs.css' layer(ds.tokens);
 @import './ds/themes/bold-minimal.css' layer(ds.theme);
 @import './ds/themes/surfaces.css' layer(ds.theme);
 @import './ds/themes/aurora.css' layer(ds.theme);
@@ -27,9 +28,9 @@
 @import '../Components/Primitives/Link/link.css' layer(ds.components);
 @import '../Components/Primitives/Badge/badge.css' layer(ds.components);
 @import '../Components/Primitives/Method/method.css' layer(ds.components);
-@import '../Components/Primitives/AppliesBadge/applies-badge.css'
-	layer(ds.components);
 @import '../Components/Primitives/Kbd/kbd.css' layer(ds.components);
+@import '../Components/Primitives/CopyButton/copy-button.css'
+	layer(ds.components);
 @import '../Components/Forms/TextField/text-field.css' layer(ds.components);
 @import '../Components/Forms/SelectField/select-field.css' layer(ds.components);
 @import '../Components/Forms/Check/check.css' layer(ds.components);
@@ -62,6 +63,7 @@
 	layer(ds.components);
 @import '../Components/Navigation/LinkMenu/link-menu.css' layer(ds.components);
 @import '../Components/Navigation/NavTree/nav-tree.css' layer(ds.components);
+@import '../Components/Navigation/RailHead/rail-head.css' layer(ds.components);
 @import '../Components/Navigation/NavSide/nav-side.css' layer(ds.components);
 @import '../Components/Navigation/Toc/toc.css' layer(ds.components);
 @import '../Components/Navigation/PageActions/page-actions.css'
@@ -76,12 +78,14 @@
 @import './ds/patterns/home.css' layer(ds.pages);
 @import './ds/patterns/codex.css' layer(ds.pages);
 @import './ds/patterns/aurora.css' layer(ds.pages);
+@import './ds/patterns/glass.css' layer(ds.pages);
+@import './ds/patterns/landing-fx.css' layer(ds.pages);
 @import './ds/patterns/elastic-nav.css';
 @import '../Components/Markdown/Prose/prose.css' layer(ds.components);
 @import '../Components/Primitives/AppliesPopover/applies-popover.css'
 	layer(ds.components);
 @import '../Components/Chrome/Feedback/feedback.css' layer(ds.components);
-@import '../Components/Overlays/SearchDialog/search-dialog.css'
+@import '../Components/Navigation/PageJumper/search-result.css'
 	layer(ds.components);
 @import '../Components/Navigation/DocsBar/docs-bar.css' layer(ds.components);
 @import '../Components/Markdown/VectorSizing/vector-sizing.css'

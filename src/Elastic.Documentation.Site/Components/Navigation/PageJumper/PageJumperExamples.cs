@@ -2,13 +2,11 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Documentation.Site.Components.Overlays.SearchDialog;
-
 namespace Elastic.Documentation.Site.Components.Navigation.PageJumper;
 
 public static class PageJumperExamples
 {
-	private static readonly SearchDialogResult[] Pages =
+	private static readonly PageJumperResult[] Pages =
 	[
 		new("Guides", "Elasticsearch / Search your data", "Hybrid search", string.Empty, Selected: true),
 		new("Guides", "Elasticsearch / Retrievers", "Reciprocal rank fusion", string.Empty),
@@ -24,17 +22,17 @@ public static class PageJumperExamples
 			ComponentExample.Of(
 				"Loading",
 				_PageJumper.Create,
-				new PageJumperModel { Id = "page-jumper-loading", State = SearchDialogState.Loading, Query = "hybrid sea" }
+				new PageJumperModel { Id = "page-jumper-loading", State = PageJumperState.Loading, Query = "hybrid sea" }
 			),
 			ComponentExample.Of(
 				"Results",
 				_PageJumper.Create,
-				new PageJumperModel { Id = "page-jumper-results", State = SearchDialogState.Results, Query = "hybrid", Results = Pages }
+				new PageJumperModel { Id = "page-jumper-results", State = PageJumperState.Results, Query = "hybrid", Results = Pages }
 			),
 			ComponentExample.Of(
 				"No results",
 				_PageJumper.Create,
-				new PageJumperModel { Id = "page-jumper-none", State = SearchDialogState.NoResults, Query = "hybrid sarch" }
+				new PageJumperModel { Id = "page-jumper-none", State = PageJumperState.NoResults, Query = "hybrid sarch" }
 			)
 		]
 	);

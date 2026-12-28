@@ -6,6 +6,7 @@
 		@(Model.Value is { } value ? new HtmlString($"value=\"{System.Net.WebUtility.HtmlEncode(value)}\"") : HtmlString.Empty)
 		@(Model.DescribedBy is { } describedBy ? new HtmlString($"aria-describedby=\"{describedBy}\"") : HtmlString.Empty)
 		@(Model.Error is not null ? new HtmlString("aria-invalid=\"true\"") : HtmlString.Empty)
+		@(Model.Error is null && Model.Warning is not null ? new HtmlString("data-validity=\"warning\"") : Model.Error is null && Model.Success is not null ? new HtmlString("data-validity=\"success\"") : HtmlString.Empty)
 		@(Model.Required ? new HtmlString("required") : HtmlString.Empty)
 		@(Model.Disabled ? new HtmlString("disabled") : HtmlString.Empty)>
 	@if (Model.Hint is { } hint)

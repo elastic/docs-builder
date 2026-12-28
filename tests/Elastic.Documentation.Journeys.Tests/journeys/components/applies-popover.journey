@@ -1,0 +1,32 @@
+# The applies-to badge opens its panel when the mouse rests on it or it takes focus, keeps it open on Enter, and Escape closes it.
+# It runs against the style guide's own state page for the badge, which always shows the design-system look.
+# @tags components
+# @requires build-type:isolated
+set viewport 1280 800
+open /style-guide/state/component/badges/applies-popover/with-details
+wait --load networkidle
+expect attr "[data-applies-trigger]" aria-expanded false
+expect --not visible "[data-applies-panel]"
+
+# Hover opens it after a short delay and Escape closes it.
+hover "[data-applies-trigger]"
+wait 700
+expect attr "[data-applies-trigger]" aria-expanded true
+expect visible "[data-applies-panel]"
+press Escape
+expect attr "[data-applies-trigger]" aria-expanded false
+expect --not visible "[data-applies-panel]"
+
+# Focus opens it at once, and Escape closes it with focus still on the badge.
+focus "[data-applies-trigger]"
+expect attr "[data-applies-trigger]" aria-expanded true
+expect visible "[data-applies-panel]"
+press Escape
+expect attr "[data-applies-trigger]" aria-expanded false
+
+# Enter pins it open and Enter again closes it.
+press Enter
+expect attr "[data-applies-trigger]" aria-expanded true
+expect visible "[data-applies-panel]"
+press Enter
+expect attr "[data-applies-trigger]" aria-expanded false

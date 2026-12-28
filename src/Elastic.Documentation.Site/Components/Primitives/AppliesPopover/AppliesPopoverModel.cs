@@ -6,7 +6,12 @@ using Microsoft.AspNetCore.Html;
 
 namespace Elastic.Documentation.Site.Components.Primitives.AppliesPopover;
 
-public sealed record AvailabilityItem(string Text, string? LifecycleDescription = null);
+/// <param name="LifecycleClass">The item's lifecycle as a short class name, such as <c>ga</c>; it colours the item's dot in the timeline.</param>
+public sealed record AvailabilityItem(string Text, string? LifecycleDescription = null, string? LifecycleClass = null)
+{
+	public string CssClass =>
+		LifecycleClass is { Length: > 0 } ? $"applies-popover__item applies-popover__item--{LifecycleClass}" : "applies-popover__item";
+}
 
 public sealed record AppliesPopoverContent
 {

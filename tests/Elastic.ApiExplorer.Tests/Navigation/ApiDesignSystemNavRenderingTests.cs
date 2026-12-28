@@ -55,7 +55,7 @@ public partial class ApiPagesNavRenderingTests
 
 		var html = await _DesignSystemApiNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
-		html.Should().Contain("<span class=\"identity-menu__chip\">Next</span>");
+		html.Should().Contain("<span class=\"rail-head__chip\">Next</span>");
 		html.Should().Contain(">Next (unreleased)<");
 		html.Should().Contain(">v9 (latest)<");
 	}
@@ -75,8 +75,8 @@ public partial class ApiPagesNavRenderingTests
 
 		var html = await _DesignSystemApiNav.Create(model).RenderAsync(cancellationToken: TestContext.Current!.Execution.CancellationToken);
 
-		html.Should().Contain("<span class=\"identity-menu__chip\">v9</span>");
-		html.Should().NotContain("<span class=\"identity-menu__chip\">Next</span>");
+		html.Should().Contain("<span class=\"rail-head__chip\">v9</span>");
+		html.Should().NotContain("<span class=\"rail-head__chip\">Next</span>");
 	}
 
 	[Test]

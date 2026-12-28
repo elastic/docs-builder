@@ -174,6 +174,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
+	/// <param name="navigationPreview">Build the codex with the <c>NAVIGATION_PREVIEW</c> feature flag on.</param>
 	/// <param name="output">Also write the codex to this folder.</param>
 	/// <param name="serve">Serve the codex at <c>http://localhost:4000</c> until stopped.</param>
 	/// <param name="port">Port to serve on. Default: 4000.</param>
@@ -189,6 +190,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		SyntaxMode syntax = SyntaxMode.Some,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
+		bool navigationPreview = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		bool serve = false,
 		int port = 4000,
@@ -203,6 +205,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 				navigation,
 				versioned,
 				BrokenChoice.None,
+				NavigationPreview: navigationPreview,
 				Syntax: syntax
 			),
 			output,
@@ -224,6 +227,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 	/// <param name="syntax">Pieces of the syntax guide on the generated pages: none, some or all, which adds a page for each piece.</param>
 	/// <param name="navigation">How pages sit in the table of contents.</param>
 	/// <param name="versioned">Give pages an <c>applies_to</c> that changes from page to page.</param>
+	/// <param name="navigationPreview">Build the site with the <c>NAVIGATION_PREVIEW</c> feature flag on.</param>
 	/// <param name="output">Also write the site to this folder.</param>
 	/// <param name="serve">Serve the site at <c>http://localhost:4000</c> until stopped.</param>
 	/// <param name="port">Port to serve on. Default: 4000.</param>
@@ -239,6 +243,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 		SyntaxMode syntax = SyntaxMode.Some,
 		NavigationChoice navigation = NavigationChoice.Nested,
 		bool versioned = false,
+		bool navigationPreview = false,
 		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		bool serve = false,
 		int port = 4000,
@@ -253,6 +258,7 @@ internal sealed class FakeCommands(ILoggerFactory logFactory)
 				navigation,
 				versioned,
 				BrokenChoice.None,
+				NavigationPreview: navigationPreview,
 				Syntax: syntax
 			),
 			output,

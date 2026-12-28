@@ -8,7 +8,7 @@ open /docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/
 wait --load networkidle
 expect request **/_nav/*.html --status 200
 expect --not attr ".nav-tree" data-nav-src
-expect visible ".nav-side__back"
+expect visible ".rail-head__level"
 expect attr ".nav-tree a[aria-current=page]" href /docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
 expect attached ".nav-tree a[href='/docs/reference/alpha-000/alpha-guides/delta-guides/golf-guides/juliet-guides/page-05']"
 get box ".nav-side__scroll"

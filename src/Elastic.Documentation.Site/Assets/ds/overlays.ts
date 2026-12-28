@@ -1,5 +1,6 @@
 // Small behaviours for the overlay components. Each piece works as plain HTML first; this only adds what a page cannot do alone.
 // Hooks are data attributes, never styling classes.
+import { openDocked } from './docked'
 
 // A toast has a dismiss button that is hidden until script can remove the toast.
 export function initToasts(scope: ParentNode = document) {
@@ -16,7 +17,7 @@ export function initToasts(scope: ParentNode = document) {
         })
 }
 
-// A flyout is a modal dialog; its trigger is hidden until script can open it, and a click on the backdrop closes it.
+// A flyout is a docked panel, not a modal: the page stays usable beside it. Its trigger is hidden until script can open it.
 export function initFlyouts(scope: ParentNode = document) {
     scope
         .querySelectorAll<HTMLElement>(
@@ -27,13 +28,16 @@ export function initFlyouts(scope: ParentNode = document) {
                 trigger.dataset.flyoutOpen ?? ''
             )
             if (!(dialog instanceof HTMLDialogElement)) return
-            if (typeof dialog.showModal !== 'function') return
+            if (typeof dialog.show !== 'function') return
             trigger.dataset.flyoutBound = ''
             trigger.hidden = false
-            trigger.addEventListener('click', () => dialog.showModal())
-            dialog.addEventListener('click', (event) => {
-                if (event.target === dialog) dialog.close()
-            })
+            trigger.addEventListener('click', () =>
+                openDocked(
+                    dialog,
+                    trigger,
+                    dialog.querySelector<HTMLElement>('[data-flyout-close]')
+                )
+            )
         })
 }
 

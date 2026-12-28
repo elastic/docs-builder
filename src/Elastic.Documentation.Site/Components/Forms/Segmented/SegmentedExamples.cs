@@ -20,6 +20,31 @@ public static class SegmentedExamples
 					Legend = "View",
 					Options = [new("list", "List", Selected: true), new("grid", "Grid"), new("table", "Table")]
 				}
+			),
+			ComponentExample.Of(
+				"With icons",
+				_Segmented.Create,
+				new SegmentedModel
+				{
+					Name = "ex-layout",
+					Legend = "Layout",
+					Options = [new("list", "List", Selected: true, Icon: "list"), new("grid", "Grid", Icon: "apps")]
+				}
+			),
+			ComponentExample.Of(
+				"With counts",
+				_Segmented.Create,
+				new SegmentedModel
+				{
+					Name = "ex-scope",
+					Legend = "Scope",
+					Options =
+					[
+						new("all", "All", Selected: true, Count: 42),
+						new("guides", "Guides", Count: 28),
+						new("api", "API", Count: 14)
+					]
+				}
 			)
 		]
 	);

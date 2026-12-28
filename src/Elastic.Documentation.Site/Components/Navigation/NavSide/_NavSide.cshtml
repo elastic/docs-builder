@@ -15,30 +15,12 @@
 		? treeRows.Skip(1).ToList()
 		: treeRows;
 }
-<div class="nav-side" data-nav-side data-nav-heading="@(nav.TreeHeading ?? "")">
-	@if (Model.SectionMenu is { } sectionMenu)
+<div class="nav-side" data-nav-side data-nav-heading="@(nav.TreeHeading ?? "")"@(Model.Head is null ? HtmlString.Empty : new HtmlString(" data-nav-filter-scope"))>
+	@* The head (levels above, the section, the find field) belongs to the page, not to the shared tree, so a page's layout draws it above this
+	   tree. A sample of the whole sidebar passes it in here. *@
+	@if (Model.Head is { } head)
 	{
-		<div class="nav-side__section">@await RenderPartialAsync(_LinkMenu.Create(sectionMenu))</div>
-	}
-	@foreach (var back in nav.BackLinks)
-	{
-		<a class="nav-side__back" href="@back.Url">
-			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_double_left", Size = IconSize.Small }))
-			<span>@back.Title</span>
-		</a>
-	}
-	@if (nav.TreeHeading is { } heading)
-	{
-		<p class="nav-side__heading@(nav.BackLinks.Count > 0 ? " nav-side__heading--island" : "")">
-			@if (titleUrl is not null)
-			{
-				<a class="nav-side__heading-link" href="@titleUrl">@heading</a>
-			}
-			else
-			{
-				@heading
-			}
-		</p>
+		@await RenderPartialAsync(_RailHead.Create(head))
 	}
 	<nav class="nav-side__scroll" aria-label="Documentation">
 		<ul class="nav-tree" id="nav-tree-@nav.ContentHash">

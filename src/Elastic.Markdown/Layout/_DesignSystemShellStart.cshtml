@@ -37,7 +37,8 @@
 <div class="layout @(hub ? "layout--bands layout--wash" : "layout--three")">
 	<input class="layout__drawer-toggle" type="checkbox" id="pages-nav-hamburger">
 	<label class="layout__scrim" for="pages-nav-hamburger" aria-hidden="true"></label>
-	<div class="layout__main">
+	@* ds/nav-swap.ts swaps just this when a boosted link stays in the same section, so the sidebar is not rebuilt. *@
+	<div class="layout__main" id="layout-main">
 		<main id="content-container" class="layout__content">
 			<label class="layout__menu-button" for="pages-nav-hamburger">
 				@await RenderPartialAsync(Elastic.Documentation.Site.Components.Primitives.Icon._Icon.Create(new Elastic.Documentation.Site.Components.Primitives.Icon.IconModel { Name = "menu", Size = Elastic.Documentation.Site.Components.Primitives.Icon.IconSize.Small }))

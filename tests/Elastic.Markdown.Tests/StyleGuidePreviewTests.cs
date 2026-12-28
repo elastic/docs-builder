@@ -77,7 +77,7 @@ public partial class StyleGuidePreviewTests
 	[Arguments("api-operation-plain", "Get a document")]
 	[Arguments("isolated-branded", "Lorem Ipsum Inc.")]
 	[Arguments("assembler-article", "id=\"docs-bar\"")]
-	[Arguments("assembler-article-island", "nav-side__back")]
+	[Arguments("assembler-article-island", "rail-head__level-name")]
 	[Arguments("assembler-product", "hub-hero")]
 	[Arguments("assembler-landing", "class=\"landing home layout layout--bands\"")]
 	[Arguments("assembler-archive", "Archive")]
@@ -155,8 +155,8 @@ public partial class StyleGuidePreviewTests
 		var top = await RenderPreviewAsync("assembler-article");
 		var island = await RenderPreviewAsync("assembler-article-island");
 
-		top.Should().NotContain("nav-side__back");
-		island.Should().Contain("nav-side__back").And.Contain("nav-side__heading--island");
+		top.Should().NotContain("rail-head__levels");
+		island.Should().Contain("rail-head__levels").And.Contain("rail-head__level-name");
 	}
 
 	[Test]

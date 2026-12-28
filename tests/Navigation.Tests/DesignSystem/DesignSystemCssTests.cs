@@ -189,6 +189,106 @@ public partial class DesignSystemCssTests
 		css.IndexOf("themes/aurora.css", StringComparison.Ordinal).Should().BeGreaterThan(bold);
 	}
 
+	private static string GlassCss() =>
+		DesignSystemFiles.StripComments(
+			File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "patterns", "glass.css"))
+		);
+
+	[Test]
+	public void GlassControls_AreCheckedByTheTokenOnlyRule() =>
+		DesignSystemFiles.ComponentCss().Should().Contain(f => f.EndsWith("glass.css", StringComparison.Ordinal));
+
+	// A control's height is one of three tokens. What is left is a part of a control (the box of a check, the thumb of a switch, a mark).
+	private static readonly string[] PartHeights =
+	[
+		"1.25rem",
+		"1.5rem",
+		"0.5rem",
+		"1.625rem",
+		"1.1875rem",
+		"0.875rem",
+		"0.9rem",
+		"1rem",
+		"2px",
+		"100%",
+		"0"
+	];
+
+	[Test]
+	public void GlassControls_ReadTheControlHeightTokens()
+	{
+		var css = GlassCss();
+
+		css.Should().Contain("var(--control-height-sm)").And.Contain("var(--control-height-md)").And.Contain("var(--control-height-lg)");
+		MinOrHeight()
+			.Matches(css)
+			.Select(m => m.Groups[1].Value)
+			.Where(
+				v => !v.StartsWith("var(", StringComparison.Ordinal) && !v.StartsWith("calc(var(", StringComparison.Ordinal) &&
+					!PartHeights.Contains(v)
+			)
+			.Should()
+			.BeEmpty("a control height is --control-height-sm, -md or -lg, not a one-off");
+	}
+
+	[Test]
+	public void GlassControls_FocusWithOneRingAndNoOneOffRings()
+	{
+		var css = GlassCss();
+
+		RingShadow().Matches(css).Select(m => m.Value).Should().BeEmpty("a focus ring is --focus-ring, not a literal spread shadow");
+		foreach (var rule in Rules()
+			.Matches(css)
+			.Select(m => m.Value)
+			.Where(r => r.Contains(":focus-visible", StringComparison.Ordinal) || r.Contains(":focus-within", StringComparison.Ordinal)))
+		{
+			if (
+				rule.Contains("::placeholder", StringComparison.Ordinal)
+				|| rule.Contains("> svg", StringComparison.Ordinal)
+				|| rule.Contains("segmented__input", StringComparison.Ordinal)
+				|| rule.Contains("aria-selected", StringComparison.Ordinal)
+			)
+				continue;
+			rule.Should().Contain("var(--focus-ring)", $"{rule[..Math.Min(80, rule.Length)].Trim()} must draw the shared focus ring");
+		}
+	}
+
+	[Test]
+	public void MotionTokens_AreZeroUnderReducedMotion()
+	{
+		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "tokens", "scales.css"));
+		var media = css[css.IndexOf("@media (prefers-reduced-motion: reduce)", StringComparison.Ordinal)..];
+
+		foreach (var token in new[] { "--motion-press", "--motion-lift", "--motion-slide", "--motion-sweep" })
+		{
+			media.Should().Contain($"{token}: 0ms;");
+			css.Should().Contain(":root[data-motion='reduce'] {");
+		}
+	}
+
+	[Test]
+	public void ControlHeights_AreTwoTwoPointFiveAndThreeRem()
+	{
+		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "tokens", "scales.css"));
+
+		css
+			.Should()
+			.Contain("--control-height-sm: 2rem;")
+			.And
+			.Contain("--control-height-md: 2.5rem;")
+			.And
+			.Contain("--control-height-lg: 3rem;");
+	}
+
+	[GeneratedRegex(@"(?<![\w-])(?:min-)?height:\s*([^;]+);", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex MinOrHeight();
+
+	[GeneratedRegex(@"box-shadow:[^;]*\b0 0 0 \d+(?:\.\d+)?px", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex RingShadow();
+
+	[GeneratedRegex(@"[^{}]+\{[^{}]*\}", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex Rules();
+
 	[GeneratedRegex(@"(?<![\w&-])#[0-9a-fA-F]{3,8}\b", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex HexColor();
 

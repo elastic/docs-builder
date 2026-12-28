@@ -2,7 +2,7 @@
 // result with a normal link, so the page swap and the history work as for any other link. Hooks are data attributes.
 import { apiPageSearchParams } from '../api-tree'
 import { config } from '../config'
-import { appendExcerpt } from './search'
+import { appendExcerpt, querySearch } from './search'
 
 export interface FinderResult {
     url: string
@@ -57,6 +57,7 @@ class Finder {
     private readonly list: HTMLElement
     private readonly template: HTMLTemplateElement
     private readonly type: string
+    private readonly site: boolean
     private timer = 0
     private controller: AbortController | null = null
     private active = -1
@@ -72,6 +73,8 @@ class Finder {
             'template[data-finder-result]'
         )!
         this.type = root.dataset.finderType ?? 'all'
+        // The docs search: the whole site, through the same query as the search page (the index of an isolated build).
+        this.site = root.dataset.finderSource === 'site'
 
         this.input.disabled = false
         this.input.addEventListener('input', () => this.schedule())
@@ -88,20 +91,6 @@ class Finder {
             if ((event.target as Element).closest('a')) this.close()
         })
         window.addEventListener('resize', () => this.place())
-        document.addEventListener('keydown', (event) => this.shortcut(event))
-    }
-
-    // The shortcut named on the field focuses it, unless a field already has the keys.
-    private shortcut(event: KeyboardEvent) {
-        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey)
-            return
-        const target = event.target as HTMLElement | null
-        if (target?.closest('input, textarea, select, [contenteditable]'))
-            return
-        if (this.input.offsetParent === null) return
-        event.preventDefault()
-        this.input.focus()
-        this.input.select()
     }
 
     private open() {
@@ -149,11 +138,9 @@ class Finder {
         this.status.textContent = 'Searching…'
         this.open()
         try {
-            const results = await queryFinder(
-                term,
-                this.type,
-                this.controller.signal
-            )
+            const results = this.site
+                ? await querySearch(term, this.controller.signal)
+                : await queryFinder(term, this.type, this.controller.signal)
             if (this.input.value.trim() !== term) return
             this.render(results)
         } catch (error) {
@@ -176,7 +163,7 @@ class Finder {
             item.querySelector<HTMLAnchorElement>('a')!.href = result.url
             item.querySelector<HTMLElement>('[data-finder-path]')!.textContent =
                 result.parents
-                    .slice(1)
+                    .slice(this.site ? 0 : 1)
                     .map((p) => p.title)
                     .join(' / ')
             appendExcerpt(

@@ -26,6 +26,18 @@ const hiddenLinks = () =>
         .filter((li) => li.hidden)
         .map((li) => li.querySelector('a')!.textContent)
 
+describe('nav filter field frame', () => {
+    it('reveals the frame the input sits in', () => {
+        document.body.innerHTML = `<div data-nav-filter-scope><div data-nav-filter-field hidden><input data-nav-filter></div><ul class="nav-tree"></ul></div>`
+        initNavFilter()
+
+        expect(
+            document.querySelector<HTMLElement>('[data-nav-filter-field]')!
+                .hidden
+        ).toBe(false)
+    })
+})
+
 describe('nav filter', () => {
     beforeEach(() => {
         document.body.innerHTML = markup

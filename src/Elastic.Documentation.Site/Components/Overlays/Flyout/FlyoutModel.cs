@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Html;
 
 namespace Elastic.Documentation.Site.Components.Overlays.Flyout;
 
-/// <summary>A panel that slides in from the edge over the page. It is a modal dialog, so focus is trapped and Escape closes it.</summary>
+/// <summary>A panel that slides in from the edge and docks beside the page. It is a non-modal dialog, so the page stays usable; Escape closes it and focus returns to the button that opened it.</summary>
 public sealed record FlyoutModel
 {
 	public required string Id { get; init; }

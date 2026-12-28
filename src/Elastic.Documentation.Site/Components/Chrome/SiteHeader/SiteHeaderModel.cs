@@ -14,7 +14,7 @@ public sealed record SiteHeaderModel
 	/// <summary>Where the search form submits, or <c>null</c> to leave search out. Search works without JavaScript through a plain GET.</summary>
 	public string? SearchAction { get; init; }
 
-	/// <summary>Adds the search dialog and a trigger that opens it. The trigger stays hidden until script can open the dialog.</summary>
+	/// <summary>Adds the inline docs search to the bar. It is a finder: its results list under the field, and no dialog opens.</summary>
 	public bool Search { get; init; }
 
 	/// <summary>Adds the theme switch: light and dark, and the theme, contrast and motion options. It needs script to store the choice.</summary>
@@ -23,7 +23,7 @@ public sealed record SiteHeaderModel
 	/// <summary>A dark band, as the Codex header on the boards.</summary>
 	public bool Dark { get; init; }
 
-	/// <summary>Leaves the bar out and keeps only the search and Ask AI panels, for a page that brings its own header and opens them from its own buttons.</summary>
+	/// <summary>Leaves the bar out and keeps only the Ask AI panel, for a page that brings its own header and opens it from its own button.</summary>
 	public bool Bare { get; init; }
 
 	public string CssClass => Bare ? "site-header site-header--bare" : Dark ? "site-header site-header--dark" : "site-header";
