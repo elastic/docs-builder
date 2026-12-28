@@ -23,6 +23,7 @@ internal sealed partial class SiteContext
 		["docs-edge.elastic.dev"] = "edge",
 		["d34ipnu52o64md.cloudfront.net"] = "edge",
 		["docs-demo.elastic.dev"] = "demo",
+		["demo.preview.docs-eng.elastic.dev"] = "demo",
 		["d3fvim9nkr2bzu.cloudfront.net"] = "demo",
 		["docs-v3-preview.elastic.dev"] = "preview",
 		["localhost"] = "local",
@@ -49,7 +50,7 @@ internal sealed partial class SiteContext
 	{
 		["prod"] = "https://www.elastic.co",
 		["edge"] = "https://docs-edge.elastic.dev",
-		["demo"] = "https://docs-demo.elastic.dev",
+		["demo"] = "https://demo.preview.docs-eng.elastic.dev",
 		["local"] = "http://localhost:3000"
 	};
 
