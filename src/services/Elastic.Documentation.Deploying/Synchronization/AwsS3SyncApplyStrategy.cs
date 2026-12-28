@@ -9,6 +9,7 @@ using Amazon.S3.Model;
 using Amazon.S3.Transfer;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Integrations.S3;
 using Elastic.Documentation.ServiceDefaults.Telemetry;
 using Microsoft.Extensions.Logging;
 
@@ -25,6 +26,10 @@ public partial class AwsS3SyncApplyStrategy(
 ) : IDocsSyncApplyStrategy
 {
 	private static readonly ActivitySource ApplyStrategyActivitySource = new(TelemetryConstants.AssemblerSyncInstrumentationName);
+
+	private const int DefaultUploadConcurrency = 32;
+	private const int MaxUploadConcurrency = 128;
+	private const string UploadConcurrencyEnvironmentVariable = "DOCS_SYNC_UPLOAD_CONCURRENCY";
 
 	// Meter for OpenTelemetry metrics
 	private static readonly Meter SyncMeter = new(TelemetryConstants.AssemblerSyncInstrumentationName);
@@ -88,17 +93,13 @@ public partial class AwsS3SyncApplyStrategy(
 
 	private readonly ILogger<AwsS3SyncApplyStrategy> _logger = logFactory.CreateLogger<AwsS3SyncApplyStrategy>();
 
-	private void DisplayProgress(object? sender, UploadDirectoryProgressArgs args) => LogProgress(_logger, args);
-
-	[LoggerMessage(EventId = 2, Level = LogLevel.Debug, Message = "{Args}")]
-	private static partial void LogProgress(ILogger logger, UploadDirectoryProgressArgs args);
-
 	[LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "File operation: {Operation} | Path: {FilePath} | Size: {FileSize} bytes")]
 	private static partial void LogFileOperation(ILogger logger, string operation, string filePath, long fileSize);
 
-	public async Task Apply(SyncPlan plan, Cancel ctx = default)
+	public async Task<bool> Apply(SyncPlan plan, Cancel ctx = default)
 	{
 		var sw = Stopwatch.StartNew();
+		var errorsBeforeApply = collector.Errors;
 
 		using var applyActivity = ApplyStrategyActivitySource.StartActivity("sync apply", ActivityKind.Client);
 		var env = environment ?? SystemEnvironmentVariables.Instance;
@@ -156,15 +157,25 @@ public partial class AwsS3SyncApplyStrategy(
 
 		// Record sync duration (both histogram for distribution and counter for total)
 		SyncDurationHistogram.Record(sw.Elapsed.TotalSeconds);
+
+		return collector.Errors == errorsBeforeApply;
 	}
+
+	private static int GetConcurrency(string environmentVariable, int defaultValue, int maxValue) =>
+		int.TryParse(Environment.GetEnvironmentVariable(environmentVariable), out var parsed) && parsed > 0
+			? Math.Min(parsed, maxValue)
+			: defaultValue;
 
 	private async Task Upload(SyncPlan plan, Cancel ctx)
 	{
+		var sw = Stopwatch.StartNew();
 		var uploadRequests = plan.AddRequests.Cast<UploadRequest>().Concat(plan.UpdateRequests).ToList();
+		var uploadConcurrency = GetConcurrency(UploadConcurrencyEnvironmentVariable, DefaultUploadConcurrency, MaxUploadConcurrency);
 
 		// Always create activity span (even if 0 files) for consistent tracing
 		using var uploadActivity = ApplyStrategyActivitySource.StartActivity("upload files", ActivityKind.Client);
 		_ = uploadActivity?.SetTag("docs.sync.upload.count", uploadRequests.Count);
+		_ = uploadActivity?.SetTag("docs.sync.upload.concurrency", uploadConcurrency);
 
 		if (uploadRequests.Count > 0)
 		{
@@ -174,16 +185,20 @@ public partial class AwsS3SyncApplyStrategy(
 			_logger.LogInformation("Starting to process {AddCount} new files and {UpdateCount} updated files", addCount, updateCount);
 
 			var addPaths = plan.AddRequests.Select(r => r.LocalPath).ToHashSet();
-			var tempDir = Path.Join(context.WriteFileSystem.Path.GetTempPath(), context.WriteFileSystem.Path.GetRandomFileName());
-			_ = context.WriteFileSystem.Directory.CreateDirectory(tempDir);
-			// Files with an explicit Content-Type are staged in sibling directories, one per type, so each
-			// directory upload carries its own type. The SDK shares one Headers collection across all per-file
-			// requests of a directory upload, so setting ContentType per file would leak it onto other files.
-			var typedDirs = new Dictionary<string, string>();
-			try
+			var uploadedCount = 0;
+			_logger.LogInformation(
+				"Uploading {Count} files to S3 bucket {BucketName} with concurrency {Concurrency}",
+				uploadRequests.Count,
+				bucketName,
+				uploadConcurrency
+			);
+			await Parallel.ForEachAsync(uploadRequests, new ParallelOptions
 			{
-				_logger.LogInformation("Copying {Count} files to temp directory", uploadRequests.Count);
-				foreach (var upload in uploadRequests)
+				CancellationToken = ctx,
+				MaxDegreeOfParallelism = uploadConcurrency
+			}, async (upload, token) =>
+			{
+				try
 				{
 					var operation = addPaths.Contains(upload.LocalPath) ? "add" : "update";
 					var fileSize = context.WriteFileSystem.FileInfo.New(upload.LocalPath).Length;
@@ -194,59 +209,39 @@ public partial class AwsS3SyncApplyStrategy(
 						FilesByExtensionCounter.Add(1, new("operation", operation), new("extension", extension));
 					LogFileOperation(_logger, operation, upload.DestinationPath, fileSize);
 
-					var stagingDir = tempDir;
-					if (ExplicitContentType(upload.DestinationPath) is { } contentType)
-					{
-						if (!typedDirs.TryGetValue(contentType, out stagingDir))
-							typedDirs[contentType] = stagingDir = $"{tempDir}-{typedDirs.Count}";
-					}
-
-					var destPath = context.WriteFileSystem.Path.Join(stagingDir, upload.DestinationPath);
-					var destDirPath = context.WriteFileSystem.Path.GetDirectoryName(destPath)!;
-					_ = context.WriteFileSystem.Directory.CreateDirectory(destDirPath);
-					context.WriteFileSystem.File.Copy(upload.LocalPath, destPath);
-				}
-				_logger.LogInformation("Uploading {Count} files to S3 bucket {BucketName}", uploadRequests.Count, bucketName);
-				var uploads = typedDirs.Select(kv => (Directory: kv.Value, ContentType: (string?)kv.Key)).Prepend(
-					(Directory: tempDir, ContentType: null)
-				);
-				foreach (var (directory, contentType) in uploads)
-				{
-					if (
-						!context.WriteFileSystem.Directory.Exists(directory)
-						|| !context.WriteFileSystem.Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories).Any()
-					)
-						continue;
-					var directoryRequest = new TransferUtilityUploadDirectoryRequest
+					var request = new TransferUtilityUploadRequest
 					{
 						BucketName = bucketName,
-						Directory = directory,
-						SearchPattern = "*",
-						SearchOption = SearchOption.AllDirectories,
-						UploadFilesConcurrently = true
+						FilePath = upload.LocalPath,
+						Key = upload.DestinationPath,
+						PartSize = S3EtagCalculator.PartSize
 					};
-					if (contentType is not null)
-						directoryRequest.ContentType = contentType;
-					directoryRequest.UploadDirectoryProgressEvent += DisplayProgress;
-					_logger.LogDebug("Starting directory upload from {Directory}", directory);
-					await transferUtility.UploadDirectoryAsync(directoryRequest, ctx);
+					// Each request owns its headers, so a type set here cannot leak onto another file.
+					if (ExplicitContentType(upload.DestinationPath) is { } contentType)
+						request.ContentType = contentType;
+					await transferUtility.UploadAsync(request, token).ConfigureAwait(false);
+					_ = Interlocked.Increment(ref uploadedCount);
 				}
-				_logger.LogInformation(
-					"Successfully uploaded {Count} files ({AddCount} added, {UpdateCount} updated)",
-					uploadRequests.Count,
-					addCount,
-					updateCount
-				);
-			}
-			finally
-			{
-				// Clean up temp directories
-				foreach (var directory in typedDirs.Values.Prepend(tempDir))
+				catch (Exception ex) when (ex is not OperationCanceledException)
 				{
-					if (context.WriteFileSystem.Directory.Exists(directory))
-						context.WriteFileSystem.Directory.Delete(directory, true);
+					_logger.LogError(
+						ex,
+						"Failed to upload {LocalPath} to s3://{BucketName}/{DestinationPath}",
+						upload.LocalPath,
+						bucketName,
+						upload.DestinationPath
+					);
+					collector.EmitError(upload.LocalPath, $"Failed to upload to s3://{bucketName}/{upload.DestinationPath}", ex);
 				}
-			}
+			}).ConfigureAwait(false);
+			_logger.LogInformation(
+				"Finished uploading {UploadedCount}/{Count} files ({AddCount} added, {UpdateCount} updated) in {ElapsedMs}ms",
+				uploadedCount,
+				uploadRequests.Count,
+				addCount,
+				updateCount,
+				sw.ElapsedMilliseconds
+			);
 		}
 	}
 
