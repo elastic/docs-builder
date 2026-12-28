@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Text.Json;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Markdown.Diagnostics;
 
 namespace Elastic.Markdown.Myst.Directives.Storybook;
@@ -53,8 +54,18 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 		if (reference is null)
 			return;
 
-		if (!TryLoadRegistry(out var registry))
-			return;
+		StorybookRegistry registry;
+		switch (LoadRegistry())
+		{
+			case Loaded<StorybookRegistry> loaded:
+				registry = loaded.Value;
+				break;
+			// The reason is already emitted on this block.
+			case Unreadable<StorybookRegistry>:
+				return;
+			default:
+				throw new InvalidOperationException("LoadResult has no value");
+		}
 
 		var story = FindStory(registry, reference);
 		if (story is null)
@@ -142,20 +153,29 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 		return new StoryReference(project, storybook, docsId, component, story, $"{project}:{storybook}:{docsId}");
 	}
 
-	private bool TryLoadRegistry(out StorybookRegistry registry)
+	/// <summary>
+	/// <see cref="Unreadable{T}"/> when no registry could be loaded. Its findings are empty: every reason is emitted on this block as it is found,
+	/// in order, because a fallback warning comes between the first failure and the last.
+	/// </summary>
+	private LoadResult<StorybookRegistry> LoadRegistry()
 	{
-		registry = new StorybookRegistry();
-
 		var rawRegistry = Build.Configuration.StorybookRegistry;
 		if (string.IsNullOrWhiteSpace(rawRegistry))
 		{
 			this.EmitError("storybook directive requires docset.yml storybook.registry.");
-			return false;
+			return new Unreadable<StorybookRegistry>([]);
 		}
 
-		if (TryReadRegistry(rawRegistry, out var registryJson, out var error))
-			return TryDeserializeRegistry(rawRegistry, registryJson, out registry);
+		return ReadRegistry(rawRegistry) switch
+		{
+			RegistryText text => DeserializeRegistry(rawRegistry, text.Json),
+			RegistryUnreadable unreadable => LoadFallbackRegistry(rawRegistry, unreadable.Error),
+			_ => throw new InvalidOperationException("RegistryRead has no value")
+		};
+	}
 
+	private LoadResult<StorybookRegistry> LoadFallbackRegistry(string rawRegistry, Exception error)
+	{
 		// Only an environment-supplied registry is treated as best-effort: an ephemeral per-PR URL may not be published
 		// yet, so degrade to the committed default. A committed/static registry (no env fallback) that fails to read is
 		// an authoring error and stays a hard error so typos and broken paths don't silently drop every embed.
@@ -165,35 +185,36 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 		if (!hasEnvironmentFallback)
 		{
 			this.EmitError($"storybook registry could not be read: {rawRegistry}", error);
-			return false;
+			return new Unreadable<StorybookRegistry>([]);
 		}
 
 		this.EmitWarning($"storybook registry '{rawRegistry}' could not be read; falling back to the committed default '{fallback}'.");
 
-		if (TryReadRegistry(fallback!, out registryJson, out error))
-			return TryDeserializeRegistry(fallback!, registryJson, out registry);
-
-		this.EmitError($"storybook registry could not be read: {fallback}", error);
-		return false;
+		switch (ReadRegistry(fallback!))
+		{
+			case RegistryText text:
+				return DeserializeRegistry(fallback!, text.Json);
+			case RegistryUnreadable unreadable:
+				this.EmitError($"storybook registry could not be read: {fallback}", unreadable.Error);
+				return new Unreadable<StorybookRegistry>([]);
+			default:
+				throw new InvalidOperationException("RegistryRead has no value");
+		}
 	}
 
-	private bool TryReadRegistry(string rawRegistry, out string registryJson, out Exception? error)
+	private RegistryRead ReadRegistry(string rawRegistry)
 	{
 		try
 		{
-			registryJson = ReadRegistry(rawRegistry);
-			error = null;
-			return true;
+			return new RegistryText(ReadRegistryText(rawRegistry));
 		}
 		catch (Exception e)
 		{
-			registryJson = string.Empty;
-			error = e;
-			return false;
+			return new RegistryUnreadable(e);
 		}
 	}
 
-	private string ReadRegistry(string rawRegistry)
+	private string ReadRegistryText(string rawRegistry)
 	{
 		if (Uri.TryCreate(rawRegistry, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
 		{
@@ -209,23 +230,24 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 		return Build.ReadFileSystem.File.ReadAllText(registryPath);
 	}
 
-	private bool TryDeserializeRegistry(string rawRegistryPath, string registryJson, out StorybookRegistry registry)
+	// As LoadRegistry, the reason is emitted on this block, so the findings of an Unreadable are empty.
+	private LoadResult<StorybookRegistry> DeserializeRegistry(string rawRegistryPath, string registryJson)
 	{
-		registry = new StorybookRegistry();
+		StorybookRegistry? registry;
 		try
 		{
-			registry = JsonSerializer.Deserialize(registryJson, StorybookRegistryJsonContext.Default.StorybookRegistry)!;
+			registry = JsonSerializer.Deserialize(registryJson, StorybookRegistryJsonContext.Default.StorybookRegistry);
 		}
 		catch (JsonException e)
 		{
 			this.EmitError($"storybook registry could not be parsed: {rawRegistryPath}", e);
-			return false;
+			return new Unreadable<StorybookRegistry>([]);
 		}
 
 		if (registry is null || registry.Stories.Count == 0)
 		{
 			this.EmitError($"storybook registry is empty: {rawRegistryPath}");
-			return false;
+			return new Unreadable<StorybookRegistry>([]);
 		}
 
 		var schemaVersion = RegistrySchemaVersion(registry.SchemaVersion);
@@ -234,10 +256,10 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 			this.EmitError(
 				$"storybook registry schemaVersion '{schemaVersion}' is not supported. Expected '{SupportedRegistrySchemaVersion}'."
 			);
-			return false;
+			return new Unreadable<StorybookRegistry>([]);
 		}
 
-		return true;
+		return new Loaded<StorybookRegistry>(registry, []);
 	}
 
 	private static string RegistrySchemaVersion(JsonElement schemaVersion) => schemaVersion.ValueKind switch
@@ -336,3 +358,11 @@ public class StorybookBlock(DirectiveBlockParser parser, ParserContext context) 
 		}
 	}
 }
+
+/// <summary>The text of a storybook registry, as read from a file or a URL.</summary>
+internal sealed record RegistryText(string Json);
+
+/// <summary>A registry that could not be read; carries the exception the caller reports.</summary>
+internal sealed record RegistryUnreadable(Exception Error);
+
+internal readonly union RegistryRead(RegistryText, RegistryUnreadable);

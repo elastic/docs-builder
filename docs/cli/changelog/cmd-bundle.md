@@ -460,6 +460,10 @@ docs-builder changelog bundle serverless-release 2026-07-07 ./docs/temp/prs.txt 
 Use it with path-list / `--files` filters when the listed files should be read from disk instead of matched against the CDN pool.
 Because local sourcing skips the CDN note auto-merge, include those files with `--files` or a path list if they belong in the bundle.
 
+### Entry files that cannot be read
+
+When an entry file in the directory cannot be opened (a permission or disk error), the command fails with an error that names the file and writes no bundle. It does not leave the entry out, because the release would ship without it. Fix the file or its permissions and run the command again. `changelog remove` stops the same way and deletes nothing.
+
 ### Hide features [changelog-bundle-hide-features]
 
 You can use the `--hide-features` option to embed feature IDs that should be hidden when the bundle is rendered. This is useful for features that are not yet ready for public documentation.

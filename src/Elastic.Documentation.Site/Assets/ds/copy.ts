@@ -25,6 +25,25 @@ export function initCopyButtons(scope: ParentNode = document) {
 
             button.dataset.copyBound = ''
             button.hidden = false
+            // The button stays in its copied state while the pointer or focus is on it, and goes back a moment after both leave.
+            let timer: number | undefined
+            let engaged = false
+            const settle = () => {
+                window.clearTimeout(timer)
+                if (engaged) return
+                timer = window.setTimeout(
+                    () => delete button.dataset.copied,
+                    resetAfterMs
+                )
+            }
+            const engage = (on: boolean) => {
+                engaged = on
+                if (button.dataset.copied !== undefined) settle()
+            }
+            button.addEventListener('mouseenter', () => engage(true))
+            button.addEventListener('mouseleave', () => engage(false))
+            button.addEventListener('focus', () => engage(true))
+            button.addEventListener('blur', () => engage(false))
             button.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(codeText(block))
@@ -32,10 +51,7 @@ export function initCopyButtons(scope: ParentNode = document) {
                     return
                 }
                 button.dataset.copied = ''
-                window.setTimeout(
-                    () => delete button.dataset.copied,
-                    resetAfterMs
-                )
+                settle()
             })
         })
 }
@@ -64,6 +80,45 @@ export function initCopyText(scope: ParentNode = document) {
                 window.setTimeout(() => {
                     delete button.dataset.copied
                     button.innerHTML = label
+                }, 1500)
+            })
+        })
+}
+
+// "Copy page" in the page actions: [data-copy-page] holds the address of the page's Markdown. It stays hidden without script
+// or a clipboard, because it cannot work then; the "View as Markdown" link beside it still does.
+export function initCopyPage(scope: ParentNode = document) {
+    scope
+        .querySelectorAll<HTMLButtonElement>(
+            '.page-actions button[data-copy-page]:not([data-copy-page-bound])'
+        )
+        .forEach((button) => {
+            if (!navigator.clipboard) return
+            button.dataset.copyPageBound = ''
+            button.hidden = false
+            button.addEventListener('click', async () => {
+                const url = button.dataset.copyPage
+                if (!url || button.dataset.copied !== undefined) return
+                try {
+                    const response = await fetch(url)
+                    if (!response.ok) return
+                    await navigator.clipboard.writeText(await response.text())
+                } catch {
+                    return
+                }
+                // The wide button has a label; the icon in the narrow row has a tooltip.
+                const label = button.querySelector<HTMLElement>(
+                    '.page-actions__label'
+                )
+                const tip = button.dataset.tip
+                const original = label?.textContent ?? null
+                button.dataset.copied = ''
+                if (label) label.textContent = 'Copied'
+                if (tip) button.dataset.tip = 'Copied'
+                window.setTimeout(() => {
+                    delete button.dataset.copied
+                    if (label && original !== null) label.textContent = original
+                    if (tip) button.dataset.tip = tip
                 }, 1500)
             })
         })

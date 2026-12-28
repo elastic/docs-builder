@@ -8,6 +8,7 @@ using Elastic.Codex;
 using Elastic.Codex.Indexing;
 using Elastic.Codex.Sourcing;
 using Elastic.Documentation;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -40,8 +41,17 @@ internal sealed class CodexIndexCommand(
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out var environment))
+		var loaded = CodexConfigurationLoader.LoadForPublish(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<PublishedCodexConfiguration> published => published.Value.Configuration,
+			// The findings are reported.
+			Unreadable<PublishedCodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
+
+		var environment = codexConfig.Environment;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs);
 

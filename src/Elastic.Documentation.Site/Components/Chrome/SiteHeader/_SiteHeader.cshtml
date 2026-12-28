@@ -1,6 +1,28 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Chrome.SiteHeader.SiteHeaderModel>
+@if (Model.Bare)
+{
+	<header class="@Model.CssClass" id="site-header" hx-preserve>
+		@if (Model.Search)
+		{
+			@await RenderPartialAsync(_SearchDialog.Create(new SearchDialogModel()))
+		}
+		@if (Model.AskAi)
+		{
+			@await RenderPartialAsync(_AskAi.Create(new AskAiModel { Floating = false, Placeholder = "Ask me anything..." }))
+		}
+	</header>
+	return;
+}
 <header class="@Model.CssClass" id="site-header" hx-preserve>
 	<div class="site-header__inner">
+		@if (Model.PagesMenu)
+		{
+			<label class="site-header__menu" for="pages-nav-hamburger">
+				<span class="site-header__menu-open">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "menu", Size = IconSize.Small }))</span>
+				<span class="site-header__menu-close">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cross", Size = IconSize.Small }))</span>
+				<span class="site-header__sr">Navigation menu</span>
+			</label>
+		}
 		<a class="site-header__brand" href="@Model.HomeHref">
 			@if (Model.LogoSrc is { } logo)
 			{
@@ -19,13 +41,26 @@
 			}
 		</div>
 		<nav class="site-header__nav" aria-label="Site">
+			@{
+				// With a deployment, the GitHub link and the git details are one control: the GitHub button opens the details, which link to the repository.
+				var foldGitHub = Model.Deployment is not null;
+			}
 			@foreach (var link in Model.Links)
 			{
+				if (foldGitHub && link.Icon == "logo_github")
+				{
+					continue;
+				}
+				if (link.Icon == "logo_github")
+				{
+					<a class="site-header__link site-header__link--icon" href="@link.Href" aria-label="@link.Label" title="@link.Label">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "logo_github", Size = IconSize.Medium }))</a>
+					continue;
+				}
 				<a class="site-header__link" href="@link.Href">@if (link.Icon is { } icon){@await RenderPartialAsync(_Icon.Create(new IconModel { Name = icon, Size = IconSize.Small }))}<span>@link.Label</span></a>
 			}
 			@if (Model.Deployment is { } deployment)
 			{
-				@await RenderPartialAsync(_DeploymentInfo.Create(deployment))
+				@await RenderPartialAsync(_DeploymentInfo.Create(foldGitHub ? deployment with { IconOnly = true } : deployment))
 			}
 			@if (Model.AskAi)
 			{

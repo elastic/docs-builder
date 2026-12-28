@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using Elastic.Documentation.Configuration.Assembler;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Publishing;
@@ -12,10 +13,11 @@ using Microsoft.Extensions.Logging;
 namespace Elastic.Documentation.Links.InboundLinks;
 
 /// fetches cross-links for all the repositories defined in the publicized link-index.json file using the <see cref="ContentSource.Next"/> content source
-public class LinksIndexCrossLinkFetcher(ILoggerFactory logFactory, ILinkIndexReader linkIndexProvider) : CrossLinkFetcher(
-	logFactory,
-	linkIndexProvider
-)
+public class LinksIndexCrossLinkFetcher(
+	ILoggerFactory logFactory,
+	ILinkIndexReader linkIndexProvider,
+	ApplicationDataFileSystem? applicationData = null
+) : CrossLinkFetcher(logFactory, linkIndexProvider, applicationData)
 {
 	public override async Task<FetchedCrossLinks> FetchCrossLinks(Cancel ctx)
 	{

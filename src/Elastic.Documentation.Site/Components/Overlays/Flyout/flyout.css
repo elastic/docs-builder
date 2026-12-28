@@ -14,7 +14,7 @@
 }
 
 .flyout::backdrop {
-	background: color-mix(in oklab, var(--color-emphasis) 50%, transparent);
+	background: var(--color-scrim);
 }
 
 .flyout__header {

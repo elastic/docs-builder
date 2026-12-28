@@ -8,13 +8,29 @@ public static class BreadcrumbExamples
 {
 	public static ComponentSection Trails { get; } = new(
 		"Breadcrumb",
-		"The path to the current page. One trail style replaces the slash, chevron and pill variants.",
+		"The path to the current page. A mono chevron trail. A page with only the root has no trail, and a long one folds its middle into the dots.",
 		"breadcrumb",
 		[
 			ComponentExample.Of(
 				"Trail",
 				_Breadcrumb.Create,
 				new BreadcrumbModel { Items = [new("Docs", "#"), new("Elasticsearch", "#"), new("Writing docs")] }
+			),
+			ComponentExample.Of(
+				"Long trail",
+				_Breadcrumb.Create,
+				new BreadcrumbModel
+				{
+					Items =
+					[
+						new("Docs", "#"),
+						new("Elasticsearch", "#"),
+						new("Search your data", "#"),
+						new("Query DSL", "#"),
+						new("Full-text queries", "#"),
+						new("Match query")
+					]
+				}
 			)
 		]
 	);

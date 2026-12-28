@@ -1,7 +1,20 @@
 @inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.DocsBar.DocsBarModel>
-<nav class="docs-bar" id="docs-bar" aria-label="Documentation sections">
+<nav class="docs-bar" id="@Model.Id" aria-label="Documentation sections"@(Model.Scrolled ? new HtmlString(" data-scrolled") : HtmlString.Empty)>
 	<div class="docs-bar__inner">
+		@* Phones only: the sidebar sheet, which holds these tabs, opens from this label. The checkbox lives in the page layout. *@
+		<label class="docs-bar__toggle" for="pages-nav-hamburger">
+			<span class="docs-bar__toggle-open">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "menu", Size = IconSize.Small }))</span>
+			<span class="docs-bar__toggle-close">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cross", Size = IconSize.Small }))</span>
+			<span class="docs-bar__sr">Navigation menu</span>
+		</label>
+		@if (Model.LogoIcon is { } logoIcon)
+		{
+			<a class="docs-bar__logo" href="@(Model.LogoHref ?? Model.HomeHref)" aria-label="@Model.LogoLabel">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = logoIcon, Size = IconSize.Medium }))</a>
+		}
 		<a class="docs-bar__home" href="@Model.HomeHref">@Model.HomeLabel</a>
+		<span class="docs-bar__page" aria-hidden="true"></span>
+		@* Phones only, filled from the current tab by ds/docs-bar.ts: names the section and opens the same sheet. *@
+		<label class="docs-bar__section" for="pages-nav-hamburger"></label>
 		<ul class="docs-bar__list">
 			@for (var index = 0; index < Model.Items.Count; index++)
 			{

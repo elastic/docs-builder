@@ -73,9 +73,19 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		await fs.File.WriteAllTextAsync(llmsTxt.FullName, branded ? string.Empty : LlmsTxtTemplate, ctx);
 
 		await using var zipStream = fs.File.Create(zipPath);
+		var sources = new List<ZipSource> { SourceOf(llmsTxt, llmsTxt.Name) };
+		foreach (var file in outputFolder.EnumerateFiles("*.md", SearchOption.AllDirectories))
+			sources.Add(SourceOf(file, fs.Path.GetRelativePath(outputDirectory, file.FullName).Replace('\\', '/')));
+
+		// The entries deflate on all cores at once; an archive too big for that writer goes through ZipArchive.
+		if (ParallelZip.Fits(sources.Count))
+		{
+			await ParallelZip.WriteAsync(zipStream, sources, ctx);
+			return true;
+		}
+
 		using var zip = new ZipArchive(zipStream, ZipArchiveMode.Create);
 		await AddFileAsync(zip, llmsTxt, llmsTxt.Name, ctx);
-
 		foreach (var file in outputFolder.EnumerateFiles("*.md", SearchOption.AllDirectories))
 		{
 			var relativePath = fs.Path.GetRelativePath(outputDirectory, file.FullName).Replace('\\', '/');
@@ -83,6 +93,9 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		}
 		return true;
 	}
+
+	private static ZipSource SourceOf(IFileInfo file, string entryName) =>
+		new(entryName, () => file.FileSystem.File.ReadAllBytes(file.FullName));
 
 	private static async Task AddFileAsync(ZipArchive archive, IFileInfo file, string entryName, Cancel ctx)
 	{
@@ -102,8 +115,20 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 
 		var content = !branded && IsRootIndexFile(fileContext) ? LlmsTxtTemplate : CreateLlmContentWithMetadata(fileContext, llmMarkdown);
 
-		await fs.File.WriteAllTextAsync(outputFile.FullName, content, Encoding.UTF8, ctx);
+		await WriteUtf8Async(fs, outputFile.FullName, content, ctx);
 		return true;
+	}
+
+	// File.WriteAllTextAsync sizes the file first (an extra ftruncate per page); the bytes are the same without it,
+	// the byte order mark of Encoding.UTF8 included.
+	private static async Task WriteUtf8Async(IFileSystem fs, string path, string content, Cancel ctx)
+	{
+		var preamble = Encoding.UTF8.GetPreamble();
+		var buffer = new byte[preamble.Length + Encoding.UTF8.GetByteCount(content)];
+		preamble.CopyTo(buffer, 0);
+		_ = Encoding.UTF8.GetBytes(content, 0, content.Length, buffer, preamble.Length);
+		await using var stream = fs.FileStream.New(path, FileMode.Create, FileAccess.Write, FileShare.None, 0);
+		await stream.WriteAsync(buffer, ctx);
 	}
 
 	public static string ConvertToLlmMarkdown(MarkdownDocument document, IDocumentationConfigurationContext context) =>

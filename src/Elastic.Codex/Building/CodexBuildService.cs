@@ -35,11 +35,18 @@ using Nullean.ScopedFileSystem;
 namespace Elastic.Codex.Building;
 
 /// <summary>
-/// Service for building all documentation sets in a codex.
+/// Service for building all documentation sets in a codex. It reaches the network, the application data folder and the
+/// clone of the codex link index only through the <see cref="CodexBuildEnvironment"/> it is given.
 /// </summary>
-public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext configurationContext) : IService
+public class CodexBuildService(
+	ILoggerFactory logFactory,
+	IConfigurationContext configurationContext,
+	CodexBuildEnvironment environment
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<CodexBuildService>();
+
+	private const int ConcurrentLoads = 32;
 
 	// the link files one run reads are the same for every documentation set, so a hint is reported once
 	private readonly HashSet<string> _emittedLinkHints = [];
@@ -71,18 +78,24 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 		var documentationSets = new Dictionary<string, IDocumentationSetNavigation>();
 		var buildContexts = new List<CodexDocumentationSetBuildContext>();
 
-		var environment = context.Configuration.Environment ?? "internal";
-		using var codexLinkIndexReader = new GitLinkIndexReader(environment, new ApplicationDataFileSystem(), skipFetch: true);
+		var environmentName = context.Configuration.Environment ?? "internal";
 
 		// Phase 1: Load and parse all documentation sets
-		foreach (var checkout in cloneResult.Checkouts)
+		// Each docset waits on the network for its link index and release notes, so they load together. The results
+		// land at their checkout's index, so the order of the codex is that of the configuration.
+		var checkouts = cloneResult.Checkouts;
+		var loaded = new CodexDocumentationSetBuildContext?[checkouts.Count];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, checkouts.Count),
+			new ParallelOptions { MaxDegreeOfParallelism = ConcurrentLoads, CancellationToken = ctx },
+			async (i, token) => loaded[i] = await LoadDocumentationSet(context, checkouts[i], fileSystem, token)
+		);
+		foreach (var buildContext in loaded)
 		{
-			var buildContext = await LoadDocumentationSet(context, checkout, fileSystem, codexLinkIndexReader, ctx);
-			if (buildContext != null)
-			{
-				buildContexts.Add(buildContext);
-				documentationSets[checkout.Reference.ResolvedRepoName] = buildContext.DocumentationSet.Navigation;
-			}
+			if (buildContext is null)
+				continue;
+			buildContexts.Add(buildContext);
+			documentationSets[buildContext.Checkout.Reference.ResolvedRepoName] = buildContext.DocumentationSet.Navigation;
 		}
 
 		// Phase 2: Create codex navigation
@@ -100,7 +113,7 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 		if (exporters is not null && buildContexts.Count > 0)
 		{
 			var firstContext = buildContexts[0].BuildContext;
-			firstContext.Endpoints.Environment = environment; // from codex.yml; ensures the correct index (e.g. internal)
+			firstContext.Endpoints.Environment = environmentName; // from codex.yml; ensures the correct index (e.g. internal)
 			sharedExporters = CreateExporters(context, firstContext, exporters);
 			var startTasks = sharedExporters.Select(async e => await e.StartAsync(ctx));
 			await Task.WhenAll(startTasks);
@@ -108,6 +121,7 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 
 		var effectiveExporters = exporters ?? ExportOptions.Default;
 		var redirects = new Dictionary<string, string>();
+		// One at a time: the cross-links the collector holds when a docset writes its links.json are those of the docsets built before it.
 		foreach (var buildContext in buildContexts)
 		{
 			var buildResult = await BuildDocumentationSet(context, buildContext, sharedExporters, ctx);
@@ -160,7 +174,6 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 		CodexContext context,
 		CodexCheckout checkout,
 		ScopedFileSystem fileSystem,
-		ILinkIndexReader codexLinkIndexReader,
 		Cancel ctx
 	)
 	{
@@ -181,14 +194,7 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 			var pathPrefix = string.IsNullOrEmpty(sitePrefix) ? $"/r/{repoName}" : $"/{sitePrefix}/r/{repoName}";
 
 			// Create git checkout information
-			var git = new GitCheckoutInformation
-			{
-				Branch = checkout.Reference.Branch,
-				Remote = checkout.Reference.ResolvedOrigin,
-				Ref = checkout.CommitHash,
-				RepositoryName = checkout.Reference.Name,
-				GitHubRef = Environment.GetEnvironmentVariable("GITHUB_REF")
-			};
+			var git = CheckoutInformation(checkout, environment.Variables ?? SystemEnvironmentVariables.Instance);
 
 			// Pre-compute codex site root for HTMX (no URL parsing in providers)
 			var siteRootPath = string.IsNullOrEmpty(sitePrefix) ? "/" : $"/{sitePrefix.Trim('/')}/";
@@ -205,7 +211,13 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 			// one from the repository root and always landing on `docs/`.
 			var docFs = DocumentationFileSystem.Resolve(
 				checkout.RepositoryDirectory,
-				new DocumentationScopeOptions { Output = outputPath, Git = git, ConfigurationFile = checkout.DocsetFile.FullName, }
+				new DocumentationScopeOptions
+				{
+					Output = outputPath,
+					Git = git,
+					ConfigurationFile = checkout.DocsetFile.FullName,
+					Inner = context.ReadFileSystem.InnerFileSystem
+				}
 			);
 			var buildContext = new BuildContext(context.Collector, docFs, configurationContext)
 			{
@@ -225,10 +237,13 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 				var fetcher = new DocSetConfigurationCrossLinkFetcher(
 					logFactory,
 					buildContext.Configuration,
-					codexLinkIndexReader: buildContext.Configuration.Registry != DocSetRegistry.Public ? codexLinkIndexReader : null
+					environment.PublicLinkIndex,
+					buildContext.Configuration.Registry != DocSetRegistry.Public ? environment.CodexLinkIndex : null,
+					environment.ApplicationData
 				);
 				var crossLinks = await fetcher.FetchCrossLinks(ctx);
-				CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
+				lock (_emittedLinkHints)
+					CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks, _emittedLinkHints);
 				if (crossLinks.CodexRepositories is not null)
 					codexRepos.UnionWith(crossLinks.CodexRepositories);
 				var uriResolver = new CodexAwareUriResolver(codexRepos.ToFrozenSet(), useRelativePaths: true);
@@ -241,7 +256,12 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 			}
 
 			// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-			var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(buildContext, logFactory, ctx);
+			var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(
+				buildContext,
+				logFactory,
+				ctx,
+				environment.ReleaseNotesHandler
+			);
 
 			// Create documentation set
 			var documentationSet = new DocumentationSet(buildContext, logFactory, crossLinkResolver, releaseNotesResolver);
@@ -334,6 +354,16 @@ public class CodexBuildService(ILoggerFactory logFactory, IConfigurationContext 
 			.Append(new LlmMarkdownExporter(writeFileSystem: context.WriteFileSystem))
 			.ToArray();
 	}
+
+	internal static GitCheckoutInformation CheckoutInformation(CodexCheckout checkout, IEnvironmentVariables environment) =>
+		new()
+		{
+			Branch = checkout.Reference.Branch,
+			Remote = checkout.Reference.ResolvedOrigin,
+			Ref = checkout.CommitHash,
+			RepositoryName = checkout.Reference.Name,
+			GitHubRef = environment.GetEnvironmentVariable("GITHUB_REF")
+		};
 
 	private static void CollectRedirects(
 		Dictionary<string, string> allRedirects,

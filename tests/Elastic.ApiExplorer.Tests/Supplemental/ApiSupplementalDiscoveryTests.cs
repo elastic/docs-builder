@@ -123,7 +123,10 @@ public class ApiSupplementalDiscoveryTests
 	{
 		var folder = FolderWith("op-search.md", "op-docs-get.md", "tag-search.md", "random-notes.md");
 		var path = Path.Combine(AppContext.BaseDirectory, "TestData", "api-explorer-fixture.json");
-		var document = await OpenApiReader.Instance.ReadAsync(new System.IO.Abstractions.FileSystem().FileInfo.New(path))
+		var document = await OpenApiReader
+			.Instance
+			.ReadAsync(new System.IO.Abstractions.FileSystem().FileInfo.New(path))
+			.DocumentOrNullAsync()
 			?? throw new InvalidOperationException("Could not read fixture spec");
 
 		var result = ApiSupplementalDiscovery.Discover(folder, document);
@@ -154,7 +157,7 @@ public class ApiSupplementalDiscoveryTests
 		}
 		""";
 		var fs = new MockFileSystem(new Dictionary<string, MockFileData> { ["/spec.json"] = new MockFileData(specJson) });
-		var document = await OpenApiReader.Instance.ReadAsync(fs.FileInfo.New("/spec.json"))
+		var document = await OpenApiReader.Instance.ReadAsync(fs.FileInfo.New("/spec.json")).DocumentOrNullAsync()
 			?? throw new InvalidOperationException("Could not read spec");
 
 		var result = ApiSupplementalDiscovery.Discover(folder, document);

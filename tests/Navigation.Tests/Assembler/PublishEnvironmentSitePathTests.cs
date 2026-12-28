@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
@@ -24,7 +25,8 @@ public class PublishEnvironmentSitePathTests
 				Uri = "https://www.elastic.co",
 				PathPrefix = pathPrefix,
 				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = apiExplorer }
-			}
+			},
+			EmptyEnvironmentVariables.Instance
 		);
 
 	[Test]
@@ -54,7 +56,7 @@ public class PublishEnvironmentSitePathTests
 		var config = AssemblyLoader.Deserialize(
 			File.ReadAllText(Path.Join(Paths.WorkingDirectoryRoot.FullName, "config", "assembler.yml"))
 		);
-		var prodServesLegacy = !config.Environments["prod"].ToFeatureFlags().AssemblerApiExplorerEnabled;
+		var prodServesLegacy = !config.Environments["prod"].ToFeatureFlags(EmptyEnvironmentVariables.Instance).AssemblerApiExplorerEnabled;
 
 		new IsolatedBuildEnvironmentUriResolver().LegacyApiUrls.Should().Be(prodServesLegacy);
 	}

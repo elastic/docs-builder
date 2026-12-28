@@ -40,7 +40,7 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 	{
 		var html = await RenderLanding(navigationPreviewEnabled: true);
 
-		html.Should().Contain("class=\"landing layout layout--bands\"");
+		html.Should().Contain("class=\"landing home layout layout--bands\"");
 		html.Should().Contain("class=\"docs-bar\"");
 		html.Should().NotContain("<version-dropdown");
 		html.Should().NotContain("secondary-nav-mobile-menu");
@@ -101,7 +101,7 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 	private static string ApiCardLink(string html, bool navigationPreviewEnabled)
 	{
 		var pattern = navigationPreviewEnabled
-			? "(<a [^>]*landing__reference[^>]*>)(?:(?!</a>).)*?Elastic APIs"
+			? "(<a [^>]*home__reference[^>]*>)(?:(?!</a>).)*?Elastic APIs"
 			: "Elastic APIs.*?(<a [^>]*>)";
 		var match = Regex.Match(html, pattern, RegexOptions.Singleline, RegexTimeouts.MatchTimeout);
 		match.Success.Should().BeTrue("the landing page has an Elastic APIs card");
@@ -133,7 +133,7 @@ public class LandingLayoutRenderingTests() : DocumentationSetNavigationTestBase(
 			UrlPathPrefix = "/docs",
 			CanonicalBaseUrl = null,
 			AllowIndexing = false,
-			Features = new FeatureFlags(flags),
+			Features = new FeatureFlags(flags, EmptyEnvironmentVariables.Instance),
 			GoogleTagManager = new GoogleTagManagerConfiguration(),
 			Optimizely = new OptimizelyConfiguration(),
 			StaticFileContentHashProvider = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context)),

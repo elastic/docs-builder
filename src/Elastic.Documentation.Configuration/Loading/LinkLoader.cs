@@ -88,5 +88,7 @@ public static class LinkLoader
 	private static bool IsNullLiteral(string json) => json.AsSpan().Trim(" \t\r\n").SequenceEqual("null");
 
 	private static T OrThrowAsJsonException<T>(this LoadResult<T> result) where T : class =>
-		result.ValueOrNull() ?? throw new JsonException(result.Findings().Last(d => d.Severity == Severity.Error).Message);
+		result is Loaded<T> loaded
+			? loaded.Value
+			: throw new JsonException(result.Findings().Last(d => d.Severity == Severity.Error).Message);
 }

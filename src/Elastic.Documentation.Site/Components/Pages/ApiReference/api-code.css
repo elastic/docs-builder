@@ -178,7 +178,30 @@ button.copybtn svg {
 	[data-code-actions]
 	:is(button.copybtn, .api-code-preview-btn) {
 	position: static;
+	display: inline-flex;
+	align-items: center;
+	padding: 0.4rem;
+	border: var(--border-width) solid transparent;
+	border-radius: var(--radius-sm);
+	background: transparent;
 	opacity: 1;
+	color: color-mix(in oklab, var(--color-code-text) 70%, transparent);
+	cursor: pointer;
+	transition:
+		background-color var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
+}
+
+[data-code-card] [data-code-actions] :is(button, .copybtn)[hidden] {
+	display: none;
+}
+
+[data-code-card]
+	[data-code-actions]
+	:is(button.copybtn, .api-code-preview-btn):is(:hover, :focus-visible) {
+	border-color: color-mix(in oklab, var(--color-code-text) 45%, transparent);
+	background: color-mix(in oklab, var(--color-code-text) 12%, transparent);
 	color: var(--color-code-text);
 }
 

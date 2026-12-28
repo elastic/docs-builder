@@ -17,6 +17,8 @@
 @import './ds/tokens/scales.css' layer(ds.tokens);
 @import './ds/themes/bold-minimal.css' layer(ds.theme);
 @import './ds/themes/surfaces.css' layer(ds.theme);
+@import './ds/themes/aurora.css' layer(ds.theme);
+@import './ds/themes/aurora-mono.css' layer(ds.theme);
 @import './ds/reset.css' layer(ds.reset);
 @import './ds/base.css' layer(ds.base);
 
@@ -55,6 +57,9 @@
 @import '../Components/Markdown/ButtonGroup/button-directive.css'
 	layer(ds.components);
 @import '../Components/Markdown/CodeBlock/code-block.css' layer(ds.components);
+@import '../Components/Navigation/Finder/finder.css' layer(ds.components);
+@import '../Components/Navigation/IdentityMenu/identity-menu.css'
+	layer(ds.components);
 @import '../Components/Navigation/LinkMenu/link-menu.css' layer(ds.components);
 @import '../Components/Navigation/NavTree/nav-tree.css' layer(ds.components);
 @import '../Components/Navigation/NavSide/nav-side.css' layer(ds.components);
@@ -68,7 +73,9 @@
 @import '../Components/Pages/Hero/hero.css' layer(ds.components);
 @import './ds/patterns/layout.css' layer(ds.patterns);
 @import './ds/patterns/pages.css' layer(ds.pages);
+@import './ds/patterns/home.css' layer(ds.pages);
 @import './ds/patterns/codex.css' layer(ds.pages);
+@import './ds/patterns/aurora.css' layer(ds.pages);
 @import './ds/patterns/elastic-nav.css';
 @import '../Components/Markdown/Prose/prose.css' layer(ds.components);
 @import '../Components/Primitives/AppliesPopover/applies-popover.css'
@@ -102,6 +109,16 @@
 @import '../Components/Pages/ApiReference/api-reference.css'
 	layer(ds.components);
 @import '../Components/Pages/ApiReference/api-code.css' layer(ds.components);
+@import '../Components/Pages/ApiReference/ExpandAll/expand-all.css'
+	layer(ds.components);
+@import '../Components/Pages/ApiReference/ParamSummary/param-summary.css'
+	layer(ds.components);
+@import '../Components/Pages/ApiReference/Privileges/privileges.css'
+	layer(ds.components);
+@import '../Components/Pages/ApiReference/SectionLinks/section-links.css'
+	layer(ds.components);
+@import '../Components/Pages/ApiReference/RailFacts/rail-facts.css'
+	layer(ds.components);
 @import './ds/utilities.css' layer(ds.utilities);
 @import './ds/a11y.css' layer(ds.utilities);
 @import '../Components/Pages/Storybook/storybook.css' layer(ds.components);

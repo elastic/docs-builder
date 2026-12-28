@@ -5,7 +5,7 @@
 		<span class="api-group-method">
 			@if (Model.Row.PrimaryRoute is { } methodsRoute)
 			{
-				@(await RenderPartialAsync<_HttpMethodBadge, IReadOnlyList<string>>(methodsRoute.Methods))
+				@(await RenderPartialAsync(_MethodChip.Create(new MethodChipModel { Methods = methodsRoute.Methods })))
 			}
 		</span>
 		<span class="api-group-heading">

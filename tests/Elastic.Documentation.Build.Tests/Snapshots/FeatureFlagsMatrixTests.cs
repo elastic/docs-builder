@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Builder;
@@ -63,7 +64,10 @@ public class FeatureFlagsMatrixTests
 		WithCleanEnvironment(() => Cell(YamlValues, EnvironmentValues, (yaml, env) =>
 		{
 			Environment.SetEnvironmentVariable(EnvName("page-feedback"), env);
-			var flags = new FeatureFlags(yaml is { } y ? new Dictionary<string, bool> { ["page-feedback"] = y } : []);
+			var flags = new FeatureFlags(
+				yaml is { } y ? new Dictionary<string, bool> { ["page-feedback"] = y } : [],
+				SystemEnvironmentVariables.Instance
+			);
 			return flags.PageFeedbackEnabled;
 		})).Should().MatchSnapshot();
 
@@ -76,15 +80,15 @@ public class FeatureFlagsMatrixTests
 			foreach (var key in FeatureFlags.KnownKeys)
 			{
 				var yaml = new Dictionary<string, bool> { [key] = true };
-				var yamlOnly = new FeatureFlags(yaml).EnabledKeys().Contains(key);
+				var yamlOnly = new FeatureFlags(yaml, SystemEnvironmentVariables.Instance).EnabledKeys().Contains(key);
 
 				Environment.SetEnvironmentVariable(EnvName(key), "false");
-				var yamlEnvFalse = new FeatureFlags(yaml).EnabledKeys().Contains(key);
-				var explicitSet = new FeatureFlags([]).With(key, true);
+				var yamlEnvFalse = new FeatureFlags(yaml, SystemEnvironmentVariables.Instance).EnabledKeys().Contains(key);
+				var explicitSet = new FeatureFlags([], SystemEnvironmentVariables.Instance).With(key, true);
 				var setterEnvFalse = explicitSet.EnabledKeys().Contains(key);
 
 				Environment.SetEnvironmentVariable(EnvName(key), "true");
-				var envTrue = new FeatureFlags([]).EnabledKeys().Contains(key);
+				var envTrue = new FeatureFlags([], SystemEnvironmentVariables.Instance).EnabledKeys().Contains(key);
 				Environment.SetEnvironmentVariable(EnvName(key), null);
 
 				_ = sb.Append(CultureInfo.InvariantCulture, $"{key} | {yamlOnly} | {yamlEnvFalse} | {envTrue} | {setterEnvFalse}\n");
@@ -112,14 +116,17 @@ public class FeatureFlagsMatrixTests
 			];
 			foreach (var key in keys)
 			{
-				var flags = new FeatureFlags([]).With(key, true);
+				var flags = new FeatureFlags([], SystemEnvironmentVariables.Instance).With(key, true);
 				_ = sb.Append(
 					CultureInfo.InvariantCulture,
 					$"Set('{key}', true) => PageFeedbackEnabled={flags.PageFeedbackEnabled} enabled=[{string.Join(',', flags.EnabledKeys())}]\n"
 				);
 			}
 
-			var constructed = new FeatureFlags(new Dictionary<string, bool> { ["PAGE_FEEDBACK"] = true, ["page-feedback"] = false });
+			var constructed = new FeatureFlags(
+				new Dictionary<string, bool> { ["PAGE_FEEDBACK"] = true, ["page-feedback"] = false },
+				SystemEnvironmentVariables.Instance
+			);
 			_ = sb.Append(
 				CultureInfo.InvariantCulture,
 				$"constructor does not normalise: PAGE_FEEDBACK=true => PageFeedbackEnabled={constructed.PageFeedbackEnabled}\n"
@@ -132,9 +139,14 @@ public class FeatureFlagsMatrixTests
 				.OrderBy(p => p.Name, StringComparer.Ordinal);
 			foreach (var property in typed)
 			{
-				var key = FeatureFlags.KnownKeys.Single(k => (bool)property.GetValue(new FeatureFlags([]).With(k, true))!);
-				var afterTrue = string.Join(',', new FeatureFlags([]).With(key, true).EnabledKeys());
-				var afterFalse = string.Join(',', new FeatureFlags([]).With(key, true).With(key, false).EnabledKeys());
+				var key = FeatureFlags.KnownKeys.Single(
+					k => (bool)property.GetValue(new FeatureFlags([], SystemEnvironmentVariables.Instance).With(k, true))!
+				);
+				var afterTrue = string.Join(',', new FeatureFlags([], SystemEnvironmentVariables.Instance).With(key, true).EnabledKeys());
+				var afterFalse = string.Join(
+					',',
+					new FeatureFlags([], SystemEnvironmentVariables.Instance).With(key, true).With(key, false).EnabledKeys()
+				);
 				_ = sb.Append(
 					CultureInfo.InvariantCulture,
 					$"{property.Name}: setter true => [{afterTrue}], then false => [{afterFalse}]\n"
@@ -161,14 +173,14 @@ public class FeatureFlagsMatrixTests
 				);
 				_ = sb.Append(
 					CultureInfo.InvariantCulture,
-					$"{name}\n  yaml:    {raw}\n  enabled: {string.Join(", ", environment.ToFeatureFlags().EnabledKeys())}\n"
+					$"{name}\n  yaml:    {raw}\n  enabled: {string.Join(", ", environment.ToFeatureFlags(SystemEnvironmentVariables.Instance).EnabledKeys())}\n"
 				);
 
 				Environment.SetEnvironmentVariable(EnvName("page-feedback"), "false");
 				Environment.SetEnvironmentVariable(EnvName("guide-nav"), "true");
 				_ = sb.Append(
 					CultureInfo.InvariantCulture,
-					$"  enabled with FEATURE_PAGE_FEEDBACK=false and FEATURE_GUIDE_NAV=true: {string.Join(", ", environment.ToFeatureFlags().EnabledKeys())}\n"
+					$"  enabled with FEATURE_PAGE_FEEDBACK=false and FEATURE_GUIDE_NAV=true: {string.Join(", ", environment.ToFeatureFlags(SystemEnvironmentVariables.Instance).EnabledKeys())}\n"
 				);
 				Environment.SetEnvironmentVariable(EnvName("page-feedback"), null);
 				Environment.SetEnvironmentVariable(EnvName("guide-nav"), null);

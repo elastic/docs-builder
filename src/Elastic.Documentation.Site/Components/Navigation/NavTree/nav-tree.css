@@ -58,6 +58,37 @@
 	display: block;
 }
 
+/* A folder eases open instead of snapping, for readers who have not asked for reduced motion. */
+:root[data-motion='full'] .nav-tree__toggle:checked ~ .nav-tree__children {
+	animation: nav-tree-open var(--duration-base) var(--ease-standard);
+}
+
+@keyframes nav-tree-open {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+/* A group has no link and no toggle: it labels rows that belong to the tree itself, so they keep the tree's own indent. */
+.nav-tree__group--label > .nav-tree__children {
+	--nav-pad: inherit;
+}
+
+.nav-tree__group--label > .nav-tree__row--heading {
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	cursor: default;
+}
+
+.nav-tree__group--label > .nav-tree__row--heading:hover {
+	background: none;
+	color: var(--color-text-muted);
+}
+
 /* A heading with no toggle is a label for what follows, so its pages are always shown. */
 .nav-tree__row--heading:not(label) + .nav-tree__children {
 	display: block;
@@ -128,8 +159,24 @@
 	cursor: pointer;
 }
 
-.nav-tree__chevron .icon {
+/* The chevron of a folder is drawn here and not as an inline icon: a sidebar repeats it for every folder in the island,
+   on every page of it. */
+.nav-tree__chevron::before,
+.nav-tree__row--heading::after {
+	content: '';
+	display: block;
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+	background: currentcolor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z' clip-rule='evenodd'/%3E%3C/svg%3E")
+		center / contain no-repeat;
 	rotate: -90deg;
+}
+
+.nav-tree__row--heading::after {
+	margin-left: auto;
+	color: var(--color-text-muted);
 }
 
 .nav-tree__row:hover {
@@ -159,15 +206,9 @@
 	}
 }
 
-.nav-tree__toggle:checked ~ .nav-tree__row .nav-tree__chevron .icon,
-.nav-tree__toggle:checked ~ .nav-tree__row--heading .icon {
+.nav-tree__toggle:checked ~ .nav-tree__row .nav-tree__chevron::before,
+.nav-tree__toggle:checked ~ .nav-tree__row--heading::after {
 	rotate: 0deg;
-}
-
-.nav-tree__row--heading > .icon {
-	margin-left: auto;
-	rotate: -90deg;
-	color: var(--color-text-muted);
 }
 
 .nav-tree__link--external > .icon,
@@ -186,4 +227,9 @@
 	height: 1.125rem;
 	padding: 0 var(--space-1);
 	font-size: 0.625rem;
+}
+
+/* The path to the current page is drawn by a family that wants it; elsewhere the lane stays out of the layout. */
+.nav-gutter {
+	display: none;
 }

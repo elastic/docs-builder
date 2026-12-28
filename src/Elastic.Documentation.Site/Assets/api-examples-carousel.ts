@@ -9,6 +9,7 @@ import {
     registerChipRows,
 } from './chip-row'
 import { iconCheckEui, iconCopyEui, temporarilyChangeIcon } from './copybutton'
+import { initPreferences } from './ds/preferences'
 import { closeIcon, fullscreenIcon } from './icons'
 import { prefersReducedMotion } from './motion'
 import { lockPageScroll } from './scroll-lock'
@@ -505,6 +506,19 @@ function iconButton(className: string, label: string, icon: string) {
     return button
 }
 
+/** The same light-code switch a code block header has; initPreferences binds it and shows the stored choice. */
+function lightCodeButton() {
+    const button = iconButton(
+        'code-block__theme',
+        'Light code',
+        '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>'
+    )
+    button.dataset.codeTheme = ''
+    button.setAttribute('aria-pressed', 'false')
+    button.hidden = true
+    return button
+}
+
 /** The code a preview of the card would show: its visible panel's, or its only block. Null when there is none. */
 function previewCode(card: HTMLElement): HTMLElement | null {
     if (card.querySelector('[data-code-panel]'))
@@ -519,6 +533,8 @@ function previewCode(card: HTMLElement): HTMLElement | null {
  * For a card with status panels, CSS hides the button while the visible panel has no code (api-docs.css).
  */
 function addPreviewButtons(examples: HTMLElement) {
+    // The light-code switch belongs to the design system: the flag-off bundle has neither its styles nor its preferences.
+    const designSystem = document.querySelector('.layout__nav') !== null
     examples
         .querySelectorAll<HTMLElement>('[data-code-card]')
         .forEach((card) => {
@@ -534,7 +550,9 @@ function addPreviewButtons(examples: HTMLElement) {
             )
             button.dataset.codePreview = ''
             actions.prepend(button)
+            if (designSystem) actions.prepend(lightCodeButton())
         })
+    if (designSystem) initPreferences(examples)
 }
 
 /** The card's header, rebuilt for the dialog: badge, language and client label, or the response status. */

@@ -8,6 +8,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -56,6 +57,7 @@ public sealed class NoteAmendReconciler(
 	/// <param name="notesScope">The notes scope for this repo.</param>
 	/// <param name="notesByVersion">Output of <see cref="NotesIndexReconciler.ReconcileRepoAsync"/>.</param>
 	/// <param name="ctx">Cancellation token.</param>
+	/// <exception cref="AmendReconcileAbortedException">An object could not be read after earlier products changed their sidecars.</exception>
 	/// <returns>
 	/// The products whose registry needs a rebuild: the amend-notes file was written or deleted, or it
 	/// exists but the registry does not list it yet. Writing the file raises no event that would do it.
@@ -77,6 +79,10 @@ public sealed class NoteAmendReconciler(
 		foreach (var (version, notes) in notesByVersion)
 			seqMap[version] = notes.ToDictionary(n => n.Path, _ => 0, StringComparer.Ordinal);
 
+		// An item that cannot be classified (an unreadable bundle) is isolated: its notes keep the bundle_seq the indexes
+		// already hold, instead of being reset to 0 by the rewrite below.
+		var run = new AmendRun();
+
 		// List all product names from the bundle tree.
 		var products = await ListBundleProductsAsync(ctx);
 		_logger.LogDebug("NoteAmendReconciler: scanning {Count} bundle product(s) for repo {Org}/{Repo}", products.Count, org, repo);
@@ -85,7 +91,7 @@ public sealed class NoteAmendReconciler(
 		foreach (var product in products)
 		{
 			ctx.ThrowIfCancellationRequested();
-			if (await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, ctx))
+			if (await ProcessProductAsync(org, repo, product, notesByVersion, seqMap, run, ctx))
 				changedProducts.Add(product);
 		}
 
@@ -99,14 +105,42 @@ public sealed class NoteAmendReconciler(
 			var (version, notes) = kvp;
 			var seqs = seqMap[version];
 			var updatedEntries = notes
-				.Select(n => n with { BundleSeq = seqs.TryGetValue(n.Path, out var s) ? s : 0 })
+				.Select(n => n with { BundleSeq = ClassifiedOrCarried(n, seqs, run.IsolatedPaths(version)) })
 				.OrderBy(n => n.Path, StringComparer.Ordinal)
 				.ToList<NoteIndexEntry>();
 			var indexKey = ChangelogKeys.NotesIndexKey(org, repo, version);
 			await notesIndexReconciler.WriteIndexAsync(indexKey, updatedEntries, ct);
 		});
 
+		if (run.Problems.Count > 0)
+			throw new ReconcileIncompleteException(notesScope.ToString(), [.. run.Problems.Values], changedProducts);
+
 		return changedProducts;
+	}
+
+	// A note some product classified keeps that value; one that only isolated items could have classified keeps what the index held
+	// (notesByVersion carries it from the previous reconcile); everything else is unreleased.
+	private static int ClassifiedOrCarried(NoteIndexEntry note, Dictionary<string, int> classified, IReadOnlySet<string> isolated) =>
+		classified.TryGetValue(note.Path, out var seq) && seq > 0 ? seq : isolated.Contains(note.Path) ? note.BundleSeq : 0;
+
+	/// <summary>What one reconcile pass isolated: the unreadable objects, and per version the notes whose classification is unknown.</summary>
+	private sealed class AmendRun
+	{
+		private readonly Dictionary<string, HashSet<string>> _isolated = [with(StringComparer.Ordinal)];
+		private static readonly HashSet<string> None = [];
+
+		public Dictionary<string, UnreadableObject> Problems { get; } = [with(StringComparer.Ordinal)];
+
+		public IReadOnlySet<string> IsolatedPaths(string version) => _isolated.TryGetValue(version, out var set) ? set : None;
+
+		public bool Isolate(UnreadableObject problem, string version, IEnumerable<string> paths)
+		{
+			_ = Problems.TryAdd(problem.Key, problem);
+			if (!_isolated.TryGetValue(version, out var set))
+				_isolated[version] = set = [with(StringComparer.Ordinal)];
+			set.UnionWith(paths);
+			return false;
+		}
 	}
 
 	// -----------------------------------------------------------------------------------------
@@ -143,6 +177,7 @@ public sealed class NoteAmendReconciler(
 		string product,
 		IReadOnlyDictionary<string, IReadOnlyList<NoteIndexEntry>> notesByVersion,
 		Dictionary<string, Dictionary<string, int>> seqMap,
+		AmendRun run,
 		Cancel ctx
 	)
 	{
@@ -164,7 +199,11 @@ public sealed class NoteAmendReconciler(
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			_logger.LogWarning(ex, "Could not read bundle registry for product {Product}; skipping", product);
+			// Isolated: no note can be classified against this product, so its notes keep the bundle_seq they hold.
+			var problem = new UnreadableObject(publicBucketName, registryKey, ex.Message);
+			_logger.LogError(ex, "Could not read {Object}; product {Product} is left out of this reconcile", problem, product);
+			foreach (var (version, notes) in notesByVersion)
+				_ = run.Isolate(problem, version, notes.Select(n => n.Path));
 			return false;
 		}
 
@@ -178,39 +217,59 @@ public sealed class NoteAmendReconciler(
 		{
 			ctx.ThrowIfCancellationRequested();
 
-			if (await FindParentAsync(product, version, repo, registry, ctx) is not { } parent)
+			var search = await FindParentAsync(product, version, repo, registry, ctx);
+			if (search.Value is ParentUnreadable unreadableParent)
+			{
+				_ = IsolateVersion(run, unreadableParent.Problem, version, notes);
+				continue;
+			}
+			if (search.Value is not ParentFound { Parent: var parent })
 				continue; // No bundle for this repository yet → every note stays at bundle_seq 0.
 
 			// A version shared by several products carries notes for only some of them; the
 			// product-scoped index lists the ones that target this product.
-			var productNotes = await NotesForProductAsync(org, repo, product, version, notes, ctx);
+			var forProduct = await NotesForProductAsync(org, repo, product, version, notes, ctx);
+			if (forProduct.Value is UnreadableProductNotes unreadableIndex)
+			{
+				_ = IsolateVersion(run, unreadableIndex.Problem, version, notes);
+				continue;
+			}
+			var productNotes = forProduct.Value is ProductNotes found ? found.Notes : [];
 			var productSeqs = new Dictionary<string, int>(StringComparer.Ordinal);
-			amendNotesChanged |= await ProcessVersionBundleAsync(
-				org,
-				repo,
-				product,
-				parent,
-				registry,
-				version,
-				productNotes,
-				productSeqs,
-				ctx
-			);
+			var outcome = await ProcessVersionBundleAsync(org, repo, product, parent, registry, version, productNotes, productSeqs, ctx);
+			if (outcome.Value is VersionIsolated isolated)
+			{
+				_ = IsolateVersion(run, isolated.Problem, version, productNotes);
+				continue;
+			}
+			amendNotesChanged |= outcome.Value is VersionReconciled { AmendNotesChanged: true };
 
 			foreach (var (path, seq) in productSeqs)
 				seqMap[version][path] = seq;
-			await notesIndexReconciler.StampBundleSeqAsync(
+			var stamp = await notesIndexReconciler.StampBundleSeqAsync(
 				ChangelogKeys.NotesIndexKey(org, repo, product, version),
 				new NotesIndexMetadata(product, version),
 				productSeqs,
 				ctx
 			);
+			if (stamp.Value is StampSkipped skipped)
+				_ = IsolateVersion(run, skipped.Problem, version, productNotes);
 		}
 
 		return amendNotesChanged;
 	}
 
-	private async Task<bool> ProcessVersionBundleAsync(
+	private bool IsolateVersion(AmendRun run, UnreadableObject problem, string version, IEnumerable<NoteIndexEntry> notes)
+	{
+		_logger.LogError(
+			"Could not read {Object}; the notes of version {Version} are not reconciled against it and keep their bundle_seq",
+			problem,
+			version
+		);
+		return run.Isolate(problem, version, notes.Select(n => n.Path));
+	}
+
+	private async Task<VersionBundleOutcome> ProcessVersionBundleAsync(
 		string org,
 		string repo,
 		string product,
@@ -235,7 +294,7 @@ public sealed class NoteAmendReconciler(
 				parentKey,
 				version
 			);
-			return false;
+			return new VersionReconciled(false);
 		}
 
 		// Read existing numeric amend bundles (in order) to compute the full merged set.
@@ -249,12 +308,27 @@ public sealed class NoteAmendReconciler(
 			.OrderBy(b => BundleAmendMerger.GetAmendFileNumber(b.File!))
 			.ToList();
 
+		// An amend the registry does not list yet (the registry reconcile isolated it as unreadable, or has not run) is invisible above.
+		// If it cannot be read it could be what shipped a note, so it isolates the version like a listed one.
+		var unlisted = await FindUnreadableUnlistedAmendAsync(product, parentFile, numericAmends.Select(b => b.File!), ctx);
+		if (unlisted is { } hidden)
+			return new VersionIsolated(hidden);
+
 		var amendBundles = new List<Bundle>(numericAmends.Count);
 		foreach (var amend in numericAmends)
 		{
-			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{amend.File}", ctx);
-			if (bundle is not null)
-				amendBundles.Add(bundle);
+			var amendKey = $"{ChangelogKeys.BundlePrefix}{product}/{amend.File}";
+			var read = await TryReadBundleAsync(amendKey, ctx);
+			// Without the amend, the notes it shipped would be classed late and rewritten into the amend-notes sidecar and the
+			// bundle_seq values. This (product, version) is isolated: nothing is derived from it and what exists stays as it is.
+			if (read.Value is Unreadable<Bundle> bad)
+				return new VersionIsolated(UnreadableObject.From(publicBucketName, amendKey, bad.Findings));
+			amendBundles.AddRange(read switch
+			{
+				Loaded<Bundle> loaded => [loaded.Value],
+				Missing => [],
+				Unreadable<Bundle> => []
+			});
 		}
 
 		// Shipped set = parent entries merged with all numeric amends.
@@ -309,14 +383,52 @@ public sealed class NoteAmendReconciler(
 			changed = await DeleteAmendNotesIfExistsAsync(amendNotesKey, ctx);
 		}
 
-		return changed;
+		return new VersionReconciled(changed);
+	}
+
+	private async Task<UnreadableObject?> FindUnreadableUnlistedAmendAsync(
+		string product,
+		string parentFile,
+		IEnumerable<string> listed,
+		Cancel ctx
+	)
+	{
+		var listedFiles = new HashSet<string>(listed, StringComparer.OrdinalIgnoreCase);
+		var stem = Path.GetFileNameWithoutExtension(parentFile);
+		var request = new ListObjectsV2Request
+		{
+			BucketName = publicBucketName,
+			Prefix = $"{ChangelogKeys.BundlePrefix}{product}/{stem}.amend-",
+			Delimiter = "/"
+		};
+
+		ListObjectsV2Response response;
+		do
+		{
+			response = await s3Client.ListObjectsV2Async(request, ctx);
+			foreach (var obj in response.S3Objects ?? [])
+			{
+				var file = obj.Key[$"{ChangelogKeys.BundlePrefix}{product}/".Length..];
+				var isNumericAmendOfParent = BundleAmendMerger.IsAmendFile(file)
+					&& BundleAmendMerger.GetAmendFileNumber(file) > 0
+					&& string.Equals(BundleAmendMerger.GetParentBundlePath(file), parentFile, StringComparison.OrdinalIgnoreCase);
+				if (!isNumericAmendOfParent || listedFiles.Contains(file))
+					continue;
+				if ((await TryReadBundleAsync(obj.Key, ctx)).Value is Unreadable<Bundle> bad)
+					return UnreadableObject.From(publicBucketName, obj.Key, bad.Findings);
+			}
+			request.ContinuationToken = response.NextContinuationToken;
+		}
+		while (response.IsTruncated == true);
+
+		return null;
 	}
 
 	private readonly record struct ParentBundle(string File, Bundle Bundle);
 
 	// Two repos can ship the same product and version (cloud-serverless on one release date), so
 	// the parent is the first matching bundle that was bundled from this repository.
-	private async Task<ParentBundle?> FindParentAsync(string product, string version, string repo, ChangelogRegistry registry, Cancel ctx)
+	private async Task<ParentSearch> FindParentAsync(string product, string version, string repo, ChangelogRegistry registry, Cancel ctx)
 	{
 		var candidates = registry.Bundles.Where(
 			b => !string.IsNullOrEmpty(b.File) && !BundleAmendMerger.IsAmendFile(b.File) && ChangelogVersionMatch.Matches(
@@ -327,13 +439,38 @@ public sealed class NoteAmendReconciler(
 		);
 		foreach (var candidate in candidates)
 		{
-			var bundle = await TryReadBundleAsync($"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}", ctx);
-			if (bundle is not null && ParentBelongsToRepo(bundle, repo))
-				return new ParentBundle(candidate.File!, bundle);
+			var key = $"{ChangelogKeys.BundlePrefix}{product}/{candidate.File}";
+			var read = await TryReadBundleAsync(key, ctx);
+			// A candidate that cannot be read might be the parent: the version is isolated rather than classed as having no bundle.
+			if (read.Value is Unreadable<Bundle> bad)
+				return new ParentUnreadable(UnreadableObject.From(publicBucketName, key, bad.Findings));
+			var found = read switch
+			{
+				Loaded<Bundle> loaded when ParentBelongsToRepo(loaded.Value, repo) => new ParentBundle(candidate.File!, loaded.Value),
+				Loaded<Bundle> => (ParentBundle?)null,
+				Missing => null,
+				Unreadable<Bundle> => null
+			};
+			if (found is { } parent)
+				return new ParentFound(parent);
 		}
 
-		return null;
+		return new NoParent();
 	}
+
+	private sealed record ParentFound(ParentBundle Parent);
+
+	private sealed record NoParent;
+
+	private sealed record ParentUnreadable(UnreadableObject Problem);
+
+	private readonly union ParentSearch(ParentFound, NoParent, ParentUnreadable);
+
+	private sealed record VersionReconciled(bool AmendNotesChanged);
+
+	private sealed record VersionIsolated(UnreadableObject Problem);
+
+	private readonly union VersionBundleOutcome(VersionReconciled, VersionIsolated);
 
 	private static bool ParentBelongsToRepo(Bundle parent, string repo)
 	{
@@ -342,7 +479,7 @@ public sealed class NoteAmendReconciler(
 		return repos.Count == 0 || repos.Any(p => string.Equals(p.Repo, repo, StringComparison.OrdinalIgnoreCase));
 	}
 
-	private async Task<IReadOnlyList<NoteIndexEntry>> NotesForProductAsync(
+	private async Task<ProductNotesResult> NotesForProductAsync(
 		string org,
 		string repo,
 		string product,
@@ -352,9 +489,21 @@ public sealed class NoteAmendReconciler(
 	)
 	{
 		var paths = await notesIndexReconciler.ReadIndexPathsAsync(ChangelogKeys.NotesIndexKey(org, repo, product, version), ctx);
-		// No product index means a legacy repo that only has the version-union index.
-		return paths is null ? versionNotes : [.. versionNotes.Where(n => paths.Contains(n.Path))];
+		return paths switch
+		{
+			IndexedNotePaths indexed => new ProductNotes([.. versionNotes.Where(n => indexed.Paths.Contains(n.Path))]),
+			// No product index means a legacy repo that only has the version-union index.
+			NoNotesIndex => new ProductNotes(versionNotes),
+			// Not a legacy repo: the index exists, so its notes cannot be told apart. This (product, version) is isolated.
+			UnreadableNotesIndex unreadable => new UnreadableProductNotes(unreadable.Problem)
+		};
 	}
+
+	private sealed record ProductNotes(IReadOnlyList<NoteIndexEntry> Notes);
+
+	private sealed record UnreadableProductNotes(UnreadableObject Problem);
+
+	private readonly union ProductNotesResult(ProductNotes, UnreadableProductNotes);
 
 	// -----------------------------------------------------------------------------------------
 	// Note content fetching
@@ -532,7 +681,7 @@ public sealed class NoteAmendReconciler(
 	// S3 bundle reading
 	// -----------------------------------------------------------------------------------------
 
-	private async Task<Bundle?> TryReadBundleAsync(string key, Cancel ctx)
+	private async Task<ReadResult<Bundle>> TryReadBundleAsync(string key, Cancel ctx)
 	{
 		try
 		{
@@ -540,17 +689,17 @@ public sealed class NoteAmendReconciler(
 			await using var stream = response.ResponseStream;
 			using var reader = new StreamReader(stream);
 			var yaml = await reader.ReadToEndAsync(ctx);
-			return ReleaseNotesSerialization.DeserializeBundle(yaml);
+			return new Loaded<Bundle>(ReleaseNotesSerialization.DeserializeBundle(yaml), []);
 		}
 		catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 		{
 			_logger.LogDebug("Bundle {Key} not found; skipping", key);
-			return null;
+			return new Missing();
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			_logger.LogWarning(ex, "Could not read bundle {Key}; skipping", key);
-			return null;
+			_logger.LogWarning(ex, "Could not read bundle {Key}", key);
+			return new Unreadable<Bundle>([new Diagnostic { Severity = Severity.Warning, File = key, Message = ex.Message }]);
 		}
 	}
 

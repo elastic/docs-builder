@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using System.IO.Abstractions.TestingHelpers;
 using System.Text.RegularExpressions;
 using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
@@ -25,6 +26,10 @@ namespace Elastic.Markdown.StyleGuide;
 public sealed record PreviewDocsetOptions
 {
 	public bool Branded { get; init; }
+
+	/// <summary>Whether the pages are written with the new design on. Off, they are what a build without the flag writes.</summary>
+	public bool NavigationPreview { get; init; } = true;
+
 	public BuildType BuildType { get; init; } = BuildType.Isolated;
 	public IPageViewFactory? PageViewFactory { get; init; }
 	public string? NavigationHtml { get; init; }
@@ -37,25 +42,28 @@ public sealed record PreviewDocsetOptions
 }
 
 /// <summary>
-/// A small documentation set written to a temporary folder and built by the real pipeline, with the new design on,
-/// so the style guide's previews are pages the renderer wrote, not look-alikes.
+/// A small documentation set written to an in-memory file system and built by the real pipeline, with the new design on
+/// unless asked otherwise, so the style guide's previews are pages the renderer wrote, not look-alikes.
 /// </summary>
 public sealed partial class PreviewDocset : IAsyncDisposable
 {
-	private readonly IDirectoryInfo _root;
+	private readonly IFileSystem _fileSystem;
 	private readonly DocumentationGenerator _generator;
 
-	private PreviewDocset(IDirectoryInfo root, DocumentationGenerator generator)
+	private PreviewDocset(IFileSystem fileSystem, DocumentationGenerator generator)
 	{
-		_root = root;
+		_fileSystem = fileSystem;
 		_generator = generator;
 	}
 
 	/// <param name="template">The context of the running site, lending its configuration.</param>
 	public static async Task<PreviewDocset> CreateAsync(BuildContext template, PreviewDocsetOptions options, Cancel ctx)
 	{
-		var fileSystem = new FileSystem();
-		var root = fileSystem.DirectoryInfo.New(fileSystem.Path.Combine(fileSystem.Path.GetTempPath(), $"style-guide-{Guid.NewGuid():N}"));
+		// The set lives in memory, so a preview writes nothing to disk and two previews cannot see each other's files.
+		var fileSystem = new MockFileSystem();
+		var root = fileSystem.DirectoryInfo.New(
+			fileSystem.Path.Combine(fileSystem.Path.GetPathRoot(Environment.CurrentDirectory)!, "style-guide")
+		);
 		root.Create();
 		// A bare .git folder anchors the checkout, and the git information is made up so the header has a deployment to show.
 		_ = fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(root.FullName, ".git"));
@@ -67,6 +75,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		Write(fileSystem, docs, "landing.md", PreviewSamples.Landing);
 		Write(fileSystem, docs, "archive.md", PreviewSamples.Archive);
 		Write(fileSystem, docs, "not-found.md", PreviewSamples.NotFound);
+		Write(fileSystem, docs, "search.md", PreviewSamples.Search);
 		Write(fileSystem, docs, "guides/index.md", PreviewSamples.GuideIndex);
 		Write(fileSystem, docs, "guides/install.md", PreviewSamples.GuideInstall);
 		Write(fileSystem, docs, "guides/configure.md", PreviewSamples.GuideConfigure);
@@ -98,8 +107,11 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 				}
 			}
 		);
-		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration) { BuildType = options.BuildType };
-		context.OverrideFeatures(f => f.With("navigation-preview", true));
+		var context = new BuildContext(new DiagnosticsCollector([]), docFs, configuration, EmptyEnvironmentVariables.Instance)
+		{
+			BuildType = options.BuildType
+		};
+		context.OverrideFeatures(f => f.With("navigation-preview", options.NavigationPreview));
 
 		var set = new DocumentationSet(context, NullLoggerFactory.Instance, NoopCrossLinkResolver.Instance);
 		if (options.BuildType == BuildType.Assembler && options.NavigationHtml is null)
@@ -111,7 +123,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 			pageViewFactory: options.PageViewFactory
 		);
 		await generator.ResolveDirectoryTree(ctx);
-		return new PreviewDocset(root, generator);
+		return new PreviewDocset(fileSystem, generator);
 	}
 
 	private static void Write(IFileSystem fileSystem, string docs, string relative, string content)
@@ -140,14 +152,13 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 	private string InlineDiagrams(string html) =>
 		DiagramSource().Replace(html, match =>
 		{
-			var file = Directory.EnumerateFiles(
-				Context.OutputDirectory.FullName,
-				match.Groups["file"].Value,
-				SearchOption.AllDirectories
-			).FirstOrDefault();
+			var file = _fileSystem
+				.Directory
+				.EnumerateFiles(Context.OutputDirectory.FullName, match.Groups["file"].Value, SearchOption.AllDirectories)
+				.FirstOrDefault();
 			return file is null
 				? match.Value
-				: $"{match.Groups["attribute"].Value}=\"data:image/svg+xml;base64,{Convert.ToBase64String(System.IO.File.ReadAllBytes(file))}\"";
+				: $"{match.Groups["attribute"].Value}=\"data:image/svg+xml;base64,{Convert.ToBase64String(_fileSystem.File.ReadAllBytes(file))}\"";
 		});
 
 	[GeneratedRegex(@"(?<attribute>data-src|src)=""[^""]*/(?<file>[^""/]+\.svg)""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
@@ -161,18 +172,8 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		return MarkdownFile.CreateHtml(document);
 	}
 
-	public ValueTask DisposeAsync()
-	{
-		try
-		{
-			_root.Delete(recursive: true);
-		}
-		catch (IOException)
-		{
-			// A temporary folder that cannot be removed is left for the system to clean up.
-		}
-		return ValueTask.CompletedTask;
-	}
+	// Nothing is on disk, so there is nothing to remove.
+	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
 /// <summary>A navigation writer that always writes the same tree.</summary>

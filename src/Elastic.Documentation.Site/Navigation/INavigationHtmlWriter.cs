@@ -27,6 +27,14 @@ public record NavigationRenderResult
 {
 	public static NavigationRenderResult Empty { get; } = new() { Html = string.Empty, Id = "empty-navigation" };
 
-	public required string Html { get; init; }
+	private string? _html;
+	private SidebarHtml? _sidebar;
+
+	/// <summary>The tree as one string. A page-marked result builds it on first read; rendering a page does not need it.</summary>
+	public string Html { get => _html ??= _sidebar?.ToString() ?? string.Empty; init => _html = value; }
+
+	/// <summary>What a page writes: the shared tree, plus the edits that mark the page's own row.</summary>
+	public SidebarHtml Sidebar { get => _sidebar ??= new SidebarHtml(_html ?? string.Empty); init => _sidebar = value; }
+
 	public required string Id { get; init; }
 }

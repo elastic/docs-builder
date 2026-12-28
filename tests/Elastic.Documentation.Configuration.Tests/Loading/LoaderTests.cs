@@ -5,6 +5,7 @@
 using AwesomeAssertions;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 using Nullean.Entities;
 using Severity = Elastic.Documentation.Diagnostics.Severity;
 

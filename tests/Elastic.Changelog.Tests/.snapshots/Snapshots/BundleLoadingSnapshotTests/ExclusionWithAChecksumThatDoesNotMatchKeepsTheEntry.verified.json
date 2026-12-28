@@ -1,6 +1,8 @@
 {
   "fromFolder": {
-    "warnings": [],
+    "warnings": [
+      "Amend 'elasticsearch-9.3.0.amend-1.yaml' removes 'drop.yaml', but 'elasticsearch-9.3.0.yaml' has an entry with that name but another checksum, so it stays. Check the file name and checksum in exclude-entries, or delete the line."
+    ],
     "bundles": [
       {
         "version": "9.3.0",
@@ -34,7 +36,9 @@
     ]
   },
   "fromContentInGivenOrder": {
-    "warnings": [],
+    "warnings": [
+      "Amend 'elasticsearch-9.3.0.amend-1.yaml' removes 'drop.yaml', but 'elasticsearch-9.3.0.yaml' has an entry with that name but another checksum, so it stays. Check the file name and checksum in exclude-entries, or delete the line."
+    ],
     "bundles": [
       {
         "version": "9.3.0",

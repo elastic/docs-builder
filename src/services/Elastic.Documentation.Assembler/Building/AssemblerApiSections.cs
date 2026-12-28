@@ -8,6 +8,7 @@ using Elastic.ApiExplorer.Model;
 using Elastic.Documentation.Configuration.Builder;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Navigation.Floating;
+using Elastic.Documentation.Publishing;
 using Elastic.Markdown;
 using Microsoft.Extensions.Logging;
 
@@ -32,7 +33,7 @@ public sealed class AssemblerApiSections : IFloatingSectionProvider, IDisposable
 
 	/// <summary>Whether the environment renders the API Explorer, which is the <c>assembler-api-explorer</c> feature flag.</summary>
 	internal static bool IsEnabled(AssembleContext assembleContext) =>
-		new FeatureFlags([]).With(assembleContext.Environment.FeatureFlags).AssemblerApiExplorerEnabled;
+		assembleContext.Environment.ToFeatureFlags(assembleContext.EnvironmentVariables).AssemblerApiExplorerEnabled;
 
 	/// <summary>
 	/// Finds the content repositories that declare APIs. A build with the <c>assembler-api-explorer</c> flag off

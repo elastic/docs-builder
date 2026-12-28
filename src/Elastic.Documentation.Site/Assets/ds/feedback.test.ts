@@ -245,3 +245,79 @@ describe('initFeedback', () => {
         ).toBe('true')
     })
 })
+
+describe('initFeedback in the right rail', () => {
+    let shown: HTMLElement[]
+
+    beforeEach(() => {
+        sessionStorage.clear()
+        shown = []
+        global.fetch = vi.fn(async () => ({
+            ok: true,
+            status: 200,
+        })) as unknown as typeof fetch
+        Object.defineProperty(globalThis, 'crypto', {
+            value: { randomUUID: () => feedbackKey },
+            configurable: true,
+        })
+        window.matchMedia = ((query: string) => ({
+            matches: false,
+            media: query,
+        })) as typeof window.matchMedia
+        HTMLElement.prototype.showPopover = function (this: HTMLElement) {
+            shown.push(this)
+        }
+        HTMLElement.prototype.hidePopover = vi.fn()
+        document.body.innerHTML = `<aside class="layout__rail">${widget
+            .replace(
+                '<div data-feedback-prompt>',
+                '<div data-feedback-prompt><span class="feedback__choices">'
+            )
+            .replace('</div>\n  <form', '</span></div>\n  <form')}</aside>`
+        initFeedback()
+    })
+
+    afterEach(() => {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover
+        delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover
+    })
+
+    it('shows the form as a popover beside the thumbs, not in line', () => {
+        const form = $<HTMLElement>('[data-feedback-form]')
+        expect(form.getAttribute('popover')).toBe('auto')
+        expect(shown).toEqual([])
+
+        click('[data-feedback-reaction="thumbsDown"]')
+
+        expect(shown).toEqual([form])
+        expect(form.dataset.placement).toBe('left-end')
+        expect(form.dataset.anchor).toBe($('[data-feedback]').id)
+        expect(form.hidden).toBe(false)
+    })
+
+    it('opens the panel again when the reader presses the same thumb', () => {
+        const form = $<HTMLElement>('[data-feedback-form]')
+        click('[data-feedback-reaction="thumbsDown"]')
+        form.matches = () => false
+        click('[data-feedback-reaction="thumbsDown"]')
+
+        expect(shown).toEqual([form, form])
+    })
+
+    it('leaves a restored draft closed until the reader opens it', () => {
+        sessionStorage.setItem(
+            'docs-page-feedback:/docs/page',
+            JSON.stringify({
+                feedbackId: 'feedback-1',
+                feedbackKey,
+                reaction: 'thumbsDown',
+                reasons: ['outOfDate'],
+                comment: '',
+            })
+        )
+        document.body.innerHTML = `<aside class="layout__rail">${widget}</aside>`
+        initFeedback()
+
+        expect(shown).toEqual([])
+    })
+})

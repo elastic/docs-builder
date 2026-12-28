@@ -6,6 +6,7 @@ using System.IO.Abstractions;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links.CrossLinks;
 using Elastic.Documentation.Services;
@@ -13,10 +14,16 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Links.InboundLinks;
 
-public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem) : IService
+public class LinkIndexService(
+	ILoggerFactory logFactory,
+	IFileSystem fileSystem,
+	ILinkIndexReader? linkIndexReader = null,
+	IEnvironmentVariables? environment = null,
+	ApplicationDataFileSystem? applicationData = null
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<LinkIndexService>();
-	private readonly ILinkIndexReader _linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
+	private readonly ILinkIndexReader _linkIndexProvider = linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 
 	private sealed record RepositoryFilter
 	{
@@ -35,7 +42,7 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 
 	public async Task<bool> CheckAll(IDiagnosticsCollector collector, Cancel ctx)
 	{
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 
@@ -55,7 +62,7 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 			if (fromRepository == null)
 				throw new Exception("Unable to determine repository name");
 		}
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 		var filter = new RepositoryFilter { LinksTo = toRepository, LinksFrom = fromRepository };
@@ -83,7 +90,8 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 
 		var localLinksJson = fileSystem.FileInfo.New(Path.Join(root.FullName, file));
 
-		var runningOnCi = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+		var runningOnCi =
+			!string.IsNullOrEmpty((environment ?? SystemEnvironmentVariables.Instance).GetEnvironmentVariable("GITHUB_ACTIONS"));
 		if (runningOnCi && !localLinksJson.Exists)
 		{
 			_logger.LogInformation("Running on CI after a build that produced no {File}, skipping the validation", localLinksJson.FullName);
@@ -102,7 +110,7 @@ public class LinkIndexService(ILoggerFactory logFactory, IFileSystem fileSystem)
 		}
 
 		_logger.LogInformation("Validating {File} in {Directory}", file, root.FullName);
-		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(logFactory, _linkIndexProvider, applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var resolver = new CrossLinkResolver(crossLinks);
 

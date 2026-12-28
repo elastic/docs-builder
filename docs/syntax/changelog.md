@@ -184,6 +184,10 @@ Use this option for semver or agent releases where an explicit release date adds
 
 This is **render-time** control only. To include or omit `release-date` in bundle YAML at build time, use `bundle.release_dates` in `changelog.yml` or the `--release-date` / `--no-release-date` flags of the bundling command.
 
+The `release-date` must be written as `YYYY-MM-DD`, for example `2026-03-27`. A value in any other form is not shown, and the build warns with the bundle's file name and the value.
+
+Bundles with the same target, such as two repositories contributing to one dated release, render as one release with the first bundle's `release-date`. When their dates differ, the build gives a hint with both file names and the date it shows.
+
 #### `:subsections:`
 
 When enabled, entries are grouped by "area" within each section.
@@ -372,6 +376,14 @@ bundles/
 
 Amend files may contain `entries` (additions), `exclude-entries` (removals), and an optional bundle `description`. Within each amend file, exclusions are applied before additions. Numbered amends are processed in numeric order, then `.amend-notes`. Do not create `.amend-notes` files yourself; see [](/cli/release/amend.md).
 
+The build warns about an amend that asks for something that has no effect or shows an entry twice. Each warning names the amend file:
+
+- An `exclude-entries` item that matches no entry at that point: the name is wrong, an earlier amend already removed the entry, or the checksum differs from the entry's checksum (the entry then stays).
+- An `entries` item whose file name the bundle already lists. The entry appears twice.
+- Two numbered amends with the same number (`.amend-1` and `.amend-01`), or a number that is `0` or too large for an integer. Amends with the same number are applied in file name order; give each its own number.
+
+The entries that are rendered do not change; the warnings tell you which line to fix or delete.
+
 If a numbered amend sets `description`, that text replaces the parent bundle's intro (an empty value clears it). Numbered amends that omit `description` leave the intro unchanged. The `.amend-notes` sidecar never changes the intro.
 
 All entries from the parent and amend bundles are rendered together as a single release section. The parent bundle's metadata (`products`, `hide-features`, `repo`) is preserved except for `description`, which follows the numbered-amend patch rules above.
@@ -472,6 +484,8 @@ If a bundle contains an entry without inline content (for example, only a `file:
 This prevents silent data loss where changelog entries would be quietly omitted from rendered release notes without any indication that something was missing.
 
 To fix this, re-create the bundle so every entry is embedded. Refer to [](/data/release-notes/local-bundles.md).
+
+A bundle file that cannot be read (a permission or disk error) or parsed is skipped with a warning that names the file. The other bundles of the folder still render.
 
 `release amend --remove` excludes an entry from the effective bundle. When the changelog exists on the CDN (or still on disk), the command matches it by file name and checksum. Use `--force` to match by file name only when the checksum differs or no YAML can be sourced.
 

@@ -878,6 +878,38 @@ public class CdnChangelogFetcherTests
 	}
 
 	[Test]
+	[Arguments(true, 0)]
+	[Arguments(false, 1)]
+	public async Task FetchAsync_ProductMissingFromShallowMap_SkipsTheRegistryRequestOnlyWhenTheMapMayBeTrusted(
+		bool trustMap,
+		int registryRequests
+	)
+	{
+		var handler = new StubHandler(
+			req => req.RequestUri!.AbsolutePath == ShallowMapPath
+				? Json(/*lang=json,strict*/ """{ "other-product": "tok1" }""")
+				: NotFound()
+		);
+		var notFound = new List<string>();
+
+		using var fetcher = new CdnChangelogFetcher(NullLoggerFactory.Instance, new MockFileSystem(), handler);
+		var bundles = await fetcher.FetchAsync(
+			BaseUri,
+			"elasticsearch",
+			version: null,
+			_ => { },
+			_ => { },
+			TestContext.Current!.Execution.CancellationToken,
+			notFound.Add,
+			trustShallowMapForAbsence: trustMap
+		);
+
+		bundles.Should().BeEmpty();
+		notFound.Should().ContainSingle("the product is reported as not published either way");
+		handler.RequestedPaths.Count(p => p != ShallowMapPath).Should().Be(registryRequests);
+	}
+
+	[Test]
 	public async Task FetchAsync_ShallowTokenMismatch_FetchesRegistryAndRecordsNewToken()
 	{
 		var fs = WarmCache("tok-old");

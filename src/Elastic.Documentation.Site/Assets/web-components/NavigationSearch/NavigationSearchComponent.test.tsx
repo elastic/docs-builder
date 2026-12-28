@@ -560,6 +560,25 @@ describe('NavigationSearchWrapper slash shortcut', () => {
         expect(input).not.toHaveFocus()
     })
 
+    it.each(['/', 's'])(
+        'leaves "%s" alone while typing in a field inside a shadow root',
+        async (key) => {
+            const host = document.createElement('div')
+            document.body.appendChild(host)
+            const field = document.createElement('input')
+            host.attachShadow({ mode: 'open' }).appendChild(field)
+            render(<NavigationSearchWrapper type="api" />)
+            const input = await screen.findByPlaceholderText(apiPlaceholder)
+
+            field.focus()
+            await userEvent.keyboard(key)
+
+            expect(input).not.toHaveFocus()
+            expect(field).toHaveValue(key)
+            host.remove()
+        }
+    )
+
     it.each([
         '{Control>}/{/Control}',
         '{Meta>}/{/Meta}',

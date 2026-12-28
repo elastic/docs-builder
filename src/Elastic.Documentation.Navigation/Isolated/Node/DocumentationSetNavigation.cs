@@ -17,7 +17,7 @@ using ListingVisual = Elastic.Documentation.DocumentationSets.ListingVisual;
 
 namespace Elastic.Documentation.Navigation.Isolated.Node;
 
-public interface IDocumentationSetNavigation : IAssignableNavigationTitle
+public interface IDocumentationSetNavigation : IAssignableNavigationTitle, IAssignablePageLayout
 {
 	IReadOnlyDictionary<Uri, IRootNavigationItem<IDocumentationFile, INavigationItem>> TableOfContentNodes { get; }
 }
@@ -128,6 +128,7 @@ public class DocumentationSetNavigation<TModel> : IDocumentationSetNavigation, I
 	/// Useful for codex builds where the display name is configured externally.
 	/// </summary>
 	public string? NavigationTitleOverride { get; set; }
+	public string? PageLayoutOverride { get; set; }
 
 	/// <inheritdoc />
 	public string NavigationTitle => NavigationTitleOverride ?? Index.NavigationTitle;

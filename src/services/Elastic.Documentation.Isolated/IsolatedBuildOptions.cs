@@ -13,11 +13,11 @@ public record IsolatedBuildOptions : IExporterSelection, IHaveConstraints<Isolat
 {
 	public static ConstraintSet<IsolatedBuildOptions> Constraints { get; } = ExporterSelectionConstraints.For<IsolatedBuildOptions>();
 
-	/// <summary>-p, Root directory of the documentation source. Defaults to <c>cwd/docs</c>.</summary>
+	/// <summary>-p, Folder to search for <c>docset.yml</c> or <c>_docset.yml</c>: the folder itself, then its <c>docs</c> subfolder, then any subfolder. Defaults to the current folder.</summary>
 	[Existing, ExpandUserProfile, RejectSymbolicLinks]
 	public DirectoryInfo? Path { get; init; }
 
-	/// <summary>-o, Destination for generated HTML. Defaults to <c>.artifacts/html</c>.</summary>
+	/// <summary>-o, Destination for generated HTML. Defaults to <c>.artifacts/docs/html</c> in the git checkout of the documentation set.</summary>
 	[ExpandUserProfile, RejectSymbolicLinks]
 	public DirectoryInfo? Output { get; init; }
 

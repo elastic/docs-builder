@@ -2,6 +2,8 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
@@ -13,7 +15,7 @@ namespace Elastic.Changelog.Evaluation;
 /// so a PR that touches one is an error and says to amend it. A bundle that is not published yet, such as a release PR's, passes.
 /// Without a fetcher the registry is not read and nothing is checked.
 /// </summary>
-public class PublishedBundleGuard(CdnChangelogFetcher? fetcher, ILogger? logger = null)
+public class PublishedBundleGuard(CdnChangelogFetcher? fetcher, ILogger? logger = null, IEnvironmentVariables? env = null)
 {
 	public async Task<IReadOnlyList<EntryFileFinding>> ValidateAsync(string filePath, string content, Cancel ctx)
 	{
@@ -24,7 +26,7 @@ public class PublishedBundleGuard(CdnChangelogFetcher? fetcher, ILogger? logger 
 		if (products.Count == 0)
 			return [];
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 			return [];
 

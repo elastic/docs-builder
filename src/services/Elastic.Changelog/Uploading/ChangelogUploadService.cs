@@ -677,8 +677,11 @@ public class ChangelogUploadService(
 		if (!string.IsNullOrWhiteSpace(args.Directory) || _configLoader == null)
 			return CollectBundleScanDirectories(args.Directory, null);
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx).ConfigureAwait(false);
-		return config == null ? null : CollectBundleScanDirectories(null, config, _fileSystem);
+		return await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx).ConfigureAwait(false) switch
+		{
+			Loaded<ChangelogConfiguration> loaded => CollectBundleScanDirectories(null, loaded.Value, _fileSystem),
+			Unreadable<ChangelogConfiguration> => null
+		};
 	}
 
 	private async Task<IReadOnlyList<string>?> ResolveChangelogDirectories(
@@ -693,7 +696,10 @@ public class ChangelogUploadService(
 		if (_configLoader == null)
 			return ["docs/changelog"];
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx);
-		return config == null ? null : [config.Bundle?.Directory ?? "docs/changelog"];
+		return await _configLoader.LoadChangelogConfiguration(collector, args.Config, ctx) switch
+		{
+			Loaded<ChangelogConfiguration> loaded => [loaded.Value.Bundle?.Directory ?? "docs/changelog"],
+			Unreadable<ChangelogConfiguration> => null
+		};
 	}
 }

@@ -66,7 +66,7 @@
 
 	@if (pageModel.UnionVariants is not null || pageModel.Properties is not null)
 	{
-		@(await RenderPartialAsync(_ExpandAllControl.Create(true)))
+		@(await RenderPartialAsync(_ExpandAll.Create(new ExpandAllModel { Standalone = true })))
 	}
 
 	@if (pageModel.UnionVariants is { } unionVariants)

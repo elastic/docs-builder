@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Operations;
 using Elastic.Documentation.Navigation;
@@ -14,7 +13,7 @@ public interface IApiModel : INavigationModel, IPageRenderer<ApiRenderContext>
 {
 	/// <summary>
 	/// Builds the expensive page model once; the result is passed to both
-	/// <see cref="RenderAsync(FileSystemStream, ApiRenderContext, object?, Cancel)"/> and
+	/// <see cref="RenderAsync(Stream, ApiRenderContext, object?, Cancel)"/> and
 	/// <see cref="RenderCommonMarkAsync(ApiRenderContext, object?, Cancel)"/> so it is not
 	/// computed twice per rendered page.
 	/// </summary>
@@ -25,7 +24,7 @@ public interface IApiModel : INavigationModel, IPageRenderer<ApiRenderContext>
 	/// <see cref="CreatePageModel"/>. Defaults to the no-model overload so implementations
 	/// that do not override <see cref="CreatePageModel"/> still work.
 	/// </summary>
-	Task RenderAsync(FileSystemStream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default) =>
+	Task RenderAsync(Stream stream, ApiRenderContext context, object? pageModel, Cancel ctx = default) =>
 		// Cast to the base interface to avoid C# overload resolution boxing `ctx` (CancellationToken)
 		// to object? and re-entering this same default method infinitely.
 		((IPageRenderer<ApiRenderContext>)this).RenderAsync(stream, context, ctx);
@@ -60,7 +59,7 @@ public interface IApiModel<TPageModel> : IApiModel where TPageModel : class
 	new TPageModel? CreatePageModel(ApiRenderContext context);
 
 	/// <summary>Renders HTML using the pre-built <paramref name="pageModel"/>; called with <see langword="null"/> when none was supplied.</summary>
-	Task RenderAsync(FileSystemStream stream, ApiRenderContext context, TPageModel? pageModel, Cancel ctx = default);
+	Task RenderAsync(Stream stream, ApiRenderContext context, TPageModel? pageModel, Cancel ctx = default);
 
 	/// <summary>Renders CommonMark using the pre-built <paramref name="pageModel"/>; returns <see langword="null"/> by default.</summary>
 	Task<string?> RenderCommonMarkAsync(ApiRenderContext context, TPageModel? pageModel, Cancel ctx = default) =>
@@ -73,7 +72,7 @@ public interface IApiModel<TPageModel> : IApiModel where TPageModel : class
 
 	object? IApiModel.CreatePageModel(ApiRenderContext context) => CreatePageModel(context);
 
-	Task IApiModel.RenderAsync(FileSystemStream stream, ApiRenderContext context, object? pageModel, Cancel ctx) =>
+	Task IApiModel.RenderAsync(Stream stream, ApiRenderContext context, object? pageModel, Cancel ctx) =>
 		RenderAsync(stream, context, pageModel as TPageModel, ctx);
 
 	Task<string?> IApiModel.RenderCommonMarkAsync(ApiRenderContext context, Cancel ctx) => RenderCommonMarkAsync(context, default, ctx);
@@ -81,7 +80,7 @@ public interface IApiModel<TPageModel> : IApiModel where TPageModel : class
 	Task<string?> IApiModel.RenderCommonMarkAsync(ApiRenderContext context, object? pageModel, Cancel ctx) =>
 		RenderCommonMarkAsync(context, pageModel as TPageModel, ctx);
 
-	Task IPageRenderer<ApiRenderContext>.RenderAsync(FileSystemStream stream, ApiRenderContext context, Cancel ctx) =>
+	Task IPageRenderer<ApiRenderContext>.RenderAsync(Stream stream, ApiRenderContext context, Cancel ctx) =>
 		RenderAsync(stream, context, default, ctx);
 }
 

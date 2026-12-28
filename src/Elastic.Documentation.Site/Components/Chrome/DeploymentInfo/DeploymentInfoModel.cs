@@ -22,6 +22,9 @@ public sealed record DeploymentInfoModel
 	public string? Commit { get; init; }
 	public string? Repository { get; init; }
 
+	/// <summary>Shows the trigger as a small GitHub button. The branch and commit stay in its name and in the panel.</summary>
+	public bool IconOnly { get; init; }
+
 	/// <summary>The full ref from GitHub Actions, for example <c>refs/pull/123/merge</c>.</summary>
 	public string? GitHubRef { get; init; }
 

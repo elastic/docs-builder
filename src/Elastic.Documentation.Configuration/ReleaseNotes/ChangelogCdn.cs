@@ -26,9 +26,12 @@ public static class ChangelogCdn
 	/// falling back to <see cref="DefaultBaseUrl"/>. Returns null when the configured value is not a
 	/// valid absolute http(s) URL.
 	/// </summary>
-	public static Uri? ResolveBaseUri()
+	public static Uri? ResolveBaseUri() => ResolveBaseUri(SystemEnvironmentVariables.Instance);
+
+	/// <summary>As <see cref="ResolveBaseUri()"/>, reading the override from <paramref name="environment"/> instead of the process.</summary>
+	public static Uri? ResolveBaseUri(IEnvironmentVariables environment)
 	{
-		var configured = Environment.GetEnvironmentVariable(BaseUrlEnvironmentVariable);
+		var configured = environment.GetEnvironmentVariable(BaseUrlEnvironmentVariable);
 		var raw = string.IsNullOrWhiteSpace(configured) ? DefaultBaseUrl : configured;
 		return Uri.TryCreate(raw, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri : null;
 	}

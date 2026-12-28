@@ -525,7 +525,7 @@ a:focus-visible .hub-arrow {
 	font-size: var(--text-xs);
 	font-weight: var(--weight-medium);
 	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .get-started__title {
@@ -593,7 +593,7 @@ a:focus-visible .hub-arrow {
 	color: var(--color-text-muted);
 	font-size: var(--text-xs);
 	font-weight: var(--weight-bold);
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .get-started__code {

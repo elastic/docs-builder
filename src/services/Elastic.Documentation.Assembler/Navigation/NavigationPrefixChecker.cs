@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for more information
 
 using System.Collections.Immutable;
+using System.IO.Abstractions;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.LinkIndex;
 using Elastic.Documentation.Links;
 using Elastic.Documentation.Links.CrossLinks;
@@ -35,14 +37,25 @@ namespace Elastic.Documentation.Assembler.Navigation;
 public class NavigationPrefixChecker
 {
 	private readonly ILogger _logger;
+	private readonly IFileSystem _fileSystem;
+	private readonly ILinkIndexReader _linkIndexReader;
+	private readonly ApplicationDataFileSystem? _applicationData;
 	private readonly PublishEnvironmentUriResolver _uriResolver;
 	private readonly ILoggerFactory _logFactoryFactory;
 	private readonly ImmutableHashSet<string> _repositories;
 	private readonly ImmutableHashSet<Uri> _phantoms;
 
 	/// <inheritdoc cref="NavigationPrefixChecker"/>
-	public NavigationPrefixChecker(ILoggerFactory logFactory, AssembleContext context)
+	public NavigationPrefixChecker(
+		ILoggerFactory logFactory,
+		AssembleContext context,
+		ILinkIndexReader? linkIndexReader = null,
+		ApplicationDataFileSystem? applicationData = null
+	)
 	{
+		_applicationData = applicationData;
+		_fileSystem = context.ReadFileSystem.InnerFileSystem;
+		_linkIndexReader = linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 		var navigationFileInfo = context.ConfigurationFileProvider.NavigationFile;
 		var navigationYaml = context.ReadFileSystem.File.ReadAllText(navigationFileInfo.FullName);
 		var siteNavigationFile = SiteNavigationLoader.Deserialize(navigationYaml, context.Collector, navigationFileInfo.FullName);
@@ -55,7 +68,7 @@ public class NavigationPrefixChecker
 		_logFactoryFactory = logFactory;
 
 		var tocTopLevelMappings = AssembleSources.GetTocMappings(context);
-		_uriResolver = new PublishEnvironmentUriResolver(tocTopLevelMappings, context.Environment);
+		_uriResolver = new PublishEnvironmentUriResolver(tocTopLevelMappings, context.Environment, context.EnvironmentVariables);
 	}
 
 	private sealed record SeenPaths
@@ -81,7 +94,7 @@ public class NavigationPrefixChecker
 		if (!Path.IsPathRooted(localLinksJson))
 			localLinksJson = Path.Join(Paths.WorkingDirectoryRoot.FullName, localLinksJson);
 
-		if (!File.Exists(localLinksJson))
+		if (!_fileSystem.File.Exists(localLinksJson))
 		{
 			collector.EmitError(
 				repository,
@@ -104,8 +117,7 @@ public class NavigationPrefixChecker
 		Cancel ctx
 	)
 	{
-		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
-		var fetcher = new LinksIndexCrossLinkFetcher(_logFactoryFactory, linkIndexProvider);
+		var fetcher = new LinksIndexCrossLinkFetcher(_logFactoryFactory, _linkIndexReader, _applicationData);
 		var crossLinks = await fetcher.FetchCrossLinks(ctx);
 		var crossLinkResolver = new CrossLinkResolver(crossLinks);
 		var dictionary = new Dictionary<string, SeenPaths>();
@@ -178,7 +190,7 @@ public class NavigationPrefixChecker
 	{
 		try
 		{
-			var json = await File.ReadAllTextAsync(localLinksJson, ctx);
+			var json = await _fileSystem.File.ReadAllTextAsync(localLinksJson, ctx);
 			return LinkLoader.ReadManifest(json, localLinksJson);
 		}
 		catch (Exception e)

@@ -162,4 +162,45 @@ public class NavigationCurrentMarkerTests
 
 		NavigationCurrentMarker.Apply(html, "/a").Should().Be(html);
 	}
+
+	private const string Tree =
+		"""
+		<ul>
+		<li class="nav-folder"><input type="checkbox" id="a"><a href="/a" class="sidebar-link">A</a>
+		<div class="nav-subtree-clip"><ul>
+		<li><a href="/a/one" class="sidebar-link">One</a></li>
+		<li class="nav-folder"><input type="checkbox" id="b"><div class="nav-subtree-clip"><ul>
+		<li><a href="/a/b/two" class="sidebar-link">Two</a></li>
+		</ul></div></li>
+		</ul></div></li>
+		<li class="nav-folder"><a href="/c" class="sidebar-link">C</a><input type="checkbox" id="c">
+		</li>
+		</ul>
+		""";
+
+	[Test]
+	public void Apply_ManyPagesOfTheSameHtml_EachGetsOnlyItsOwnEdits()
+	{
+		var forOne = NavigationCurrentMarker.Apply(Tree, "/a/one");
+		var forTwo = NavigationCurrentMarker.Apply(Tree, "/a/b/two");
+		var forOneAgain = NavigationCurrentMarker.Apply(Tree, "/a/one");
+
+		forOneAgain.Should().Be(forOne);
+		forOne.Should().Contain("""<a href="/a/one" class="sidebar-link current">""");
+		forOne.Should().Contain("""id="a" checked""").And.NotContain("""id="b" checked""");
+		forTwo.Should().Contain("""id="a" checked""").And.Contain("""id="b" checked""");
+		forTwo.Should().NotContain("""class="sidebar-link current">One""");
+	}
+
+	[Test]
+	public void Apply_LinkBeforeItsFolderCheckbox_LeavesTheFolderClosed()
+	{
+		var marked = NavigationCurrentMarker.Apply(Tree, "/c");
+
+		marked.Should().Contain("""<a href="/c" class="sidebar-link current">""");
+		marked.Should().NotContain("""id="c" checked""");
+	}
+
+	[Test]
+	public void Apply_NoMatchingLink_ReturnsTheSameInstance() => NavigationCurrentMarker.Apply(Tree, "/nowhere").Should().BeSameAs(Tree);
 }

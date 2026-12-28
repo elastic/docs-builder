@@ -80,9 +80,13 @@ public class ChangelogPrepareArtifactService(
 			}
 		}
 
-		var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-		// null means the configuration is invalid and its errors are already reported: no metadata from default rules.
-		if (config == null)
+		// Unreadable means the configuration is invalid and its errors are already reported: no metadata from default rules.
+		if (
+			await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+			{
+				Value: var config
+			}
+		)
 			return false;
 
 		var createRules = config.Rules?.Create;

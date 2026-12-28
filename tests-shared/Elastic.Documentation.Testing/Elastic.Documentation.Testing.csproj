@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="CsCheck" />
     <PackageReference Include="Nullean.Snapshots" />
     <PackageReference Include="Nullean.Snapshots.AwesomeAssertions" />
     <PackageReference Include="Nullean.Snapshots.Html" />

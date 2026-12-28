@@ -11,6 +11,9 @@ public static class ElasticsearchTransportFactory
 {
 	public static DistributedTransport Create(ElasticsearchEndpoint endpoint)
 	{
+		if (endpoint.Transport is { } transport)
+			return transport;
+
 		var configuration = new ElasticsearchConfiguration(endpoint.Uri)
 		{
 			Authentication = endpoint.ApiKey is { } apiKey

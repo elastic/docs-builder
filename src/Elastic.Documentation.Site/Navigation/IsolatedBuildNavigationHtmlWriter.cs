@@ -19,6 +19,10 @@ public class IsolatedBuildNavigationHtmlWriter(
 {
 	private readonly NavigationRenderCache _renderedNavigationCache = new();
 
+	private readonly SidebarTreeFiles? _treeFiles = context.Configuration.Features.NavigationPreviewEnabled
+		? new SidebarTreeFiles(context.WriteFileSystem, context.OutputDirectory.FullName, context.UrlPathPrefix)
+		: null;
+
 	public async Task<NavigationRenderResult> RenderNavigation(
 		IRootNavigationItem<INavigationModel, INavigationItem> currentRootNavigation,
 		INavigationItem currentNavigationItem,
@@ -34,7 +38,7 @@ public class IsolatedBuildNavigationHtmlWriter(
 			renderRoot,
 			() => ((INavigationHtmlWriter)this).Render(CreateNavigationModel(group), ctx)
 		);
-		return NavigationCurrentMarker.Apply(rendered, currentNavigationItem);
+		return _treeFiles?.Apply(rendered, currentNavigationItem) ?? NavigationCurrentMarker.Apply(rendered, currentNavigationItem);
 	}
 
 	/// <summary>

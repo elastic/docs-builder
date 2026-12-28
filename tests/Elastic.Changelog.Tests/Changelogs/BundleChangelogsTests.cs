@@ -4,6 +4,7 @@
 
 using Elastic.Documentation.Catalog;
 using System.Collections.Frozen;
+using System.IO.Abstractions;
 using System.Text;
 using AwesomeAssertions;
 using Elastic.Documentation.Testing;
@@ -13,6 +14,7 @@ using Elastic.Changelog.Utilities;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
+using FakeItEasy;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Elastic.Changelog.Tests.Changelogs;
@@ -87,6 +89,59 @@ public class BundleChangelogsTests : ChangelogTestBase
 		result.Should().BeTrue();
 		var bundle = await FileSystem.File.ReadAllTextAsync(input.Output, TestContext.Current!.Execution.CancellationToken);
 		bundle.Should().Contain("title: Kept").And.NotContain("Dropped");
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public async Task BundleChangelogs_EntryThatCannotBeRead_FailsNamingTheFileAndWritesNoBundle(Type failure)
+	{
+		// language=yaml
+		const string entry =
+			"""
+			title: An entry
+			type: feature
+			products:
+			  - product: elasticsearch
+			    target: 9.2.0
+			    lifecycle: ga
+			""";
+		foreach (var name in new[] { "100.yaml", "200.yaml", "300.yaml" })
+			await FileSystem.File.WriteAllTextAsync(
+				FileSystem.Path.Join(_changelogDir, name),
+				entry,
+				TestContext.Current!.Execution.CancellationToken
+			);
+		var unreadable = FileSystem.Path.Join(_changelogDir, "200.yaml");
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+		var input = new BundleChangelogsArguments
+		{
+			Directory = _changelogDir,
+			All = true,
+			Output = FileSystem.Path.Join(Paths.WorkingDirectoryRoot.FullName, Guid.NewGuid().ToString(), "bundle.yaml")
+		};
+
+		var result = await new ChangelogBundlingService(LoggerFactory, fileSystem).BundleChangelogs(
+			Collector,
+			input,
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("'200.yaml'") && d.Message.Contains("denied"));
+		FileSystem.File.Exists(input.Output).Should().BeFalse();
 	}
 
 	[Test]

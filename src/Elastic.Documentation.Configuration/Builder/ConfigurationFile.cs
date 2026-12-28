@@ -136,12 +136,13 @@ public record ConfigurationFile
 		DocumentationSetDefinition docSetFile,
 		IDocumentationSetContext context,
 		VersioningSystemCatalog versionsConfig,
-		ProductCatalog productsConfig
+		ProductCatalog productsConfig,
+		bool requireDocsetFile = true
 	)
 	{
 		_context = context;
 		DocumentationSetResolver.Resolution resolution;
-		if (!context.ConfigurationPath.Exists)
+		if (requireDocsetFile && !context.ConfigurationPath.Exists)
 			resolution = DocumentationSetResolver.Missing(context);
 		else
 		{

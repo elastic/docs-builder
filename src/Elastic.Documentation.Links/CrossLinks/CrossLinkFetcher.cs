@@ -225,18 +225,24 @@ public abstract class CrossLinkFetcher(
 	{
 		var cachedFileName = $"links-elastic-{repository}-{linkRegistryEntry.Branch}-{linkRegistryEntry.ETag}.json";
 		var cachedPath = Path.Join(Paths.ApplicationData.FullName, "links", cachedFileName);
-		if (_fileSystem.File.Exists(cachedPath))
-			return;
-		try
+		// Documentation sets that load together can fetch the same repository, so one writes the file and the others find it.
+		lock (CacheWriteLock)
 		{
-			_ = _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(cachedPath)!);
-			_fileSystem.File.WriteAllText(cachedPath, LinkJson.Serialize(linkReference));
-		}
-		catch (Exception e)
-		{
-			Logger.LogError(e, "Failed to write cached link reference {CachedPath}", cachedPath);
+			if (_fileSystem.File.Exists(cachedPath))
+				return;
+			try
+			{
+				_ = _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(cachedPath)!);
+				_fileSystem.File.WriteAllText(cachedPath, LinkJson.Serialize(linkReference));
+			}
+			catch (Exception e)
+			{
+				Logger.LogError(e, "Failed to write cached link reference {CachedPath}", cachedPath);
+			}
 		}
 	}
+
+	private static readonly Lock CacheWriteLock = new();
 
 	private readonly ConcurrentDictionary<string, LinkManifest> _cachedLinkReferences = new();
 

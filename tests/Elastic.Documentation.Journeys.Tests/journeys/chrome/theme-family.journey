@@ -1,0 +1,15 @@
+# The theme switch picks a look and a mode, and the choice is still there on the next page.
+# It needs the new design, so a site with NAVIGATION_PREVIEW off lists it as skipped.
+# @tags chrome
+# @requires navigation-preview
+set viewport 1280 800
+open ./
+wait --load networkidle
+find role button click --name "Display options"
+find role radio check --name "Aurora Mono"
+expect visible "html[data-type='mono']"
+find role radio check --name "True black"
+expect visible "html[data-theme='black']"
+open ./
+wait --load networkidle
+expect visible "html[data-family='aurora'][data-type='mono'][data-theme='black']"

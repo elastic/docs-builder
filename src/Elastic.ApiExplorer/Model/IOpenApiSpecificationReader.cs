@@ -10,6 +10,6 @@ namespace Elastic.ApiExplorer.Model;
 
 public interface IOpenApiSpecificationReader
 {
-	Task<OpenApiDocument?> ReadAsync(IFileInfo openApiSpecification, IDiagnosticsCollector? collector = null);
-	Task<OpenApiDocument?> ReadAsync(Stream stream, string specFileName, IDiagnosticsCollector? collector = null);
+	Task<ReadResult<OpenApiDocument>> ReadAsync(IFileInfo openApiSpecification, IDiagnosticsCollector? collector = null);
+	Task<LoadResult<OpenApiDocument>> ReadAsync(Stream stream, string specFileName, IDiagnosticsCollector? collector = null);
 }

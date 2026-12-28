@@ -5,6 +5,8 @@
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
@@ -35,7 +37,7 @@ public class GithubPullRequestEventTests
 	[Test]
 	public void TryRead_ForkPullRequestEdit_ReadsTheFieldsTheChecksNeed()
 	{
-		var pr = GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), EventPath);
+		var pr = GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), EventPath).ValueOrNull();
 
 		pr.Should().NotBeNull();
 		pr!.Number.Should().Be(42);
@@ -55,17 +57,49 @@ public class GithubPullRequestEventTests
 	{
 		var json = ForkPayload.Replace("someone/docs", "elastic/docs");
 
-		GithubPullRequestEvent.TryRead(WithEvent(json), EventPath)!.IsFork.Should().BeFalse();
+		GithubPullRequestEvent.TryRead(WithEvent(json), EventPath).ValueOrNull()!.IsFork.Should().BeFalse();
 	}
 
 	[Test]
 	[Arguments(null)]
 	[Arguments("/missing.json")]
-	public void TryRead_NoFile_ReturnsNull(string? path) => GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), path).Should().BeNull();
+	public void TryRead_NoFile_ReturnsNull(string? path) =>
+		GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), path).ValueOrNull().Should().BeNull();
 
 	[Test]
 	[Arguments("""{ "ref": "refs/heads/main" }""")]
 	[Arguments("not json")]
 	public void TryRead_PayloadWithoutPullRequest_ReturnsNull(string json) =>
-		GithubPullRequestEvent.TryRead(WithEvent(json), EventPath).Should().BeNull();
+		GithubPullRequestEvent.TryRead(WithEvent(json), EventPath).ValueOrNull().Should().BeNull();
+
+	[Test]
+	[Arguments(null)]
+	[Arguments("/missing.json")]
+	public void TryRead_NoFile_IsMissing(string? path) =>
+		GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), path).Value.Should().BeOfType<Missing>();
+
+	[Test]
+	[Arguments("""{ "ref": "refs/heads/main" }""")]
+	[Arguments("not json")]
+	public void TryRead_PayloadWithoutPullRequest_IsUnreadableAndSaysWhere(string json)
+	{
+		var read = GithubPullRequestEvent.TryRead(WithEvent(json), EventPath);
+
+		read
+			.Value
+			.Should()
+			.BeOfType<Unreadable<GithubPullRequestEvent>>()
+			.Which
+			.Findings
+			.Should()
+			.ContainSingle()
+			.Which
+			.File
+			.Should()
+			.Be(EventPath);
+	}
+
+	[Test]
+	public void TryRead_PullRequestPayload_IsLoaded() =>
+		GithubPullRequestEvent.TryRead(WithEvent(ForkPayload), EventPath).Value.Should().BeOfType<Loaded<GithubPullRequestEvent>>();
 }

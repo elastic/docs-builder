@@ -4,6 +4,7 @@
 
 using Elastic.Changelog.GitHub;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ReleaseNotes;
 using Elastic.Documentation.Services;
@@ -42,15 +43,34 @@ public class ChangelogGithubCommentService(
 	/// A comment failure logs a warning but returns <c>true</c> so the exit code reflects the
 	/// verdict, not a transient API error.
 	/// </summary>
-	public async Task<bool> PostComment(GithubCommentArguments input, Cancel ctx)
+	public async Task<bool> PostComment(
+		IDiagnosticsCollector collector,
+		GithubCommentArguments input,
+		Cancel ctx
+	) => await _reader.ReadAsync(input.MetadataPath, ctx) switch
 	{
-		var metadata = await _reader.ReadAsync(input.MetadataPath, ctx);
-		if (metadata is null)
-		{
-			_logger.LogWarning("Decision metadata not found at {Path} — skipping comment", input.MetadataPath);
-			return true;
-		}
+		Loaded<GithubDecisionMetadata> loaded => await PostComment(loaded.Value, input, ctx),
+		Unreadable<GithubDecisionMetadata> unreadable => ReportUnreadable(collector, input.MetadataPath, unreadable),
+		Missing => SkipMissing(input.MetadataPath)
+	};
 
+	private bool ReportUnreadable(IDiagnosticsCollector collector, string path, Unreadable<GithubDecisionMetadata> unreadable)
+	{
+		collector.EmitError(
+			path,
+			$"The decision metadata could not be read ({string.Join(" ", unreadable.Findings.Select(f => f.Message))}), so no comment was posted or cleared. Re-run the checks from the start."
+		);
+		return false;
+	}
+
+	private bool SkipMissing(string path)
+	{
+		_logger.LogWarning("Decision metadata not found at {Path} — skipping comment", path);
+		return true;
+	}
+
+	private async Task<bool> PostComment(GithubDecisionMetadata metadata, GithubCommentArguments input, Cancel ctx)
+	{
 		// Resolve owner/repo from the GITHUB_REPOSITORY env var injected by the command layer.
 		var owner = input.Owner;
 		var repo = input.Repo;
@@ -120,19 +140,29 @@ public class ChangelogGithubCommentService(
 			return body;
 
 		// The staged entry is what bundling will use, so it wins when it is available (changelog add runs).
-		var entry = TryReadStagedEntry(metadataDir);
-		if (entry != null)
+		return TryReadStagedEntry(metadataDir) switch
 		{
-			if (entry is not { Type: ChangelogEntryType.BreakingChange } || (entry.Impact is null && entry.Action is null))
-				return body;
+			Loaded<ChangelogEntry> loaded => StagedEntryBody(metadata, body, loaded.Value),
+			Missing => ScrapedSectionsBody(metadata, body),
+			// The read logged why. Nothing usable is staged, so the scraped sections stand in, as when nothing is staged.
+			Unreadable<ChangelogEntry> => ScrapedSectionsBody(metadata, body)
+		};
+	}
 
-			_logger.LogInformation("Echoing staged Impact/Action for breaking change in PR #{PrNumber}", metadata.PrNumber);
-			return body is null
-				? ChangelogCommentRenderer.RenderBreakingChangeResolved(entry.Impact, entry.Action, entryGenerated: true)
-				: ChangelogCommentRenderer.AppendBreakingChangeCaptured(body, entry.Impact, entry.Action);
-		}
+	private string? StagedEntryBody(GithubDecisionMetadata metadata, string? body, ChangelogEntry entry)
+	{
+		if (entry is not { Type: ChangelogEntryType.BreakingChange } || (entry.Impact is null && entry.Action is null))
+			return body;
 
-		// Nothing is staged (a changelog validate run): fall back to the sections it scraped from the PR description.
+		_logger.LogInformation("Echoing staged Impact/Action for breaking change in PR #{PrNumber}", metadata.PrNumber);
+		return body is null
+			? ChangelogCommentRenderer.RenderBreakingChangeResolved(entry.Impact, entry.Action, entryGenerated: true)
+			: ChangelogCommentRenderer.AppendBreakingChangeCaptured(body, entry.Impact, entry.Action);
+	}
+
+	// Nothing is staged (a changelog validate run): fall back to the sections it scraped from the PR description.
+	private string? ScrapedSectionsBody(GithubDecisionMetadata metadata, string? body)
+	{
 		var breakingTypeName = ChangelogEntryType.BreakingChange.ToStringFast(true);
 		if (
 			!string.Equals(metadata.ResolvedType, breakingTypeName, StringComparison.OrdinalIgnoreCase)
@@ -150,29 +180,41 @@ public class ChangelogGithubCommentService(
 
 	private string RenderOutcomeBody(GithubDecisionMetadata metadata, ReleaseNoteOutcome outcome, string metadataDir)
 	{
-		var entry = TryReadStagedEntry(metadataDir);
-		var (impact, action) = entry is { Type: ChangelogEntryType.BreakingChange }
-			? (entry.Impact, entry.Action)
-			: string.Equals(metadata.ResolvedType, ChangelogEntryType.BreakingChange.ToStringFast(true), StringComparison.OrdinalIgnoreCase)
-				? (metadata.Impact, metadata.Action)
-				: (null, null);
+		var staged = TryReadStagedEntry(metadataDir);
+		var (impact, action) = staged switch
+		{
+			Loaded<ChangelogEntry> loaded when loaded.Value.Type is ChangelogEntryType.BreakingChange =>
+				(loaded.Value.Impact, loaded.Value.Action),
+			Loaded<ChangelogEntry> => ScrapedBreakingSections(metadata),
+			Missing => ScrapedBreakingSections(metadata),
+			// The read logged why; the scraped sections stand in.
+			Unreadable<ChangelogEntry> => ScrapedBreakingSections(metadata)
+		};
 		return ChangelogCommentRenderer.RenderReleaseNoteOutcome(outcome, impact, action);
 	}
 
-	private ChangelogEntry? TryReadStagedEntry(string metadataDir)
+	private static (string? Impact, string? Action) ScrapedBreakingSections(GithubDecisionMetadata metadata) =>
+		string.Equals(metadata.ResolvedType, ChangelogEntryType.BreakingChange.ToStringFast(true), StringComparison.OrdinalIgnoreCase)
+			? (metadata.Impact, metadata.Action)
+			: (null, null);
+
+	/// <summary><see cref="Missing"/> when no entry is staged (or the staged file could not be read, which <c>ReadStagedYaml</c> logs), <see cref="Unreadable{T}"/> when it does not parse.</summary>
+	private ReadResult<ChangelogEntry> TryReadStagedEntry(string metadataDir)
 	{
 		var (yaml, _) = ReadStagedYaml(metadataDir);
 		if (string.IsNullOrWhiteSpace(yaml))
-			return null;
+			return new Missing();
 
 		try
 		{
-			return ReleaseNotesSerialization.DeserializeEntry(yaml);
+			return new Loaded<ChangelogEntry>(ReleaseNotesSerialization.DeserializeEntry(yaml), []);
 		}
 		catch (YamlException ex)
 		{
 			_logger.LogWarning(ex, "Could not parse staged changelog YAML from {Dir}", metadataDir);
-			return null;
+			return new Unreadable<ChangelogEntry>([
+				new Diagnostic { Severity = Severity.Warning, File = metadataDir, Message = ex.Message }
+			]);
 		}
 	}
 
@@ -217,6 +259,17 @@ public class ChangelogGithubCommentService(
 				metadata.ConflictingSections,
 				metadata.PrNumber
 			);
+		}
+
+		// Gate failure: the entry file for the PR cannot be read. The findings name the file and how to fix it.
+		if (
+			metadata.Gate == ValidationGate.File
+			&& string.Equals(metadata.Status, "unreadable-entry", StringComparison.OrdinalIgnoreCase)
+			&& metadata.EntryFindings is { Count: > 0 }
+		)
+		{
+			_logger.LogInformation("Rendering entries-invalid body for the unreadable entry file of PR #{PrNumber}", metadata.PrNumber);
+			return ChangelogCommentRenderer.RenderEntriesInvalid(metadata.EntryFindings, LinkBase(metadata, owner, repo));
 		}
 
 		// Committed: entry-committed body with blob + edit links.

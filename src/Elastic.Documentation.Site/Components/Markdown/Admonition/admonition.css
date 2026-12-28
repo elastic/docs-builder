@@ -76,9 +76,21 @@
 }
 
 .admonition__applies {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--space-1);
+	min-width: 0;
 	margin-left: auto;
 	pointer-events: auto;
 	font-weight: var(--weight-regular);
+}
+
+/* On a phone the badges can wrap under the title pill, so the body leaves room for a second row. */
+@media (max-width: 760px) {
+	.admonition:has(.admonition__applies) .admonition__body {
+		padding-top: var(--space-7, 2.5rem);
+	}
 }
 
 .admonition__body {

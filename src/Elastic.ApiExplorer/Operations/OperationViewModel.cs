@@ -7,6 +7,7 @@ using Elastic.ApiExplorer.Landing;
 using Elastic.ApiExplorer.Model;
 using Elastic.ApiExplorer.Structural;
 using Elastic.Documentation;
+using Elastic.Documentation.Site.Components.Pages.ApiReference.SectionLinks;
 using Microsoft.AspNetCore.Html;
 using Microsoft.OpenApi;
 
@@ -26,12 +27,6 @@ public record AuthorizationSectionModel(
 	Func<string?, HtmlString> RenderMarkdown,
 	bool AuthenticationOptional = false
 );
-
-/// <summary>One link of the section bar above an operation's description.</summary>
-public record SectionLink(string Label, string Anchor);
-
-/// <summary>The section bar: its links, and the operation's methods and title that it shows on a row above them once it pins.</summary>
-public record SectionLinksModel(string? Title, IReadOnlyList<string> Methods, IReadOnlyList<SectionLink> Links);
 
 public class OperationViewModel(ApiRenderContext context) : ApiViewModel(context)
 {

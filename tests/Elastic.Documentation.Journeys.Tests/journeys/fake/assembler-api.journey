@@ -1,0 +1,8 @@
+# @requires build-type:assembler
+# @requires env:fake
+set viewport 1280 800
+open /docs/api/elasticsearch
+expect title "Elasticsearch fake API docs"
+expect visible find role heading --name "Endpoints"
+find role link click --name "lima-1" --exact
+expect visible find role heading --name "lima-1"

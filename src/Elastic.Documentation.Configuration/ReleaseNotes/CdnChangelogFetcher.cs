@@ -33,7 +33,8 @@ public readonly record struct CdnNamedBundle(string FileName, string Content, IR
 /// when a product's token equals the token the local cache last saw, the cached registry is reused
 /// and the per-product registry fetch is skipped entirely. Tokens are opaque — compared for string
 /// equality only, never parsed — and a map that is absent (pre-cutover CDNs), unparseable, or
-/// unreachable degrades to exactly the pre-map behavior: every product registry is fetched.
+/// unreachable degrades to exactly the pre-map behavior: every product registry is fetched. A loaded map that does
+/// not list a best-effort (inferred) product ends that product's fetch without a request, since it only returned 404.
 /// </para>
 /// <para>
 /// Resilience follows the manifest's consistency model: a registry that cannot be fetched or parsed
@@ -115,7 +116,8 @@ public sealed class CdnChangelogFetcher : IDisposable
 		Action<string> emitError,
 		Action<string> emitWarning,
 		Cancel ctx,
-		Action<string>? emitNotFound = null
+		Action<string>? emitNotFound = null,
+		bool trustShallowMapForAbsence = false
 	)
 	{
 		emitNotFound ??= emitError;
@@ -130,7 +132,15 @@ public sealed class CdnChangelogFetcher : IDisposable
 		}
 
 		var registryUri = Combine(baseUri, [.. ChangelogKeys.BundleSegments(product), ChangelogKeys.RegistryFileName]);
-		var shallowToken = await TryGetShallowTokenAsync(baseUri, product, ctx).ConfigureAwait(false);
+		var shallow = await TryGetShallowTokenAsync(baseUri, product, ctx).ConfigureAwait(false);
+		var shallowToken = shallow.Token;
+
+		// A best-effort product the map does not list has no folder to fetch: skip the request that would only return 404.
+		if (trustShallowMapForAbsence && shallow.MapLoadedWithoutProduct)
+		{
+			emitNotFound($"No CDN registry found for product '{product}' at {registryUri} (not in the shallow map).");
+			return [];
+		}
 
 		var registry = TryGetCachedRegistry(product, shallowToken);
 		if (registry is null)
@@ -484,7 +494,9 @@ public sealed class CdnChangelogFetcher : IDisposable
 	/// unavailable or does not list the product — in which case the caller fetches the per-product
 	/// registry exactly as it did before the map existed.
 	/// </summary>
-	private async Task<string?> TryGetShallowTokenAsync(Uri baseUri, string product, Cancel ctx)
+	private readonly record struct ShallowLookup(string? Token, bool MapLoadedWithoutProduct);
+
+	private async Task<ShallowLookup> TryGetShallowTokenAsync(Uri baseUri, string product, Cancel ctx)
 	{
 		var lazyMap = _shallowMaps.GetOrAdd(
 			baseUri.AbsoluteUri,
@@ -504,12 +516,14 @@ public sealed class CdnChangelogFetcher : IDisposable
 			_ = _shallowMaps.TryRemove(new(baseUri.AbsoluteUri, lazyMap));
 			throw;
 		}
-		if (map is null || !map.TryGetValue(product, out var token))
-			return null;
+		if (map is null)
+			return new ShallowLookup(null, false);
+		if (!map.TryGetValue(product, out var token))
+			return new ShallowLookup(null, map.Count > 0);
 
 		// The token is opaque but becomes part of a local cache file name; anything that is not a
 		// plain path segment is ignored rather than joined into a path.
-		return ChangelogKeys.IsSafeFileName(token) ? token : null;
+		return new ShallowLookup(ChangelogKeys.IsSafeFileName(token) ? token : null, false);
 	}
 
 	/// <summary>

@@ -272,9 +272,6 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 	{
 		if (context.TryFindDocument(context.MarkdownSourcePath) is MarkdownFile currentMarkdown)
 		{
-			if (context.NavigationTraversable.NavigationDocumentationFileLookup.TryGetValue(currentMarkdown, out var navigationLookup))
-				link.SetData("NavigationRoot", navigationLookup.NavigationRoot);
-
 			if (link.IsImage)
 			{
 				//TODO make this an error once all offending repositories have been updated
@@ -286,13 +283,7 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 			}
 		}
 
-		var linkMarkdown = context.TryFindDocument(file) as MarkdownFile;
-		if (linkMarkdown is not null)
-		{
-			if (context.NavigationTraversable.NavigationDocumentationFileLookup.TryGetValue(linkMarkdown, out var navigationLookup))
-				link.SetData("TargetNavigationRoot", navigationLookup.NavigationRoot);
-		}
-		return linkMarkdown;
+		return context.TryFindDocument(file) as MarkdownFile;
 	}
 
 	private static (string url, string? anchor) SplitUrlAndAnchor(string fullUrl)

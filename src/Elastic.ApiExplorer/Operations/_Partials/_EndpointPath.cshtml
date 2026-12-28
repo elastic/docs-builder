@@ -5,7 +5,7 @@
 	var row = Model.Row;
 }
 <span class="api-url">
-	@(await RenderPartialAsync<_HttpMethodBadge, IReadOnlyList<string>>(row.Methods))
+	@(await RenderPartialAsync(_MethodChip.Create(new MethodChipModel { Methods = row.Methods })))
 	@* Each "/segment" is one .api-route-segment, the unit the route wraps by. Segments sit on the brace lines: Razor would otherwise emit the indentation and line breaks as text, which inline layout shows as a space after each optional segment. *@
 	<span class="api-url-path">@if (row.Segments.Count == 0){<span class="api-route-segment">@("/")</span>}@foreach (var segment in row.Segments)
 	{

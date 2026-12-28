@@ -1,0 +1,29 @@
+/* Expand all / Collapse all: in the section-links bar, pushed to its right edge, or alone on a row where there is no bar. */
+.api-expand-toggle {
+	flex: none;
+	align-self: center;
+	margin-left: auto;
+	padding: 2px 0;
+	border: 0;
+	background: none;
+	color: var(--color-accent);
+	font: inherit;
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.api-expand-toggle:hover {
+	color: var(--color-accent-hover);
+	text-decoration: underline;
+}
+
+.api-expand-standalone {
+	display: flex;
+	margin: var(--space-4) 0 0;
+}
+
+.api-expand-standalone[hidden] {
+	display: none;
+}

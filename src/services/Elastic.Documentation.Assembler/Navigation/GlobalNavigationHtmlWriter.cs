@@ -15,7 +15,8 @@ namespace Elastic.Documentation.Assembler.Navigation;
 public class GlobalNavigationHtmlWriter(
 	ILoggerFactory logFactory,
 	SiteNavigation globalNavigation,
-	IDiagnosticsCollector collector
+	IDiagnosticsCollector collector,
+	SidebarTreeFiles? treeFiles = null
 ) : INavigationHtmlWriter
 #pragma warning restore CS9113
 {
@@ -44,7 +45,7 @@ public class GlobalNavigationHtmlWriter(
 			_logger.LogInformation("Rendering navigation for {NavigationTitle} ({Id})", renderRoot.NavigationTitle, renderRoot.Id);
 			return ((INavigationHtmlWriter)this).Render(CreateNavigationModel(group), ctx);
 		});
-		return NavigationCurrentMarker.Apply(rendered, currentNavigationItem);
+		return treeFiles?.Apply(rendered, currentNavigationItem) ?? NavigationCurrentMarker.Apply(rendered, currentNavigationItem);
 	}
 
 	private NavigationRenderModel CreateNavigationModel(INodeNavigationItem<INavigationModel, INavigationItem> group) =>

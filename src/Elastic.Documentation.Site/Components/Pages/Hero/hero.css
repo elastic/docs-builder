@@ -9,7 +9,7 @@
 	font-size: var(--text-xs);
 	font-weight: var(--weight-bold);
 	letter-spacing: 0.14em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 .hero-block__title {

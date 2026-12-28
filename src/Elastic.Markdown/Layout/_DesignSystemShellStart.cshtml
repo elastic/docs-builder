@@ -18,7 +18,7 @@
 	private BreadcrumbModel? DesignSystemBreadcrumbs()
 	{
 		var items = Layout.Breadcrumbs;
-		if (items.Length == 0 || !(items.Length > 1 || Layout.BuildType != BuildType.Isolated))
+		if (items.Length < 2)
 			return null;
 		return new BreadcrumbModel
 		{

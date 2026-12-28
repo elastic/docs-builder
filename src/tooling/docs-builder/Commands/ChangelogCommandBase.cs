@@ -40,7 +40,19 @@ namespace Documentation.Builder.Commands;
 /// <summary>Shared helpers of the changelog and release command classes.</summary>
 internal abstract class ChangelogCommandBase
 {
-	protected readonly ChangelogFileSystem FileSystem = ChangelogFileSystem.FromWorkingDirectory();
+	internal ChangelogFileSystem FileSystem { get; init; } = ChangelogFileSystem.FromWorkingDirectory();
+
+	/// <summary>
+	/// Ends a command whose changelog.yml did not load. The loader has already reported why (file and reason), so this only
+	/// drains the diagnostics and returns the failure exit code. Nothing is written or deleted on the strength of an invalid configuration.
+	/// </summary>
+	protected static async Task<int> StopOnInvalidConfigurationAsync(IDiagnosticsCollector collector, CancellationToken ctx)
+	{
+		_ = collector.StartAsync(ctx);
+		await collector.WaitForDrain();
+		await collector.StopAsync(ctx);
+		return 1;
+	}
 
 	/// <summary>
 	/// Resolves the repository owner and name: an option, then <c>GITHUB_REPOSITORY</c> (set on every GitHub Actions runner),

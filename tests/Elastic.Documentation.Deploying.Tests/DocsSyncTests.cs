@@ -8,6 +8,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Amazon.S3.Transfer;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Assembler;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Assembler;
@@ -383,6 +384,88 @@ public class DocsSyncTests
 		tagObjects.Should().Contain(
 			t => t.Key == "docs.sync.files.total" && Convert.ToInt64(t.Value, System.Globalization.CultureInfo.InvariantCulture) == 6
 		);
+	}
+
+	[Test]
+	[NotInParallel(nameof(AwsS3SyncApplyStrategy))]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task Apply_TagsTheSpanWithTheCiRunOfTheInjectedEnvironmentOnly(bool inGitHubActions)
+	{
+		var collector = new DiagnosticsCollector([]);
+		var fileSystem = new MockFileSystem(
+			new Dictionary<string, MockFileData>(),
+			new MockFileSystemOptions { CurrentDirectory = Path.Join(Paths.WorkingDirectoryRoot.FullName, ".artifacts", "assembly") }
+		);
+		var configurationContext = TestHelpers.CreateConfigurationContext(fileSystem);
+		var context = new AssembleContext(
+			AssemblyLoader.Create(configurationContext.ConfigurationFileProvider),
+			configurationContext,
+			"dev",
+			collector,
+			CheckoutsFileSystem.FromWorkingDirectory(fileSystem)
+		);
+		var plan = new SyncPlan
+		{
+			RemoteListingCompleted = true,
+			DeleteThresholdDefault = null,
+			ExcludePatterns = [],
+			TotalRemoteFiles = 0,
+			TotalSourceFiles = 0,
+			TotalSyncRequests = 0,
+			AddRequests = [],
+			UpdateRequests = [],
+			SkipRequests = [],
+			DeleteRequests = []
+		};
+		var exportedActivities = new List<Activity>();
+		using var tracerProvider = Sdk
+			.CreateTracerProviderBuilder()
+			.AddSource(TelemetryConstants.AssemblerSyncInstrumentationName)
+			.AddInMemoryExporter(exportedActivities)
+			.Build();
+		var environment = new CiEnvironment(inGitHubActions);
+		var applier = new AwsS3SyncApplyStrategy(
+			new LoggerFactory(),
+			A.Fake<IAmazonS3>(),
+			A.Fake<ITransferUtility>(),
+			"fake",
+			context,
+			collector,
+			environment
+		);
+
+		await applier.Apply(plan, Cancel.None);
+
+		var tags = exportedActivities
+			.First(a => a.DisplayName == "sync apply")
+			.TagObjects
+			.ToDictionary(t => t.Key, t => t.Value?.ToString());
+		if (inGitHubActions)
+		{
+			tags["cicd.pipeline.name"].Should().Be("Deploy docs");
+			tags["cicd.pipeline.run.id"].Should().Be("12345");
+			tags["cicd.pipeline.run.attempt"].Should().Be("2");
+		}
+		else
+			tags.Keys.Should().NotContain(k => k.StartsWith("cicd.", StringComparison.Ordinal));
+	}
+
+	private sealed class CiEnvironment(bool inGitHubActions) : IEnvironmentVariables
+	{
+		public string? GetEnvironmentVariable(string name) =>
+			inGitHubActions
+				? name switch
+				{
+					"GITHUB_ACTIONS" => "true",
+					"GITHUB_WORKFLOW" => "Deploy docs",
+					"GITHUB_RUN_ID" => "12345",
+					"GITHUB_RUN_ATTEMPT" => "2",
+					_ => null
+				}
+				: null;
+
+		public bool IsRunningOnCI => inGitHubActions;
 	}
 
 	[Test]

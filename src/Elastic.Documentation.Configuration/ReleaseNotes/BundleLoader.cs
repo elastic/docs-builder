@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Globalization;
 using System.IO.Abstractions;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
@@ -30,9 +31,14 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// </summary>
 	/// <param name="bundlesFolderPath">The absolute path to the bundles folder.</param>
 	/// <param name="emitWarning">Callback to emit warnings during loading.</param>
+	/// <param name="emitFinding">
+	/// Callback for what a bundle tolerates and still renders, such as a release date that is not a date. Defaults to <paramref name="emitWarning"/>;
+	/// a caller whose <paramref name="emitWarning"/> reports an error passes one that reports a warning.
+	/// </param>
 	/// <returns>A list of successfully loaded bundles.</returns>
-	public IReadOnlyList<LoadedBundle> LoadBundles(string bundlesFolderPath, Action<string> emitWarning)
+	public IReadOnlyList<LoadedBundle> LoadBundles(string bundlesFolderPath, Action<string> emitWarning, Action<string>? emitFinding = null)
 	{
+		emitFinding ??= emitWarning;
 		var yamlFiles = fileSystem
 			.Directory
 			.EnumerateFiles(bundlesFolderPath, "*.yaml")
@@ -43,8 +49,13 @@ public class BundleLoader(IFileSystem fileSystem)
 
 		foreach (var bundleFile in yamlFiles)
 		{
-			var bundleData = LoadBundle(bundleFile, emitWarning);
-			if (bundleData == null)
+			var bundleData = LoadBundle(bundleFile) switch
+			{
+				Loaded<Bundle> loaded => Accept(loaded, emitFinding),
+				// The file is skipped after its parse failure is warned about.
+				Unreadable<Bundle> unreadable => WarnAndSkip(unreadable, emitWarning)
+			};
+			if (bundleData is null)
 				continue;
 
 			var version = GetVersionFromBundle(bundleData) ?? fileSystem.Path.GetFileNameWithoutExtension(bundleFile);
@@ -56,7 +67,7 @@ public class BundleLoader(IFileSystem fileSystem)
 		}
 
 		// Merge amend files with their parent bundles
-		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning);
+		loadedBundles = MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 
 		return loadedBundles;
 	}
@@ -68,12 +79,15 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// </summary>
 	/// <param name="bundles">Bundle file name and raw YAML content pairs.</param>
 	/// <param name="emitWarning">Callback to emit warnings during loading.</param>
+	/// <param name="emitFinding">Callback for what a bundle tolerates and still renders; defaults to <paramref name="emitWarning"/>.</param>
 	/// <returns>A list of successfully loaded bundles.</returns>
 	public IReadOnlyList<LoadedBundle> LoadBundlesFromContent(
 		IReadOnlyList<(string FileName, string Content)> bundles,
-		Action<string> emitWarning
+		Action<string> emitWarning,
+		Action<string>? emitFinding = null
 	)
 	{
+		emitFinding ??= emitWarning;
 		var loadedBundles = new List<LoadedBundle>(bundles.Count);
 
 		foreach (var (fileName, content) in bundles)
@@ -81,7 +95,7 @@ public class BundleLoader(IFileSystem fileSystem)
 			Bundle bundleData;
 			try
 			{
-				bundleData = ReleaseNotesSerialization.DeserializeBundle(content);
+				bundleData = Accept(ReleaseNotesSerialization.ReadBundle(content, fileName), emitFinding);
 			}
 			catch (YamlException e)
 			{
@@ -97,7 +111,7 @@ public class BundleLoader(IFileSystem fileSystem)
 			loadedBundles.Add(new LoadedBundle(version, repo, owner, bundleData, fileName, entries));
 		}
 
-		return MergeAmendFiles(loadedBundles, emitWarning);
+		return MergeAmendFiles(loadedBundles, emitWarning, emitFinding);
 	}
 
 	/// <summary>
@@ -149,31 +163,58 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// Merges bundles that share the same target version/date into a single bundle.
 	/// </summary>
 	/// <param name="bundles">The sorted list of bundles to merge.</param>
+	/// <param name="emitFinding">Callback for bundles of one target that give different release dates, where only the first date is kept.</param>
 	/// <returns>A list of bundles where same-target bundles are merged.</returns>
-	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles)
+	public static IReadOnlyList<LoadedBundle> MergeBundlesByTarget(IReadOnlyList<LoadedBundle> bundles, Action<string>? emitFinding = null)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
 
-		return bundles.GroupBy(b => b.Version).Select(MergeBundleGroup).OrderByDescending(b => VersionOrDate.Parse(b.Version)).ToList();
+		return bundles
+			.GroupBy(b => b.Version)
+			.Select(g => MergeBundleGroup(g, emitFinding))
+			.OrderByDescending(b => VersionOrDate.Parse(b.Version))
+			.ToList();
 	}
 
 	/// <summary>
-	/// Loads a single bundle from a file.
+	/// Loads a single bundle from a file. A file that cannot be read or does not parse is <see cref="Unreadable{T}"/>, with a warning that names it and says why,
+	/// so the other bundles of the folder still load.
 	/// </summary>
-	private Bundle? LoadBundle(string filePath, Action<string> emitWarning)
+	private LoadResult<Bundle> LoadBundle(string filePath)
 	{
 		try
 		{
 			var bundleContent = fileSystem.File.ReadAllText(filePath);
-			return ReleaseNotesSerialization.DeserializeBundle(bundleContent);
+			return ReleaseNotesSerialization.ReadBundle(bundleContent, filePath);
 		}
-		catch (YamlException e)
+		catch (Exception e) when (ReadFailure.Matches(e))
 		{
 			var fileName = fileSystem.Path.GetFileName(filePath);
-			emitWarning($"Failed to parse changelog bundle '{fileName}': {e.Message}");
-			return null;
+			var what = e is YamlException ? "parse" : "read";
+			return new Unreadable<Bundle>([
+				new Diagnostic
+				{
+					Severity = Severity.Warning,
+					File = filePath,
+					Message = $"Failed to {what} changelog bundle '{fileName}': {e.Message}"
+				}
+			]);
 		}
+	}
+
+	private static Bundle Accept(Loaded<Bundle> loaded, Action<string> emitFinding)
+	{
+		foreach (var finding in loaded.Findings)
+			emitFinding(finding.Message);
+		return loaded.Value;
+	}
+
+	private static Bundle? WarnAndSkip(Unreadable<Bundle> unreadable, Action<string> emitWarning)
+	{
+		foreach (var finding in unreadable.Findings)
+			emitWarning(finding.Message);
+		return null;
 	}
 
 	/// <summary>
@@ -212,7 +253,9 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <summary>
 	/// Merges a group of bundles with the same target version into a single bundle.
 	/// </summary>
-	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group)
+	private static string IsoDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+	private static LoadedBundle MergeBundleGroup(IGrouping<string, LoadedBundle> group, Action<string>? emitFinding)
 	{
 		var bundlesList = group.ToList();
 
@@ -239,6 +282,17 @@ public class BundleLoader(IFileSystem fileSystem)
 
 		var releaseDates = bundlesList.Select(b => b.Data?.ReleaseDate).Where(d => d.HasValue).Select(d => d!.Value).Distinct().ToList();
 
+		if (releaseDates.Count > 1)
+		{
+			var dated = bundlesList.Where(b => b.Data?.ReleaseDate is not null).Select(
+				b => $"'{Path.GetFileName(b.FilePath)}' ({IsoDate(b.Data!.ReleaseDate!.Value)})"
+			);
+			emitFinding?.Invoke(
+				$"Bundles for '{group.Key}' give different release dates: {string.Join(", ", dated)}. They are shown as one release with the first date, {IsoDate(releaseDates[0])}. " +
+					"Give them the same release-date, or remove it from the others."
+			);
+		}
+
 		var mergedReleaseDate = releaseDates.Count switch
 		{
 			0 => (DateOnly?)null,
@@ -260,7 +314,7 @@ public class BundleLoader(IFileSystem fileSystem)
 	/// <param name="bundles">The list of loaded bundles including amend files.</param>
 	/// <param name="emitWarning">Callback to emit warnings during entry resolution.</param>
 	/// <returns>A list of bundles with amend file entries merged into their parent bundles.</returns>
-	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning)
+	private List<LoadedBundle> MergeAmendFiles(List<LoadedBundle> bundles, Action<string> emitWarning, Action<string> emitFinding)
 	{
 		if (bundles.Count <= 1)
 			return bundles;
@@ -282,11 +336,26 @@ public class BundleLoader(IFileSystem fileSystem)
 			if (!bundlesByPath.TryGetValue(parentPath, out var parentBundle))
 				continue;
 
-			var orderedAmends = group.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath)).ToList();
+			// The file path breaks a tie, so the order does not depend on how the file system lists the folder.
+			var orderedAmends = group
+				.OrderBy(a => BundleAmendMerger.GetAmendMergeOrder(a.FilePath))
+				.ThenBy(a => a.FilePath, StringComparer.Ordinal)
+				.ToList();
+			var parentName = fileSystem.Path.GetFileName(parentPath);
+			foreach (var message in BundleAmendMerger.OrderFindings(orderedAmends.Select(a => fileSystem.Path.GetFileName(a.FilePath))))
+				emitFinding(message);
+
 			var orderedAmendData = orderedAmends.Select(a => a.Data).ToList();
 			var numberedAmendData = orderedAmends.Where(a => !BundleAmendMerger.IsNotesAmendFile(a.FilePath)).Select(a => a.Data).ToList();
 
-			var mergedEntryList = BundleAmendMerger.MergeEntries(parentBundle.Data.Entries, orderedAmendData);
+			var merge = BundleAmendMerger.MergeEntriesChecked(
+				parentName,
+				parentBundle.Data.Entries,
+				[.. orderedAmends.Select(a => new AmendToApply(fileSystem.Path.GetFileName(a.FilePath), a.Data))]
+			);
+			foreach (var finding in merge.Findings)
+				emitFinding(finding.Message);
+			var mergedEntryList = merge.Value;
 			var mergedDescription = BundleAmendMerger.MergeDescription(parentBundle.Data.Description, numberedAmendData);
 			var mergedBundleData = parentBundle.Data with { Entries = mergedEntryList, Description = mergedDescription };
 			var resolvedEntries = ResolveEntries(mergedBundleData, fileSystem.Path.GetFileName(parentPath), emitWarning);

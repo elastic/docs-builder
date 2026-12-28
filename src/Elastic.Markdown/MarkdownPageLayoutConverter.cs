@@ -28,12 +28,13 @@ public class MarkdownPageLayoutConverter : YamlConverter<MarkdownPageLayout>
 			"archive" => MarkdownPageLayout.Archive,
 			"full-search" => MarkdownPageLayout.FullSearch,
 			"hub" => MarkdownPageLayout.Hub,
+			"directory" => MarkdownPageLayout.Directory,
 			_ =>
 				throw new YamlException(
 					reader.SourceName,
 					start,
 					end,
-					$"Invalid layout '{value}'. Expected one of: landing-page, not-found, archive, full-search, hub."
+					$"Invalid layout '{value}'. Expected one of: landing-page, not-found, archive, full-search, hub, directory."
 				)
 		};
 	}
@@ -46,6 +47,7 @@ public class MarkdownPageLayoutConverter : YamlConverter<MarkdownPageLayout>
 			MarkdownPageLayout.Archive => "archive",
 			MarkdownPageLayout.FullSearch => "full-search",
 			MarkdownPageLayout.Hub => "hub",
+			MarkdownPageLayout.Directory => "directory",
 			_ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
 		});
 }

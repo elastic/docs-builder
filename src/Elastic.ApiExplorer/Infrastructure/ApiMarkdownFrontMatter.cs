@@ -34,7 +34,7 @@ internal static class ApiMarkdownFrontMatter
 	public static string Wrap(string body, INavigationItem current, ApiRenderContext context, IApiModel page)
 	{
 		var content = StripLeadingFrontMatter(body).TrimStart();
-		content = ApiMarkdown.CanonicalizeLinks(content, context.BuildContext.CanonicalBaseUrl);
+		content = ApiMarkdown.CanonicalizeLinks(content, context.Settings.CanonicalBaseUrl);
 		return Write(content, Collect(content, current, context, page));
 	}
 
@@ -68,7 +68,7 @@ internal static class ApiMarkdownFrontMatter
 	{
 		var info = context.Model.Info;
 		var pageUrl = context.CurrentNavigation.Url;
-		var canonical = context.BuildContext.CanonicalBaseUrl;
+		var canonical = context.Settings.CanonicalBaseUrl;
 		return new ApiRailFacts(
 			info?.Version,
 			info?.License?.Name,

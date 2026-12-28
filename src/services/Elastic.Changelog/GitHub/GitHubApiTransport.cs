@@ -4,6 +4,8 @@
 
 using System.Net.Http.Headers;
 using System.Text;
+using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Elastic.Changelog.GitHub;
@@ -41,19 +43,23 @@ public sealed class GitHubApiTransport : IDisposable
 	private readonly string? _githubToken;
 	private readonly Func<TimeSpan, Cancel, Task> _delay;
 	private readonly ILogger? _logger;
+	private readonly IEnvironmentVariables _environment;
 
 	/// <param name="handler">Optional HTTP handler override (tests). Owned by the caller.</param>
 	/// <param name="githubToken">Optional token override; defaults to the <c>GITHUB_TOKEN</c> environment variable.</param>
 	/// <param name="delay">Optional wait override (tests), used between retries of a rate-limited request.</param>
+	/// <param name="environment">Optional environment the <c>GITHUB_TOKEN</c> fallback is read from; defaults to the process environment.</param>
 	/// <param name="logger">Optional logger. Every wait before a retry is logged, so a run that waits is not mistaken for a hung one.</param>
 	public GitHubApiTransport(
 		HttpMessageHandler? handler = null,
 		string? githubToken = null,
 		Func<TimeSpan, Cancel, Task>? delay = null,
-		ILogger? logger = null
+		ILogger? logger = null,
+		IEnvironmentVariables? environment = null
 	)
 	{
 		_githubToken = githubToken;
+		_environment = environment ?? SystemEnvironmentVariables.Instance;
 		_delay = delay ?? Task.Delay;
 		_logger = logger;
 		if (handler is null)
@@ -77,7 +83,7 @@ public sealed class GitHubApiTransport : IDisposable
 	}
 
 	/// <summary>The effective token: the constructor override, else the <c>GITHUB_TOKEN</c> environment variable.</summary>
-	public string? ResolveToken() => _githubToken ?? Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+	public string? ResolveToken() => _githubToken ?? _environment.GetEnvironmentVariable("GITHUB_TOKEN");
 
 	/// <summary>
 	/// Issues an authenticated (when a token resolves) GET against the GitHub REST API.

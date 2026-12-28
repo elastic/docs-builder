@@ -39,24 +39,28 @@ public class ConfigurationExporter(
 
 		var assemblerConfig = configurationFileProvider.AssemblerFile;
 		_logger.LogInformation("Exporting {Name} to {ConfigFolder}", assemblerConfig.Name, configFolder.FullName);
-		fs.File.Copy(assemblerConfig.FullName, Path.Join(configFolder.FullName, assemblerConfig.Name), true);
+		CopyInto(assemblerConfig, Path.Join(configFolder.FullName, assemblerConfig.Name));
 
 		var navigationConfig = configurationFileProvider.NavigationFile;
 		_logger.LogInformation("Exporting {Name} to {ConfigFolder}", navigationConfig.Name, configFolder.FullName);
-		fs.File.Copy(navigationConfig.FullName, Path.Join(configFolder.FullName, navigationConfig.Name), true);
+		CopyInto(navigationConfig, Path.Join(configFolder.FullName, navigationConfig.Name));
 
 		var legacyUrlMappingsConfig = configurationFileProvider.LegacyUrlMappingsFile;
 		_logger.LogInformation("Exporting {Name} to {ConfigFolder}", legacyUrlMappingsConfig.Name, configFolder.FullName);
-		fs.File.Copy(legacyUrlMappingsConfig.FullName, Path.Join(configFolder.FullName, legacyUrlMappingsConfig.Name), true);
+		CopyInto(legacyUrlMappingsConfig, Path.Join(configFolder.FullName, legacyUrlMappingsConfig.Name));
 
 		var versionsConfig = configurationFileProvider.VersionFile;
 		_logger.LogInformation("Exporting {Name} to {ConfigFolder}", versionsConfig.Name, configFolder.FullName);
-		fs.File.Copy(versionsConfig.FullName, Path.Join(configFolder.FullName, versionsConfig.Name), true);
+		CopyInto(versionsConfig, Path.Join(configFolder.FullName, versionsConfig.Name));
 
 		var productsConfig = configurationFileProvider.ProductsFile;
 		_logger.LogInformation("Exporting {Name} to {ConfigFolder}", productsConfig.Name, configFolder.FullName);
-		fs.File.Copy(productsConfig.FullName, Path.Join(configFolder.FullName, productsConfig.Name), true);
+		CopyInto(productsConfig, Path.Join(configFolder.FullName, productsConfig.Name));
 
 		return default;
 	}
+
+	// the source may live on another file system than the output: a fake build keeps its configuration in memory and writes the site to disk
+	private void CopyInto(IFileInfo source, string destination) =>
+		context.WriteFileSystem.File.WriteAllBytes(destination, source.FileSystem.File.ReadAllBytes(source.FullName));
 }

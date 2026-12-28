@@ -25,12 +25,17 @@ public class PublishEnvironmentUriResolver : IUriEnvironmentResolver
 	/// </summary>
 	/// <param name="navigationMappings">Mappings from navigation.yml (toc sources to path prefixes)</param>
 	/// <param name="environment">The publish environment containing base URI and optional path prefix</param>
-	public PublishEnvironmentUriResolver(FrozenDictionary<Uri, NavigationTocMapping> navigationMappings, PublishEnvironment environment)
+	/// <param name="variables">The environment variables that can override the environment's feature flags</param>
+	public PublishEnvironmentUriResolver(
+		FrozenDictionary<Uri, NavigationTocMapping> navigationMappings,
+		PublishEnvironment environment,
+		IEnvironmentVariables variables
+	)
 	{
 		_navigationMappings = navigationMappings;
 		_pathPrefix = environment.PathPrefix;
 		// Until an environment renders the API Explorer, its /docs/api/doc/ paths are still proxied to bump.sh.
-		LegacyApiUrls = !environment.ToFeatureFlags().AssemblerApiExplorerEnabled;
+		LegacyApiUrls = !environment.ToFeatureFlags(variables).AssemblerApiExplorerEnabled;
 
 		if (!Uri.TryCreate(environment.Uri, UriKind.Absolute, out var uri))
 			throw new Exception($"Could not parse uri {environment.Uri} in environment {environment}");

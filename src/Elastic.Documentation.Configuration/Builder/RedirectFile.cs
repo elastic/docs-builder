@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.IO.Abstractions;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Links;
 using SharpYaml.Model;
 using static Elastic.Documentation.SymlinkValidator;
@@ -40,7 +41,12 @@ public record RedirectFile
 				switch (entry.Key)
 				{
 					case "redirects":
-						Redirects = ReadRedirects(reader, entry.Entry);
+						Redirects = ReadRedirects(reader, entry.Entry) switch
+						{
+							Loaded<Dictionary<string, LinkRedirect>> loaded => loaded.Value,
+							Unreadable<Dictionary<string, LinkRedirect>> => null,
+							_ => throw new InvalidOperationException("LoadResult has no value")
+						};
 						break;
 					default:
 						reader.EmitUnknownKey("$", entry.Entry.Key, KnownTopLevelKeys);
@@ -59,10 +65,16 @@ public record RedirectFile
 	private static readonly string[] KnownRedirectKeys = ["to", "anchors", "many"];
 	private static readonly string[] KnownManyKeys = ["to", "anchors"];
 
-	private static Dictionary<string, LinkRedirect>? ReadRedirects(YamlStreamReader reader, KeyValuePair<YamlElement, YamlElement?> entry)
+	// The three readers below report what they find on the YamlStreamReader as they go, so the findings of an Unreadable are empty.
+
+	/// <summary><see cref="Unreadable{T}"/> when the <c>redirects</c> node is not a mapping (the reader has reported it).</summary>
+	private static LoadResult<Dictionary<string, LinkRedirect>> ReadRedirects(
+		YamlStreamReader reader,
+		KeyValuePair<YamlElement, YamlElement?> entry
+	)
 	{
 		if (!reader.ReadObjectDictionary(entry, out var mapping))
-			return null;
+			return new Unreadable<Dictionary<string, LinkRedirect>>([]);
 
 		var dictionary = new Dictionary<string, LinkRedirect>(StringComparer.OrdinalIgnoreCase);
 
@@ -88,15 +100,16 @@ public record RedirectFile
 			if (!reader.ReadObjectDictionary(entryValue, out var valueMapping))
 				continue;
 
-			var linkRedirect = ReadLinkRedirect(reader, key, valueMapping);
-			if (linkRedirect is not null)
-				dictionary.Add(key, linkRedirect);
+			// An entry that names no usable target is left out of the table.
+			if (ReadLinkRedirect(reader, key, valueMapping) is Loaded<LinkRedirect> linkRedirect)
+				dictionary.Add(key, linkRedirect.Value);
 		}
 
-		return dictionary;
+		return new Loaded<Dictionary<string, LinkRedirect>>(dictionary, []);
 	}
 
-	private static LinkRedirect? ReadLinkRedirect(YamlStreamReader reader, string file, YamlMapping mapping)
+	/// <summary><see cref="Unreadable{T}"/> when the entry names no usable target (no <c>to</c>, <c>anchors</c> or <c>many</c>).</summary>
+	private static LoadResult<LinkRedirect> ReadLinkRedirect(YamlStreamReader reader, string file, YamlMapping mapping)
 	{
 		var redirect = new LinkRedirect();
 		foreach (var entryValue in mapping)
@@ -115,7 +128,13 @@ public record RedirectFile
 						redirect = redirect with { To = to };
 					continue;
 				case "many":
-					var many = ReadManyRedirects(reader, file, entryValue.Value);
+					// Not a sequence, or no usable entry in it: the redirect has no Many.
+					var many = ReadManyRedirects(reader, file, entryValue.Value) switch
+					{
+						Loaded<LinkSingleRedirect[]> loaded => loaded.Value,
+						Unreadable<LinkSingleRedirect[]> => null,
+						_ => throw new InvalidOperationException("LoadResult has no value")
+					};
 					redirect = redirect with { Many = many };
 					continue;
 				default:
@@ -125,18 +144,21 @@ public record RedirectFile
 		}
 
 		if (redirect.To is null && redirect.Anchors is null && redirect.Many is null)
-			return null;
+			return new Unreadable<LinkRedirect>([]);
 
 		if (redirect.To is null && redirect.Many is null or { Length: 0 })
-			return redirect with { To = file };
+			return new Loaded<LinkRedirect>(redirect with { To = file }, []);
 
-		return string.IsNullOrEmpty(redirect.To) && redirect.Many is null or { Length: 0 } ? null : redirect;
+		return string.IsNullOrEmpty(redirect.To) && redirect.Many is null or { Length: 0 }
+			? new Unreadable<LinkRedirect>([])
+			: new Loaded<LinkRedirect>(redirect, []);
 	}
 
-	private static LinkSingleRedirect[]? ReadManyRedirects(YamlStreamReader reader, string file, YamlElement? node)
+	/// <summary><see cref="Unreadable{T}"/> when the node is not a sequence or holds no entry at all.</summary>
+	private static LoadResult<LinkSingleRedirect[]> ReadManyRedirects(YamlStreamReader reader, string file, YamlElement? node)
 	{
 		if (node is not YamlSequence sequence)
-			return null;
+			return new Unreadable<LinkSingleRedirect[]>([]);
 
 		var redirects = new List<LinkSingleRedirect>();
 		foreach (var entryValue in sequence)
@@ -170,9 +192,13 @@ public record RedirectFile
 			redirects.Add(redirect);
 		}
 
+		// An empty sequence has no entries; a sequence whose entries are all filtered out below is still Loaded, with an empty array.
 		if (redirects.Count == 0)
-			return null;
+			return new Unreadable<LinkSingleRedirect[]>([]);
 
-		return [.. redirects.Where(r => r.To is not null && r.Anchors is not null && r.Anchors.Count >= 0)];
+		return new Loaded<LinkSingleRedirect[]>(
+			[.. redirects.Where(r => r.To is not null && r.Anchors is not null && r.Anchors.Count >= 0)],
+			[]
+		);
 	}
 }

@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using System.Text;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Toc;
@@ -36,7 +37,8 @@ public class PublishEnvironmentMountResolutionTests
 				Uri = "https://www.elastic.co",
 				PathPrefix = pathPrefix,
 				FeatureFlags = new Dictionary<string, bool> { ["ASSEMBLER_API_EXPLORER"] = true }
-			}
+			},
+			EmptyEnvironmentVariables.Instance
 		);
 
 	private static string ResolveTable(PublishEnvironmentUriResolver resolver, params (string CrossLink, string Path)[] probes)

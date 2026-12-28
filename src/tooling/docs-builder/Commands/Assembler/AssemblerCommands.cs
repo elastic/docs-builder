@@ -181,7 +181,7 @@ internal sealed class AssemblerCommands(
 	[NoOptionsInjection]
 	public async Task Serve(
 		int port = 4000,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
+		[Hidden(Schema = true)][Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
 		bool watch = false,
 		CancellationToken ct = default
 	)

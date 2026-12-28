@@ -4,9 +4,7 @@
 @functions {
 	public ApiLayoutViewModel LayoutModel => Model.CreateGlobalLayoutModel();
 
-	// The design-system stylesheet has no styles for the section links yet, so the flagged page leaves them out.
-	private bool ShowSectionLinks =>
-		!Model.BuildContext.Configuration.Features.NavigationPreviewEnabled && Model.SectionLinks is { Count: > 1 };
+	private bool ShowSectionLinks => Model.SectionLinks is { Count: > 1 };
 
 	// The Base URL and examples sit in the right rail.
 	// Below 1024px the rail drops under the whole article, so the Base URL also sits in the header (hidden on wide screens).
@@ -16,9 +14,7 @@
 			return;
 		if (Model.Servers.Count > 0)
 		{
-			<dl class="api-rail-facts api-rail-facts--rail">
-				@await RenderPartialAsync(_BaseUrlFact.Create(Model.Servers))
-			</dl>
+			@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.Servers(Model.Servers, RailFactsPlacement.Rail)))
 		}
 		if (Model.ExamplesPanel is { } examplesPanel)
 		{
@@ -40,9 +36,7 @@
 	</div>
 	@if (Model.Servers.Count > 0)
 	{
-		<dl class="api-rail-facts api-rail-facts--inline">
-			@await RenderPartialAsync(_BaseUrlFact.Create(Model.Servers))
-		</dl>
+		@await RenderPartialAsync(_RailFacts.Create(ApiPageFacts.Servers(Model.Servers, RailFactsPlacement.Inline)))
 	}
 
 	@{
@@ -59,12 +53,18 @@
 			</li>
 		}
 	</ul>
-	@await RenderPartialAsync(_TitleBadges.Create(new TitleBadgesModel(pageModel.Availability, Model.Operation.Deprecated, Model.BuildContext.Configuration.Features.NavigationPreviewEnabled, pageModel.AuthBadge?.Text, Model.AuthBadgeHref, Model.VersionNotice as OlderMajorNotice)))
+	@await RenderPartialAsync(_TitleBadges.Create(new TitleBadgesModel(pageModel.Availability, Model.Operation.Deprecated, Model.Settings.Features.NavigationPreviewEnabled, pageModel.AuthBadge?.Text, Model.AuthBadgeHref, Model.VersionNotice as OlderMajorNotice)))
 </header>
 <section id="elastic-api-v3" class="@(ShowSectionLinks ? "api-has-toolbar" : null)">
 	@if (ShowSectionLinks)
 	{
-		@(await RenderPartialAsync<_SectionLinks, SectionLinksModel>(new SectionLinksModel(operation.Summary, endpoint.Methods, Model.SectionLinks)))
+		@(await RenderPartialAsync(_SectionLinks.Create(new SectionLinksModel
+		{
+			Title = operation.Summary,
+			Links = Model.SectionLinks,
+			TitleLead = new HtmlString(await _MethodChip.Create(new MethodChipModel { Methods = endpoint.Methods }).RenderAsync()),
+			Action = new HtmlString(await _ExpandAll.Create(new ExpandAllModel()).RenderAsync())
+		})))
 	}
 	@if (!string.IsNullOrWhiteSpace(pageModel.DescriptionMarkdown) || pageModel.ExternalDocs is not null)
 	{
@@ -92,7 +92,7 @@
 		@(await RenderPartialAsync<_RequiredPrivileges, AuthorizationSectionModel>(Model.Authorization))
 	}
 	@(await RenderPartialAsync<_AuthorizationSection, AuthorizationSectionModel>(Model.Authorization))
-	@(await RenderPartialAsync(_ExpandAllControl.Create(true)))
+	@(await RenderPartialAsync(_ExpandAll.Create(new ExpandAllModel { Standalone = true })))
 	@foreach (var section in pageModel.ParameterSections)
 	{
 		@(await RenderPartialAsync<_ParameterListSection, ParameterListSection>(section))

@@ -4,6 +4,7 @@
 
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
+using Elastic.Documentation;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -20,24 +21,22 @@ namespace Elastic.Markdown.Tests.Tracking;
 /// the CI path (GITHUB_ACTIONS=true) so the service reads changes from environment
 /// variables rather than shelling out to git.
 /// </summary>
-[NotInParallel("Tracking")]
 public sealed class LocalChangeTrackingServiceTests
 {
-	private static readonly string[] EnvVarNames = ["GITHUB_ACTIONS", "ADDED_FILES", "MODIFIED_FILES", "DELETED_FILES", "RENAMED_FILES"];
-
-	private readonly List<string> _tempDirectories = [];
-
-	[Before(Test)]
-	public void ClearEnv()
+	private sealed class Env : IEnvironmentVariables
 	{
-		foreach (var name in EnvVarNames)
-			Environment.SetEnvironmentVariable(name, null);
+		private readonly Dictionary<string, string?> _values = [];
+		public void Set(string name, string? value) => _values[name] = value;
+		public string? GetEnvironmentVariable(string name) => _values.GetValueOrDefault(name);
+		public bool IsRunningOnCI => false;
 	}
+
+	private readonly Env _env = new();
+	private readonly List<string> _tempDirectories = [];
 
 	[After(Test)]
 	public void Cleanup()
 	{
-		ClearEnv();
 		foreach (var dir in _tempDirectories.Where(Directory.Exists))
 			Directory.Delete(dir, recursive: true);
 	}
@@ -45,8 +44,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetAtRepoRoot_DeletedMarkdownWithoutRedirect_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: "");
 
@@ -65,8 +64,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetAtRepoRoot_DeletedMarkdownWithRedirect_Succeeds()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(
 			docsetAtRoot: true,
@@ -85,8 +84,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetInSubfolder_DeletedMarkdownWithoutRedirect_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "docs/reference/old-page.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "docs/reference/old-page.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: false, redirects: "");
 
@@ -105,8 +104,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetInSubfolder_ChangesOutsideDocset_AreIgnored()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "other/foo.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "other/foo.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: false, redirects: "");
 
@@ -119,8 +118,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task SnippetsDeletions_AreIgnored()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "_snippets/shared.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "_snippets/shared.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: "");
 
@@ -133,8 +132,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task RenamedMarkdownWithoutRedirect_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("RENAMED_FILES", "troubleshoot/old.md:troubleshoot/new.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("RENAMED_FILES", "troubleshoot/old.md:troubleshoot/new.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: "");
 
@@ -153,8 +152,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task NoRedirectsFile_SkipsValidation()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null);
 
@@ -167,8 +166,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task AssemblerRepository_NoRedirectsFile_DeletedMarkdown_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
 
@@ -187,8 +186,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task AssemblerRepository_NoRedirectsFile_RenamedMarkdown_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("RENAMED_FILES", "troubleshoot/old.md:troubleshoot/new.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("RENAMED_FILES", "troubleshoot/old.md:troubleshoot/new.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
 
@@ -207,8 +206,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task AssemblerRepository_NoRedirectsFile_NoDeletedOrRenamedFiles_Succeeds()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("MODIFIED_FILES", "index.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("MODIFIED_FILES", "index.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: AssemblerRepository);
 
@@ -221,8 +220,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task NonAssemblerRepository_NoRedirectsFile_DeletedMarkdown_Succeeds()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(docsetAtRoot: true, redirects: null, repository: "not-in-assembler-yml");
 
@@ -235,8 +234,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task AssemblerRepository_WithRedirectsFile_DeletedMarkdownWithRedirect_Succeeds()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "troubleshoot/deployments/serverless.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "troubleshoot/deployments/serverless.md");
 
 		var (service, collector, fs, source) = CreateService(
 			docsetAtRoot: true,
@@ -256,8 +255,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetTwoLevelsBelowGitRoot_DeletedMarkdownWithoutRedirect_EmitsError()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "generated/docs/reference/old-page.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "generated/docs/reference/old-page.md");
 
 		var (service, collector, fs, source) = CreateService(
 			docsetAtRoot: false,
@@ -281,8 +280,8 @@ public sealed class LocalChangeTrackingServiceTests
 	[Test]
 	public async Task DocsetTwoLevelsBelowGitRoot_DeletedMarkdownWithRedirect_Succeeds()
 	{
-		Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-		Environment.SetEnvironmentVariable("DELETED_FILES", "generated/docs/reference/old-page.md");
+		_env.Set("GITHUB_ACTIONS", "true");
+		_env.Set("DELETED_FILES", "generated/docs/reference/old-page.md");
 
 		var (service, collector, fs, source) = CreateService(
 			docsetAtRoot: false,
@@ -336,7 +335,7 @@ public sealed class LocalChangeTrackingServiceTests
 		_ = collector.StartAsync(TestContext.Current!.Execution.CancellationToken);
 
 		var configurationContext = TestHelpers.CreateConfigurationContext(new MockFileSystem());
-		var service = new LocalChangeTrackingService(new TestLoggerFactory(), configurationContext);
+		var service = new LocalChangeTrackingService(new TestLoggerFactory(), configurationContext, _env);
 
 		return (service, collector, scoped, invocationPath);
 	}

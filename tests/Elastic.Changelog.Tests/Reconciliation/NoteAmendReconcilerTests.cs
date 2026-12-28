@@ -385,6 +385,249 @@ public class NoteAmendReconcilerTests
 		index.Notes.Should().ContainSingle().Which.BundleSeq.Should().Be(1);
 	}
 
+	private const string UnparsableYaml = "products: [unclosed\nentries: {";
+
+	private void SeedParentWithHumanAmend(string parent, string humanAmend)
+	{
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent, humanAmend));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+	}
+
+	private Task ReconcileCveNoteAsync() =>
+		_reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+	[Test]
+	public async Task HumanAmendMissing_IsSkipped_TheNoteItShippedIsClassedLate()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		SeedParentWithHumanAmend(parent, "elasticsearch-9.3.0.amend-1.yaml");
+
+		await ReconcileCveNoteAsync();
+
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeTrue();
+	}
+
+	private const string NextVersion = "9.4.0";
+	private const string ParentOfNext = "elasticsearch-9.4.0.yaml";
+
+	private static string ParentFor(string target, params string[] entryFileNames) =>
+		ReleaseNotesSerialization.SerializeBundle(new Bundle
+		{
+			Products = [new BundledProduct(Product, target: target, lifecycle: Lifecycle.Ga)],
+			Entries =
+			[
+				.. entryFileNames.Select(
+					n => new BundledEntry
+					{
+						File = new BundledFile { Name = n, Checksum = "abc123" },
+						Title = $"Entry for {n}",
+						Type = ChangelogEntryType.BugFix
+					}
+				)
+			]
+		});
+
+	// Two versions of one product: 9.3.0 (parent plus human amend, with the note the amend shipped) and 9.4.0 (parent, one late note).
+	private void SeedTwoVersions(string parent, string humanAmend)
+	{
+		var registry = new ChangelogRegistry
+		{
+			Product = Product,
+			Bundles =
+			[
+				new ChangelogRegistryBundle { File = parent, Target = Version },
+				new ChangelogRegistryBundle { File = humanAmend, Target = Version },
+				new ChangelogRegistryBundle { File = ParentOfNext, Target = NextVersion }
+			]
+		};
+		_s3.Seed(PublicBucket, RegistryKey(), JsonSerializer.Serialize(registry, ChangelogRegistryJsonContext.Default.ChangelogRegistry));
+		_s3.Seed(PublicBucket, BundleKey(parent), ParentBundleYaml("main/pr-100.yaml"));
+		_s3.Seed(PublicBucket, BundleKey(ParentOfNext), ParentFor(NextVersion, "main/pr-200.yaml"));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-late.yml"), NoteYaml);
+	}
+
+	private static IReadOnlyDictionary<string, IReadOnlyList<NoteIndexEntry>> TwoVersionNotes(int cveSeq) =>
+		new Dictionary<string, IReadOnlyList<NoteIndexEntry>>
+		{
+			[Version] = [new NoteIndexEntry { Path = "main/note-cve.yml", BundleSeq = cveSeq }],
+			[NextVersion] = [new NoteIndexEntry { Path = "main/note-late.yml", BundleSeq = 0 }]
+		};
+
+	private Task<IReadOnlyCollection<string>> ReconcileTwoVersionsAsync(int cveSeq) =>
+		_reconciler.ReconcileAsync(NotesScope(), TwoVersionNotes(cveSeq), TestContext.Current!.Execution.CancellationToken);
+
+	private int SeqOf(string version, string path) =>
+		ReadNotesIndex(_s3.ContentOf(PublicBucket, ChangelogKeys.NotesIndexKey(Org, Repo, version)))
+			.Notes
+			.Single(n => n.Path == path)
+			.BundleSeq;
+
+	private static string ShippingAmend() =>
+		ReleaseNotesSerialization.SerializeBundle(new Bundle
+		{
+			Products = [new BundledProduct(Product, target: Version, lifecycle: Lifecycle.Ga)],
+			Entries =
+			[
+				new BundledEntry
+				{
+					File = new BundledFile { Name = "main/note-cve.yml", Checksum = "def456" },
+					Title = "CVE",
+					Type = ChangelogEntryType.Security
+				}
+			]
+		});
+
+	[Test]
+	public async Task HumanAmendUnreadable_IsolatesThatVersion_OtherVersionsReconcile_AndThePreviousSeqIsKept()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedTwoVersions(parent, humanAmend);
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+
+		var act = async () => await ReconcileTwoVersionsAsync(cveSeq: 1);
+
+		var incomplete = (await act.Should().ThrowAsync<ReconcileIncompleteException>()).Which;
+		incomplete.Unreadable.Should().ContainSingle().Which.Key.Should().Be(BundleKey(humanAmend));
+		incomplete.Message.Should().Contain($"s3://{PublicBucket}/{BundleKey(humanAmend)}");
+		incomplete.ChangedProducts.Should().Equal([Product], "the 9.4.0 sidecar changed, so its registry still needs a rebuild");
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse("nothing is derived from the unreadable amend");
+		_s3.Exists(PublicBucket, AmendNotesKey(ParentOfNext)).Should().BeTrue("the other version still reconciles");
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1, "the isolated note keeps the value the index held");
+		SeqOf(NextVersion, "main/note-late.yml").Should().Be(2);
+	}
+
+	[Test]
+	public async Task UnreadableAmendTheRegistryDoesNotListYet_IsolatesTheVersion_InsteadOfClassingItsNotesLate()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedTwoVersions(parent, humanAmend);
+		// The registry reconcile isolated the amend, so the registry does not list it.
+		var registry = new ChangelogRegistry
+		{
+			Product = Product,
+			Bundles =
+			[
+				new ChangelogRegistryBundle { File = parent, Target = Version },
+				new ChangelogRegistryBundle { File = ParentOfNext, Target = NextVersion }
+			]
+		};
+		_s3.Seed(PublicBucket, RegistryKey(), JsonSerializer.Serialize(registry, ChangelogRegistryJsonContext.Default.ChangelogRegistry));
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+
+		var act = async () => await ReconcileTwoVersionsAsync(cveSeq: 1);
+
+		var incomplete = (await act.Should().ThrowAsync<ReconcileIncompleteException>()).Which;
+		incomplete.Unreadable.Should().ContainSingle().Which.Key.Should().Be(BundleKey(humanAmend));
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1);
+	}
+
+	[Test]
+	public async Task HumanAmendTransientlyUnreadable_TheRerunClassesTheNoteAsShipped()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedTwoVersions(parent, humanAmend);
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), ShippingAmend());
+		_s3.GetFault = r => r.Key == BundleKey(humanAmend) ? FakeS3.ServiceUnavailable() : null;
+
+		var failing = async () => await ReconcileTwoVersionsAsync(cveSeq: 1);
+		_ = await failing.Should().ThrowAsync<ReconcileIncompleteException>();
+
+		_s3.GetFault = null;
+		_ = await ReconcileTwoVersionsAsync(cveSeq: 1);
+
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1);
+	}
+
+	[Test]
+	public async Task FixingTheUnreadableAmend_ConvergesTheIsolatedVersion()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		const string humanAmend = "elasticsearch-9.3.0.amend-1.yaml";
+		SeedTwoVersions(parent, humanAmend);
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), UnparsableYaml);
+		var failing = async () => await ReconcileTwoVersionsAsync(cveSeq: 0);
+		_ = await failing.Should().ThrowAsync<ReconcileIncompleteException>();
+
+		_s3.Seed(PublicBucket, BundleKey(humanAmend), ShippingAmend());
+		_ = await ReconcileTwoVersionsAsync(cveSeq: 0);
+
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1);
+	}
+
+	[Test]
+	public async Task ProductIndexHoldingJsonNull_IsolatesThatIndexOnly_AndKeepsItsValuesUntouched()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		SeedTwoVersions(parent, "elasticsearch-9.3.0.amend-1.yaml");
+		var badKey = ChangelogKeys.NotesIndexKey(Org, Repo, Product, Version);
+		_s3.Seed(PublicBucket, badKey, "null");
+
+		var act = async () => await ReconcileTwoVersionsAsync(cveSeq: 1);
+
+		var incomplete = (await act.Should().ThrowAsync<ReconcileIncompleteException>()).Which;
+		incomplete.Unreadable.Should().ContainSingle().Which.Key.Should().Be(badKey);
+		_s3.ContentOf(PublicBucket, badKey).Should().Be("null");
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		_s3.Exists(PublicBucket, AmendNotesKey(ParentOfNext)).Should().BeTrue("another version is unaffected");
+		SeqOf(Version, "main/note-cve.yml").Should().Be(1);
+	}
+
+	[Test]
+	public async Task ParentBundleMissing_IsSkippedLikeNoParent_SeqRemainsZero()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		var changed = await _reconciler.ReconcileAsync(
+			NotesScope(),
+			NotesByVersion(Version, "main/note-cve.yml"),
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		changed.Should().BeEmpty();
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		SeqOf(Version, "main/note-cve.yml").Should().Be(0);
+	}
+
+	[Test]
+	public async Task ParentBundleUnreadable_IsolatesTheVersion_NothingWrittenAndThePreviousSeqIsKept()
+	{
+		const string parent = "elasticsearch-9.3.0.yaml";
+		_s3.Seed(PublicBucket, RegistryKey(), RegistryJson(parent));
+		_s3.Seed(PublicBucket, BundleKey(parent), UnparsableYaml);
+		_s3.Seed(PublicBucket, NoteKey("main", "note-cve.yml"), NoteYaml);
+
+		var act =
+			async () => await _reconciler.ReconcileAsync(
+				NotesScope(),
+				TwoVersionNotesOnly(seq: 2),
+				TestContext.Current!.Execution.CancellationToken
+			);
+
+		var incomplete = (await act.Should().ThrowAsync<ReconcileIncompleteException>()).Which;
+		incomplete.Unreadable.Should().ContainSingle().Which.Key.Should().Be(BundleKey(parent));
+		_s3.Exists(PublicBucket, AmendNotesKey(parent)).Should().BeFalse();
+		SeqOf(Version, "main/note-cve.yml").Should().Be(2);
+	}
+
+	private static IReadOnlyDictionary<string, IReadOnlyList<NoteIndexEntry>> TwoVersionNotesOnly(int seq) =>
+		new Dictionary<string, IReadOnlyList<NoteIndexEntry>>
+		{
+			[Version] = [new NoteIndexEntry { Path = "main/note-cve.yml", BundleSeq = seq }]
+		};
+
 	[Test]
 	public async Task ParentBundleHasNoFileAnnotations_Skipped_SeqRemainsZero()
 	{

@@ -129,7 +129,13 @@ internal sealed class BloomFilter
 	public void Save(string filePath)
 	{
 		using var stream = File.Open(filePath, FileMode.Create);
-		using var writer = new BinaryWriter(stream);
+		Save(stream);
+	}
+
+	/// <summary>Saves the Bloom Filter's state to a stream in the same format as <see cref="Save(string)"/>; the stream is left open.</summary>
+	public void Save(Stream stream)
+	{
+		using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
 		// 1. Write the Size and HashCount as integers
 		writer.Write(Size);
 		writer.Write(HashCount);

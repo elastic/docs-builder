@@ -4,6 +4,7 @@
 
 using System.Collections.Frozen;
 using System.IO.Abstractions;
+using Elastic.Documentation.Assembler.Building;
 using Elastic.Documentation.Assembler.Links;
 using Elastic.Documentation.Assembler.Navigation;
 using Elastic.Documentation.Assembler.Sourcing;
@@ -40,21 +41,27 @@ public class AssembleSources
 		Checkout[] checkouts,
 		IConfigurationContext configurationContext,
 		IReadOnlySet<Exporter> availableExporters,
-		Cancel ctx
+		Cancel ctx,
+		AssemblerBuildSeams? seams = null
 	)
 	{
 		var logger = logFactory.CreateLogger<AssembleSources>();
 
-		var linkIndexProvider = Aws3LinkIndexReader.CreateAnonymous();
+		var linkIndexProvider = seams?.LinkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
 		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
+		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment, context.EnvironmentVariables);
 
 		var sw = System.Diagnostics.Stopwatch.StartNew();
-		var crossLinkFetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexProvider);
-		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
-		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
-		var crossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
-		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
+		var crossLinkFetcher = new AssemblerCrossLinkFetcher(
+			logFactory,
+			context.Configuration,
+			context.Environment,
+			linkIndexProvider,
+			seams?.ApplicationData
+		);
+		// The docsets read their configuration while the link index is fetched; they only resolve links later.
+		var crossLinksTask = crossLinkFetcher.FetchCrossLinks(ctx);
+		var crossLinkResolver = new DeferredCrossLinkResolver(ResolverFor(crossLinksTask, uriResolver), uriResolver);
 
 		// Shared, mutable resolver: every documentation set gets the same instance now and the prefetched
 		// bundles are populated once below, after each set's docset.yml (and its `release_notes`) is parsed.
@@ -97,63 +104,72 @@ public class AssembleSources
 			.Distinct(StringComparer.Ordinal)
 			.ToArray();
 
-		if (declaredProducts.Length > 0 || inferredProducts.Length > 0)
-		{
-			var releaseNotesFetcher = new ReleaseNotesFetcher(logFactory, context.ReadFileSystem);
-			var fetched = await releaseNotesFetcher.FetchAsync(
-				context.Collector,
-				declaredProducts,
-				inferredProducts.Length > 0 ? inferredProducts : null,
-				ctx
-			).ConfigureAwait(false);
-			releaseNotesResolver.Populate(fetched);
-			logger.LogInformation(
-				"  AssembleAsync: Fetched release notes for {Declared} declared + {Inferred} inferred product(s)",
-				declaredProducts.Length,
-				inferredProducts.Length
-			);
-		}
+		var releaseNotes = FetchReleaseNotesAsync(
+			logFactory,
+			context,
+			releaseNotesResolver,
+			(declaredProducts, inferredProducts),
+			seams,
+			ctx
+		);
 
-		foreach (var (_, set) in sources.AssembleSets)
-		{
-			logger.LogInformation("Resolving directory tree for {RepositoryName}", set.Checkout.Repository.Name);
-			await set.DocumentationSet.ResolveDirectoryTree(ctx);
-		}
+		// The release notes and the link index both come from the network, so they are fetched together.
+		var crossLinks = await crossLinksTask.ConfigureAwait(false);
+		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
+		logger.LogInformation("  AssembleAsync: FetchCrossLinks in {Elapsed:mm\\:ss\\.fff}", sw.Elapsed);
+
+		await releaseNotes.ConfigureAwait(false);
+		await ResolveDirectoryTreesAsync(sources, logger, ctx).ConfigureAwait(false);
 
 		return sources;
 	}
 
-	/// <summary>
-	/// The sources of an assembled build from cross links the caller already has: no link index and no release notes are
-	/// fetched. A seam for tests that assemble a site offline; <see cref="AssembleAsync"/> remains the build's entry point.
-	/// </summary>
-	internal static async Task<AssembleSources> AssembleOfflineAsync(
+	private static async Task<ICrossLinkResolver> ResolverFor(Task<FetchedCrossLinks> fetch, IUriEnvironmentResolver uriResolver) =>
+		new CrossLinkResolver(await fetch.ConfigureAwait(false), uriResolver);
+
+	// A few docsets at a time: each one already parses its files in parallel, and each parse holds a document.
+	private static Task ResolveDirectoryTreesAsync(AssembleSources sources, ILogger logger, Cancel ctx) =>
+		Parallel.ForEachAsync(sources.AssembleSets.Values, new ParallelOptions
+		{
+			MaxDegreeOfParallelism = 4,
+			CancellationToken = ctx
+		}, async (set, token) =>
+		{
+			logger.LogInformation("Resolving directory tree for {RepositoryName}", set.Checkout.Repository.Name);
+			await set.DocumentationSet.ResolveDirectoryTree(token).ConfigureAwait(false);
+		});
+
+	private static async Task FetchReleaseNotesAsync(
 		ILoggerFactory logFactory,
 		AssembleContext context,
-		Checkout[] checkouts,
-		IConfigurationContext configurationContext,
-		IReadOnlySet<Exporter> availableExporters,
-		FetchedCrossLinks crossLinks,
+		ReleaseNotesResolver releaseNotesResolver,
+		(string[] Declared, string[] Inferred) products,
+		AssemblerBuildSeams? seams,
 		Cancel ctx
 	)
 	{
-		var navigationTocMappings = GetTocMappings(context);
-		var uriResolver = new PublishEnvironmentUriResolver(navigationTocMappings, context.Environment);
-		var sources = new AssembleSources(
+		var (declaredProducts, inferredProducts) = products;
+		if (declaredProducts.Length == 0 && inferredProducts.Length == 0)
+			return;
+
+		var releaseNotesFetcher = new ReleaseNotesFetcher(
 			logFactory,
-			context,
-			checkouts,
-			configurationContext,
-			navigationTocMappings,
-			configurationContext.Catalog.LegacyUrlMappings,
-			uriResolver,
-			new CrossLinkResolver(crossLinks, uriResolver),
-			new ReleaseNotesResolver(),
-			availableExporters
+			context.ReadFileSystem,
+			context.EnvironmentVariables,
+			seams?.ReleaseNotesHandler
 		);
-		foreach (var (_, set) in sources.AssembleSets)
-			await set.DocumentationSet.ResolveDirectoryTree(ctx);
-		return sources;
+		var fetched = await releaseNotesFetcher.FetchAsync(
+			context.Collector,
+			declaredProducts,
+			inferredProducts.Length > 0 ? inferredProducts : null,
+			ctx
+		).ConfigureAwait(false);
+		releaseNotesResolver.Populate(fetched);
+		logFactory.CreateLogger<AssembleSources>().LogInformation(
+			"  AssembleAsync: Fetched release notes for {Declared} declared + {Inferred} inferred product(s)",
+			declaredProducts.Length,
+			inferredProducts.Length
+		);
 	}
 
 	internal static AssembleSources ForTests(AssembleContext context, FrozenDictionary<string, AssemblerDocumentationSet> assembleSets) =>
@@ -165,7 +181,7 @@ public class AssembleSources
 		AssembleSets = assembleSets;
 		NavigationTocMappings = [];
 		LegacyUrlMappings = context.Catalog.LegacyUrlMappings;
-		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment);
+		UriResolver = new PublishEnvironmentUriResolver(NavigationTocMappings, context.Environment, context.EnvironmentVariables);
 		CrossLinkResolver = NoopCrossLinkResolver.Instance;
 	}
 
@@ -187,21 +203,23 @@ public class AssembleSources
 		UriResolver = uriResolver;
 		CrossLinkResolver = crossLinkResolver;
 		AssembleContext = assembleContext;
-		AssembleSets = checkouts
-			.Where(c => c.Repository is { Skip: false })
-			.Select(
-				c => new AssemblerDocumentationSet(
-					logFactory,
-					assembleContext,
-					c,
-					crossLinkResolver,
-					releaseNotesResolver,
-					configurationContext,
-					availableExporters
-				)
+		var included = checkouts.Where(c => c.Repository is { Skip: false }).ToArray();
+		var sets = new AssemblerDocumentationSet[included.Length];
+		// Each docset reads its own checkout; results land at their input index so the order stays that of the checkouts.
+		_ = Parallel.For(
+			0,
+			included.Length,
+			i => sets[i] = new AssemblerDocumentationSet(
+				logFactory,
+				assembleContext,
+				included[i],
+				crossLinkResolver,
+				releaseNotesResolver,
+				configurationContext,
+				availableExporters
 			)
-			.ToDictionary(s => s.Checkout.Repository.Name, s => s)
-			.ToFrozenDictionary();
+		);
+		AssembleSets = sets.ToDictionary(s => s.Checkout.Repository.Name, s => s).ToFrozenDictionary();
 	}
 
 	public static FrozenDictionary<Uri, NavigationTocMapping> GetTocMappings(AssembleContext context)

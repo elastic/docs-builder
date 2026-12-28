@@ -1,0 +1,15 @@
+# A sub-island (it links back to the island above) whose sidebar is too large to repeat in every page: the page carries the
+# folders that hold it, and the rest of the tree comes from a file that is fetched once.
+# @requires build-type:assembler
+# @requires env:fake
+# @requires navigation-preview
+set viewport 1280 600
+open /docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
+wait --load networkidle
+expect request **/_nav/*.html --status 200
+expect --not attr ".nav-tree" data-nav-src
+expect visible ".nav-side__back"
+expect attr ".nav-tree a[aria-current=page]" href /docs/reference/alpha-000/bravo-001/charlie-guides/echo-guides/golf-guides/juliet-guides/page-40
+expect attached ".nav-tree a[href='/docs/reference/alpha-000/alpha-guides/delta-guides/golf-guides/juliet-guides/page-05']"
+get box ".nav-side__scroll"
+get box ".nav-tree a[aria-current=page]"

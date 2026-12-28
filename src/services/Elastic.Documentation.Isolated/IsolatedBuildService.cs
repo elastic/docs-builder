@@ -31,11 +31,25 @@ using static System.StringComparison;
 
 namespace Elastic.Documentation.Isolated;
 
+/// <summary>What an isolated build reaches outside the process, to replace in a test: each is the real service when left out.</summary>
+public sealed class IsolatedBuildSeams
+{
+	/// <summary>The public link index the cross links resolve against.</summary>
+	public ILinkIndexReader? LinkIndexReader { get; init; }
+
+	/// <summary>The folder the link index cache lives in.</summary>
+	public ApplicationDataFileSystem? ApplicationData { get; init; }
+
+	/// <summary>The handler the release notes CDN is fetched through.</summary>
+	public HttpMessageHandler? ReleaseNotesHandler { get; init; }
+}
+
 public class IsolatedBuildService(
 	ILoggerFactory logFactory,
 	IConfigurationContext configurationContext,
 	ICoreService githubActionsService,
-	IEnvironmentVariables environmentVariables
+	IEnvironmentVariables environmentVariables,
+	IsolatedBuildSeams? seams = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<IsolatedBuildService>();
@@ -175,8 +189,11 @@ public class IsolatedBuildService(
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("skip", "false");
 
+		// Release notes and the link index come from different hosts, so the two waits overlap.
+		var releaseNotesTask = ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx, seams?.ReleaseNotesHandler);
+
 		ICrossLinkResolver crossLinkResolver;
-		CrossLinkResolver? fetchedCrossLinkResolver = null;
+		Task<ICrossLinkResolver>? crossLinksTask = null;
 		if (settings.SkipCrossLinks)
 		{
 			_logger.LogInformation("Skipping cross-link fetching for fast validation build");
@@ -184,26 +201,13 @@ public class IsolatedBuildService(
 		}
 		else
 		{
-			using var codexReader = context.Configuration.Registry != DocSetRegistry.Public
-				? new GitLinkIndexReader(context.Configuration.Registry.ToStringFast(true), new ApplicationDataFileSystem())
-				: null;
-
-			var crossLinkFetcher = new DocSetConfigurationCrossLinkFetcher(
-				logFactory,
-				context.Configuration,
-				codexLinkIndexReader: codexReader
-			);
-			var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx);
-			CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
-			IUriEnvironmentResolver? uriResolver = crossLinks.CodexRepositories is not null
-				? new CodexAwareUriResolver(crossLinks.CodexRepositories)
-				: null;
-			fetchedCrossLinkResolver = new CrossLinkResolver(crossLinks, uriResolver);
-			crossLinkResolver = fetchedCrossLinkResolver;
+			// The docset reads its files while the link index is fetched; only resolving a link waits for it.
+			crossLinksTask = FetchCrossLinkResolverAsync(context, seams, ctx);
+			crossLinkResolver = new DeferredCrossLinkResolver(crossLinksTask);
 		}
 
-		// Prefetch CDN-hosted release notes for products declared under `release_notes` in docset.yml.
-		var releaseNotesResolver = await ReleaseNotesFetcher.PrefetchAsync(context, logFactory, ctx);
+		// CDN-hosted release notes for products declared under `release_notes` in docset.yml.
+		var releaseNotesResolver = new DeferredReleaseNotesResolver(releaseNotesTask);
 
 		// always delete output folder on CI
 		var apiSections = new ApiFloatingSectionProvider(context);
@@ -244,13 +248,18 @@ public class IsolatedBuildService(
 			apiSections.Attach(openApiGenerator);
 
 		var result = await generator.GenerateAll(ctx);
+		_ = await releaseNotesTask;
 
 		if (openApiGenerator is not null)
 			await openApiGenerator.Generate(ctx);
 
 		// After OpenAPI generation, so a link on an API `children:` page is counted as well.
-		if (fetchedCrossLinkResolver is not null)
-			CrossLinkFetchDiagnostics.EmitFetchFailures(context.Collector, context.ConfigurationPath.FullName, fetchedCrossLinkResolver);
+		if (crossLinksTask is not null)
+			CrossLinkFetchDiagnostics.EmitFetchFailures(
+				context.Collector,
+				context.ConfigurationPath.FullName,
+				(CrossLinkResolver)await crossLinksTask
+			);
 
 		if (runningOnCi)
 			await githubActionsService.SetOutputAsync("landing-page-path", set.FirstInterestingUrl);
@@ -266,6 +275,30 @@ public class IsolatedBuildService(
 		_logger.LogInformation("Finished building and exporting exporters {Exporters}", exporters);
 
 		return settings.Strict ? context.Collector.Errors + context.Collector.Warnings == 0 : context.Collector.Errors == 0;
+	}
+
+	private async Task<ICrossLinkResolver> FetchCrossLinkResolverAsync(BuildContext context, IsolatedBuildSeams? seams, Cancel ctx)
+	{
+		using var codexReader = context.Configuration.Registry != DocSetRegistry.Public
+			? new GitLinkIndexReader(
+				context.Configuration.Registry.ToStringFast(true),
+				seams?.ApplicationData ?? new ApplicationDataFileSystem()
+			)
+			: null;
+
+		var crossLinkFetcher = new DocSetConfigurationCrossLinkFetcher(
+			logFactory,
+			context.Configuration,
+			seams?.LinkIndexReader,
+			codexReader,
+			seams?.ApplicationData
+		);
+		var crossLinks = await crossLinkFetcher.FetchCrossLinks(ctx).ConfigureAwait(false);
+		CrossLinkFetchDiagnostics.EmitLinkHints(context.Collector, crossLinks);
+		IUriEnvironmentResolver? uriResolver = crossLinks.CodexRepositories is not null
+			? new CodexAwareUriResolver(crossLinks.CodexRepositories)
+			: null;
+		return new CrossLinkResolver(crossLinks, uriResolver);
 	}
 
 	private async Task WriteRedirectsAsync(IReadOnlyDictionary<string, LinkRedirect> redirects, BuildContext context, Cancel ctx)

@@ -43,6 +43,10 @@ public enum PrEvaluationResult
 	[Display(Name = "conflicting-impact-action")]
 	ConflictingImpactAction,
 
+	/// <summary>A changelog entry file exists for this PR but cannot be read, so the Impact and Action rules cannot be applied.</summary>
+	[Display(Name = "unreadable-entry")]
+	UnreadableEntry,
+
 	/// <summary>An error occurred during artifact preparation (e.g., generate step failed or YAML missing).</summary>
 	[Display(Name = "error")]
 	Error

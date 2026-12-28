@@ -1,0 +1,18 @@
+@inherits RazorSlice<Elastic.ApiExplorer.Landing.ApiCatalogRow>
+@using Elastic.Documentation.Site.Components.Primitives.Icon
+@{
+	var item = Model.Item;
+	var rowClass = Model.IsVariant ? "home__row home__row--variant" : "home__row";
+}
+<a class="@rowClass" href="@item.Url">
+	@if (Model.IsVariant)
+	{
+		<span class="home__variant-icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cloud", Size = IconSize.Medium }))</span>
+	}
+	else
+	{
+		<span class="home__api-icon" aria-hidden="true">@(new HtmlString(item.IconSvg))</span>
+	}
+	<span class="home__row-text"><strong>@item.Title</strong>@if (!string.IsNullOrWhiteSpace(item.Summary)){<span>@item.Summary</span>}</span>
+	@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
+</a>

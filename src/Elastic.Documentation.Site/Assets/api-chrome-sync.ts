@@ -34,11 +34,23 @@ export function syncIsolatedHeaderTitle(html: string): boolean {
     return true
 }
 
+// The wide layout is a class on <body>, which a boosted swap leaves as the first page loaded it, so a move
+// between the catalog and an API page would keep the old width.
+export function syncLayoutWidth(html: string): boolean {
+    const next = new DOMParser().parseFromString(html, 'text/html').body
+    if (!next) return false
+    const wide = next.classList.contains('layout-full')
+    if (document.body.classList.contains('layout-full') === wide) return false
+    document.body.classList.toggle('layout-full', wide)
+    return true
+}
+
 export function initApiChromeSync() {
     document.addEventListener('htmx:afterSwap', (event) => {
         const xhr = (event as CustomEvent<{ xhr?: XMLHttpRequest }>).detail?.xhr
         if (!xhr || typeof xhr.responseText !== 'string') return
         syncApiVersionSwitcher(xhr.responseText)
         syncIsolatedHeaderTitle(xhr.responseText)
+        syncLayoutWidth(xhr.responseText)
     })
 }

@@ -1,0 +1,41 @@
+## get box h1
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+> x:      260
+> y:      239.78125
+> width:  796
+> height: 48
+
+## get box .nav-side__scroll
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+> x:      -12
+> y:      12.3125
+> width:  240
+> height: 420
+
+## get box "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-01
+> x:      4
+> y:      166.6875
+> width:  224
+> height: 34
+
+## get box h1
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03
+> x:      260
+> y:      239.78125
+> width:  796
+> height: 48
+
+## get box .nav-side__scroll
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03
+> x:      -12
+> y:      247.78125
+> width:  240
+> height: 420
+
+## get box "a.nav-tree__link[href='/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03']"
+url: {origin}/docs/explore-analyze/customize-11/monitor-21/customize-31/restore-41/enable-51/inspect-61/page-03
+> x:      4
+> y:      402.15625
+> width:  224
+> height: 34

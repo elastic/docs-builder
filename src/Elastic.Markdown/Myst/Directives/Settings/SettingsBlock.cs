@@ -52,7 +52,8 @@ public class SettingsBlock(DirectiveBlockParser parser, ParserContext context) :
 	{
 		get
 		{
-			if (TryLoadSettings() is not { } settings)
+			var settings = SettingsOrNone();
+			if (settings is null)
 				return [];
 
 			var level = GroupHeadingLevel;
@@ -211,12 +212,26 @@ public class SettingsBlock(DirectiveBlockParser parser, ParserContext context) :
 	private static YamlUnknownKeyPolicy UnsupportedSettingKeys() =>
 		YamlUnknownKeyPolicies.ToleratedAsHint("settings files", "platforms", "warning", "tip", "important");
 
-	private YamlSettings? TryLoadSettings()
+	// Without a readable settings file every caller renders no settings, so a missing and an unreadable file behave alike.
+	private YamlSettings? SettingsOrNone() => LoadSettings() switch
+	{
+		Loaded<YamlSettings> loaded => loaded.Value,
+		Missing => null,
+		Unreadable<YamlSettings> => null,
+		_ => throw new InvalidOperationException("ReadResult has no value")
+	};
+
+	/// <summary>
+	/// <see cref="Missing"/> when there is no settings file to read (the include was not found). <see cref="Unreadable{T}"/> when the YAML is invalid:
+	/// nothing is written to the collector here, so its findings are empty and every caller renders no settings. The anchors and the table of contents
+	/// read the file on the minimal parse, which suppresses diagnostics; the HTML and LLM renderers report the invalid YAML on the full parse.
+	/// </summary>
+	private ReadResult<YamlSettings> LoadSettings()
 	{
 		if (_parsedSettings is not null)
-			return _parsedSettings;
+			return new Loaded<YamlSettings>(_parsedSettings, []);
 		if (!Found || IncludePath is null)
-			return null;
+			return new Missing();
 
 		try
 		{
@@ -231,17 +246,18 @@ public class SettingsBlock(DirectiveBlockParser parser, ParserContext context) :
 				),
 				Context
 			);
-			return _parsedSettings;
+			return new Loaded<YamlSettings>(_parsedSettings, []);
 		}
 		catch (YamlException)
 		{
-			return null;
+			return new Unreadable<YamlSettings>([]);
 		}
 	}
 
 	private string[] LoadGeneratedAnchors()
 	{
-		if (TryLoadSettings() is not { } settings)
+		var settings = SettingsOrNone();
+		if (settings is null)
 			return [];
 
 		return CollectSettingIds(settings, ActiveDeploymentFilter).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();

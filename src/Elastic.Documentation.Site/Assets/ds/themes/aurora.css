@@ -1,0 +1,372 @@
+/*
+ * Aurora: a reading look in the elastic.co palette.
+ *
+ * A faint tinted page instead of white, white raised surfaces, hairline edges and the elastic blue for links and actions. A soft
+ * blue, teal and pink wash sits behind the top of the page and stays there while you scroll, so the docs bar is glass over it.
+ * The columns, the 90ch measure and every component are unchanged: this file only redeclares the roles of bold-minimal.css under
+ * [data-family='aurora'], so a component never knows which family it is in.
+ */
+
+:root[data-family='aurora'],
+[data-family='aurora'] [data-theme],
+[data-family='aurora'] .hero-block:not(.hero-block--paper),
+[data-family='aurora'] .band--ink,
+[data-family='aurora'] .band--blue,
+[data-family='aurora'] .band--dusk,
+[data-family='aurora'] .band--aurora,
+[data-family='aurora'] .cta-band:not(.cta-band--teal),
+[data-family='aurora'] .band--lagoon,
+[data-family='aurora'] .cta-band--teal {
+	--color-page: var(--ds-l, #f7f9fc) var(--ds-d, #0f1218);
+	--color-surface: var(--ds-l, #ffffff) var(--ds-d, #171b24);
+	--color-surface-sunken: var(--ds-l, #eef2f8) var(--ds-d, #0b0d12);
+	--color-heading: var(--ds-l, #1c1e23) var(--ds-d, #f5f7fa);
+	--color-text: var(--ds-l, #343741) var(--ds-d, #d4dae5);
+	--color-text-muted: var(--ds-l, #535966) var(--ds-d, #9aa4b6);
+	--color-border: var(--ds-l, #dfe5ee) var(--ds-d, #272d3a);
+	--color-border-strong: var(--ds-l, #7b8494) var(--ds-d, #5d6677);
+	--color-border-control: var(--ds-l, #7b8494) var(--ds-d, #6b7385);
+	--color-accent: var(--ds-l, #0b64dd) var(--ds-d, #61a2ff);
+	--color-accent-hover: var(--ds-l, #094dab) var(--ds-d, #85b7ff);
+	--color-on-accent: var(--ds-l, #ffffff) var(--ds-d, #0a0d14);
+	--color-accent-surface: var(--ds-l, #e8f1fd) var(--ds-d, #14284d);
+	--color-accent-border: var(--ds-l, #b7d3fa) var(--ds-d, #25477f);
+	--color-action: #0b64dd;
+	--color-action-hover: var(--ds-l, #1a73e8) var(--ds-d, #2476f0);
+	--color-action-hover-deep: var(--ds-l, #094dab) var(--ds-d, #1750ba);
+	--color-action-deep: var(--ds-l, #094dab) var(--ds-d, #094dab);
+	--color-action-edge: var(--ds-l, #0d3a82) var(--ds-d, #0d3a82);
+	--color-action-border: var(--ds-l, #094dab) var(--ds-d, #094dab);
+	--color-brand-deep: var(--ds-l, #094dab) var(--ds-d, #61a2ff);
+	--color-highlight: var(--ds-l, #dd0b6a) var(--ds-d, #f04e98);
+	--color-highlight-surface: var(--ds-l, #fce5f1)
+		var(--ds-d, rgb(240 78 152 / 12%));
+	--color-emphasis: var(--ds-l, #1c1e23) var(--ds-d, #2a2f3a);
+	--color-on-emphasis: var(--ds-l, #fff) var(--ds-d, #f2f5fa);
+	--gradient-wash: var(
+			--ds-l,
+			linear-gradient(180deg, #eef3fb 0%, #f7f9fc 100%)
+		)
+		var(--ds-d, linear-gradient(180deg, #131826 0%, #0f1218 100%));
+	--color-hatch: var(--ds-l, rgb(28 30 35 / 3%))
+		var(--ds-d, rgb(255 255 255 / 3%));
+	--color-code-bg: var(--ds-l, #101c3f) var(--ds-d, #0a0d14);
+	--color-focus-ring: var(--ds-l, #0b64dd) var(--ds-d, #85b7ff);
+	--color-success: var(--ds-l, #007a76) var(--ds-d, #48efcf);
+	--color-slab-plate: var(--ds-l, #eef2f8) var(--ds-d, #0b0d12);
+	--shadow-slab:
+		0 1px 3px rgb(16 28 63 / 12%), 0 1px 2px -1px rgb(16 28 63 / 12%);
+	--shadow-slab-sm: 0 1px 2px rgb(16 28 63 / 10%);
+	--shadow-slab-rest: 0 1px 2px rgb(16 28 63 / 6%);
+	--color-scrim: var(--ds-l, rgb(16 28 63 / 45%))
+		var(--ds-d, rgb(0 0 0 / 62%));
+	--shadow-overlay:
+		0 10px 15px -3px rgb(16 28 63 / 18%), 0 4px 6px -4px rgb(16 28 63 / 18%);
+	--radius-sm: 4px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--label-transform: none;
+}
+
+:root[data-family='aurora'][data-theme='black'],
+[data-family='aurora'] [data-theme='black'] {
+	--color-page: #000;
+	--color-surface: #0a0c10;
+	--color-surface-sunken: #000;
+	--color-border: #1f2430;
+	--color-accent-surface: #0d1c3a;
+	--gradient-wash: #000;
+	--color-code-bg: #0a0c10;
+	--color-slab-plate: #000;
+}
+
+:root[data-family='aurora'][data-contrast='more'],
+:root[data-family='aurora'][data-contrast='more'] [data-theme] {
+	--color-heading: var(--ds-l, #000000) var(--ds-d, #ffffff);
+	--color-text: var(--ds-l, #1c1e23) var(--ds-d, #ffffff);
+	--color-text-muted: var(--ds-l, #343741) var(--ds-d, #e5e9f0);
+	--color-border: var(--ds-l, #6b7385) var(--ds-d, #8f98aa);
+	--color-border-control: var(--ds-l, #4a4d55) var(--ds-d, #b3bccd);
+	--color-accent: var(--ds-l, #094dab) var(--ds-d, #a3cbff);
+}
+
+/*
+ * The wash and the glass. Both live in this family only; the roles above carry the colour.
+ * The wash is fixed to the window and fades out under its own mask, so it stays behind the docs bar as the page scrolls and never
+ * ends in a hard edge. body paints no background of its own in this family: the canvas does, and the wash sits on it.
+ */
+:root[data-family='aurora'] {
+	--aurora-wash:
+		radial-gradient(
+			ellipse 60% 55% at 12% 18%,
+			var(--ds-l, rgb(11 100 221 / 32%))
+				var(--ds-d, rgb(36 118 240 / 34%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 50% at 88% 12%,
+			var(--ds-l, rgb(2 188 183 / 28%)) var(--ds-d, rgb(2 188 183 / 26%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 40% 40% at 58% 34%,
+			var(--ds-l, rgb(221 11 106 / 13%))
+				var(--ds-d, rgb(240 36 128 / 14%)),
+			transparent 70%
+		);
+	--aurora-glow:
+		radial-gradient(
+			ellipse 55% 75% at 20% 105%,
+			var(--ds-l, rgb(2 188 183 / 26%)) var(--ds-d, rgb(2 188 183 / 26%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 70% at 78% 108%,
+			var(--ds-l, rgb(11 100 221 / 26%))
+				var(--ds-d, rgb(36 118 240 / 38%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 35% 50% at 52% 100%,
+			var(--ds-l, rgb(221 11 106 / 14%))
+				var(--ds-d, rgb(240 36 128 / 20%)),
+			transparent 70%
+		);
+	--aurora-glass: var(--ds-l, rgb(255 255 255 / 42%))
+		var(--ds-d, rgb(15 18 24 / 45%));
+	--aurora-glass-edge: var(--ds-l, rgb(28 30 35 / 9%))
+		var(--ds-d, rgb(255 255 255 / 9%));
+	--aurora-glass-light: var(--ds-l, rgb(255 255 255 / 70%))
+		var(--ds-d, rgb(255 255 255 / 8%));
+	--aurora-pill: var(--ds-l, rgb(255 255 255 / 80%))
+		var(--ds-d, rgb(255 255 255 / 12%));
+	--aurora-shadow: var(--ds-l, rgb(16 28 63 / 28%))
+		var(--ds-d, rgb(0 0 0 / 60%));
+	--aurora-pill-shadow: var(--ds-l, rgb(16 28 63 / 18%))
+		var(--ds-d, rgb(0 0 0 / 50%));
+	--aurora-select-surface: var(--ds-l, rgb(255 255 255 / 85%))
+		var(
+			--ds-d,
+			linear-gradient(90deg, rgb(97 162 255 / 26%), rgb(97 162 255 / 4%))
+		);
+	--aurora-select-edge: var(--ds-l, rgb(28 30 35 / 9%))
+		var(--ds-d, transparent);
+	--aurora-select-shadow: var(--ds-l, 0 1px 3px rgb(16 28 63 / 18%))
+		var(--ds-d, 0 0 0 0 transparent);
+	--aurora-hover-surface: var(--ds-l, #e8f1fd)
+		var(--ds-d, rgb(97 162 255 / 7%));
+	--aurora-hover-edge: var(--ds-l, transparent)
+		var(--ds-d, rgb(97 162 255 / 28%));
+	--aurora-select-glow: var(--ds-l, rgb(11 100 221 / 55%))
+		var(--ds-d, rgb(97 162 255 / 35%));
+	--aurora-teal: #02bcb7;
+	--aurora-hairline: linear-gradient(
+		135deg,
+		rgb(11 100 221 / 60%),
+		rgb(2 188 183 / 50%),
+		rgb(221 11 106 / 40%)
+	);
+	/* Light page: the dark block is lit with a soft teal and pink glow and a blue lift. Dark page: the glass it always had. */
+	--aurora-code-glass: var(
+			--ds-l,
+			radial-gradient(
+				30rem 14rem at 100% 0,
+				rgb(2 188 183 / 14%),
+				transparent 60%
+			),
+			radial-gradient(
+				28rem 16rem at 0 100%,
+				rgb(221 11 106 / 10%),
+				transparent 60%
+			),
+			linear-gradient(160deg, #162152, #0f1631 70%)
+		)
+		var(
+			--ds-d,
+			linear-gradient(160deg, rgb(16 28 63 / 70%), rgb(5 7 12 / 92%))
+		);
+	--aurora-code-ring: var(--ds-l, rgb(97 162 255 / 42%))
+		var(--ds-d, rgb(97 162 255 / 35%));
+	--aurora-code-shadow: var(
+			--ds-l,
+			0 0 0 3px rgb(11 100 221 / 7%),
+			0 1.2rem 2rem -1.1rem rgb(11 100 221 / 42%),
+			inset 0 1px 0 rgb(255 255 255 / 12%)
+		)
+		var(--ds-d, 0 1rem 2rem -1.25rem rgb(0 0 0 / 60%));
+	--swatch-aurora: linear-gradient(
+		135deg,
+		#f7f9fc 40%,
+		#0b64dd 40% 70%,
+		#02bcb7 70%
+	);
+}
+
+/*
+ * Codex wears the same glass and the same roles, with its own light: violet and indigo with a touch of teal where the docs are blue,
+ * teal and pink. The wash and the glow swap on any page that holds the codex landing, so nothing else has to know.
+ */
+:root[data-family='aurora'] {
+	--codex-violet: var(--ds-l, #731dcf) var(--ds-d, #a979ff);
+	--codex-indigo: var(--ds-l, #1750ba) var(--ds-d, #6f8cff);
+	--aurora-codex-wash:
+		radial-gradient(
+			ellipse 60% 55% at 14% 16%,
+			var(--ds-l, rgb(115 29 207 / 26%))
+				var(--ds-d, rgb(138 92 255 / 32%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 50% at 86% 10%,
+			var(--ds-l, rgb(23 80 186 / 24%)) var(--ds-d, rgb(60 110 240 / 30%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 40% 40% at 60% 36%,
+			var(--ds-l, rgb(2 188 183 / 16%)) var(--ds-d, rgb(2 188 183 / 16%)),
+			transparent 70%
+		);
+	--aurora-codex-glow:
+		radial-gradient(
+			ellipse 55% 75% at 18% 105%,
+			var(--ds-l, rgb(115 29 207 / 28%))
+				var(--ds-d, rgb(138 92 255 / 34%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 70% at 80% 108%,
+			var(--ds-l, rgb(23 80 186 / 26%)) var(--ds-d, rgb(60 110 240 / 36%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 35% 50% at 50% 100%,
+			var(--ds-l, rgb(2 188 183 / 16%)) var(--ds-d, rgb(2 188 183 / 18%)),
+			transparent 70%
+		);
+	--aurora-cta-glow:
+		radial-gradient(
+			ellipse 60% 120% at 100% 0%,
+			var(--ds-l, rgb(2 188 183 / 26%)) var(--ds-d, rgb(2 188 183 / 24%)),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 50% 100% at 0% 100%,
+			var(--ds-l, rgb(221 11 106 / 12%))
+				var(--ds-d, rgb(221 11 106 / 18%)),
+			transparent 70%
+		);
+	--aurora-cta-lines:
+		repeating-radial-gradient(
+			circle at 100% 0%,
+			transparent 0 26px,
+			var(--ds-l, rgb(2 120 117 / 22%)) var(--ds-d, rgb(72 239 207 / 20%))
+				26px 27px
+		),
+		repeating-linear-gradient(
+			135deg,
+			transparent 0 14px,
+			var(--ds-l, rgb(52 55 65 / 7%)) var(--ds-d, rgb(255 255 255 / 5%))
+				14px 15px
+		);
+}
+
+:root[data-family='aurora']:has(.codex-landing) {
+	--aurora-wash: var(--aurora-codex-wash);
+	--aurora-glow: var(--aurora-codex-glow);
+}
+
+/*
+ * Textures for the landing pages: a dot field and a fine grid, drawn from the text role so they follow the theme. The landing pages
+ * mask them to fade out at the edges and the bottom, so they sit under the aurora glows and never end in a hard line.
+ */
+:root[data-family='aurora'] {
+	--aurora-pattern-dots: radial-gradient(
+		circle at 1px 1px,
+		color-mix(in oklab, var(--color-text) 24%, transparent) 1px,
+		transparent 1.5px
+	);
+	--aurora-pattern-grid:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, var(--color-text) 10%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--color-text) 10%, transparent) 1px,
+			transparent 1px
+		);
+}
+
+:root[data-family='aurora'] body {
+	background: transparent;
+}
+
+:root[data-family='aurora'] body::before {
+	content: '';
+	position: fixed;
+	inset: 0 0 auto;
+	height: 46rem;
+	background: var(--aurora-wash);
+	mask-image: linear-gradient(#000 55%, transparent);
+	pointer-events: none;
+	z-index: -1;
+}
+
+:root[data-family='aurora'][data-theme='black'] body::before {
+	display: none;
+}
+
+/*
+ * Light code: on a light page a reader can switch code blocks to a light panel (data-code="light", set by the button in each block's
+ * header and kept with the other display choices). Only the code roles change, so the block and its tokens are otherwise the same.
+ */
+:root[data-family='aurora'][data-theme='light'][data-code='light'] {
+	--color-code-bg: #f3f7ff;
+	--color-code-border: transparent;
+	--color-code-text: #25304a;
+	--color-code-muted: #4a556b;
+	--color-code-gutter: #6a7894;
+	--color-code-keyword: #0b6b66;
+	--color-code-string: #be185d;
+	--color-code-number: #b45309;
+	--color-code-attr: #b45309;
+	--color-code-type: #0f766e;
+	--color-code-variable: #6d4fc2;
+	--color-code-literal: #be185d;
+	--color-code-punctuation: #475569;
+	--color-code-danger: #c2410c;
+	--color-code-warning: #92400e;
+	--color-code-info: #1d4ed8;
+	--aurora-code-glass: linear-gradient(
+		160deg,
+		rgb(255 255 255 / 92%),
+		rgb(240 246 255 / 88%)
+	);
+	--aurora-code-ring: rgb(11 100 221 / 22%);
+	--aurora-code-shadow:
+		inset 0 1px 0 #fff, 0 1.2rem 2rem -1.2rem rgb(16 28 63 / 35%);
+}
+
+/*
+ * Dark code on a light page: Copy is a control in the dark theme's look, as it is when the whole page is dark, so it does not sit as a
+ * white button on a dark panel. These are the dark values of the roles and control tokens above.
+ */
+:root[data-family='aurora'][data-theme='light']:not([data-code='light'])
+	.code-block__copy {
+	--color-heading: #f5f7fa;
+	--color-success: #48efcf;
+	--control-top: color-mix(in oklab, #171b24 96%, transparent);
+	--control-bottom: color-mix(in oklab, #171b24 70%, #14284d);
+	--control-border: #6b7385;
+	--control-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 8%),
+		0 0.25rem 0.75rem -0.45rem rgb(0 0 0 / 60%);
+	--control-top-hover: color-mix(in oklab, #171b24 85%, #14284d);
+	--control-bottom-hover: color-mix(in oklab, #61a2ff 18%, #171b24);
+	--control-border-hover: #61a2ff;
+	--control-fg-hover: #85b7ff;
+	--control-shadow-hover:
+		inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 3px rgb(97 162 255 / 14%),
+		0 0.5rem 1rem -0.6rem #61a2ff;
+}

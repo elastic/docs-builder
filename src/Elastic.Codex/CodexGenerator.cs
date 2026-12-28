@@ -29,7 +29,7 @@ public interface ICodexPageRenderer
 	/// <summary>
 	/// Renders the page to the given stream.
 	/// </summary>
-	Task RenderAsync(FileSystemStream stream, CodexRenderContext context, CancellationToken ctx = default);
+	Task RenderAsync(Stream stream, CodexRenderContext context, CancellationToken ctx = default);
 }
 
 /// <summary>
@@ -109,7 +109,7 @@ public class CodexGenerator(ILoggerFactory logFactory, BuildContext context, IDi
 	{
 		var navigationRenderResult = await navigationRenderer.RenderNavigation(codexNavigation, codexNavigation.Index, ctx);
 
-		renderContext = renderContext with { CurrentNavigation = codexNavigation.Index, NavigationHtml = navigationRenderResult.Html };
+		renderContext = renderContext with { CurrentNavigation = codexNavigation.Index, NavigationHtml = navigationRenderResult.Sidebar };
 
 		var viewModel = new LandingViewModel(renderContext) { IndexPage = (CodexIndexPage)codexNavigation.Index.Model };
 
@@ -135,7 +135,7 @@ public class CodexGenerator(ILoggerFactory logFactory, BuildContext context, IDi
 	{
 		var navigationRenderResult = await navigationRenderer.RenderNavigation(groupNav, groupNav.Index, ctx);
 
-		renderContext = renderContext with { CurrentNavigation = groupNav.Index, NavigationHtml = navigationRenderResult.Html };
+		renderContext = renderContext with { CurrentNavigation = groupNav.Index, NavigationHtml = navigationRenderResult.Sidebar };
 
 		var viewModel = new GroupLandingViewModel(renderContext) { Group = groupNav };
 

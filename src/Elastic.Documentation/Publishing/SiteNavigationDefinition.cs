@@ -269,6 +269,12 @@ public partial record SiteTableOfContentsRef : ITableOfContentsItem
 	public bool Island { get; internal init; }
 	public string? NavigationTitle { get; internal init; }
 
+	/// <summary>
+	/// The page layout of this table of contents' index page (<c>layout:</c>), which wins over the page's own frontmatter.
+	/// Lets the assembled navigation turn a section index into a directory without a change in the repository that owns the page.
+	/// </summary>
+	public string? PageLayout { get; internal init; }
+
 	// For site-level TOC refs, the Path is the path prefix (where it will be mounted in the site)
 	public DocsetPath PathRelativeToDocumentationSet => DocsetPath.From(PathPrefix);
 

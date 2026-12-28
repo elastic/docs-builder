@@ -25,6 +25,18 @@ public class FeatureFlagsTests
 	}
 
 	[Test]
+	public void EmptyEnvironment_LeavesTheYamlValueAlone_WhateverTheProcessSets()
+	{
+		// PATH is set in every process: the empty environment must not see it.
+		EmptyEnvironmentVariables.Instance.GetEnvironmentVariable("PATH").Should().BeNull();
+
+		var flags = new FeatureFlags(new Dictionary<string, bool> { ["guide-nav"] = true }, EmptyEnvironmentVariables.Instance);
+
+		flags.GuideNavEnabled.Should().BeTrue();
+		flags.EnabledKeys().Should().Equal("guide-nav");
+	}
+
+	[Test]
 	public void AssemblerApiExplorerEnabled_DefaultsToFalse()
 	{
 		var flags = new FeatureFlags([], new MockEnvironmentVariables());

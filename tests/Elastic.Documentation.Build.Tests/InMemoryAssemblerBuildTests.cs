@@ -2,8 +2,10 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions.TestingHelpers;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Elastic.Documentation.Fakes;
 using Elastic.Documentation.Testing;
 using Nullean.Snapshots;
 using Nullean.Snapshots.Html;
@@ -22,6 +24,34 @@ public partial class InMemoryAssemblerBuildTests
 	);
 
 	private static Task<InMemoryAssemblerSiteResult> Built => Site.Value;
+
+	[Test]
+	public async Task Build_ReadsTheLinkIndexAndTheReleaseNotesCdn_ThroughTheSeams()
+	{
+		var site = await Built;
+
+		// the registry and one links.json per repository, and one request per product the repository names infer
+		site.LinkIndexRequests.Should().BeGreaterThan(1);
+		site.ReleaseNotesRequests.Should().BeGreaterThan(0);
+		// and the fetched links.json files are cached in the in-memory application data folder
+		site.FileSystem.AllFiles.Should().Contain(f => Path.GetFileName(f).StartsWith("links-elastic-", StringComparison.Ordinal));
+	}
+
+	[Test]
+	public async Task Build_WithAnUpToDateStamp_SkipsTheSecondBuild()
+	{
+		var fileSystem = new MockFileSystem();
+		var first = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, fileSystem: fileSystem, assumeBuild: true);
+		first.FileSystem.File.Exists("/output/.assembler-build-stamp.json").Should().BeTrue();
+		var marker = "/output/marker.txt";
+		fileSystem.AddFile(marker, new MockFileData("kept"));
+
+		var second = await InMemoryAssemblerSite.BuildAsync(CancellationToken.None, fileSystem: fileSystem, assumeBuild: true);
+
+		// a build would have cleaned the output folder first
+		second.FileSystem.File.Exists(marker).Should().BeTrue();
+		second.LinkIndexRequests.Should().Be(0);
+	}
 
 	[Test]
 	public async Task Output_Tree_MatchesSnapshot()
@@ -46,7 +76,7 @@ public partial class InMemoryAssemblerBuildTests
 			docs/index.html
 			docs/internal.md
 			docs/internal/index.html
-			docs/links.json
+			docs/link-index.snapshot.json
 			docs/llm.zip
 			docs/llms.txt
 			docs/reference/apm/agents/java.md
@@ -78,7 +108,8 @@ public partial class InMemoryAssemblerBuildTests
 	public async Task Diagnostics_OfAGoodBuild_AreEmpty() => (await Built).Diagnostics.ToSnapshotText().Should().MatchInlineSnapshot("");
 
 	[Test]
-	public async Task LinksJson_IsTheLastRepositoryOfTheBuild() => (await Built).Read("links.json").Should().MatchSnapshot("json");
+	public async Task LinksJson_IsNotWritten_BecauseEveryDocsetWouldOverwriteTheLast() =>
+		(await Built).Files.Should().NotContain(f => f.EndsWith("links.json", StringComparison.Ordinal));
 
 	[Test]
 	public async Task Sitemap_WithTheBuildTimeScrubbed_MatchesSnapshot() =>
@@ -110,12 +141,12 @@ public partial class InMemoryAssemblerBuildTests
 			.Should()
 			.MatchInlineSnapshot(
 				"""
-			{
-			  "/docs/old-start": "/docs/get-started",
-			  "/docs/old-search": "/docs/reference/elasticsearch/search-apis",
-			  "/docs/reference/elasticsearch/legacy-search": "/docs/reference/elasticsearch/search-apis"
-			}
-			"""
+				{
+				  "/docs/reference/elasticsearch/legacy-search": "/docs/reference/elasticsearch/search-apis",
+				  "/docs/old-start": "/docs/get-started",
+				  "/docs/old-search": "/docs/reference/elasticsearch/search-apis"
+				}
+				"""
 			);
 
 	[Test]

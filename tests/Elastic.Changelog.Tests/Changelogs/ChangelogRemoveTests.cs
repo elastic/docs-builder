@@ -2,11 +2,13 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.IO.Abstractions;
 using AwesomeAssertions;
 using Elastic.Changelog.Bundling;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
+using FakeItEasy;
 
 namespace Elastic.Changelog.Tests.Changelogs;
 
@@ -110,6 +112,40 @@ public class ChangelogRemoveTests : ChangelogTestBase
 		Collector.Errors.Should().Be(0);
 		FileExists("1001-es-feature.yaml").Should().BeFalse();
 		FileExists("2001-kibana-feature.yaml").Should().BeFalse();
+	}
+
+	[Test]
+	[Arguments(typeof(IOException))]
+	[Arguments(typeof(UnauthorizedAccessException))]
+	public async Task Remove_EntryThatCannotBeRead_FailsNamingTheFileAndDeletesNothing(Type failure)
+	{
+		await WriteFile("1001-es-feature.yaml", ElasticsearchFeatureYaml);
+		await WriteFile("2001-kibana-feature.yaml", KibanaFeatureYaml);
+		var unreadable = FileSystem.Path.Join(_changelogDir, "2001-kibana-feature.yaml");
+		var file = A.Fake<IFile>(o => o.Wrapping(FileSystem.File));
+		_ = A.CallTo(() => file.ReadAllTextAsync(unreadable, A<CancellationToken>._)).Throws(
+			(Exception)Activator.CreateInstance(failure, "denied")!
+		);
+		var fileSystem = A.Fake<IChangelogFileSystem>(o => o.Wrapping(FileSystem));
+		_ = A.CallTo(() => fileSystem.File).Returns(file);
+
+		var result = await new ChangelogRemoveService(LoggerFactory, fileSystem).RemoveChangelogs(
+			Collector,
+			new ChangelogRemoveArguments { Directory = _changelogDir, All = true },
+			TestContext.Current!.Execution.CancellationToken
+		);
+
+		result.Should().BeFalse();
+		Collector
+			.Diagnostics
+			.Where(d => d.Severity == Severity.Error)
+			.Should()
+			.ContainSingle()
+			.Which
+			.Should()
+			.Match<Diagnostic>(d => d.File == unreadable && d.Message.Contains("'2001-kibana-feature.yaml'"));
+		FileExists("1001-es-feature.yaml").Should().BeTrue();
+		FileExists("2001-kibana-feature.yaml").Should().BeTrue();
 	}
 
 	[Test]

@@ -4,7 +4,7 @@
 		<div class="api-code-sample-title">
 			@if (!string.IsNullOrEmpty(Model.HttpMethod))
 			{
-				@(await RenderPartialAsync<_HttpMethodChip, string>(Model.HttpMethod))
+				@(await RenderPartialAsync(_MethodChip.Create(new MethodChipModel { Methods = [Model.HttpMethod] })))
 			}
 			@if (!string.IsNullOrEmpty(Model.Route))
 			{

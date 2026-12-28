@@ -7,6 +7,8 @@ using AwesomeAssertions;
 using Elastic.Changelog.Evaluation;
 using Elastic.Changelog.Tests.Changelogs;
 using Elastic.Documentation.Configuration;
+using Elastic.Documentation.Diagnostics;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Changelog.Tests.Evaluation;
 
@@ -21,13 +23,13 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 	private async Task WriteMetadata(GithubDecisionMetadata metadata)
 	{
 		var writer = new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem);
-		await writer.WriteAsync(metadata, CancellationToken.None);
+		await writer.WriteAsync(Collector, metadata, CancellationToken.None);
 	}
 
 	private async Task<GithubDecisionMetadata?> ReadMetadata()
 	{
 		var writer = new GithubDecisionMetadataWriter(LoggerFactory, RunnerTempFileSystem);
-		return await writer.ReadAsync(MetadataPath, CancellationToken.None);
+		return (await writer.ReadAsync(MetadataPath, CancellationToken.None)).ValueOrNull();
 	}
 
 	private static GithubDecisionMetadata BaseMetadata(int prNumber = 42) =>
@@ -54,13 +56,31 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 			CommittedFile = "docs/changelog/42.yaml"
 		};
 
-		var result = await service.RecordDecision(args, CancellationToken.None);
+		var result = await service.RecordDecision(Collector, args, CancellationToken.None);
 
 		result.Should().BeTrue();
 		var updated = await ReadMetadata();
 		updated.Should().NotBeNull();
 		updated.CommitOutcome.Should().Be(CommitOutcome.Committed);
 		updated.CommittedFile.Should().Be("docs/changelog/42.yaml");
+	}
+
+	[Test]
+	public async Task RecordDecision_MetadataUnreadable_FailsNamingTheFileAndLeavesItAlone()
+	{
+		RunnerTempFileSystem.Directory.CreateDirectory(RunnerTempFileSystem.Path.GetDirectoryName(MetadataPath)!);
+		RunnerTempFileSystem.File.WriteAllText(MetadataPath, "{ not json");
+		var args = new GithubDecisionArguments { MetadataPath = MetadataPath, CommitOutcome = CommitOutcome.Failed };
+
+		var result = await CreateService().RecordDecision(Collector, args, CancellationToken.None);
+
+		result.Should().BeFalse();
+		var error = Collector.Diagnostics.Should().ContainSingle().Which;
+		error.Severity.Should().Be(Severity.Error);
+		error.File.Should().Be(MetadataPath);
+		error.Message.Should().Contain("could not be read").And.Contain("commit outcome was not recorded");
+		Logged.Should().NotContain(m => m.Contains("not found"));
+		RunnerTempFileSystem.File.ReadAllText(MetadataPath).Should().Be("{ not json");
 	}
 
 	[Test]
@@ -73,7 +93,7 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 			CommitOutcome = CommitOutcome.Failed
 		};
 
-		var result = await service.RecordDecision(args, CancellationToken.None);
+		var result = await service.RecordDecision(Collector, args, CancellationToken.None);
 
 		result.Should().BeTrue();
 	}
@@ -94,6 +114,7 @@ public class ChangelogGithubDecisionServiceTests() : ChangelogTestBase()
 
 		var service = CreateService();
 		await service.RecordDecision(
+			Collector,
 			new GithubDecisionArguments
 			{
 				MetadataPath = MetadataPath,

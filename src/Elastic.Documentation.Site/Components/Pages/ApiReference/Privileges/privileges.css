@@ -1,0 +1,81 @@
+/*
+ * What the caller needs before using the operation, as a quiet group between the description and the parameters:
+ * a muted label, then one row per kind of privilege with its names as small tags.
+ */
+.api-requirements {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	margin: var(--space-6) 0 var(--space-2);
+}
+
+.api-requirements-title {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	line-height: 1.25rem;
+}
+
+/* One row per kind of privilege: its label beside its tags. The rows share two columns, so every tag starts at the same
+   left edge whatever the labels are. A long name wraps inside its tag, at an underscore. */
+.api-privileges {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 6px var(--space-3);
+	align-items: start;
+	margin: 0;
+}
+
+.api-privileges-row {
+	display: contents;
+}
+
+.api-privileges-label {
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	line-height: 1.375rem;
+}
+
+/* A row with no label, or a note, takes both columns. */
+.api-privileges-row > .api-privileges-values:first-child,
+.api-privileges-note {
+	grid-column: 1 / -1;
+}
+
+.api-privileges-values {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1);
+	min-width: 0;
+	margin: 0;
+}
+
+.api-privilege {
+	padding: 0 6px;
+	background: var(--color-surface-sunken);
+	border: var(--border-width) solid var(--color-border);
+	border-radius: var(--radius-sm);
+	color: var(--color-text);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	line-height: 1.25rem;
+	overflow-wrap: anywhere;
+}
+
+.api-privileges .privilege-join {
+	color: var(--color-text-muted);
+	font-size: var(--text-xs);
+}
+
+.api-privileges-note {
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+}
+
+.api-privileges-note p {
+	margin: 0;
+}

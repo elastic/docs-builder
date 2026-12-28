@@ -9,6 +9,7 @@ using Elastic.Codex;
 using Elastic.Codex.Building;
 using Elastic.Codex.Sourcing;
 using Elastic.Documentation;
+using Elastic.Documentation.Codex;
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.FileSystems;
@@ -46,15 +47,24 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 		bool strict = false,
 		bool fetchLatest = false,
 		bool assumeCloned = false,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		bool serve = false,
 		CancellationToken ct = default
 	)
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName, output?.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out var environment))
+		var loaded = CodexConfigurationLoader.LoadForPublish(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<PublishedCodexConfiguration> published => published.Value.Configuration,
+			// The findings are reported.
+			Unreadable<PublishedCodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
+
+		var environment = codexConfig.Environment!;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs, null, output?.FullName);
 
@@ -68,7 +78,8 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 			return cloneResult.Checkouts.Count > 0;
 		});
 
-		var buildService = new CodexBuildService(logFactory, configurationContext);
+		using var buildEnvironment = CodexBuildEnvironment.ForCli(codexConfig);
+		var buildService = new CodexBuildService(logFactory, configurationContext, buildEnvironment);
 		serviceInvoker.AddCommand(buildService, (codexContext, cloneResult, fs), strict, async (s, col, state, c) =>
 		{
 			if (state.cloneResult == null)
@@ -106,8 +117,17 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out var environment))
+		var loaded = CodexConfigurationLoader.LoadForPublish(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<PublishedCodexConfiguration> published => published.Value.Configuration,
+			// The findings are reported.
+			Unreadable<PublishedCodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
+
+		var environment = codexConfig.Environment!;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs);
 
@@ -132,13 +152,20 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	public async Task<int> Build(
 		[Argument, Existing, ExpandUserProfile, RejectSymbolicLinks, FileExtensions(Extensions = "yml,yaml")] FileInfo config,
 		bool strict = false,
-		[ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
+		[Hidden(Schema = true)][ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? output = null,
 		CancellationToken ct = default
 	)
 	{
 		await using var serviceInvoker = new ServiceInvoker(collector);
 		var fs = new CodexFileSystem(config.FullName, output?.FullName);
-		if (!CodexConfigurationLoader.TryLoad(fs.ConfigurationFile, config.FullName, collector, out var codexConfig, out _))
+		var loaded = CodexConfigurationLoader.Load(fs.ConfigurationFile, config.FullName).ReportGlobally(collector);
+		var codexConfig = loaded switch
+		{
+			Loaded<CodexConfiguration> found => found.Value,
+			// The findings are reported.
+			Unreadable<CodexConfiguration> => null
+		};
+		if (codexConfig is null)
 			return 1;
 
 		var codexContext = new CodexContext(codexConfig, fs.ConfigurationFile, collector, fs, null, output?.FullName);
@@ -150,7 +177,8 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 			return 1;
 		}
 
-		var buildService = new CodexBuildService(logFactory, configurationContext);
+		using var buildEnvironment = CodexBuildEnvironment.ForCli(codexConfig);
+		var buildService = new CodexBuildService(logFactory, configurationContext, buildEnvironment);
 		serviceInvoker.AddCommand(buildService, (codexContext, cloneResult, fs), strict, async (s, col, state, c) =>
 		{
 			var result = await s.BuildAll(state.codexContext, state.cloneResult, state.fs, c);
@@ -168,7 +196,7 @@ internal sealed class CodexCommands(ILoggerFactory logFactory, IDiagnosticsColle
 	[NoOptionsInjection]
 	public async Task Serve(
 		int port = 4000,
-		[Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
+		[Hidden(Schema = true)][Existing, ExpandUserProfile, RejectSymbolicLinks] DirectoryInfo? path = null,
 		bool watch = false,
 		CancellationToken ct = default
 	)

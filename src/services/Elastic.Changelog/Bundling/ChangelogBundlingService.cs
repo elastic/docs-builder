@@ -281,18 +281,25 @@ public partial class ChangelogBundlingService(
 				}
 				// When an explicit config path is provided, load it (required, no fallback).
 				// Otherwise, discover from CWD: ./changelog.yml then ./docs/changelog.yml.
-				config = string.IsNullOrWhiteSpace(input.Config)
+				var profileLoad = string.IsNullOrWhiteSpace(input.Config)
 					? await _configLoader.LoadChangelogConfigurationForProfileMode(collector, ctx)
 					: await _configLoader.LoadChangelogConfigurationRequired(collector, input.Config, ctx);
-				if (config == null)
+				if (profileLoad is not Loaded<ChangelogConfiguration> profileConfig)
 					return false;
+				config = profileConfig.Value;
 			}
 			else if (_configLoader != null)
 			{
-				config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-				// null means the configuration is invalid and its errors are already reported
-				if (config == null)
+				// Unreadable means the configuration is invalid and its errors are already reported
+				if (
+					await _configLoader.LoadChangelogConfiguration(
+						collector,
+						input.Config,
+						ctx
+					) is not Loaded<ChangelogConfiguration> loadedConfig
+				)
 					return false;
+				config = loadedConfig.Value;
 			}
 
 			// Handle profile-based bundling
@@ -332,7 +339,8 @@ public partial class ChangelogBundlingService(
 			var useCdn = ChangelogEntrySourcing.ShouldSourceFromCdn(
 				authoringRepo,
 				useLocalChangelogs: useLocalChangelogs,
-				explicitDirectory: explicitDirectory
+				explicitDirectory: explicitDirectory,
+				env: _env
 			);
 
 			// Commit-range mode replaces the filter pipeline: the PR list is derived from git and
@@ -479,8 +487,14 @@ public partial class ChangelogBundlingService(
 			{
 				// Discover changelog files
 				var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
-				var yamlFiles = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
+				if (
+					(await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx)).Report(
+						collector
+					) is not Loaded<IReadOnlyList<string>> discovered
+				)
+					return false;
 
+				var yamlFiles = discovered.Value;
 				if (yamlFiles.Count == 0)
 				{
 					collector.EmitError(directory, "No YAML files found in directory");
@@ -1091,7 +1105,12 @@ public partial class ChangelogBundlingService(
 
 		var candidates = sourcing.UseCdn
 			? await FetchCdnEntriesAsync(collector, owner, sourcing.Repo, sourcing.Branch, onPoolMissing, ctx)
-			: await ReadLocalEntriesAsync(collector, directory, outputPath, ctx);
+			: (await ReadLocalEntriesAsync(directory, outputPath, ctx)).Report(collector) switch
+			{
+				Loaded<IReadOnlyList<(string FileName, string Content)>> loaded => loaded.Value,
+				// The missing directory is reported; null stops the bundle below, as it does for a CDN pool that could not be read.
+				Unreadable<IReadOnlyList<(string FileName, string Content)>> => null
+			};
 		if (poolMissing)
 			return true;
 
@@ -1250,8 +1269,7 @@ public partial class ChangelogBundlingService(
 	private void ExcludeFromBundle(MatchedChangelogFile entry, string why) => _decisions.Record("bundle", "exclude", entry.FileName, why);
 
 	/// <summary>Reads the local changelog directory into (file name, content) pairs for range matching.</summary>
-	private async Task<IReadOnlyList<(string FileName, string Content)>?> ReadLocalEntriesAsync(
-		IDiagnosticsCollector collector,
+	private async Task<LoadResult<IReadOnlyList<(string FileName, string Content)>>> ReadLocalEntriesAsync(
 		string directory,
 		string outputPath,
 		Cancel ctx
@@ -1259,20 +1277,41 @@ public partial class ChangelogBundlingService(
 	{
 		if (!_fileSystem.Directory.Exists(directory))
 		{
-			collector.EmitError(directory, "Directory does not exist");
-			return null;
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>([
+				new Diagnostic { Severity = Severity.Error, File = directory, Message = "Directory does not exist" }
+			]);
 		}
 
 		var fileDiscovery = new ChangelogFileDiscovery(_fileSystem, _logger);
-		var yamlFiles = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
-		var entries = new List<(string FileName, string Content)>(yamlFiles.Count);
-		foreach (var filePath in yamlFiles)
+		var discovery = await fileDiscovery.DiscoverChangelogFilesAsync(directory, outputPath, ctx);
+		if (discovery is not Loaded<IReadOnlyList<string>> discovered)
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>(discovery.Findings());
+
+		var entries = new List<(string FileName, string Content)>(discovered.Value.Count);
+		var unreadable = new List<Diagnostic>();
+		foreach (var filePath in discovered.Value)
 		{
-			var content = await _fileSystem.File.ReadAllTextAsync(filePath, ctx);
-			entries.Add((_fileSystem.Path.GetFileName(filePath), content));
+			var fileName = _fileSystem.Path.GetFileName(filePath);
+			try
+			{
+				entries.Add((fileName, await _fileSystem.File.ReadAllTextAsync(filePath, ctx)));
+			}
+			catch (Exception ex) when (ReadFailure.Matches(ex))
+			{
+				_logger.LogDebug(ex, "Could not read {Path}", filePath);
+				unreadable.Add(new Diagnostic
+				{
+					Severity = Severity.Error,
+					File = filePath,
+					Message = $"Couldn't read '{fileName}' ({ex.Message}). Check that you can open the file, then run the command again."
+				});
+			}
 		}
 
-		return entries;
+		if (unreadable.Count > 0)
+			return new Unreadable<IReadOnlyList<(string FileName, string Content)>>(unreadable);
+
+		return new Loaded<IReadOnlyList<(string FileName, string Content)>>(entries, []);
 	}
 
 	private BundleChangelogsArguments ApplyConfigDefaults(BundleChangelogsArguments input, ChangelogConfiguration? config)
@@ -1325,7 +1364,7 @@ public partial class ChangelogBundlingService(
 		if (string.IsNullOrWhiteSpace(product))
 			return null;
 
-		if (ChangelogCdn.ResolveBaseUri() is not { } baseUri)
+		if (ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance) is not { } baseUri)
 			return null;
 
 		var fileName = _fileSystem.Path.GetFileName(outputPath);
@@ -1574,7 +1613,7 @@ public partial class ChangelogBundlingService(
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(
@@ -1684,7 +1723,7 @@ public partial class ChangelogBundlingService(
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(
@@ -1748,7 +1787,7 @@ public partial class ChangelogBundlingService(
 
 		var resolvedOrg = string.IsNullOrWhiteSpace(org) ? DefaultOwner : org;
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 			return [];
 
@@ -1965,7 +2004,7 @@ public partial class ChangelogBundlingService(
 		var resolvedBranch = string.IsNullOrWhiteSpace(branch) ? DefaultBranch : branch;
 		var poolLabel = $"{resolvedOrg}/{repo}/{resolvedBranch}";
 
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(_env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 		{
 			collector.EmitError(

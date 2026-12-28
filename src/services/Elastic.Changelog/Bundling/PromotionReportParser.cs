@@ -16,19 +16,26 @@ namespace Elastic.Changelog.Bundling;
 /// <summary>
 /// Parser for promotion report HTML files to extract PR lists
 /// </summary>
-public partial class PromotionReportParser(ILoggerFactory logFactory, IChangelogFileSystem fileSystem)
+public partial class PromotionReportParser(ILoggerFactory logFactory, IChangelogFileSystem fileSystem, HttpMessageHandler? handler = null)
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<PromotionReportParser>();
 	private readonly IChangelogFileSystem _fileSystem = fileSystem;
 
 	private static readonly string[] AllowedHosts = ["github.com", "buildkite.com"];
 
-	private static readonly HttpClient HttpClient = CreateHttpClient();
-
-	private static HttpClient CreateHttpClient()
+	private static readonly HttpClient SharedHttpClient = CreateHttpClient(new SocketsHttpHandler
 	{
-		var handler = new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(10), UseProxy = false };
-		var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
+		AllowAutoRedirect = false,
+		ConnectTimeout = TimeSpan.FromSeconds(10),
+		UseProxy = false
+	});
+
+	// A handler the caller brings (a world answering in memory) is the caller's to dispose.
+	private readonly HttpClient _httpClient = handler is null ? SharedHttpClient : CreateHttpClient(handler, disposeHandler: false);
+
+	private static HttpClient CreateHttpClient(HttpMessageHandler handler, bool disposeHandler = true)
+	{
+		var client = new HttpClient(handler, disposeHandler) { Timeout = TimeSpan.FromSeconds(30) };
 		client.DefaultRequestHeaders.Add("User-Agent", "docs-builder");
 		client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
 		return client;
@@ -141,7 +148,7 @@ public partial class PromotionReportParser(ILoggerFactory logFactory, IChangelog
 			return (null, $"Report URL must use HTTPS and target an allowed domain ({string.Join(", ", AllowedHosts)}): {url}");
 
 		_logger.LogInformation("Fetching promotion report from URL: {Url}", url);
-		var response = await HttpClient.GetAsync(url, ctx);
+		var response = await _httpClient.GetAsync(url, ctx);
 
 		if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location != null)
 		{
@@ -153,7 +160,7 @@ public partial class PromotionReportParser(ILoggerFactory logFactory, IChangelog
 				return (null, $"Report URL redirected to a disallowed domain: {redirectTarget}");
 
 			_logger.LogInformation("Following redirect to: {Url}", redirectTarget);
-			response = await HttpClient.GetAsync(redirectTarget, ctx);
+			response = await _httpClient.GetAsync(redirectTarget, ctx);
 		}
 
 		if (!response.IsSuccessStatusCode)

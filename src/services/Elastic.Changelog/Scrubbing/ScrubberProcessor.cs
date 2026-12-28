@@ -9,6 +9,7 @@ using Amazon.S3.Model;
 using Amazon.S3.Util;
 using Elastic.Changelog.Reconciliation;
 using Elastic.Documentation.Configuration.ReleaseNotes;
+using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
 
@@ -123,6 +124,17 @@ public sealed class ScrubberProcessor(
 			{
 				_ = await reconciler.ReconcileGroupAsync(work.Scope, ctx);
 			}
+			catch (ReconcileIncompleteException e)
+			{
+				// Everything readable is already written; the message is redelivered so an unreadable object is retried (and reaches the DLQ).
+				_logger.LogError(
+					e,
+					"Group reconcile for {Scope} left unreadable objects untouched; failing its {Count} contributing message(s)",
+					work.Scope,
+					work.MessageIds.Count
+				);
+				failedIds.UnionWith(work.MessageIds);
+			}
 			catch (Exception e) when (e is not OperationCanceledException)
 			{
 				_logger.LogError(
@@ -143,6 +155,10 @@ public sealed class ScrubberProcessor(
 				var notesByVersion = await notesReconciler.ReconcileRepoAsync(work.Scope, ctx);
 				var changedProducts = await noteAmendReconciler.ReconcileAsync(work.Scope, notesByVersion, ctx);
 				await ReconcileChangedRegistriesAsync(changedProducts, ctx);
+			}
+			catch (ReconcileIncompleteException e)
+			{
+				await RefreshThenFailAsync(e, work, failedIds, ctx);
 			}
 			catch (Exception e) when (e is not OperationCanceledException)
 			{
@@ -179,21 +195,58 @@ public sealed class ScrubberProcessor(
 		return [.. failedIds];
 	}
 
+	// Sidecars changed before the notes reconcile reported unreadable objects raise no event, so their registries are rebuilt now;
+	// the message still fails and is redelivered.
+	private async Task RefreshThenFailAsync(ReconcileIncompleteException incomplete, GroupWork work, HashSet<string> failedIds, Cancel ctx)
+	{
+		_logger.LogError(
+			incomplete,
+			"Notes reconcile for {Scope} left unreadable objects untouched; failing its {Count} contributing message(s)",
+			work.Scope,
+			work.MessageIds.Count
+		);
+		failedIds.UnionWith(work.MessageIds);
+		try
+		{
+			await ReconcileChangedRegistriesAsync(incomplete.ChangedProducts, ctx);
+		}
+		catch (Exception e) when (e is not OperationCanceledException)
+		{
+			_logger.LogError(
+				e,
+				"Refreshing the registries of the products whose sidecar changed failed; the redelivery repeats the notes reconcile"
+			);
+		}
+	}
+
 	// The amend-notes file is written straight to the public bucket, which raises no event, so the
 	// registry (and the shallow map that tracks it) must be rebuilt here to list the new file.
 	private async Task ReconcileChangedRegistriesAsync(IReadOnlyCollection<string> products, Cancel ctx)
 	{
 		var scopes = new List<ChangelogScope>(products.Count);
+		var incomplete = new List<ReconcileIncompleteException>();
 		foreach (var product in products)
 		{
 			if (!ChangelogScope.TryCreateBundle(product, out var scope))
 				continue;
-			_ = await reconciler.ReconcileGroupAsync(scope, ctx);
+			try
+			{
+				_ = await reconciler.ReconcileGroupAsync(scope, ctx);
+			}
+			catch (ReconcileIncompleteException e)
+			{
+				// The manifest was written around the unreadable objects; the shallow map must still follow it.
+				_logger.LogError(e, "Registry rebuild for {Scope} left unreadable objects untouched", scope);
+				incomplete.Add(e);
+			}
 			scopes.Add(scope);
 		}
 
 		if (scopes.Count > 0)
 			await shallowReconciler.ReconcileAsync(ChangelogScopeKind.Bundle, scopes, ctx);
+
+		if (incomplete.Count > 0)
+			throw new ReconcileIncompleteException("the changed amend-notes registries", [.. incomplete.SelectMany(e => e.Unreadable)]);
 	}
 
 	private void Classify(
@@ -360,11 +413,7 @@ public sealed class ScrubberProcessor(
 					// with the scrubber writing canonical public content at the same key. If canonical
 					// content already occupies the public key, skip the marker write so it cannot
 					// overwrite the canonical entry that the primary object's scrub already produced.
-					// A null return from TryDeserializeEntry (unparseable content) is treated as
-					// canonical — the safest assumption when we cannot classify the existing object.
-					var skipWrite = scrubResult.IsMarker
-						&& oldPublicContent is not null
-						&& TryDeserializeEntry(oldPublicContent)?.IsMarker != true;
+					var skipWrite = scrubResult.IsMarker && oldPublicContent is not null && IsCanonicalContent(oldPublicContent);
 
 					if (skipWrite)
 					{
@@ -414,9 +463,17 @@ public sealed class ScrubberProcessor(
 				// (b) Any other key (canonical entry, secondary-PR marker, note-* file): clean up
 				//     any markers the canonical may have emitted and delete the key itself.
 				var publicContent = await TryGetPublicObject(key, ctx);
-				var publicEntry = publicContent is not null ? TryDeserializeEntry(publicContent) : null;
+				var publicEntry = publicContent is null
+					? null
+					: TryDeserializeEntry(publicContent) switch
+					{
+						Loaded<ChangelogEntry> { Value.SourceRedirect: true } loaded => loaded.Value,
+						Loaded<ChangelogEntry> => null,
+						// Unparseable content cannot be a source pointer, so it is cleaned up like any other key.
+						Unreadable<ChangelogEntry> => null
+					};
 
-				if (publicEntry?.SourceRedirect == true)
+				if (publicEntry is not null)
 				{
 					var lastSlash = key.LastIndexOf('/');
 					var keyPrefix = lastSlash >= 0 ? key[..(lastSlash + 1)] : string.Empty;
@@ -498,17 +555,27 @@ public sealed class ScrubberProcessor(
 		}
 	}
 
-	private static ChangelogEntry? TryDeserializeEntry(string? content)
+	/// <summary>
+	/// Whether the existing public object is canonical content rather than a marker. Unparseable content is treated as
+	/// canonical: the safest assumption when we cannot classify the existing object.
+	/// </summary>
+	private static bool IsCanonicalContent(string content) => TryDeserializeEntry(content) switch
 	{
-		if (content is null)
-			return null;
+		Loaded<ChangelogEntry> loaded => !loaded.Value.IsMarker,
+		Unreadable<ChangelogEntry> => true
+	};
+
+	private static LoadResult<ChangelogEntry> TryDeserializeEntry(string content)
+	{
 		try
 		{
-			return ReleaseNotesSerialization.DeserializeEntry(content);
+			return new Loaded<ChangelogEntry>(ReleaseNotesSerialization.DeserializeEntry(content), []);
 		}
-		catch
+		catch (Exception ex)
 		{
-			return null;
+			return new Unreadable<ChangelogEntry>([
+				new Diagnostic { Severity = Severity.Warning, File = string.Empty, Message = ex.Message }
+			]);
 		}
 	}
 

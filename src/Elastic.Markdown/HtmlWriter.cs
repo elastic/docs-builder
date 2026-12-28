@@ -4,6 +4,7 @@
 
 using System.Collections.Concurrent;
 using System.IO.Abstractions;
+using System.IO.Pipelines;
 using Elastic.Documentation;
 using Elastic.Documentation.Catalog;
 using Elastic.Documentation.Configuration.Inference;
@@ -132,7 +133,10 @@ public class HtmlWriter(
 		return await RenderLayout(markdown, document, ctx);
 	}
 
-	private async Task<RenderResult> RenderLayout(MarkdownFile markdown, MarkdownDocument document, Cancel ctx = default)
+	private async Task<RenderResult> RenderLayout(MarkdownFile markdown, MarkdownDocument document, Cancel ctx = default) =>
+		new() { Html = await (await CreateLayout(markdown, document, ctx)).RenderAsync(cancellationToken: ctx) };
+
+	private async Task<RazorSlice> CreateLayout(MarkdownFile markdown, MarkdownDocument document, Cancel ctx)
 	{
 		var html = MarkdownFile.CreateHtml(document);
 		await DocumentationSet.ResolveDirectoryTree(ctx);
@@ -250,7 +254,7 @@ public class HtmlWriter(
 			NextDocument = next,
 			Breadcrumbs = breadcrumbs,
 			NavigationActiveUrl = navActiveUrl,
-			NavigationHtml = navigationHtmlRenderResult.Html,
+			NavigationHtml = navigationHtmlRenderResult.Sidebar,
 			UrlPathPrefix = markdown.UrlPathPrefix,
 			AppliesTo = markdown.YamlFrontMatter?.AppliesTo,
 			GithubEditUrl = editUrl,
@@ -283,8 +287,12 @@ public class HtmlWriter(
 			Cta = cta
 		});
 
-		return new RenderResult { Html = await slice.RenderAsync(cancellationToken: ctx) };
+		return slice;
 	}
+
+	// The pipe collects the page in large segments and writes them whole, so the stream needs no buffer of its own (a 1 MB one is a large-object allocation per page).
+	private const int FileBufferSize = 0;
+	private const int PipeSegmentSize = 1 << 18;
 
 	public async Task<MarkdownDocument> WriteAsync(
 		IFileInfo outputFile,
@@ -313,8 +321,25 @@ public class HtmlWriter(
 
 		var document = await markdown.ParseFullAsync(DocumentationSet.TryFindDocumentByRelativePath, ctx);
 
+		if (collector is null)
+		{
+			// a page is megabytes next to a big sidebar: rendered into the file, it is never a string and a second copy as bytes
+			var slice = await CreateLayout(markdown, document, ctx);
+			await using var stream = writeFileSystem.FileStream.New(
+				path,
+				FileMode.Create,
+				FileAccess.Write,
+				FileShare.None,
+				FileBufferSize
+			);
+			var pipe = PipeWriter.Create(stream, new StreamPipeWriterOptions(minimumBufferSize: PipeSegmentSize, leaveOpen: true));
+			await slice.RenderAsync(pipe, cancellationToken: ctx);
+			await pipe.CompleteAsync();
+			return document;
+		}
+
 		var rendered = await RenderLayout(markdown, document, ctx);
-		collector?.Collect(markdown, document, rendered.Html);
+		collector.Collect(markdown, document, rendered.Html);
 		await writeFileSystem.File.WriteAllTextAsync(path, rendered.Html, ctx);
 
 		return document;

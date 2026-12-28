@@ -8,6 +8,7 @@ using Elastic.Documentation.Configuration.Assembler;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Diagnostics;
 using Elastic.Documentation.Publishing;
+using Elastic.Documentation.Testing;
 
 namespace Elastic.Documentation.Configuration.Tests.Loading;
 

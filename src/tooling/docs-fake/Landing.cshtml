@@ -1,0 +1,91 @@
+@inherits RazorSlice<LandingModel>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="robots" content="noindex, nofollow">
+	<title>docs-fake</title>
+	@Elastic.Documentation.Site.Components.Chrome.ThemeSwitch.PreferencesScript.Inline
+	<link rel="stylesheet" href="/_static/ds-layers.css">
+	<link rel="stylesheet" href="/_static/ds.css">
+	<link rel="stylesheet" href="/_static/ds-guide.css">
+	<script type="module" src="/_static/ds.js"></script>
+	<style>
+		.landing { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem; display: grid; gap: 1.5rem; }
+		.landing form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+		.landing__links { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+		.landing__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+		.landing-card { display: grid; gap: .5rem; align-content: start; }
+		.landing progress { width: 100%; height: .5rem; }
+	</style>
+</head>
+<body>
+<div id="main-container">
+<main class="landing" id="main">
+	<header class="sg-header">
+		<div>
+			<h1>docs-fake</h1>
+			<p class="sg-header__lead">Fake documentation worlds, built in memory with the real builds. Nothing is read from the network or the registries.</p>
+		</div>
+		@await RenderPartialAsync(_ThemeSwitch.Create(new ThemeSwitchModel { Id = "landing-theme" }))
+	</header>
+	<nav class="landing__links" aria-label="Guides">
+		@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Style guide", Href = "/style-guide", Variant = ButtonVariant.Secondary, Size = ButtonSize.Small }))
+		@await RenderPartialAsync(_Button.Create(new ButtonModel { Label = "Component states", Href = "/style-guide/states", Variant = ButtonVariant.Secondary, Size = ButtonSize.Small }))
+	</nav>
+	<form id="options" action="/rebuild" method="get">
+		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "size", Name = "size", Label = "size", Options = Options<Elastic.Documentation.Fakes.WorldSize>(Model.Options.Size) }))
+		@await RenderPartialAsync(_TextField.Create(new TextFieldModel { Id = "seed", Name = "seed", Label = "seed", Type = "number", Value = Model.Options.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture) }))
+		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "links", Name = "links", Label = "links", Options = Options<LinksChoice>(Model.Options.Links) }))
+		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "navigation", Name = "navigation", Label = "navigation", Options = Options<NavigationChoice>(Model.Options.Navigation) }))
+		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "broken", Name = "broken", Label = "broken", Options = Options<BrokenChoice>(Model.Options.Broken) }))
+		@await RenderPartialAsync(_SelectField.Create(new SelectFieldModel { Id = "syntax", Name = "syntax", Label = "syntax", Options = Options<Elastic.Documentation.Fakes.SyntaxMode>(Model.Options.Syntax) }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "versioned", Name = "versioned", Label = "versioned", On = Model.Options.Versioned }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "layouts", Name = "layouts", Label = "hubs and redirects", On = Model.Options.Layouts }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "randomVersions", Name = "randomVersions", Label = "random versions", On = Model.Options.RandomVersions }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "api", Name = "api", Label = "OpenAPI", On = Model.Options.Api }))
+		@await RenderPartialAsync(_Switch.Create(new SwitchModel { Id = "preview", Name = "preview", Label = "navigation preview", On = Model.Options.NavigationPreview }))
+		<button class="btn btn--primary" type="submit" id="rebuild">Rebuild</button>
+	</form>
+	<progress id="progress" max="@Model.Cards.Count" value="@Model.Done" aria-label="Rebuild progress"@(Model.Building ? HtmlString.Empty : new HtmlString(" hidden"))></progress>
+	<div class="landing__cards" id="cards">
+		@await RenderPartialAsync(global::Documentation.Fake.LandingCards.Create(Model))
+	</div>
+	<p>The codex, the isolated site and the release notes build from the same world without links between products, which they cannot resolve.</p>
+</main>
+</div>
+<script>
+	const form = document.getElementById('options');
+	const progress = document.getElementById('progress');
+	const cards = document.getElementById('cards');
+	const button = document.getElementById('rebuild');
+	let seen = '';
+	async function poll() {
+		const status = await (await fetch('/status')).json();
+		const signature = status.sites.map(s => s.state + s.files).join();
+		progress.max = status.sites.length;
+		progress.value = status.sites.filter(s => s.state === 'Built' || s.state === 'Failed').length;
+		progress.hidden = !status.building;
+		button.disabled = false;
+		if (signature !== seen || status.building) {
+			seen = signature;
+			cards.innerHTML = await (await fetch('/cards')).text();
+		}
+		if (status.building) setTimeout(poll, 500);
+	}
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		progress.hidden = false;
+		progress.value = 0;
+		await fetch('/rebuild?' + new URLSearchParams(new FormData(form)), { method: 'POST' });
+		poll();
+	});
+	if (progress.hidden === false) poll();
+</script>
+</body>
+</html>
+@functions {
+	private static IReadOnlyList<SelectOption> Options<T>(T current) where T : struct, Enum =>
+		[.. Enum.GetValues<T>().Select(v => new SelectOption(v.ToString(), v.ToString(), EqualityComparer<T>.Default.Equals(v, current)))];
+}

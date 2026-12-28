@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for more information
 
 using Elastic.Changelog.Bundling;
+using Elastic.Documentation;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.ReleaseNotes;
 using Elastic.Documentation.ReleaseNotes;
 using Microsoft.Extensions.Logging;
@@ -21,7 +23,7 @@ public sealed record PrAmend(string Path, string Content);
 /// uploaded to, that a published amend of the same name is not rewritten, and that its exclusions name entries the bundle has.
 /// Without a fetcher the registry checks are skipped.
 /// </summary>
-public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logger = null)
+public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logger = null, IEnvironmentVariables? env = null)
 {
 	/// <param name="filePath">Repo-relative path of the amend.</param>
 	/// <param name="content">The content of the amend.</param>
@@ -174,7 +176,7 @@ public class ChangelogAmendValidator(CdnChangelogFetcher? fetcher, ILogger? logg
 	/// </summary>
 	private async Task<RegistryCheck> CheckRegistryAsync(AmendUnderCheck amend, Cancel ctx)
 	{
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(env ?? SystemEnvironmentVariables.Instance);
 		if (baseUri is null)
 			return new RegistryCheck([Error(amend.FilePath, AmendMessages.BadCdnSetting())], [], null);
 

@@ -100,8 +100,12 @@ public class ChangelogCreationService(
 			input = EnrichFromCI(input);
 
 			// Load changelog configuration
-			var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-			if (config == null)
+			if (
+				await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+				{
+					Value: var config
+				}
+			)
 			{
 				collector.EmitError(string.Empty, "Failed to load changelog configuration");
 				return false;
@@ -164,8 +168,12 @@ public class ChangelogCreationService(
 			var cliAction = input.Action;
 			input = EnrichFromCI(input);
 
-			var config = await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx);
-			if (config == null)
+			if (
+				await _configLoader.LoadChangelogConfiguration(collector, input.Config, ctx) is not Loaded<ChangelogConfiguration>
+				{
+					Value: var config
+				}
+			)
 			{
 				collector.EmitError(string.Empty, "Failed to load changelog configuration");
 				return false;
@@ -205,7 +213,7 @@ public class ChangelogCreationService(
 
 			var written = await _fileWriter.WriteNoteAsync(input, config, ctx);
 			if (written && releaseStatusFetcher is not null)
-				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, ctx);
+				await ReportNoteReleaseStatusAsync(collector, input, releaseStatusFetcher, env ?? SystemEnvironmentVariables.Instance, ctx);
 			return written;
 		}
 		catch (IOException ioEx)
@@ -229,10 +237,11 @@ public class ChangelogCreationService(
 		IDiagnosticsCollector collector,
 		CreateChangelogArguments input,
 		CdnChangelogFetcher fetcher,
+		IEnvironmentVariables environment,
 		Cancel ctx
 	)
 	{
-		var baseUri = ChangelogCdn.ResolveBaseUri();
+		var baseUri = ChangelogCdn.ResolveBaseUri(environment);
 		if (baseUri is null)
 		{
 			collector.EmitHint(

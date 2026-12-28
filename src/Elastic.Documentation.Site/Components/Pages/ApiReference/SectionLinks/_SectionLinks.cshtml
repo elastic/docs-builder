@@ -1,0 +1,20 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Pages.ApiReference.SectionLinks.SectionLinksModel>
+@* Overview is the title, badges and description, and doubles as the way back to the top. *@
+<nav class="api-section-links" aria-label="On this page" data-toc data-toc-sticky>
+	@if (!string.IsNullOrWhiteSpace(Model.Title))
+	{
+		<div class="api-section-links-title">
+			@(Model.TitleLead ?? Microsoft.AspNetCore.Html.HtmlString.Empty)
+			<a href="#api-operation-overview" data-api-back-to-top>@Model.Title</a>
+		</div>
+	}
+	<div class="api-section-links-track">
+		@* Back to the top through the page's back-to-top handler: smooth, and without the highlight a section gets on arrival. *@
+		<a href="#api-operation-overview" data-toc-link data-api-back-to-top>Overview</a>
+		@foreach (var link in Model.Links)
+		{
+			<a href="#@link.Anchor" data-toc-link>@link.Label</a>
+		}
+	</div>
+	@(Model.Action ?? Microsoft.AspNetCore.Html.HtmlString.Empty)
+</nav>

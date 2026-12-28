@@ -19,7 +19,8 @@ public class RepositoryPublishValidationService(
 	ILoggerFactory logFactory,
 	AssemblyConfiguration configuration,
 	IConfigurationContext configurationContext,
-	CheckoutsFileSystem fileSystem
+	CheckoutsFileSystem fileSystem,
+	ILinkIndexReader? linkIndexReader = null
 ) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<RepositoryPublishValidationService>();
@@ -29,8 +30,8 @@ public class RepositoryPublishValidationService(
 	{
 		// environment does not matter to check the configuration, defaulting to dev
 		var context = new AssembleContext(configuration, configurationContext, "dev", collector, fileSystem);
-		ILinkIndexReader linkIndexReader = Aws3LinkIndexReader.CreateAnonymous();
-		var fetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, linkIndexReader);
+		var reader = linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous();
+		var fetcher = new AssemblerCrossLinkFetcher(logFactory, context.Configuration, context.Environment, reader);
 		var links = await fetcher.FetchLinkRegistry(ctx);
 		var repositories = context.Configuration.AvailableRepositories;
 
@@ -50,7 +51,7 @@ public class RepositoryPublishValidationService(
 			{
 				collector.EmitError(
 					reportPath,
-					$"'{repository.Name}' has not yet published links.json for configured 'next' content source: '{next}' see  {linkIndexReader.RegistryUrl}"
+					$"'{repository.Name}' has not yet published links.json for configured 'next' content source: '{next}' see  {reader.RegistryUrl}"
 				);
 			}
 
@@ -58,7 +59,7 @@ public class RepositoryPublishValidationService(
 			{
 				collector.EmitError(
 					reportPath,
-					$"'{repository.Name}' has not yet published links.json for configured 'current' content source: '{current}' see  {linkIndexReader.RegistryUrl}"
+					$"'{repository.Name}' has not yet published links.json for configured 'current' content source: '{current}' see  {reader.RegistryUrl}"
 				);
 			}
 		}

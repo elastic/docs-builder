@@ -15,7 +15,7 @@ Pass `--require-changelog-file` to also fail when no entry file references this 
 
 ## GitHub Actions
 
-Under GitHub Actions the command reads the pull request from the event payload (`GITHUB_EVENT_PATH`): labels, head branch and commit, fork status, whether maintainers can edit, and whether the title or body changed. A flag you pass wins over the payload, and the payload wins over the GitHub API, which needs `GITHUB_TOKEN`. It writes decision metadata to `.artifacts/changelog-decision/metadata.json` for the downstream `changelog ci comment` step. See [Comment on success](#comment-on-success).
+Under GitHub Actions the command reads the pull request from the event payload (`GITHUB_EVENT_PATH`): labels, head branch and commit, fork status, whether maintainers can edit, and whether the title or body changed. A flag you pass wins over the payload, and the payload wins over the GitHub API, which needs `GITHUB_TOKEN`. When the event file is missing (a local run) the API is used without comment. When the file exists but cannot be used (it is not JSON, or it is an event that holds no pull request, such as `workflow_dispatch`), the API is used and a warning names the file and the reason. It writes decision metadata to `.artifacts/changelog-decision/metadata.json` for the downstream `changelog ci comment` step. See [Comment on success](#comment-on-success).
 
 ## Owner, repo, and config resolution
 
@@ -88,6 +88,12 @@ docs-builder changelog validate "$PR_NUMBER" \
 ## Changelog file and Impact/Action gates [changelog-file-gates]
 
 Pass `--require-changelog-file` to fail the PR (`missing-entry`) when no changelog entry file exists for the PR number. The entry file is looked up in `bundle.directory` (default `docs/changelog`). This flag is designed to be passed as a workflow input rather than hardcoded in `changelog.yml`.
+
+## Unreadable entry files [unreadable-entry]
+
+When a changelog entry file for the PR exists but cannot be parsed, `changelog validate` fails with `unreadable-entry`. It cannot tell whether the file is a breaking change, so it cannot apply the Impact and Action rules, and it does not fall back to the PR description. The error and the sticky PR comment name the file and the parsing error. Fix the YAML and push again.
+
+If the decision metadata of an earlier check (`.artifacts/changelog-decision/metadata.json`) cannot be read, the later checks and the `changelog ci` comment and record steps fail with an error that names the file. They leave it as it is and record or post nothing. Re-run the checks from the start. A metadata file that does not exist keeps its current meaning: the step is skipped.
 
 ## Require Impact and Action for breaking changes [require-impact-action]
 

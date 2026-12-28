@@ -65,7 +65,7 @@ internal sealed class ServerlessReleaseCommand(
 		[Argument] string service,
 		[Argument] string serviceVersion,
 		string? date = null,
-		[ExpandUserProfile] DirectoryInfo? outputDir = null,
+		[Hidden(Schema = true)][ExpandUserProfile] DirectoryInfo? outputDir = null,
 		bool dryRun = false,
 		CancellationToken ctx = default
 	)

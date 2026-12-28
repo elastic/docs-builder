@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using System.Text;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.ApiExplorer.Landing;
@@ -30,7 +29,7 @@ public record ApiStructuralPage(ApiStructuralKind Kind) : IApiModel<StructuralVi
 
 	public StructuralViewModel? CreatePageModel(ApiRenderContext context) => StructuralViewModel.Create(this, context);
 
-	public async Task RenderAsync(FileSystemStream stream, ApiRenderContext context, StructuralViewModel? pageModel, Cancel ctx = default)
+	public async Task RenderAsync(Stream stream, ApiRenderContext context, StructuralViewModel? pageModel, Cancel ctx = default)
 	{
 		var viewModel = pageModel ?? StructuralViewModel.Create(this, context);
 		var slice = StructuralView.Create(viewModel);

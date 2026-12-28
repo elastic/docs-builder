@@ -77,6 +77,8 @@ class PageFeedback {
     private readonly buttons: HTMLButtonElement[]
     private readonly feedbackId: string
     private readonly feedbackKey: string | undefined
+    // In the right rail the form is a popover beside the thumbs, so the narrow rail never has to hold it.
+    private readonly floating: boolean
     private reaction: Reaction | null = null
     private saving = false
     private initialSave: Promise<void> = Promise.resolve()
@@ -100,6 +102,17 @@ class PageFeedback {
         this.buttons = Array.from(
             root.querySelectorAll<HTMLButtonElement>('[data-feedback-reaction]')
         )
+
+        this.floating =
+            root.closest('.layout__rail') !== null &&
+            typeof this.form.showPopover === 'function'
+        if (this.floating) {
+            // Anchored to the whole widget, so the panel sits beside the rail and not over it.
+            root.id ||= 'feedback'
+            this.form.id ||= 'feedback-panel'
+            this.form.dataset.anchor = root.id
+            this.form.setAttribute('popover', 'auto')
+        }
 
         const known = new Set(
             Array.from(
@@ -160,8 +173,22 @@ class PageFeedback {
             : []
     }
 
+    // Shows the form: in line, or as the popover beside the thumbs.
+    private open() {
+        this.form.hidden = false
+        if (!this.floating || this.form.matches(':popover-open')) return
+        this.form.dataset.placement = window.matchMedia('(max-width: 1100px)')
+            .matches
+            ? 'bottom-start'
+            : 'left-end'
+        this.form.showPopover()
+    }
+
     private select(next: Reaction, userAction: boolean) {
-        if (next === this.reaction) return
+        if (next === this.reaction) {
+            if (userAction) this.open()
+            return
+        }
         this.reaction = next
         this.error.hidden = true
         this.buttons.forEach((b) =>
@@ -170,7 +197,8 @@ class PageFeedback {
                 String(b.dataset.feedbackReaction === next)
             )
         )
-        this.form.hidden = false
+        // A restored draft keeps the panel closed until the reader opens it.
+        if (userAction || !this.floating) this.open()
         this.form
             .querySelectorAll<HTMLElement>('[data-feedback-reasons]')
             .forEach((set) => {
@@ -185,7 +213,16 @@ class PageFeedback {
         this.changed()
 
         if (userAction) {
-            this.visibleSet()?.querySelector<HTMLInputElement>('input')?.focus()
+            const focusFirst = () =>
+                this.visibleSet()
+                    ?.querySelector<HTMLInputElement>('input')
+                    ?.focus()
+            // A popover cannot take focus until it is placed.
+            if (this.floating)
+                this.form.addEventListener('floating:placed', focusFirst, {
+                    once: true,
+                })
+            else focusFirst()
             this.saveReactionSoon(next)
         }
     }
@@ -279,6 +316,8 @@ class PageFeedback {
                 ...(comment ? { comment } : {}),
             })
             clearDraft(this.pageUrl)
+            if (this.floating && this.form.matches(':popover-open'))
+                this.form.hidePopover()
             this.root
                 .querySelectorAll<HTMLElement>(
                     '[data-feedback-prompt], [data-feedback-form]'

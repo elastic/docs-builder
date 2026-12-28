@@ -3,6 +3,7 @@
 @using Elastic.Documentation.Configuration
 @using Elastic.Documentation.Site
 @using Elastic.Markdown
+@using Elastic.Markdown.Layout
 @using Elastic.Documentation.Site.ApplicabilityBadges
 @using Markdig
 @using ViewModelSerializerContext = Elastic.Markdown.Page.ViewModelSerializerContext
@@ -11,7 +12,7 @@
 @functions {
 	public MarkdownLayoutViewModel LayoutModel => new()
 	{
-		Layout = Model.CurrentDocument.YamlFrontMatter?.Layout,
+		Layout = DirectoryEntries.LayoutOf(Model.CurrentDocument.YamlFrontMatter?.Layout, Model.CurrentNavigationItem),
 		DocSetName = Model.DocSetName,
 		Title = Model.PageTitle,
 		Description = Model.Description,

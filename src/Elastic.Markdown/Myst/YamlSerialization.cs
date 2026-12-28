@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Elastic.Documentation.AppliesTo;
 using Elastic.Documentation.Catalog;
@@ -27,22 +28,32 @@ public static class YamlSerialization
 	public static T Deserialize<T>(string yaml, ProductCatalog products, YamlUnmappedMemberReporting reporting) =>
 		Deserialize<T>(yaml, products, o => o.WithUnmappedReporting(reporting));
 
+	// The converters hold nothing but what the product catalog gives them, and building the applies_to converter
+	// lists every product key: once per catalog, not once per page.
+	private static readonly ConditionalWeakTable<ProductCatalog, YamlConverter[]> Converters = [];
+
+	private static YamlConverter[] ConvertersFor(ProductCatalog products) =>
+		Converters.GetValue(
+			products,
+			catalog =>
+				[
+					new SemVersionConverter(),
+					new MarkdownPageLayoutConverter(),
+					new PageTypeConverter(),
+					new SettingMutabilityConverter(),
+					new ProductConverter(catalog),
+					new ApplicableToYamlConverter(catalog.PublicReferenceProducts.Keys),
+					new ListingFrontMatterConverter()
+				]
+		);
+
 	private static T Deserialize<T>(string yaml, ProductCatalog products, Func<YamlSerializerOptions, YamlSerializerOptions> configure)
 	{
 		var context = DocsBuilderYamlStaticContext.Default;
 		var options = context.CreateOptions(
 			o => configure(o with
 			{
-				Converters =
-				[
-					new SemVersionConverter(),
-					new MarkdownPageLayoutConverter(),
-					new PageTypeConverter(),
-					new SettingMutabilityConverter(),
-					new ProductConverter(products),
-					new ApplicableToYamlConverter(products.PublicReferenceProducts.Keys),
-					new ListingFrontMatterConverter()
-				],
+				Converters = ConvertersFor(products),
 				// Settings YAML anchors/aliases a setting shared across groups (e.g. `&common ... *common`).
 				// Without this the generated reader throws when it hits the alias token. See the matching
 				// comment on ConfigurationFileProvider.DeserializerOptions.

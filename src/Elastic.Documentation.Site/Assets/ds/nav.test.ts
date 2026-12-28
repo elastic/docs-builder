@@ -1,4 +1,10 @@
-import { bindDrawerFocus, initNav, markCurrent } from './nav'
+import {
+    bindDrawerFocus,
+    drawGutter,
+    gutterPath,
+    initNav,
+    markCurrent,
+} from './nav'
 
 const tree = `
 <div data-nav-side>
@@ -224,5 +230,247 @@ describe('bindDrawerFocus', () => {
 
             expect(input.checked).toBe(true)
         })
+    })
+})
+
+describe('gutter path', () => {
+    const open = (id: string, checked: boolean) => {
+        document.querySelector<HTMLInputElement>(`#${id}`)!.checked = checked
+    }
+    const stops = () =>
+        gutterPath(document.querySelector('.nav-tree')!).map(
+            ({ link, kind }) => `${link.textContent}:${kind}`
+        )
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = tree
+    })
+
+    it('runs from the top-level ancestor down to the current page', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+
+        expect(stops()).toEqual([
+            'Guide:ancestor',
+            'Deep:ancestor',
+            'Page:current',
+        ])
+    })
+
+    it('stops at the folded ancestor that hides the current page', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+        open('g2', false)
+
+        expect(stops()).toEqual(['Guide:ancestor', 'Deep:folded'])
+    })
+
+    it('has no path for a top-level current page', () => {
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+
+        expect(stops()).toEqual([])
+    })
+
+    it('draws one dot per stop, each a link to its page, and none without a path', () => {
+        window.history.pushState({}, '', '/docs/guide/deep/page')
+        initNav()
+        const side = document.querySelector<HTMLElement>('[data-nav-side]')!
+
+        const dots =
+            side.querySelectorAll<HTMLAnchorElement>('.nav-gutter__dot')
+        expect(Array.from(dots).map((d) => d.getAttribute('href'))).toEqual([
+            '/docs/guide',
+            '/docs/guide/deep',
+            '/docs/guide/deep/page',
+        ])
+        expect(side.querySelectorAll('.nav-gutter__line')).toHaveLength(1)
+
+        window.history.pushState({}, '', '/docs/start')
+        markCurrent(side)
+        drawGutter(side)
+        expect(side.querySelector('.nav-gutter')).toBeNull()
+    })
+
+    it('has no path when the current page is a top-level folder', () => {
+        window.history.pushState({}, '', '/docs/guide')
+        initNav()
+
+        expect(stops()).toEqual([])
+    })
+})
+
+describe('island title', () => {
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = `
+<div data-nav-side>
+  <p class="nav-side__heading"><a class="nav-side__heading-link" href="/docs/es/">Elasticsearch</a></p>
+  <nav class="nav-side__scroll"><ul class="nav-tree">
+    <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/es/start">Start</a></li>
+  </ul></nav>
+</div>`
+    })
+
+    it('marks the title as current on the island index and nothing in the tree', () => {
+        window.history.pushState({}, '', '/docs/es')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Elasticsearch')
+        expect(
+            document.querySelector('.nav-tree [aria-current="page"]')
+        ).toBeNull()
+    })
+
+    it('moves the mark to the tree when another page is current', () => {
+        window.history.pushState({}, '', '/docs/es/start')
+        initNav()
+
+        expect(
+            document.querySelector('[aria-current="page"]')!.textContent
+        ).toBe('Start')
+        expect(
+            document.querySelector('.nav-side__heading-link[aria-current]')
+        ).toBeNull()
+    })
+})
+
+describe('initNav with a published tree', () => {
+    const rows = `
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+      <li class="nav-tree__group">
+        <input type="checkbox" id="g1" data-nav-toggle>
+        <div class="nav-tree__row"><a class="nav-tree__link" href="/docs/guide">Guide</a></div>
+        <ul class="nav-tree__children">
+          <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/guide/page">Page</a></li>
+        </ul>
+      </li>`
+
+    function core(src: string) {
+        document.body.innerHTML = `
+<div data-nav-side>
+  <nav class="nav-side__scroll">
+    <ul class="nav-tree" data-nav-src="${src}">
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+      <li class="nav-tree__group">
+        <input type="checkbox" id="g1" data-nav-toggle>
+        <div class="nav-tree__row"><a class="nav-tree__link" href="/docs/guide">Guide</a></div>
+        <ul class="nav-tree__children"></ul>
+      </li>
+    </ul>
+  </nav>
+</div>`
+    }
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(rows, { status: 200 }))
+        )
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('fills the rest of the tree, then marks the current page and opens its folders', async () => {
+        core('/docs/_nav/first.html')
+        window.history.pushState({}, '', '/docs/guide/page')
+        initNav()
+
+        await vi.waitFor(() =>
+            expect(
+                document.querySelector('[aria-current="page"]')?.textContent
+            ).toBe('Page')
+        )
+        expect(document.querySelector<HTMLInputElement>('#g1')!.checked).toBe(
+            true
+        )
+        expect(
+            document.querySelector('.nav-tree')!.hasAttribute('data-nav-src')
+        ).toBe(false)
+    })
+
+    it('fills a tree it has already fetched without fetching again', async () => {
+        core('/docs/_nav/second.html')
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+        await vi.waitFor(() =>
+            expect(
+                document
+                    .querySelector('.nav-tree')!
+                    .hasAttribute('data-nav-src')
+            ).toBe(false)
+        )
+        expect(fetch).toHaveBeenCalledTimes(1)
+
+        core('/docs/_nav/second.html')
+        initNav()
+
+        expect(document.querySelectorAll('.nav-tree__link')).toHaveLength(3)
+        expect(fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the folders of the page when the file is not there', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('', { status: 404 }))
+        )
+        core('/docs/_nav/missing.html')
+        window.history.pushState({}, '', '/docs/start')
+        initNav()
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(document.querySelectorAll('.nav-tree__link')).toHaveLength(2)
+        expect(
+            document.querySelector('.nav-tree')!.hasAttribute('data-nav-src')
+        ).toBe(true)
+    })
+})
+
+describe('initNav scroll position', () => {
+    const body = `
+<div data-nav-side>
+  <nav class="nav-side__scroll">
+    <ul class="nav-tree" id="nav-tree-kept">
+      <li class="nav-tree__item"><a class="nav-tree__link" href="/docs/start/">Start</a></li>
+    </ul>
+  </nav>
+</div>`
+
+    beforeEach(() => {
+        window.sessionStorage.clear()
+        document.head.innerHTML = ''
+        document.body.innerHTML = body
+        window.history.pushState({}, '', '/docs/start')
+    })
+
+    it('puts the menu back where the reader left it', () => {
+        window.sessionStorage.setItem('nav-scroll:nav-tree-kept', '120')
+        initNav()
+
+        expect(
+            document.querySelector<HTMLElement>('.nav-side__scroll')!.scrollTop
+        ).toBe(120)
+    })
+
+    it('keeps the position the reader scrolls to', () => {
+        initNav()
+        const scroller =
+            document.querySelector<HTMLElement>('.nav-side__scroll')!
+        scroller.scrollTop = 75
+        scroller.dispatchEvent(new Event('scroll'))
+
+        expect(window.sessionStorage.getItem('nav-scroll:nav-tree-kept')).toBe(
+            '75'
+        )
     })
 })

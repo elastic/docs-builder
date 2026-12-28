@@ -169,6 +169,8 @@
 	--shadow-slab-rest:
 		5px 5px 0 var(--color-slab-plate),
 		5px 5px 0 1px var(--color-border-strong);
+	--color-scrim: var(--ds-l, rgb(16 28 63 / 45%))
+		var(--ds-d, rgb(0 0 0 / 62%));
 	--shadow-overlay: 0 12px 32px rgb(16 28 63 / 24%);
 }
 

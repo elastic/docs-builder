@@ -85,8 +85,9 @@ public sealed partial class GraphQlPullRequestSummaryProvider(
 				known.Add(new KnownPullRequest(pr.Number, pr.Title, pr.Labels, pr.UpdatedAt));
 		}
 
-		var details = await ReadAsync(collector, owner, repo, titleless, ReadKind.Details, ctx).ConfigureAwait(false);
-		if (details is null)
+		var detailsRead = await ReadAsync(collector, owner, repo, titleless, ReadKind.Details, ctx).ConfigureAwait(false);
+		// Unreadable: the failed request was reported when it happened.
+		if (detailsRead is not Loaded<Dictionary<int, Node>> { Value: var details })
 			return null;
 
 		foreach (var number in titleless)
@@ -117,10 +118,15 @@ public sealed partial class GraphQlPullRequestSummaryProvider(
 				needBody.Add(pr);
 		}
 
-		var bodies = await ReadAsync(collector, owner, repo, needBody.Select(pr => pr.Number).ToList(), ReadKind.Body, ctx).ConfigureAwait(
-			false
-		);
-		if (bodies is null)
+		var bodiesRead = await ReadAsync(
+			collector,
+			owner,
+			repo,
+			needBody.Select(pr => pr.Number).ToList(),
+			ReadKind.Body,
+			ctx
+		).ConfigureAwait(false);
+		if (bodiesRead is not Loaded<Dictionary<int, Node>> { Value: var bodies })
 			return null;
 
 		foreach (var pr in needBody)
@@ -181,8 +187,11 @@ public sealed partial class GraphQlPullRequestSummaryProvider(
 			text.Action
 		);
 
-	/// <summary>Reads the pull requests 50 at a time: their body, or their title, labels and update time.</summary>
-	private async Task<Dictionary<int, Node>?> ReadAsync(
+	/// <summary>
+	/// Reads the pull requests 50 at a time: their body, or their title, labels and update time. A batch that fails is <see cref="Unreadable{T}"/>
+	/// without findings of its own: <see cref="QueryAsync"/> reports the failed request to <paramref name="collector"/> as it happens, after its retries.
+	/// </summary>
+	private async Task<LoadResult<Dictionary<int, Node>>> ReadAsync(
 		IDiagnosticsCollector collector,
 		string owner,
 		string repo,
@@ -200,7 +209,7 @@ public sealed partial class GraphQlPullRequestSummaryProvider(
 			ctx
 		).ConfigureAwait(false);
 		if (responses is null)
-			return null;
+			return new Unreadable<Dictionary<int, Node>>([]);
 
 		for (var i = 0; i < batches.Count; i++)
 		{
@@ -211,7 +220,7 @@ public sealed partial class GraphQlPullRequestSummaryProvider(
 			}
 		}
 
-		return found;
+		return new Loaded<Dictionary<int, Node>>(found, []);
 	}
 
 	private async Task<Dictionary<string, Node?>?> QueryBatchAsync(

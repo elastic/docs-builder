@@ -79,12 +79,12 @@
 		minmax(var(--layout-gap), 1fr) minmax(0, var(--layout-measure))
 		var(--layout-gap) var(--layout-rail-width) minmax(0, 1fr);
 	--layout-areas-full: 'nav . content . rail .';
-	/* Below 1100px the rail sits above the content. */
-	--layout-areas-contained-tablet: 'nav . rail' 'nav . content';
-	--layout-areas-full-tablet: 'nav . rail .' 'nav . content .';
+	/* Below 1100px the rail sits under the content. */
+	--layout-areas-contained-tablet: 'nav . content' 'nav . rail';
+	--layout-areas-full-tablet: 'nav . content .' 'nav . rail .';
 }
 
-/* The tablet and phone columns have no rail column: the rail is a row above the content. */
+/* The tablet and phone columns have no rail column: the rail is a row under the content. */
 .layout--two,
 .layout--three {
 	--layout-columns-tablet: var(--layout-nav-track) var(--layout-gap)
@@ -130,11 +130,11 @@
 	grid-area: nav;
 	margin-left: calc(var(--layout-nav-bleed) * -1);
 	position: sticky;
-	top: var(--layout-offset);
+	top: var(--layout-stick, var(--layout-offset));
 	align-self: start;
 	display: flex;
-	max-height: calc(100vh - var(--layout-offset));
-	padding-top: var(--space-5);
+	max-height: calc(100vh - var(--layout-stick, var(--layout-offset)));
+	padding-top: var(--layout-lead, var(--space-5));
 }
 
 .layout__nav > .nav-side {
@@ -173,25 +173,75 @@
 	padding-bottom: var(--space-8);
 }
 
+.layout__website-search {
+	position: sticky;
+	bottom: var(--space-6);
+	z-index: 40;
+	margin-top: var(--space-6);
+}
+
 .layout__rail {
 	grid-area: rail;
 	position: sticky;
-	top: var(--layout-offset);
+	top: var(--layout-stick, var(--layout-offset));
 	align-self: start;
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-5);
-	max-height: calc(100vh - var(--layout-offset));
-	padding-top: var(--space-5);
+	max-height: calc(100vh - var(--layout-stick, var(--layout-offset)));
+	padding-top: var(--layout-lead, var(--space-5));
+	padding-bottom: var(--space-5);
 	overflow-y: auto;
+}
+
+/* They scroll up with the title and then hold: sticking higher by the lead leaves one gap under the header. */
+.layout {
+	--layout-stick: calc(
+		var(--layout-offset) + var(--space-5) -
+			var(--layout-lead, var(--space-5))
+	);
+}
+
+/* The sidebar and the rail start level with the top of the page title: the content's top padding,
+   one breadcrumb line when the page has one, and the title's own top margin. */
+.layout:not(.layout--bands) {
+	--layout-lead: calc(
+		var(--space-5) + var(--space-1) + 1.4rem + var(--space-5)
+	);
+}
+
+/* A page without a breadcrumb keeps the breadcrumb's line empty, so the title sits the same distance
+   below the docs bar either way. */
+.layout:not(.layout--bands) .layout__content:not(:has(.breadcrumb)) {
+	padding-top: calc(var(--space-5) + var(--space-1) + 1.4rem);
+}
+
+/* Everything keeps its size except the outline, which gives way and scrolls inside its own box. */
+.layout__rail > * {
+	flex: none;
+}
+
+.layout__rail > .toc {
+	flex: 0 1 auto;
+	min-height: 7rem;
+}
+
+/* A short window cannot hold the card's list as well as the outline: the card keeps its button. */
+@media (max-height: 52rem) {
+	.layout__rail .cta-card__list {
+		display: none;
+	}
 }
 
 .layout__scrim {
 	display: none;
 }
 
+/* Fixed in the viewport: a label far from the checkbox, such as the docs bar's, focuses it on click, and focusing scrolls it into view. */
 .layout__drawer-toggle {
-	position: absolute;
+	position: fixed;
+	top: 0;
+	left: 0;
 	opacity: 0;
 	pointer-events: none;
 }
@@ -222,7 +272,6 @@
 
 	.layout__rail {
 		position: static;
-		order: -1;
 		max-height: none;
 		flex-flow: row wrap;
 		gap: var(--space-2) var(--space-5);
@@ -242,7 +291,7 @@
 	.layout-full .layout--two,
 	.layout-full .layout--three {
 		--layout-columns: minmax(0, 1fr);
-		--layout-areas: 'rail' 'content';
+		--layout-areas: 'content' 'rail';
 	}
 
 	.layout__menu-button {
@@ -250,21 +299,43 @@
 		margin-top: var(--space-3);
 	}
 
-	/* The sidebar becomes a drawer that opens from a checkbox, so it needs no JavaScript. */
+	/* The docs bar carries the menu button on a page that has one, so the row in the content goes. */
+	:root:has(.docs-bar[data-sheet='layout'], .site-header__menu)
+		.layout__menu-button {
+		display: none;
+	}
+
+	/* The sidebar becomes a sheet from the bottom that opens from a checkbox, so it needs no JavaScript. */
 	.layout__nav {
 		position: fixed;
-		inset: var(--layout-offset) auto 0 0;
+		inset: auto 0 0 0;
 		margin-left: 0;
 		z-index: var(--z-overlay);
-		width: min(80vw, 20rem);
-		height: calc(100dvh - var(--layout-offset));
-		max-height: none;
+		width: auto;
+		height: auto;
+		max-height: min(80dvh, 44rem);
 		overflow-y: auto;
 		padding: var(--space-4);
-		border-right: var(--border-width) solid var(--color-border);
+		border-top: var(--border-width) solid var(--color-border);
+		border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 		background: var(--color-surface);
-		translate: -100% 0;
+		translate: 0 100%;
 		visibility: hidden;
+	}
+
+	.layout__nav::before {
+		content: '';
+		flex: none;
+		align-self: center;
+		width: 2.5rem;
+		height: 0.25rem;
+		margin-bottom: var(--space-3);
+		border-radius: var(--radius-pill);
+		background: var(--color-border-strong);
+	}
+
+	.layout__nav > .nav-side {
+		overflow-y: auto;
 	}
 
 	.layout__drawer-toggle:checked ~ .layout__nav {
@@ -278,7 +349,7 @@
 		inset: 0;
 		z-index: calc(var(--z-overlay) - 1);
 		display: block;
-		background: color-mix(in oklab, var(--color-heading) 45%, transparent);
+		background: var(--color-scrim);
 	}
 
 	.layout__drawer-toggle:focus-visible
@@ -286,12 +357,6 @@
 		.layout__menu-button {
 		outline: 3px solid var(--color-focus-ring);
 		outline-offset: 2px;
-	}
-}
-
-@media (max-width: 860px) {
-	.layout__rail {
-		display: none;
 	}
 }
 

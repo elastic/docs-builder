@@ -26,9 +26,9 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[MethodDataSource(nameof(BuildTypes))]
 	public async Task Head_FlagOff_EmitsNoDesignSystemAssets(BuildType buildType)
 	{
-		var html = await RenderHead(new FeatureFlags([]), buildType);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), buildType);
 
-		html.Should().NotContain("ds.css").And.NotContain("docs-theme").And.NotContain("docs-motion");
+		html.Should().NotContain("ds.css").And.NotContain("docs-theme").And.NotContain("docs-family").And.NotContain("docs-motion");
 		EntryIndex(html, "ds").Should().Be(-1);
 		html.Should().Contain("styles.css");
 		EntryIndex(html, "main").Should().BeGreaterThanOrEqualTo(0);
@@ -38,9 +38,12 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[MethodDataSource(nameof(BuildTypes))]
 	public async Task Head_FlagOn_LoadsOnlyTheDesignSystemBundle(BuildType buildType)
 	{
-		var html = await RenderHead(new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }), buildType);
+		var html = await RenderHead(
+			new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance),
+			buildType
+		);
 
-		html.Should().Contain("ds.css").And.Contain("docs-theme");
+		html.Should().Contain("ds.css").And.Contain("docs-theme").And.Contain("docs-family");
 		EntryIndex(html, "ds").Should().BeGreaterThanOrEqualTo(0);
 		html.Should().Contain("docs-motion", "the head sets data-motion before first paint");
 		html.Should().NotContain("styles.css");
@@ -51,7 +54,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task Head_FlagOn_LoadsTheLayerOrderBeforeTheBundle()
 	{
-		var html = await RenderHead(new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }), BuildType.Isolated);
+		var html = await RenderHead(
+			new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance),
+			BuildType.Isolated
+		);
 
 		var layers = html.IndexOf("ds-layers.css", StringComparison.Ordinal);
 		layers.Should().BeGreaterThanOrEqualTo(0);
@@ -64,7 +70,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task Head_FlagOn_LoadsStylesBeforeScripts()
 	{
-		var html = await RenderHead(new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }), BuildType.Isolated);
+		var html = await RenderHead(
+			new FeatureFlags(new Dictionary<string, bool> { ["navigation-preview"] = true }, EmptyEnvironmentVariables.Instance),
+			BuildType.Isolated
+		);
 
 		html.IndexOf("ds.css", StringComparison.Ordinal).Should().BeLessThan(EntryIndex(html, "ds"));
 	}
@@ -72,7 +81,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task StateMeta_NoFlags_ListsNone()
 	{
-		var html = await RenderHead(new FeatureFlags([]), BuildType.Isolated);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), BuildType.Isolated);
 
 		StateMeta(html)
 			.Should()
@@ -95,7 +104,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 			["guide-nav"] = false
 		};
 
-		var html = await RenderHead(new FeatureFlags(flags), BuildType.Assembler);
+		var html = await RenderHead(new FeatureFlags(flags, EmptyEnvironmentVariables.Instance), BuildType.Assembler);
 
 		StateMeta(html)
 			.Should()
@@ -110,7 +119,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task BuildMeta_AssemblerLandingPage_NamesTheDocsBuilderVersionWithoutTheCommit()
 	{
-		var html = await RenderHead(new FeatureFlags([]), BuildType.Assembler);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), BuildType.Assembler);
 
 		var match = Regex.Match(html, "<meta name=\"docs:build\" content=\"([^\"]*)\">", RegexOptions.None, RegexTimeouts.MatchTimeout);
 		match.Success.Should().BeTrue();
@@ -130,7 +139,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Arguments("/docs/get-started")]
 	public async Task BuildMeta_AnyOtherAssemblerPage_HasNone(string pageUrl)
 	{
-		var html = await RenderHead(new FeatureFlags([]), BuildType.Assembler, pageUrl);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), BuildType.Assembler, pageUrl);
 
 		html.Should().NotContain("docs:build\"");
 	}
@@ -140,7 +149,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Arguments(BuildType.Codex)]
 	public async Task BuildMeta_OtherBuildTypes_HaveNoneEvenOnTheLandingPage(BuildType buildType)
 	{
-		var html = await RenderHead(new FeatureFlags([]), buildType);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), buildType);
 
 		html.Should().NotContain("name=\"docs:build\"");
 	}
@@ -151,7 +160,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Arguments(BuildType.Codex, "codex")]
 	public async Task StateMeta_BuildType_MatchesTheBuild(BuildType buildType, string expected)
 	{
-		var html = await RenderHead(new FeatureFlags([]), buildType);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), buildType);
 
 		html.Should().Contain($"""<meta name="docs:build-type" content="{expected}">""");
 	}
@@ -159,7 +168,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task StateMeta_AirGappedAssembler_IsStillAnAssemblerBuild()
 	{
-		var html = await RenderHead(new FeatureFlags(new Dictionary<string, bool> { ["air-gapped"] = true }), BuildType.Assembler);
+		var html = await RenderHead(
+			new FeatureFlags(new Dictionary<string, bool> { ["air-gapped"] = true }, EmptyEnvironmentVariables.Instance),
+			BuildType.Assembler
+		);
 
 		StateMeta(html)
 			.Should()
@@ -176,7 +188,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task WafSdk_AssemblerWithUrl_LoadsTheScriptAsync()
 	{
-		var html = await RenderHead(new FeatureFlags([]).WithWafIntegrationUrl(WafIntegrationUrl), BuildType.Assembler);
+		var html = await RenderHead(
+			new FeatureFlags([], EmptyEnvironmentVariables.Instance).WithWafIntegrationUrl(WafIntegrationUrl),
+			BuildType.Assembler
+		);
 
 		html.Should().Contain($"""<script src="{WafIntegrationUrl}" async></script>""");
 	}
@@ -186,7 +201,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Arguments(BuildType.Codex)]
 	public async Task WafSdk_OtherBuildTypes_LoadNoScript(BuildType buildType)
 	{
-		var html = await RenderHead(new FeatureFlags([]).WithWafIntegrationUrl(WafIntegrationUrl), buildType);
+		var html = await RenderHead(
+			new FeatureFlags([], EmptyEnvironmentVariables.Instance).WithWafIntegrationUrl(WafIntegrationUrl),
+			buildType
+		);
 
 		html.Should().NotContain(WafIntegrationUrl);
 	}
@@ -194,7 +212,10 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task WafSdk_AirGappedAssembler_LoadsNoScript()
 	{
-		var features = new FeatureFlags(new Dictionary<string, bool> { ["air-gapped"] = true }).WithWafIntegrationUrl(WafIntegrationUrl);
+		var features = new FeatureFlags(
+			new Dictionary<string, bool> { ["air-gapped"] = true },
+			EmptyEnvironmentVariables.Instance
+		).WithWafIntegrationUrl(WafIntegrationUrl);
 
 		var html = await RenderHead(features, BuildType.Assembler);
 
@@ -204,7 +225,7 @@ public class DesignSystemHeadTests : DocumentationSetNavigationTestBase
 	[Test]
 	public async Task WafSdk_AssemblerWithoutUrl_LoadsNoScript()
 	{
-		var html = await RenderHead(new FeatureFlags([]), BuildType.Assembler);
+		var html = await RenderHead(new FeatureFlags([], EmptyEnvironmentVariables.Instance), BuildType.Assembler);
 
 		html.Should().NotContain("awswaf").And.NotContain("waf.example");
 	}

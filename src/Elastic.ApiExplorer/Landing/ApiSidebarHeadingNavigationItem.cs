@@ -2,7 +2,6 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.IO.Abstractions;
 using Elastic.ApiExplorer.Infrastructure;
 using Elastic.Documentation;
 using Elastic.Documentation.Extensions;
@@ -13,7 +12,7 @@ namespace Elastic.ApiExplorer.Landing;
 /// <summary>The grouping model of a sidebar heading. It has no page, so it renders nothing.</summary>
 public record ApiSidebarSection(string Name) : IApiGroupingModel
 {
-	public Task RenderAsync(FileSystemStream stream, ApiRenderContext context, Cancel ctx = default) => Task.CompletedTask;
+	public Task RenderAsync(Stream stream, ApiRenderContext context, Cancel ctx = default) => Task.CompletedTask;
 }
 
 /// <summary>

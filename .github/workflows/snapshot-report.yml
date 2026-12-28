@@ -1,0 +1,66 @@
+name: Snapshot report
+
+# Shows what the snapshot tests changed on the pull request, as a pull request artifact (the Artifacts tab): diffs, and before
+# and after pictures. ci.yml and journeys.yml build a report next to a failed test run and upload it as `snap-report-<name>`;
+# this workflow publishes each one under the name <name>. Nothing is uploaded when nothing differs.
+#
+# It has to be a workflow_run follow-up because a pull_request job from a fork cannot be granted `pull-requests: write`.
+# It never checks out or runs the pull request's code: the uploaded file is data, and the action re-validates, masks
+# and renders it again before it publishes.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  list:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      reports: ${{ steps.list.outputs.reports }}
+    steps:
+      - name: List the reports of the run
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          # The names come from a pull request, so only plain ones go on: they end up in a matrix and in an artifact name.
+          reports=$(gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[].name' \
+            | jq -R -s -c 'split("\n") | map(select(test("^snap-report-[A-Za-z0-9._-]+$")))')
+          echo "reports=${reports}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [list]
+    if: ${{ needs.list.outputs.reports != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        report: ${{ fromJSON(needs.list.outputs.reports) }}
+    steps:
+      - name: Download the report
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.report }}
+          path: report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish it on the pull request
+        uses: nullean/snapshots@1d084a30ba51f8ba06bc05a4746cf3f2c4627386 # 0.28.0
+        with:
+          mode: publish-data
+          root: report
+          data: snap-report.json
+          # snap-report-journeys-<shard> is published as the artifact journeys-<shard>
+          name: ${{ matrix.report }}

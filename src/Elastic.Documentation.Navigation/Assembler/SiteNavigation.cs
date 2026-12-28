@@ -35,6 +35,9 @@ public class SiteNavigation : IRootNavigationItem<IDocumentationFile, INavigatio
 {
 	private readonly string? _sitePrefix;
 
+	/// <summary>The layouts a <c>layout:</c> entry of the navigation file can name.</summary>
+	private static readonly string[] SupportedPageLayouts = ["directory"];
+
 	public SiteNavigation(
 		SiteNavigationDefinition siteNavigationFile,
 		IDocumentationContext context,
@@ -381,6 +384,16 @@ public class SiteNavigation : IRootNavigationItem<IDocumentationFile, INavigatio
 		_ = UnseenNodes.Remove(tocRef.Source);
 		if (tocRef.NavigationTitle is not null && node is IAssignableNavigationTitle titled)
 			titled.NavigationTitleOverride = tocRef.NavigationTitle;
+		if (tocRef.PageLayout is not null && node is IAssignablePageLayout layoutNode)
+		{
+			if (SupportedPageLayouts.Contains(tocRef.PageLayout))
+				layoutNode.PageLayoutOverride = tocRef.PageLayout;
+			else
+				context.EmitError(
+					context.ConfigurationPath,
+					$"Invalid layout '{tocRef.PageLayout}' on {tocRef.Source}. Expected one of: {string.Join(", ", SupportedPageLayouts)}."
+				);
+		}
 		// Apply assembler-level island override (OR semantics — can enable, never disable)
 		if (tocRef.Island && node is IAssignableIslandNavigation islandNode)
 			islandNode.IsIsland = true;

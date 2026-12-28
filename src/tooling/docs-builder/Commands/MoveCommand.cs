@@ -24,7 +24,7 @@ internal sealed class RefactorCommands(
 	/// <summary>Move a file or folder and rewrite all inbound links across the documentation set.</summary>
 	/// <param name="source">Source file or folder path.</param>
 	/// <param name="target">Destination file or folder path.</param>
-	/// <param name="path">-p, Documentation root. Defaults to <c>cwd</c>.</param>
+	/// <param name="path">-p, Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.</param>
 	/// <param name="dryRun">Print the changes that would be made without applying them.</param>
 	[CommandIntent(Intent.Destructive)]
 	[MutationScope(MutationScope.Directory)]
@@ -34,7 +34,7 @@ internal sealed class RefactorCommands(
 		[Argument] string source,
 		[Argument] string target,
 		[DryRun] bool? dryRun = null,
-		string? path = null,
+		[Hidden(Schema = true)] string? path = null,
 		Cancel ct = default
 	)
 	{
@@ -61,13 +61,19 @@ internal sealed class RefactorCommands(
 
 	/// <summary>Fix common formatting issues (irregular spacing, trailing whitespace) across documentation files.</summary>
 	/// <remarks>Exactly one of <c>--check</c> or <c>--write</c> must be specified.</remarks>
-	/// <param name="path">-p, Documentation root. Defaults to <c>cwd</c>.</param>
+	/// <param name="path">-p, Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.</param>
 	/// <param name="check">Report files that need formatting without modifying them. Exits 1 when any file is out of format.</param>
 	/// <param name="write">Apply formatting changes in place.</param>
 	[CommandIntent(Intent.Idempotent)]
 	[MutationScope(MutationScope.Directory)]
 	[CommandName("format")]
-	public async Task<int> Format(GlobalCliOptions _, string? path = null, bool check = false, bool write = false, Cancel ct = default)
+	public async Task<int> Format(
+		GlobalCliOptions _,
+		[Hidden(Schema = true)] string? path = null,
+		bool check = false,
+		bool write = false,
+		Cancel ct = default
+	)
 	{
 		if (check == write)
 		{

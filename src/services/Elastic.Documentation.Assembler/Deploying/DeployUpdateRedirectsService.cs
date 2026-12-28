@@ -12,7 +12,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Elastic.Documentation.Assembler.Deploying;
 
-public class DeployUpdateRedirectsService(ILoggerFactory logFactory, IFileSystem fileSystem) : IService
+public class DeployUpdateRedirectsService(
+	ILoggerFactory logFactory,
+	IFileSystem fileSystem,
+	IRedirectsKeyValueStore? keyValueStore = null
+) : IService
 {
 	private readonly ILogger _logger = logFactory.CreateLogger<DeployUpdateRedirectsService>();
 
@@ -44,11 +48,12 @@ public class DeployUpdateRedirectsService(ILoggerFactory logFactory, IFileSystem
 		}
 
 		var kvsName = $"{kvsNamePrefix}-{environment}-redirects-kvs";
-		var cloudFrontClient = new AwsCloudFrontKeyValueStoreProxy(
-			collector,
-			logFactory,
-			fileSystem.DirectoryInfo.New(fileSystem.Directory.GetCurrentDirectory())
-		);
+		var cloudFrontClient = keyValueStore
+			?? new AwsCloudFrontKeyValueStoreProxy(
+				collector,
+				logFactory,
+				fileSystem.DirectoryInfo.New(fileSystem.Directory.GetCurrentDirectory())
+			);
 
 		cloudFrontClient.UpdateRedirects(kvsName, sourcedRedirects, noDelete);
 		return collector.Errors == 0;

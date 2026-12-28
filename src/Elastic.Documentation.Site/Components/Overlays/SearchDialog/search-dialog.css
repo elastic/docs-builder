@@ -17,7 +17,7 @@
 }
 
 .search-dialog::backdrop {
-	background: color-mix(in oklab, var(--color-heading) 45%, transparent);
+	background: var(--color-scrim);
 }
 
 .search-dialog__bar {
@@ -136,7 +136,7 @@
 	font-family: var(--font-display);
 	font-size: var(--text-xs);
 	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }
 
 /* A specimen of a state: the dialog drawn open in the page flow, not as a modal. */

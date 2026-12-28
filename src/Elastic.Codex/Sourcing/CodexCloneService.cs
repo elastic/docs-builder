@@ -4,7 +4,9 @@
 
 using System.IO.Abstractions;
 using System.Security;
+using Elastic.Documentation;
 using Elastic.Documentation.Codex;
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Diagnostics;
@@ -20,8 +22,17 @@ namespace Elastic.Codex.Sourcing;
 /// <summary>
 /// Service for cloning repositories defined in the link index for a codex environment.
 /// </summary>
-public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkIndexReader) : IService
+public class CodexCloneService(
+	ILoggerFactory logFactory,
+	ILinkIndexReader linkIndexReader,
+	ICodexGitRepositoryFactory? gitFactory = null,
+	IEnvironmentVariables? environment = null
+) : IService
 {
+	private readonly ICodexGitRepositoryFactory _gitFactory = gitFactory ?? new CodexGitRepositoryFactory(logFactory);
+	private readonly IEnvironmentVariables _environment = environment ?? SystemEnvironmentVariables.Instance;
+
+	private const int MaxConcurrentClones = 32;
 	private const string LinkRegistrySnapshotFileName = "link-index.snapshot.json";
 	private static readonly string[] DocsetSearchPaths = ["docs/docset.yml", "docs/_docset.yml", "docset.yml", "_docset.yml"];
 
@@ -58,57 +69,80 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 		var json = await context.ReadFileSystem.File.ReadAllTextAsync(snapshotFilePath, ctx);
 		var linkRegistry = LinkLoader.ReadRegistry(json, snapshotFilePath);
 
-		var checkouts = new List<CodexCheckout>();
-		foreach (var subDir in checkoutDir.GetDirectories())
+		// Finding the docset and reading HEAD is a directory walk and a git process per repository: do them together,
+		// on dedicated threads like CloneAll, and keep the directory order.
+		var subDirs = checkoutDir.GetDirectories();
+		var results = new CodexCheckout?[subDirs.Length];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, subDirs.Length),
+			new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentClones, CancellationToken = ctx },
+			async (index, c) => results[index] = await Task
+				.Factory
+				.StartNew(
+					() => DiscoverCheckout(context, loggerFactory, linkRegistry, subDirs[index]),
+					c,
+					TaskCreationOptions.LongRunning,
+					TaskScheduler.Default
+				)
+				.ConfigureAwait(false)
+		);
+
+		return new CodexCloneResult([.. results.OfType<CodexCheckout>()], linkRegistry);
+	}
+
+	private static CodexCheckout? DiscoverCheckout(
+		CodexContext context,
+		ILoggerFactory loggerFactory,
+		LinkRegistry linkRegistry,
+		IDirectoryInfo subDir
+	)
+	{
+		var logger = loggerFactory.CreateLogger<CodexCloneService>();
+		var gitDir = Path.Join(subDir.FullName, ".git");
+		if (!context.ReadFileSystem.Directory.Exists(gitDir))
+			return null;
+
+		var repoName = subDir.Name;
+		if (!linkRegistry.Repositories.TryGetValue(repoName, out var branches) || branches.Count == 0)
+			return null;
+
+		var entry = branches.Values.MaxBy(e => e.UpdatedAt);
+		if (entry == null)
+			return null;
+
+		var docsetFile = FindDocsetFile(context.ReadFileSystem, subDir, context.EnvironmentName);
+		if (docsetFile == null)
+			return null;
+
+		var docSet = DocumentationSetLoader.LoadMetadata(docsetFile);
+		var docsDirectory = docsetFile.Directory!;
+		var docsPath = Path.GetRelativePath(subDir.FullName, docsDirectory.FullName);
+		var docsPathForRef = string.IsNullOrEmpty(docsPath) || docsPath == "." ? "." : docsPath.Replace('\\', '/');
+		WarnIfRegistryMismatch(context, repoName, docSet, docsPathForRef);
+
+		string currentCommit;
+		try
 		{
-			var gitDir = Path.Join(subDir.FullName, ".git");
-			if (!context.ReadFileSystem.Directory.Exists(gitDir))
-				continue;
-
-			var repoName = subDir.Name;
-			if (!linkRegistry.Repositories.TryGetValue(repoName, out var branches) || branches.Count == 0)
-				continue;
-
-			var entry = branches.Values.MaxBy(e => e.UpdatedAt);
-			if (entry == null)
-				continue;
-
-			var docsetFile = FindDocsetFile(context.ReadFileSystem, subDir, context.EnvironmentName);
-			if (docsetFile == null)
-				continue;
-
-			var docSet = DocumentationSetLoader.LoadMetadata(docsetFile);
-			var docsDirectory = docsetFile.Directory!;
-			var docsPath = Path.GetRelativePath(subDir.FullName, docsDirectory.FullName);
-			var docsPathForRef = string.IsNullOrEmpty(docsPath) || docsPath == "." ? "." : docsPath.Replace('\\', '/');
-			WarnIfRegistryMismatch(context, repoName, docSet, docsPathForRef);
-
-			string currentCommit;
-			try
+			var git = new CodexGitRepository(loggerFactory, context.Collector, subDir);
+			if (!git.HasHead())
 			{
-				var git = new CodexGitRepository(loggerFactory, context.Collector, subDir);
-				if (!git.HasHead())
-				{
-					logger.LogWarning("Could not read commit for {Name}; skipping", repoName);
-					continue;
-				}
-				currentCommit = git.GetCurrentCommit();
+				logger.LogWarning("Could not read commit for {Name}; skipping", repoName);
+				return null;
 			}
-			catch (OperationCanceledException)
-			{
-				throw;
-			}
-			catch (Exception ex) when (ex is IOException or InvalidOperationException)
-			{
-				logger.LogWarning(ex, "Could not read commit for {Name}; skipping", repoName);
-				continue;
-			}
-
-			var docSetRef = CreateDocumentationSetReference(repoName, entry, docsPathForRef, docSet);
-			checkouts.Add(new CodexCheckout(docSetRef, subDir, docsDirectory, docsetFile, currentCommit));
+			currentCommit = git.GetCurrentCommit();
+		}
+		catch (OperationCanceledException)
+		{
+			throw;
+		}
+		catch (Exception ex) when (ex is IOException or InvalidOperationException)
+		{
+			logger.LogWarning(ex, "Could not read commit for {Name}; skipping", repoName);
+			return null;
 		}
 
-		return new CodexCloneResult(checkouts, linkRegistry);
+		var docSetRef = CreateDocumentationSetReference(repoName, entry, docsPathForRef, docSet);
+		return new CodexCheckout(docSetRef, subDir, docsDirectory, docsetFile, currentCommit);
 	}
 
 	/// <summary>
@@ -127,20 +161,26 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 
 		_logger.LogInformation("Cloning {Count} documentation sets to {Directory}", repoEntries.Count, checkoutDir.FullName);
 
-		await Parallel.ForEachAsync(repoEntries, new ParallelOptions
-		{
-			MaxDegreeOfParallelism = Environment.ProcessorCount,
-			CancellationToken = ctx
-		}, async (entry, c) =>
-		{
-			var checkout = CloneRepository(context, entry, fetchLatest, assumeCloned);
-			if (checkout != null)
-			{
-				lock (checkouts)
-					checkouts.Add(checkout);
-			}
-			await Task.CompletedTask;
-		});
+		// Each clone runs blocking git processes whose output readers need thread-pool threads, so running them
+		// on the pool starves it: the first batch of repos stalls ~10s while the pool slowly injects threads.
+		// Dedicated threads keep the pool free, and git is network/IO bound so more than one per core is fine.
+		var results = new CodexCheckout?[repoEntries.Count];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, repoEntries.Count),
+			new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentClones, CancellationToken = ctx },
+			async (index, c) => results[index] = await Task
+				.Factory
+				.StartNew(
+					() => CloneRepository(context, repoEntries[index], fetchLatest, assumeCloned),
+					c,
+					TaskCreationOptions.LongRunning,
+					TaskScheduler.Default
+				)
+				.ConfigureAwait(false)
+		);
+
+		// Registry order, so the result does not depend on which clone finished first.
+		checkouts.AddRange(results.OfType<CodexCheckout>());
 
 		if (Path.IsPathRooted(LinkRegistrySnapshotFileName))
 			throw new InvalidOperationException($"Snapshot file name '{LinkRegistrySnapshotFileName}' must be a relative path.");
@@ -197,7 +237,7 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 			// Git command failures emit collector errors. Use a local collector so a
 			// missing clone token policy warns and skips instead of failing the job.
 			var gitCollector = new DiagnosticsCollector([]);
-			var git = new CodexGitRepository(logFactory, gitCollector, repoDir);
+			var git = _gitFactory.Create(gitCollector, repoDir);
 
 			if (assumeCloned && git.IsInitialized())
 			{
@@ -368,7 +408,7 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 		DocumentationSetDefinition docSet
 	) => CodexDocumentationSetReference.ForRepository(repoName, entry.Branch, docsPath, docSet.CodexGroup, docSet.Icon);
 
-	private static string GetGitUrl(string origin)
+	private string GetGitUrl(string origin)
 	{
 		if (
 			origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
@@ -376,9 +416,9 @@ public class CodexCloneService(ILoggerFactory logFactory, ILinkIndexReader linkI
 		)
 			return origin;
 
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
+		if (!string.IsNullOrEmpty(_environment.GetEnvironmentVariable("GITHUB_ACTIONS")))
 		{
-			var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+			var token = _environment.GetEnvironmentVariable("GITHUB_TOKEN");
 			return !string.IsNullOrEmpty(token) ? $"https://oauth2:{token}@github.com/{origin}.git" : $"https://github.com/{origin}.git";
 		}
 

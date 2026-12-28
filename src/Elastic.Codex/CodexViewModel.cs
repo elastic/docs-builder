@@ -10,6 +10,7 @@ using Elastic.Documentation.Navigation;
 using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Site;
 using Elastic.Documentation.Site.FileProviders;
+using Elastic.Documentation.Site.Navigation;
 
 namespace Elastic.Codex;
 
@@ -21,7 +22,7 @@ public abstract class CodexViewModel(CodexRenderContext context)
 	/// <summary>
 	/// Pre-rendered navigation HTML.
 	/// </summary>
-	public string NavigationHtml { get; } = context.NavigationHtml;
+	public SidebarHtml NavigationHtml { get; } = context.NavigationHtml;
 
 	/// <summary>
 	/// Static file content hash provider for cache busting.

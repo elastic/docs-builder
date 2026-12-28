@@ -30,12 +30,13 @@ internal sealed class IndexCommand(
 	/// Does not write HTML to disk. Requires a running cluster and valid credentials.
 	/// </para>
 	/// </remarks>
+	/// <param name="path">-p, Documentation root. Defaults to the repository root when run from it or from one folder below, otherwise to the current folder.</param>
 	[RequiresAuth]
 	[CommandName("index")]
 	public async Task<int> Index(
 		GlobalCliOptions _,
 		[AsParameters] ElasticsearchIndexOptions es,
-		string? path = null,
+		[Hidden(Schema = true)] string? path = null,
 		CancellationToken ct = default
 	)
 	{

@@ -10,6 +10,8 @@
     <ProjectReference Include="..\..\src\tooling\docs-builder\docs-builder.csproj" ReferenceOutputAssembly="false" />
     <!-- The CLI tests run docs-journeys as a process. -->
     <ProjectReference Include="..\..\src\tooling\docs-journeys\docs-journeys.csproj" ReferenceOutputAssembly="false" />
+    <!-- The fake-* targets serve a generated world with docs-fake. -->
+    <ProjectReference Include="..\..\src\tooling\docs-fake\docs-fake.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

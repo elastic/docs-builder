@@ -126,11 +126,12 @@ public class FileFilterLoader(IFileSystem fileSystem)
 		Cancel ctx
 	)
 	{
-		var lines = await ReadListLinesAsync(collector, listFilePath, ctx);
-		if (lines == null)
+		var read = (await ReadListLinesAsync(listFilePath, ctx)).Report(collector);
+		// Unreadable: the empty file is reported, and the filter is invalid.
+		if (read is not Loaded<string[]> loaded)
 			return false;
 
-		foreach (var line in lines)
+		foreach (var line in loaded.Value)
 		{
 			if (!ValidatePathListLine(collector, listFilePath, line))
 				return false;
@@ -154,11 +155,12 @@ public class FileFilterLoader(IFileSystem fileSystem)
 	/// </summary>
 	private async Task<bool> ReadPathListNamesAsync(IDiagnosticsCollector collector, string listFilePath, List<string> names, Cancel ctx)
 	{
-		var lines = await ReadListLinesAsync(collector, listFilePath, ctx);
-		if (lines == null)
+		var read = (await ReadListLinesAsync(listFilePath, ctx)).Report(collector);
+		// Unreadable: the empty file is reported, and the filter is invalid.
+		if (read is not Loaded<string[]> loaded)
 			return false;
 
-		foreach (var line in lines)
+		foreach (var line in loaded.Value)
 		{
 			if (!ValidatePathListLine(collector, listFilePath, line))
 				return false;
@@ -170,7 +172,8 @@ public class FileFilterLoader(IFileSystem fileSystem)
 		return true;
 	}
 
-	private async Task<string[]?> ReadListLinesAsync(IDiagnosticsCollector collector, string listFilePath, Cancel ctx)
+	/// <summary>The non-blank lines of a path list file. A file without any is <see cref="Unreadable{T}"/>, with the error that says so.</summary>
+	private async Task<LoadResult<string[]>> ReadListLinesAsync(string listFilePath, Cancel ctx)
 	{
 		var content = await fileSystem.File.ReadAllTextAsync(listFilePath, ctx);
 		var lines = content
@@ -179,12 +182,11 @@ public class FileFilterLoader(IFileSystem fileSystem)
 			.ToArray();
 
 		if (lines.Length == 0)
-		{
-			collector.EmitError(listFilePath, "Path list file is empty");
-			return null;
-		}
+			return new Unreadable<string[]>([
+				new Diagnostic { Severity = Severity.Error, File = listFilePath, Message = "Path list file is empty" }
+			]);
 
-		return lines;
+		return new Loaded<string[]>(lines, []);
 	}
 
 	private bool ValidatePathListLine(IDiagnosticsCollector collector, string listFilePath, string line)

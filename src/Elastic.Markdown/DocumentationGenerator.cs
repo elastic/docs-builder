@@ -182,7 +182,9 @@ public partial class DocumentationGenerator
 			return result;
 
 		_logger.LogInformation($"Generating links.json");
-		var writeToDisk = Context.AvailableExporters.Contains(Exporter.LinkMetadata);
+		// An assembler build puts every docset in one output folder, so each would overwrite the last one's links.json.
+		// The link index is fed by the isolated builds of the repositories.
+		var writeToDisk = Context.AvailableExporters.Contains(Exporter.LinkMetadata) && Context.BuildType != BuildType.Assembler;
 		var linkReference = await GenerateLinkReference(writeToDisk, ctx);
 
 		return result with { Redirects = linkReference.Redirects ?? [] };
@@ -319,6 +321,12 @@ public partial class DocumentationGenerator
 		if (Context.SkipStaticAssetExtraction)
 		{
 			_logger.LogDebug("Skipping static asset extraction (SkipStaticAssetExtraction)");
+			return;
+		}
+
+		if (Context.StaticAssetExtraction is { } claim && !claim.TryClaim())
+		{
+			_logger.LogDebug("Skipping static asset extraction (another documentation set of the build copies them)");
 			return;
 		}
 
@@ -486,7 +494,7 @@ public partial class DocumentationGenerator
 		if (generationState == null)
 			return CompilationMode.Full;
 
-		if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")))
+		if (!string.IsNullOrEmpty(Context.Environment.GetEnvironmentVariable("CI")))
 			return CompilationMode.Full;
 
 		if (Context.Force)
@@ -549,10 +557,11 @@ public partial class DocumentationGenerator
 		var state = DocumentationSet.CreateLinkReference();
 		if (writeToDisk)
 		{
-			if (!file.Directory!.Exists)
-				file.Directory.Create();
+			var directory = file.Directory!.FullName;
+			if (!_writeFileSystem.Directory.Exists(directory))
+				_ = _writeFileSystem.Directory.CreateDirectory(directory);
 			var bytes = JsonSerializer.SerializeToUtf8Bytes(state, SourceGenerationContext.Default.LinkManifest);
-			await DocumentationSet.OutputDirectory.FileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
+			await _writeFileSystem.File.WriteAllBytesAsync(file.FullName, bytes, ctx);
 		}
 		return state;
 	}

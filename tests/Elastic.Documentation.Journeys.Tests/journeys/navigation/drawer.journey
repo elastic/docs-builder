@@ -1,0 +1,14 @@
+# On a phone the sidebar is a drawer: it opens from the menu button and closes once a page is chosen.
+# It needs the new design, so a site with NAVIGATION_PREVIEW off lists it as skipped.
+# @tags navigation
+# @requires navigation-preview
+# @requires build-type:isolated
+set viewport 390 844
+open /syntax/tabs
+wait --load networkidle
+expect unchecked "#pages-nav-hamburger"
+click "label.layout__menu-button"
+expect checked "#pages-nav-hamburger"
+find role link click --name Admonitions --exact
+wait --url **/syntax/admonitions*
+expect unchecked "#pages-nav-hamburger"

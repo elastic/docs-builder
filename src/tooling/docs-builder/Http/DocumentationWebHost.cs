@@ -10,6 +10,7 @@ using Nullean.ScopedFileSystem;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Documentation.Builder.Diagnostics.LiveMode;
 using Elastic.Documentation;
 using Elastic.Documentation.Diagnostics;
@@ -23,6 +24,7 @@ using Elastic.Documentation.Configuration;
 using Elastic.Documentation.FileSystems;
 using Elastic.Documentation.ServiceDefaults;
 using Elastic.Documentation.Site.FileProviders;
+using Elastic.Documentation.Site.Hosting;
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.IO;
 using Elastic.ApiExplorer.StyleGuide;
@@ -43,7 +45,7 @@ namespace Documentation.Builder.Http;
 /// <summary>
 /// Hosts the documentation web server for local development with live reload support.
 /// </summary>
-public class DocumentationWebHost
+public partial class DocumentationWebHost
 {
 	private readonly WebApplication _webApplication;
 
@@ -192,7 +194,7 @@ public class DocumentationWebHost
 
 		_ = _webApplication.UseRouting();
 
-		MapStyleGuide();
+		_webApplication.MapStyleGuide(Context, html => LiveReloadHtml(html));
 
 		_ = _webApplication.MapGet(
 			"/",
@@ -267,10 +269,32 @@ public class DocumentationWebHost
 			(string path, InMemoryBuildState buildState, ReloadableGeneratorState holder) => ServePagefindFile(path, buildState, holder)
 		);
 
+		// The rows of a large sidebar, which the navigation preview writes once per section instead of into every page.
+		_ = _webApplication.MapGet(
+			"/_nav/{name}",
+			(string name, InMemoryBuildState buildState, ReloadableGeneratorState holder) => ServeSidebarTree(name, buildState, holder)
+		);
+
 		_ = _webApplication.MapGet(
 			"{**slug}",
 			(string slug, ReloadableGeneratorState holder, Cancel ctx) => ServeDocumentationFile(holder, slug, _writeFileSystem, ctx)
 		);
+	}
+
+	[GeneratedRegex(@"^[0-9a-f]{24}\.html$", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	private static partial Regex SidebarTreeName();
+
+	private static IResult ServeSidebarTree(string name, InMemoryBuildState buildState, ReloadableGeneratorState holder)
+	{
+		var writeFs = buildState.WriteFileSystem;
+		if (writeFs is null || !SidebarTreeName().IsMatch(name))
+			return Results.NotFound();
+
+		var outputDir = holder.Generator.DocumentationSet.Context.OutputDirectory.FullName;
+		var filePath = Path.Combine(outputDir, "_nav", name);
+		return writeFs.File.Exists(filePath)
+			? Results.Text(writeFs.File.ReadAllText(filePath), "text/html; charset=utf-8")
+			: Results.NotFound();
 	}
 
 	private static IResult ServePagefindFile(string path, InMemoryBuildState buildState, ReloadableGeneratorState holder)
@@ -470,56 +494,9 @@ public class DocumentationWebHost
 		}
 	}
 
-	// The living design-system guide. It renders the same Razor components as the site, so it is a dev-server route regardless of feature flags.
-	private void MapStyleGuide()
-	{
-		MarkdownComponentSections.Register();
-		var hashes = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(Context));
-
-		string StaticUrl(string path) => hashes.GetUrl(path, string.Empty);
-
-		async Task<IResult> Serve(string? page, Cancel ctx)
-		{
-			var html = await StyleGuideCatalog.RenderAsync(page, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		}
-
-		_ = _webApplication.MapGet($"{LayoutSamples.Route}/{{name}}", async (string name, Cancel ctx) =>
-		{
-			var html = await LayoutSamples.RenderAsync(name, StaticUrl, ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		});
-
-		_ = _webApplication.MapGet($"{StyleGuideCatalog.Route}/download.zip", async (Cancel ctx) =>
-		{
-			var provider = new EmbeddedOrPhysicalFileProvider(Context);
-			var zip = await StyleGuideExport.BuildZipAsync(
-				provider,
-				async id => await StyleGuidePreviews.RenderAsync(id, Context, ctx) ?? await CodexStyleGuidePreviews.RenderAsync(
-					id,
-					Context,
-					provider,
-					ctx
-				) ?? await ApiStyleGuidePreviews.RenderAsync(id, Context, provider, ctx),
-				ctx
-			);
-			return Results.File(zip, "application/zip", "style-guide.zip");
-		});
-		_ = _webApplication.MapGet($"{StyleGuidePreviewCatalog.Route}/{{id}}", async (string id, Cancel ctx) =>
-		{
-			var provider = new EmbeddedOrPhysicalFileProvider(Context);
-			var html = await StyleGuidePreviews.RenderAsync(id, Context, ctx)
-				?? await CodexStyleGuidePreviews.RenderAsync(id, Context, provider, ctx)
-				?? await ApiStyleGuidePreviews.RenderAsync(id, Context, provider, ctx);
-			return html is null ? Results.NotFound() : LiveReloadHtml(html);
-		});
-		_ = _webApplication.MapGet(StyleGuideCatalog.Route, (Cancel ctx) => Serve(null, ctx));
-		_ = _webApplication.MapGet($"{StyleGuideCatalog.Route}/{{**page}}", (string? page, Cancel ctx) => Serve(page, ctx));
-	}
-
 	internal static IResult LiveReloadHtml(string content, Encoding? encoding = null, int? statusCode = null)
 	{
-		if (LiveReloadConfiguration.Current.LiveReloadEnabled)
+		if (LiveReloadConfiguration.Current is { LiveReloadEnabled: true })
 		{
 			var scriptUrl = LiveReloadConfiguration.Current.LiveReloadScriptUrl;
 			content +=

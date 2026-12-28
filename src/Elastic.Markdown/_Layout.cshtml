@@ -183,6 +183,9 @@
 	case MarkdownPageLayout.FullSearch:
 		await RenderPartialAsync(_FullSearch.Create(Model));
 		break;
+	case MarkdownPageLayout.Directory when Model.Features.NavigationPreviewEnabled:
+		await RenderPartialAsync(_DesignSystemDirectoryPage.Create(Model));
+		break;
 	case MarkdownPageLayout.Hub:
 		await RenderHub();
 		break;

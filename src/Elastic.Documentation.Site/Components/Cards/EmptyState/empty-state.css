@@ -35,5 +35,5 @@
 	font-family: var(--font-display);
 	font-size: var(--text-xs);
 	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	text-transform: var(--label-transform, uppercase);
 }

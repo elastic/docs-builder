@@ -1,0 +1,102 @@
+<div class="field">
+	<label class="field__label">size</label>
+	<div class="select">
+		<select class="input select__control">
+			<option value="Small" selected="">Small</option>
+			<option value="Medium">Medium</option>
+			<option value="Large">Large</option>
+			<option value="ExtraLarge">ExtraLarge</option>
+		</select>
+		<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+			<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
+		</svg>
+	</div>
+</div>
+<div class="field">
+	<label class="field__label">seed</label>
+	<input class="input" type="number" value="2">
+</div>
+<div class="field">
+	<label class="field__label">links</label>
+	<div class="select">
+		<select class="input select__control">
+			<option value="Mesh" selected="">Mesh</option>
+			<option value="Chain">Chain</option>
+			<option value="Hub">Hub</option>
+			<option value="Clusters">Clusters</option>
+			<option value="Islands">Islands</option>
+		</select>
+		<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+			<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
+		</svg>
+	</div>
+</div>
+<div class="field">
+	<label class="field__label">navigation</label>
+	<div class="select">
+		<select class="input select__control">
+			<option value="Nested" selected="">Nested</option>
+			<option value="Flat">Flat</option>
+			<option value="Wide">Wide</option>
+			<option value="Foldered">Foldered</option>
+			<option value="Deep">Deep</option>
+			<option value="Realistic">Realistic</option>
+		</select>
+		<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+			<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
+		</svg>
+	</div>
+</div>
+<div class="field">
+	<label class="field__label">broken</label>
+	<div class="select">
+		<select class="input select__control">
+			<option value="None" selected="">None</option>
+			<option value="DanglingCrossLink">DanglingCrossLink</option>
+			<option value="MissingAnchor">MissingAnchor</option>
+			<option value="BadRedirect">BadRedirect</option>
+		</select>
+		<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+			<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
+		</svg>
+	</div>
+</div>
+<div class="field">
+	<label class="field__label">syntax</label>
+	<div class="select">
+		<select class="input select__control">
+			<option value="None">None</option>
+			<option value="Some" selected="">Some</option>
+			<option value="All">All</option>
+		</select>
+		<svg class="icon icon--sm" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+			<path fill-rule="evenodd" d="m8 10.293 5.646-5.647.708.708L8 11.707 1.646 5.354l.708-.708L8 10.293Z" clip-rule="evenodd"></path>
+		</svg>
+	</div>
+</div>
+<label class="switch">
+	<input class="switch__input" type="checkbox" role="switch">
+	<span class="switch__track" aria-hidden="true"></span>
+	<span class="switch__label">versioned</span>
+</label>
+<label class="switch">
+	<input class="switch__input" type="checkbox" role="switch">
+	<span class="switch__track" aria-hidden="true"></span>
+	<span class="switch__label">hubs and redirects</span>
+</label>
+<label class="switch">
+	<input class="switch__input" type="checkbox" role="switch">
+	<span class="switch__track" aria-hidden="true"></span>
+	<span class="switch__label">random versions</span>
+</label>
+<label class="switch">
+	<input class="switch__input" type="checkbox" role="switch" checked="">
+	<span class="switch__track" aria-hidden="true"></span>
+	<span class="switch__label">OpenAPI</span>
+</label>
+<label class="switch">
+	<input class="switch__input" type="checkbox" role="switch">
+	<span class="switch__track" aria-hidden="true"></span>
+	<span class="switch__label">navigation preview</span>
+</label>
+<button class="btn btn--primary" type="submit">Rebuild</button>

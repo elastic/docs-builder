@@ -341,3 +341,148 @@ public class StorybookPositionalArgumentWarningTests() : StorybookRegistryTest(
 			.Should()
 			.MatchInlineSnapshot("warning {repo}/docs/index.md:3 storybook directive ignores positional arguments. Use properties instead.");
 }
+
+[InheritsTests]
+public class StorybookUnparsableRegistryTests() : DirectiveTest<StorybookBlock>(
+	"""
+:::{storybook}
+:id: kibana:shared_ux:ai-components-aibutton--default
+:::
+"""
+)
+{
+	protected override void AddToFileSystem(MockFileSystem fileSystem) =>
+		fileSystem.AddFile("docs/docs_registry.json", new MockFileData("{ not json"));
+
+	protected override string? GetDocsetExtraYaml() => """
+storybook:
+  registry: docs_registry.json
+""";
+
+	[Test]
+	public void EmitsParseError() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText(firstLineOnly: true)
+			.Should()
+			.MatchInlineSnapshot("error {repo}/docs/index.md:3 storybook registry could not be parsed: docs_registry.json");
+}
+
+[InheritsTests]
+public class StorybookEmptyRegistryTests() : DirectiveTest<StorybookBlock>(
+	"""
+:::{storybook}
+:id: kibana:shared_ux:ai-components-aibutton--default
+:::
+"""
+)
+{
+	protected override void AddToFileSystem(MockFileSystem fileSystem) =>
+		fileSystem.AddFile("docs/docs_registry.json", new MockFileData("""{ "schemaVersion": 1, "stories": {} }"""));
+
+	protected override string? GetDocsetExtraYaml() => """
+storybook:
+  registry: docs_registry.json
+""";
+
+	[Test]
+	public void EmitsEmptyError() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error {repo}/docs/index.md:3 storybook registry is empty: docs_registry.json");
+}
+
+[InheritsTests]
+public class StorybookUnsupportedSchemaRegistryTests() : DirectiveTest<StorybookBlock>(
+	"""
+:::{storybook}
+:id: kibana:shared_ux:ai-components-aibutton--default
+:::
+"""
+)
+{
+	protected override void AddToFileSystem(MockFileSystem fileSystem) =>
+		fileSystem.AddFile(
+			"docs/docs_registry.json",
+			new MockFileData(
+				"""{ "schemaVersion": 2, "stories": { "kibana:shared_ux:ai-components-aibutton--default": { "docsId": "x" } } }"""
+			)
+		);
+
+	protected override string? GetDocsetExtraYaml() => """
+storybook:
+  registry: docs_registry.json
+""";
+
+	[Test]
+	public void EmitsSchemaVersionError() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText()
+			.Should()
+			.MatchInlineSnapshot("error {repo}/docs/index.md:3 storybook registry schemaVersion '2' is not supported. Expected '1'.");
+}
+
+[InheritsTests]
+public class StorybookEnvironmentRegistryFallbackTests() : StorybookRegistryTest(
+	"""
+:::{storybook}
+:id: kibana:shared_ux:ai-components-aibutton--default
+:::
+"""
+)
+{
+	protected override IEnvironmentVariables? GetEnvironment() =>
+		new TestEnvironmentVariables { ["KIBANA_STORYBOOK_REGISTRY"] = "missing_registry.json" };
+
+	protected override string? GetDocsetExtraYaml() => """
+storybook:
+  registry: ${KIBANA_STORYBOOK_REGISTRY:-docs_registry.json}
+""";
+
+	[Test]
+	public void WarnsAndUsesTheCommittedDefault()
+	{
+		Block!.StoryId.Should().Be("ai-components-aibutton--default");
+		Collector
+			.Diagnostics
+			.ToSnapshotText(firstLineOnly: true)
+			.Should()
+			.MatchInlineSnapshot(
+				"warning {repo}/docs/index.md:3 storybook registry 'missing_registry.json' could not be read; falling back to the committed default 'docs_registry.json'."
+			);
+	}
+}
+
+[InheritsTests]
+public class StorybookEnvironmentRegistryFallbackAlsoUnreadableTests() : DirectiveTest<StorybookBlock>(
+	"""
+:::{storybook}
+:id: kibana:shared_ux:ai-components-aibutton--default
+:::
+"""
+)
+{
+	protected override IEnvironmentVariables? GetEnvironment() =>
+		new TestEnvironmentVariables { ["KIBANA_STORYBOOK_REGISTRY"] = "missing_registry.json" };
+
+	protected override string? GetDocsetExtraYaml() => """
+storybook:
+  registry: ${KIBANA_STORYBOOK_REGISTRY:-also_missing.json}
+""";
+
+	[Test]
+	public void WarnsThenEmitsError() =>
+		Collector
+			.Diagnostics
+			.ToSnapshotText(firstLineOnly: true)
+			.Should()
+			.MatchInlineSnapshot(
+				"""
+		warning {repo}/docs/index.md:3 storybook registry 'missing_registry.json' could not be read; falling back to the committed default 'also_missing.json'.
+		error {repo}/docs/index.md:3 storybook registry could not be read: also_missing.json
+		"""
+			);
+}

@@ -1,0 +1,72 @@
+@inherits RazorSlice<Elastic.Documentation.Site.Components.Navigation.IdentityMenu.IdentityMenuModel>
+@* Which thing this is and which version of it, as one control: the mark, the name, a chip and a menu to change either. The menu is a popover
+   placed by floating.ts. A model with nothing to choose renders the heading alone. *@
+<div class="identity-menu@(Model.HasMenu ? "" : " identity-menu--static")">
+	@if (Model.HasMenu)
+	{
+		<button type="button" class="identity-menu__trigger" popovertarget="@Model.Id" aria-label="@Model.TriggerLabel">
+			@if (Model.IconSvg is not null)
+			{
+				<span class="identity-menu__mark" aria-hidden="true">@(new HtmlString(Model.IconSvg))</span>
+			}
+			<span class="identity-menu__title">@Model.Title</span>
+			@if (Model.Chip is not null)
+			{
+				<span class="identity-menu__chip">@Model.Chip</span>
+			}
+			@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "sortable", Size = IconSize.Small }))
+		</button>
+		<div id="@Model.Id" class="identity-menu__list" popover data-placement="bottom-start" aria-label="@Model.Title">
+			@for (var g = 0; g < Model.Groups.Count; g++)
+			{
+				var group = Model.Groups[g];
+				if (g > 0)
+				{
+					<div class="identity-menu__separator" role="separator"></div>
+				}
+				<div role="group" aria-label="@group.Title"@(group.Id is null ? HtmlString.Empty : new HtmlString($" id=\"{group.Id}\""))>
+					@if (group.Title is not null)
+					{
+						<div class="identity-menu__group">@group.Title</div>
+					}
+					@foreach (var item in group.Items)
+					{
+						<a class="identity-menu__item" href="@item.Url"@(item.Selected ? new HtmlString(" aria-current=\"true\"") : HtmlString.Empty)>
+							@if (item.IconSvg is not null)
+							{
+								<span class="identity-menu__mark identity-menu__mark--sm" aria-hidden="true">@(new HtmlString(item.IconSvg))</span>
+							}
+							<span class="identity-menu__label">@item.Label</span>
+							@if (item.Selected)
+							{
+								@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "check", Size = IconSize.Small }))
+							}
+						</a>
+					}
+				</div>
+			}
+			@if (Model.Footer is { } footer)
+			{
+				<div class="identity-menu__separator" role="separator"></div>
+				<a class="identity-menu__item" href="@footer.Url">
+					<span class="identity-menu__mark identity-menu__mark--sm identity-menu__mark--muted" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "grid", Size = IconSize.Small }))</span>
+					<span class="identity-menu__label">@footer.Label</span>
+				</a>
+			}
+		</div>
+	}
+	else
+	{
+		<div class="identity-menu__trigger">
+			@if (Model.IconSvg is not null)
+			{
+				<span class="identity-menu__mark" aria-hidden="true">@(new HtmlString(Model.IconSvg))</span>
+			}
+			<span class="identity-menu__title">@Model.Title</span>
+			@if (Model.Chip is not null)
+			{
+				<span class="identity-menu__chip">@Model.Chip</span>
+			}
+		</div>
+	}
+</div>

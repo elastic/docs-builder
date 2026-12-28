@@ -28,16 +28,25 @@ public sealed class OpenApiReader : IOpenApiSpecificationReader
 
 	private static bool IsJsonFileName(string specFileName) => System.IO.Path.GetExtension(specFileName).ToLowerInvariant() is ".json";
 
-	public async Task<OpenApiDocument?> ReadAsync(IFileInfo openApiSpecification, IDiagnosticsCollector? collector = null)
+	/// <summary>
+	/// <see cref="Missing"/> when the file does not exist; <see cref="Unreadable{T}"/> when its name is not a supported spec file name or
+	/// the spec could not be parsed (see the stream overload).
+	/// </summary>
+	public async Task<ReadResult<OpenApiDocument>> ReadAsync(IFileInfo openApiSpecification, IDiagnosticsCollector? collector = null)
 	{
 		if (!openApiSpecification.Exists)
-			return null;
+			return new Missing();
 
 		if (!SupportsSpecFileName(openApiSpecification.Name))
-			return null;
+			return new Unreadable<OpenApiDocument>([]);
 
 		await using var fs = openApiSpecification.OpenRead();
-		return await ReadAsync(fs, openApiSpecification.Name, collector);
+		return await ReadAsync(fs, openApiSpecification.Name, collector) switch
+		{
+			Loaded<OpenApiDocument> loaded => loaded,
+			Unreadable<OpenApiDocument> unreadable => unreadable,
+			_ => throw new InvalidOperationException("LoadResult has no value")
+		};
 	}
 
 	/// <summary>
@@ -49,11 +58,15 @@ public sealed class OpenApiReader : IOpenApiSpecificationReader
 	/// by SharpYaml and re-serialized to JSON because Microsoft.OpenApi accepts JSON only.
 	/// Microsoft.OpenApi auto-detects the spec version from the root <c>openapi</c> / <c>swagger</c>
 	/// property, so both OpenAPI 3.x and Swagger 2.0 documents are supported.
+	/// <para>
+	/// <see cref="Unreadable{T}"/> when the file name is not a supported spec file name or Microsoft.OpenApi produced no document. Its findings are
+	/// empty: the parse errors are written to <paramref name="collector"/> directly, as they always were.
+	/// </para>
 	/// </remarks>
-	public async Task<OpenApiDocument?> ReadAsync(Stream stream, string specFileName, IDiagnosticsCollector? collector = null)
+	public async Task<LoadResult<OpenApiDocument>> ReadAsync(Stream stream, string specFileName, IDiagnosticsCollector? collector = null)
 	{
 		if (!SupportsSpecFileName(specFileName))
-			return null;
+			return new Unreadable<OpenApiDocument>([]);
 
 		var settings = new OpenApiReaderSettings { LeaveStreamOpen = false, RuleSet = ValidationRuleSet.GetEmptyRuleSet() };
 
@@ -94,7 +107,7 @@ public sealed class OpenApiReader : IOpenApiSpecificationReader
 			}
 		}
 
-		return result.Document;
+		return result.Document is { } document ? new Loaded<OpenApiDocument>(document, []) : new Unreadable<OpenApiDocument>([]);
 	}
 
 	// Microsoft.OpenApi builds Swagger 2.0 server URLs from host + schemes. Without schemes it assigns
