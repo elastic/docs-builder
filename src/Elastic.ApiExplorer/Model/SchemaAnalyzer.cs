@@ -37,6 +37,10 @@ public class SchemaAnalyzer(
 	// What a schema classifies as depends on the page only through which type page it is on, so the pages that are not
 	// type pages share one map and a type page keeps its own. The same schemas are asked about thousands of times a page.
 	[field: AllowNull, MaybeNull]
+	private ConcurrentDictionary<IOpenApiSchema, (UnionKeyword Keyword, List<UnionOption> Options)?> ListedUnions =>
+		currentPageSchemaId is null ? _analysis.ListedUnions : field ??= new(ReferenceEqualityComparer.Instance);
+
+	[field: AllowNull, MaybeNull]
 	private ConcurrentDictionary<IOpenApiSchema, TypeInfo> TypeInfos =>
 		currentPageSchemaId is null ? _analysis.TypeInfos : field ??= new(ReferenceEqualityComparer.Instance);
 
@@ -198,6 +202,18 @@ public class SchemaAnalyzer(
 	/// or none of its options lists fields.
 	/// </summary>
 	public (UnionKeyword Keyword, List<UnionOption> Options)? GetListedUnion(IOpenApiSchema? schema)
+	{
+		if (schema is null)
+			return ComputeListedUnion(schema);
+		if (ListedUnions.TryGetValue(schema, out var cached))
+			return cached;
+
+		var union = ComputeListedUnion(schema);
+		ListedUnions[schema] = union;
+		return union;
+	}
+
+	private (UnionKeyword Keyword, List<UnionOption> Options)? ComputeListedUnion(IOpenApiSchema? schema)
 	{
 		var target = ResolveSchema(schema) ?? schema;
 		if (target is null)
