@@ -69,57 +69,80 @@ public class CodexCloneService(
 		var json = await context.ReadFileSystem.File.ReadAllTextAsync(snapshotFilePath, ctx);
 		var linkRegistry = LinkLoader.ReadRegistry(json, snapshotFilePath);
 
-		var checkouts = new List<CodexCheckout>();
-		foreach (var subDir in checkoutDir.GetDirectories())
+		// Finding the docset and reading HEAD is a directory walk and a git process per repository: do them together,
+		// on dedicated threads like CloneAll, and keep the directory order.
+		var subDirs = checkoutDir.GetDirectories();
+		var results = new CodexCheckout?[subDirs.Length];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, subDirs.Length),
+			new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentClones, CancellationToken = ctx },
+			async (index, c) => results[index] = await Task
+				.Factory
+				.StartNew(
+					() => DiscoverCheckout(context, loggerFactory, linkRegistry, subDirs[index]),
+					c,
+					TaskCreationOptions.LongRunning,
+					TaskScheduler.Default
+				)
+				.ConfigureAwait(false)
+		);
+
+		return new CodexCloneResult([.. results.OfType<CodexCheckout>()], linkRegistry);
+	}
+
+	private static CodexCheckout? DiscoverCheckout(
+		CodexContext context,
+		ILoggerFactory loggerFactory,
+		LinkRegistry linkRegistry,
+		IDirectoryInfo subDir
+	)
+	{
+		var logger = loggerFactory.CreateLogger<CodexCloneService>();
+		var gitDir = Path.Join(subDir.FullName, ".git");
+		if (!context.ReadFileSystem.Directory.Exists(gitDir))
+			return null;
+
+		var repoName = subDir.Name;
+		if (!linkRegistry.Repositories.TryGetValue(repoName, out var branches) || branches.Count == 0)
+			return null;
+
+		var entry = branches.Values.MaxBy(e => e.UpdatedAt);
+		if (entry == null)
+			return null;
+
+		var docsetFile = FindDocsetFile(context.ReadFileSystem, subDir, context.EnvironmentName);
+		if (docsetFile == null)
+			return null;
+
+		var docSet = DocumentationSetLoader.LoadMetadata(docsetFile);
+		var docsDirectory = docsetFile.Directory!;
+		var docsPath = Path.GetRelativePath(subDir.FullName, docsDirectory.FullName);
+		var docsPathForRef = string.IsNullOrEmpty(docsPath) || docsPath == "." ? "." : docsPath.Replace('\\', '/');
+		WarnIfRegistryMismatch(context, repoName, docSet, docsPathForRef);
+
+		string currentCommit;
+		try
 		{
-			var gitDir = Path.Join(subDir.FullName, ".git");
-			if (!context.ReadFileSystem.Directory.Exists(gitDir))
-				continue;
-
-			var repoName = subDir.Name;
-			if (!linkRegistry.Repositories.TryGetValue(repoName, out var branches) || branches.Count == 0)
-				continue;
-
-			var entry = branches.Values.MaxBy(e => e.UpdatedAt);
-			if (entry == null)
-				continue;
-
-			var docsetFile = FindDocsetFile(context.ReadFileSystem, subDir, context.EnvironmentName);
-			if (docsetFile == null)
-				continue;
-
-			var docSet = DocumentationSetLoader.LoadMetadata(docsetFile);
-			var docsDirectory = docsetFile.Directory!;
-			var docsPath = Path.GetRelativePath(subDir.FullName, docsDirectory.FullName);
-			var docsPathForRef = string.IsNullOrEmpty(docsPath) || docsPath == "." ? "." : docsPath.Replace('\\', '/');
-			WarnIfRegistryMismatch(context, repoName, docSet, docsPathForRef);
-
-			string currentCommit;
-			try
+			var git = new CodexGitRepository(loggerFactory, context.Collector, subDir);
+			if (!git.HasHead())
 			{
-				var git = new CodexGitRepository(loggerFactory, context.Collector, subDir);
-				if (!git.HasHead())
-				{
-					logger.LogWarning("Could not read commit for {Name}; skipping", repoName);
-					continue;
-				}
-				currentCommit = git.GetCurrentCommit();
+				logger.LogWarning("Could not read commit for {Name}; skipping", repoName);
+				return null;
 			}
-			catch (OperationCanceledException)
-			{
-				throw;
-			}
-			catch (Exception ex) when (ex is IOException or InvalidOperationException)
-			{
-				logger.LogWarning(ex, "Could not read commit for {Name}; skipping", repoName);
-				continue;
-			}
-
-			var docSetRef = CreateDocumentationSetReference(repoName, entry, docsPathForRef, docSet);
-			checkouts.Add(new CodexCheckout(docSetRef, subDir, docsDirectory, docsetFile, currentCommit));
+			currentCommit = git.GetCurrentCommit();
+		}
+		catch (OperationCanceledException)
+		{
+			throw;
+		}
+		catch (Exception ex) when (ex is IOException or InvalidOperationException)
+		{
+			logger.LogWarning(ex, "Could not read commit for {Name}; skipping", repoName);
+			return null;
 		}
 
-		return new CodexCloneResult(checkouts, linkRegistry);
+		var docSetRef = CreateDocumentationSetReference(repoName, entry, docsPathForRef, docSet);
+		return new CodexCheckout(docSetRef, subDir, docsDirectory, docsetFile, currentCommit);
 	}
 
 	/// <summary>
