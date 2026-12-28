@@ -96,7 +96,8 @@
 	   ones. Row and column share the same highlight color so they read as
 	   one crosshair rather than a faint row plus a visible column. The
 	   column is lit by an oversized pseudo-element clipped by
-	   overflow:hidden on the table. */
+	   overflow:clip on the table, which (unlike hidden) is no scroll container,
+	   so the sticky header row of the fullscreen view still sticks. */
 	.table-matrix {
 		--crosshair-tint: color-mix(
 			in srgb,
@@ -110,7 +111,7 @@
 		);
 
 		table {
-			overflow: hidden;
+			overflow: clip;
 		}
 
 		th,
