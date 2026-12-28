@@ -33,7 +33,7 @@ public enum RailFindKind
 /// <param name="Title">The level's name.</param>
 /// <param name="Url">Where the row leads: up to that level.</param>
 /// <param name="Icon">An icon name from the icon set.</param>
-public sealed record RailHeadLevel(string Title, string Url, string Icon = SectionIdentity.NeutralIcon);
+public sealed record RailHeadLevel(string Title, string Url, string Icon = SectionIdentity.NeutralIcon, string? IconSvg = null);
 
 public sealed record RailHeadFind(RailFindKind Kind, string Placeholder, string Label)
 {

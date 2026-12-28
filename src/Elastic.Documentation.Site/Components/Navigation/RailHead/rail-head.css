@@ -55,12 +55,6 @@
 		color var(--duration-fast) var(--ease-standard);
 }
 
-.rail-head__level:not(:last-child) {
-	border-bottom: var(--border-width) solid var(--color-border-strong);
-	border-end-start-radius: 0;
-	border-end-end-radius: 0;
-}
-
 .rail-head__level:hover {
 	background: var(--color-accent-surface);
 	color: var(--color-accent);
@@ -81,6 +75,11 @@
 .rail-head__level-icon {
 	display: inline-flex;
 	flex: none;
+}
+
+.rail-head__level-icon svg {
+	width: 1rem;
+	height: 1rem;
 }
 
 .rail-head__level-name {

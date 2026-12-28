@@ -21,7 +21,17 @@ public static class RailHeads
 		var title = nav.TreeHeading ?? nav.CurrentTopLevelNavigationTitle;
 		return new RailHeadModel
 		{
-			Levels = [.. nav.BackLinks.Select(b => new RailHeadLevel(b.Title, b.Url, SectionIdentity.IconFor(b.Title)))],
+			Levels =
+			[
+				.. nav.BackLinks.Select(
+					b => new RailHeadLevel(
+						b.Title,
+						b.Url,
+						SectionIdentity.IconFor(b.Title),
+						SectionIdentity.TryIconFor(b.Title) is null ? ProductIcons.ForTitle(b.Title) : null
+					)
+				)
+			],
 			Title = title,
 			Url = titled ? TitleUrl(nav) : nav.CurrentTopLevelUrl,
 			Icon = SectionIdentity.TryIconFor(title),

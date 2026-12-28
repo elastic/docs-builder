@@ -10,7 +10,16 @@
 			{
 				<a class="rail-head__level" href="@level.Url">
 					@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_left", Size = IconSize.Small }))
-					<span class="rail-head__level-icon" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = level.Icon, Size = IconSize.Small }))</span>
+					<span class="rail-head__level-icon" aria-hidden="true">
+						@if (level.IconSvg is { } levelSvg)
+						{
+							@(new HtmlString(levelSvg))
+						}
+						else
+						{
+							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = level.Icon, Size = IconSize.Small }))
+						}
+					</span>
 					<span class="rail-head__level-name">@level.Title</span>
 				</a>
 			}
