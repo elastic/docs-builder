@@ -9,6 +9,7 @@ export interface FinderResult {
     title: string
     parents: Array<{ url: string; title: string }>
     routes?: Array<{ path: string; methods: string[] }>
+    deprecated?: boolean
 }
 
 const debounceMs = 200
@@ -170,6 +171,10 @@ class Finder {
                 item.querySelector<HTMLElement>('[data-finder-title]')!,
                 result.title
             )
+            if (result.deprecated)
+                item.querySelector<HTMLElement>(
+                    '[data-finder-deprecated]'
+                )?.removeAttribute('hidden')
             const route = result.routes?.[0]
             if (route) {
                 const holder = item.querySelector<HTMLElement>(

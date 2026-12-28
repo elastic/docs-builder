@@ -85,9 +85,24 @@ public static class RailHeadExamples
 
 	public static RailHeadModel MenuOpen { get; } = SectionWithVersion with { Id = "rail-head-open", Open = true };
 
+	/// <summary>The current major's versions are listed; every older major is one row that opens its versions, and the one holding the selected version is open.</summary>
+	public static RailHeadModel VersionFolds { get; } = SectionWithVersion with
+	{
+		Id = "rail-head-folds",
+		Open = true,
+		Groups =
+		[
+			new("Version", [new("9.1", "#", Selected: true), new("9.0", "#"), new("All versions", "#")])
+			{
+				Folds = [new("8.x", [new("8.19", "#"), new("8.18", "#")]), new("7.x", [new("7.17", "#")])]
+			},
+			Sections("Troubleshoot")
+		]
+	};
+
 	public static ComponentSection Heads { get; } = new(
 		"Rail head",
-		"The top of the left rail, the same on every page. The levels above the current section are flat rows on one edge, each leading up to its level. The current section is the one highlighted row: an edge and a wash in its section tone, its icon, its title and a small button that opens the versions and the sibling sections. Then one find field, and the tree.",
+		"The top of the left rail, the same on every page. The levels above the current section are flat rows on one edge, each leading up to its level. The current section is one row with nothing around it at rest: its icon when it has one, the version as a small line over the title, and a chevron. With a menu the whole row is the button that opens the versions (older majors fold behind a row each) and the sibling sections. Then one find field, and the tree.",
 		"rail-head",
 		[
 			ComponentExample.Of("Section with a version", _RailHead.Create, SectionWithVersion),
@@ -95,7 +110,8 @@ public static class RailHeadExamples
 			ComponentExample.Of("Plain section", _RailHead.Create, Plain),
 			ComponentExample.Of("API product", _RailHead.Create, Api),
 			ComponentExample.Of("Four levels deep", _RailHead.Create, FourLevels),
-			ComponentExample.Of("Menu open", _RailHead.Create, MenuOpen)
+			ComponentExample.Of("Menu open", _RailHead.Create, MenuOpen),
+			ComponentExample.Of("Version folds", _RailHead.Create, VersionFolds)
 		]
 	);
 }

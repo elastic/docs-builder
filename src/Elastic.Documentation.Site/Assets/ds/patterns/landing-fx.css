@@ -1,0 +1,598 @@
+/*
+ * The landing pages' effects: home, a section's directory page, the Codex root and its groups, and the API catalog. All of them are
+ * on by default wherever one of those pages is open, and every one stops under reduced motion.
+ *   fluid   a moving aurora in place of the fixed wash: four blobs drift on registered properties, and a blurred ribbon turns slowly
+ *   lines   large contour lines far behind everything, drifting and swaying over minutes
+ *   icons   icons and arrows play on hover, rows pick up a tone, titles get an underline
+ *   spot    a glow that follows the pointer over cards and rows (the position comes from modules in ds/pointer-glow.ts)
+ *   glass   the header, the docs bar, cards, tiles, pills and icon tiles are frosted panes over the moving background
+ * The colours, glass and lines are roles in themes/aurora.css. The page is a landing when it holds .home (home, directory and API
+ * catalog) or .codex-landing, so a boosted navigation to or from one switches the effects on and off with no script.
+ */
+
+@property --f1x {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 12%;
+}
+
+@property --f1y {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 18%;
+}
+
+@property --f2x {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 88%;
+}
+
+@property --f2y {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 12%;
+}
+
+@property --f3x {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 58%;
+}
+
+@property --f3y {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 34%;
+}
+
+@property --f4x {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 30%;
+}
+
+@property --f4y {
+	syntax: '<percentage>';
+	inherits: false;
+	initial-value: 56%;
+}
+
+@keyframes fx-blob-1 {
+	0% {
+		--f1x: 8%;
+		--f1y: 14%;
+	}
+
+	50% {
+		--f1x: 38%;
+		--f1y: 40%;
+	}
+
+	100% {
+		--f1x: 20%;
+		--f1y: 6%;
+	}
+}
+
+@keyframes fx-blob-2 {
+	0% {
+		--f2x: 92%;
+		--f2y: 10%;
+	}
+
+	50% {
+		--f2x: 62%;
+		--f2y: 30%;
+	}
+
+	100% {
+		--f2x: 84%;
+		--f2y: 4%;
+	}
+}
+
+@keyframes fx-blob-3 {
+	0% {
+		--f3x: 58%;
+		--f3y: 34%;
+	}
+
+	50% {
+		--f3x: 30%;
+		--f3y: 18%;
+	}
+
+	100% {
+		--f3x: 72%;
+		--f3y: 46%;
+	}
+}
+
+@keyframes fx-blob-4 {
+	0% {
+		--f4x: 30%;
+		--f4y: 56%;
+	}
+
+	50% {
+		--f4x: 70%;
+		--f4y: 60%;
+	}
+
+	100% {
+		--f4x: 44%;
+		--f4y: 40%;
+	}
+}
+
+@keyframes fx-turn {
+	to {
+		rotate: 360deg;
+	}
+}
+
+@keyframes fx-drift {
+	from {
+		background-position:
+			0 0,
+			0 9rem;
+	}
+
+	to {
+		background-position:
+			-72rem 2rem,
+			107rem 6rem;
+	}
+}
+
+@keyframes fx-sway {
+	0% {
+		rotate: -2deg;
+		scale: 1.05;
+	}
+
+	100% {
+		rotate: 2deg;
+		scale: 1.12;
+	}
+}
+
+@keyframes fx-wiggle {
+	20% {
+		rotate: -12deg;
+	}
+
+	40% {
+		rotate: 10deg;
+	}
+
+	60% {
+		rotate: -6deg;
+	}
+
+	80% {
+		rotate: 3deg;
+	}
+}
+
+/* fluid: the blobs replace the fixed wash, and the ribbon sits on the root so it stays behind the wash's stacking context. */
+:root[data-family='aurora']:has(:is(.home, .codex-landing)) body::before {
+	height: 74rem;
+	background:
+		radial-gradient(
+			ellipse 55% 42% at var(--f1x) var(--f1y),
+			var(--fx-blob-1),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 45% 42% at var(--f2x) var(--f2y),
+			var(--fx-blob-2),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 38% 36% at var(--f3x) var(--f3y),
+			var(--fx-blob-3),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 34% 34% at var(--f4x) var(--f4y),
+			var(--fx-blob-4),
+			transparent 70%
+		);
+	mask-image: linear-gradient(black 45%, transparent);
+}
+
+:root[data-family='aurora']:has(:is(.home, .codex-landing))::after {
+	content: '';
+	position: fixed;
+	top: -22rem;
+	right: -18rem;
+	z-index: -1;
+	width: 62rem;
+	height: 62rem;
+	border-radius: 50%;
+	background: var(--fx-ribbon);
+	mask-image: radial-gradient(closest-side, black 25%, transparent 72%);
+	filter: blur(46px);
+	opacity: var(--fx-ribbon-opacity);
+	pointer-events: none;
+}
+
+/* lines: large and slow, far behind the glass */
+:root[data-family='aurora']:has(:is(.home, .codex-landing)) body::after {
+	content: '';
+	position: fixed;
+	inset: -6rem -10rem auto;
+	z-index: -1;
+	height: 78rem;
+	/* Two tiles of different widths: where one repeats the other is elsewhere, so the pair does not visibly repeat. */
+	background-image: var(--fx-lines), var(--fx-lines-2);
+	background-position:
+		0 0,
+		0 9rem;
+	background-repeat: repeat-x;
+	background-size:
+		72rem auto,
+		107rem auto;
+	mask-image: linear-gradient(black 20%, transparent 85%);
+	opacity: var(--fx-lines-opacity);
+	pointer-events: none;
+	transform-origin: 50% 30%;
+}
+
+/* A true black page keeps its flat black, as the wash always did. */
+:root[data-family='aurora'][data-theme='black']:has(
+		:is(.home, .codex-landing)
+	)::after,
+:root[data-family='aurora'][data-theme='black']:has(:is(.home, .codex-landing))
+	body::after {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:root[data-family='aurora'][data-motion='full']:has(
+			:is(.home, .codex-landing)
+		)
+		body::before {
+		animation:
+			fx-blob-1 19s ease-in-out infinite alternate,
+			fx-blob-2 23s ease-in-out infinite alternate,
+			fx-blob-3 29s ease-in-out infinite alternate,
+			fx-blob-4 17s ease-in-out infinite alternate;
+	}
+
+	:root[data-family='aurora'][data-motion='full']:has(
+			:is(.home, .codex-landing)
+		)::after {
+		animation: fx-turn 70s linear infinite;
+	}
+
+	:root[data-family='aurora'][data-motion='full']:has(
+			:is(.home, .codex-landing)
+		)
+		body::after {
+		animation:
+			fx-drift 140s linear infinite alternate,
+			fx-sway 60s ease-in-out infinite alternate;
+	}
+}
+
+/*
+ * glass: every surface is a pane of frosted glass over the moving background, the header and the docs bar included. The fill, the
+ * edge and the shadow are --glass-* roles, so any other page can wear them.
+ */
+:root[data-family='aurora']:has(:is(.home, .codex-landing))
+	:is(.docs-bar, .site-header, .codex-hero__bar) {
+	border-color: var(--landing-glass-line);
+	background: var(--landing-glass-fill);
+	box-shadow:
+		inset 0 -1px 0 var(--landing-glass-edge),
+		var(--landing-glass-shadow-bar);
+	-webkit-backdrop-filter: blur(22px) saturate(1.6);
+	backdrop-filter: blur(22px) saturate(1.6);
+}
+
+/* Inside that glass, controls are bare until they are hovered or open, so the bar reads as one pane. */
+:root[data-family='aurora']:has(:is(.home, .codex-landing))
+	:is(.codex-hero__bar, .site-header, .docs-bar)
+	:is(a, button, .theme-group__toggle, .theme-group__more):not(
+		:hover,
+		[aria-expanded='true']
+	) {
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
+}
+
+:root[data-family='aurora']
+	:is(
+		.home__slab,
+		.home__reference,
+		.home__promo,
+		.home__tile,
+		.home__callout,
+		.home__search,
+		.codex-card,
+		.codex-filter__box,
+		.codex-end__inner
+	) {
+	border: 1px solid var(--landing-glass-edge);
+	background: linear-gradient(
+		160deg,
+		var(--landing-glass-fill-hi),
+		var(--landing-glass-fill)
+	);
+	box-shadow:
+		inset 0 1px 0 var(--landing-glass-edge),
+		var(--landing-glass-shadow);
+	-webkit-backdrop-filter: blur(18px) saturate(1.5);
+	backdrop-filter: blur(18px) saturate(1.5);
+}
+
+:root[data-family='aurora']
+	:is(.home__tile, .codex-card, .home__promo, .home__reference):hover {
+	background: linear-gradient(
+		160deg,
+		var(--landing-glass-fill-hi),
+		var(--landing-glass-fill-hi)
+	);
+}
+
+:root[data-family='aurora']
+	:is(.home__pills > *, .codex-filter__chip, .home__quick > *) {
+	border: 1px solid var(--landing-glass-edge);
+	background: var(--landing-glass-fill);
+	box-shadow: inset 0 1px 0 var(--landing-glass-edge);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+:root[data-family='aurora'] :is(.home__row, .home__rows) {
+	border-color: var(--landing-glass-line);
+}
+
+:root[data-family='aurora'] .home__row:is(:hover, :focus-visible) {
+	border-radius: 14px;
+	background: var(--landing-glass-fill);
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+}
+
+:root[data-family='aurora'] :is(.icon-box, .home__api-icon, .codex-card__icon) {
+	border: 1px solid var(--landing-glass-edge);
+	background: linear-gradient(
+		160deg,
+		var(--landing-glass-fill-hi),
+		var(--landing-glass-fill)
+	);
+	box-shadow:
+		inset 0 1px 0 var(--landing-glass-edge),
+		var(--landing-glass-shadow-icon);
+}
+
+/* A group's title sits on the page without a tint, so it reads as part of it and not as a band across it. */
+:root[data-family='aurora'] .codex-group__title {
+	background: transparent;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+/*
+ * icons: each row, tile and card takes a tone from a small cycle of section tones. On hover its icon, arrow and title play: the
+ * icon lifts and wiggles, the arrow moves, the title gets an underline, and a row is washed with its tone. Colour changes stay under
+ * reduced motion; movement is only for no-preference.
+ */
+:root[data-family='aurora']
+	:is(.home__row, .home__tile, .codex-card, .home__promo, .home__reference) {
+	--row-tone: var(--color-accent);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(
+		6n + 1
+	),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n + 1) > .home__tile {
+	--row-tone: var(--fx-tone-1);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(
+		6n + 2
+	),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n + 2) > .home__tile {
+	--row-tone: var(--fx-tone-2);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(
+		6n + 3
+	),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n + 3) > .home__tile {
+	--row-tone: var(--fx-tone-3);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(
+		6n + 4
+	),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n + 4) > .home__tile {
+	--row-tone: var(--fx-tone-4);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(
+		6n + 5
+	),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n + 5) > .home__tile {
+	--row-tone: var(--fx-tone-5);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__reference, .home__promo, .codex-card):nth-child(6n),
+:root[data-family='aurora'] .home__tiles > :nth-child(6n) > .home__tile {
+	--row-tone: var(--fx-tone-6);
+}
+
+:root[data-family='aurora'] .home__row {
+	position: relative;
+	isolation: isolate;
+}
+
+:root[data-family='aurora'] .home__row::before {
+	content: '';
+	position: absolute;
+	inset: 0 -1rem;
+	z-index: -1;
+	border-radius: 14px;
+	background: linear-gradient(
+		90deg,
+		color-mix(in oklab, var(--row-tone) 11%, transparent),
+		transparent 72%
+	);
+	opacity: 0;
+	transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+:root[data-family='aurora'] .home__row:is(:hover, :focus-visible)::before {
+	opacity: 1;
+}
+
+:root[data-family='aurora'] :is(.icon-box, .home__api-icon, .codex-card__icon) {
+	transition:
+		background var(--duration-base) var(--ease-standard),
+		box-shadow var(--duration-base) var(--ease-standard),
+		color var(--duration-base) var(--ease-standard);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__tile, .codex-card, .home__promo):is(
+		:hover,
+		:focus-visible
+	)
+	:is(.icon-box, .home__api-icon, .codex-card__icon) {
+	background: color-mix(in oklab, var(--row-tone) 13%, var(--color-surface));
+	box-shadow:
+		0 0 0 6px color-mix(in oklab, var(--row-tone) 12%, transparent),
+		0 10px 22px -8px var(--row-tone);
+	color: var(--row-tone);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .home__tile, .codex-card):is(:hover, :focus-visible)
+	:is(.codex-card__go, .home__tile-go),
+:root[data-family='aurora']
+	.home__row:is(:hover, :focus-visible)
+	> svg:last-child {
+	color: var(--row-tone);
+}
+
+:root[data-family='aurora'] :is(.home__row strong, .codex-card__title) {
+	background: linear-gradient(var(--row-tone), var(--row-tone)) 0 100% / 0 2px
+		no-repeat;
+	transition: background-size var(--duration-slow) var(--ease-standard);
+}
+
+:root[data-family='aurora']
+	:is(.home__row, .codex-card):is(:hover, :focus-visible)
+	:is(strong, .codex-card__title) {
+	background-size: 100% 2px;
+}
+
+:root[data-family='aurora']
+	:is(.home__tile, .codex-card, .home__promo, .home__reference):hover {
+	border-color: color-mix(in oklab, var(--row-tone) 55%, transparent);
+	box-shadow: 0 18px 34px -18px
+		color-mix(in oklab, var(--row-tone) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:root[data-family='aurora'][data-motion='full']
+		:is(
+			.home__row,
+			.home__tile,
+			.codex-card,
+			.home__promo,
+			.home__reference
+		) {
+		transition:
+			translate var(--duration-slow) var(--ease-spring),
+			background var(--duration-fast) var(--ease-standard),
+			box-shadow var(--duration-base) var(--ease-standard),
+			border-color var(--duration-base) var(--ease-standard);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.icon-box, .home__api-icon, .codex-card__icon) {
+		transition:
+			transform var(--duration-slow) var(--ease-spring),
+			background var(--duration-base) var(--ease-standard),
+			box-shadow var(--duration-base) var(--ease-standard),
+			color var(--duration-base) var(--ease-standard);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.home__row, .home__tile, .codex-card, .home__promo):is(
+			:hover,
+			:focus-visible
+		)
+		:is(.icon-box, .home__api-icon, .codex-card__icon) {
+		transform: translateY(-2px) scale(1.14);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.home__row, .home__tile, .codex-card):is(:hover, :focus-visible)
+		:is(.icon-box, .home__api-icon, .codex-card__icon)
+		svg {
+		animation: fx-wiggle 0.7s ease-in-out;
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.codex-card__go, .home__tile-go),
+	:root[data-family='aurora'][data-motion='full']
+		.home__row
+		> svg:last-child {
+		transition:
+			translate var(--duration-slow) var(--ease-spring),
+			color var(--duration-base) var(--ease-standard),
+			opacity var(--duration-fast) var(--ease-standard);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.home__row, .home__tile, .codex-card):is(:hover, :focus-visible)
+		:is(.codex-card__go, .home__tile-go),
+	:root[data-family='aurora'][data-motion='full']
+		.home__row:is(:hover, :focus-visible)
+		> svg:last-child {
+		translate: 6px 0;
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(.home__tile, .codex-card, .home__promo, .home__reference):hover {
+		translate: 0 -3px;
+	}
+}
+
+/* spot: a glow under the pointer. --mx and --my are set by ds/pointer-glow.ts on the element that carries data-glow. */
+:root[data-family='aurora'] [data-glow] {
+	position: relative;
+}
+
+:root[data-family='aurora'] [data-glow]::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: radial-gradient(
+		280px circle at var(--mx, 50%) var(--my, 50%),
+		color-mix(in oklab, var(--color-accent) 17%, transparent),
+		transparent 70%
+	);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+:root[data-family='aurora'] [data-glow]:hover::after {
+	opacity: 1;
+}

@@ -134,8 +134,32 @@ public class RailHeadRenderingTests
 
 		head.Chip.Should().Be("9.0");
 		head.Groups.Select(g => g.Title).Should().Equal("Version", RailHeads.SiblingsTitle);
-		head.Groups[0].Items.Select(i => i.Label).Should().Equal("9.0", "8.19", "All versions");
+		head.Groups[0].Items.Select(i => i.Label).Should().Equal("9.0", "All versions");
+		head.Groups[0].Folds.Select(f => (f.Label, f.Items.Count)).Should().Equal(("8.x", 1));
 		head.Groups[1].Items.Select(i => (i.Label, i.Selected)).Should().Equal(("Guides", false), ("Reference", true));
+	}
+
+	[Test]
+	public void WithVersions_FoldsOlderMajorsAndOpensTheOneHoldingTheCurrentVersion()
+	{
+		var versions = new LinkMenuModel
+		{
+			Id = "v",
+			Label = "Version",
+			Current = "8.18",
+			Items =
+			[
+				new LinkMenuItem("9.1", "/91"),
+				new LinkMenuItem("8.19", "/819"),
+				new LinkMenuItem("8.18", "/818", true),
+				new LinkMenuItem("7.17", "/717")
+			]
+		};
+
+		var group = RailHeadExamples.Plain.WithVersions(versions).Groups[0];
+
+		group.Items.Select(i => i.Label).Should().Equal("9.1");
+		group.Folds.Select(f => (f.Label, f.Open)).Should().Equal(("8.x", true), ("7.x", false));
 	}
 
 	[Test]

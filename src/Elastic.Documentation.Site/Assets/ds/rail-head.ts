@@ -5,7 +5,9 @@ const TRIGGER = '[data-rail-trigger]'
 const MENU = '[data-rail-menu]'
 
 function itemsOf(menu: HTMLElement): HTMLAnchorElement[] {
-    return Array.from(menu.querySelectorAll<HTMLAnchorElement>('a[href]'))
+    return Array.from(
+        menu.querySelectorAll<HTMLAnchorElement>('a[href]')
+    ).filter((a) => !a.closest('details:not([open])'))
 }
 
 function isOpen(menu: HTMLElement): boolean {

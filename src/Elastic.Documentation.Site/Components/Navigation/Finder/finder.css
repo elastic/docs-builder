@@ -182,3 +182,19 @@
 	color: var(--color-text-muted);
 	font-size: var(--text-xs);
 }
+
+/* A deprecated API operation says so beside its title. */
+.finder__deprecated {
+	align-self: start;
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-pill);
+	background: var(--color-warning-surface);
+	color: var(--color-text);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	line-height: 1.5;
+}
+
+.finder__deprecated[hidden] {
+	display: none;
+}

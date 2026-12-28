@@ -94,6 +94,12 @@ public sealed record RailHeadModel
 
 	public string TriggerLabel => Chip is null ? $"{Title} menu" : $"{Title}, {Chip}. Change version or section";
 
+	private static int? MajorOf(string label)
+	{
+		var dot = label.IndexOf('.', StringComparison.Ordinal);
+		return dot > 0 && int.TryParse(label.AsSpan(0, dot), out var major) ? major : null;
+	}
+
 	/// <summary>Adds the site's sections to the menu, unless it already lists them. The sections of an assembled site live in the top navigation, not in the tree.</summary>
 	public RailHeadModel WithSections(IReadOnlyList<IdentityMenuItem> sections) =>
 		sections.Count < 2 || Groups.Any(g => g.Title == RailHeads.SiblingsTitle)
@@ -106,10 +112,19 @@ public sealed record RailHeadModel
 		if (versions is null || versions.Items.Count == 0)
 			return this;
 
-		var items = versions.Items.Select(v => new IdentityMenuItem(v.Title, v.Url, v.Active)).ToList();
+		var all = versions.Items.Select(v => new IdentityMenuItem(v.Title, v.Url, v.Active)).ToList();
+		var topMajor = all.Max(v => MajorOf(v.Label));
+		var items = all.Where(v => MajorOf(v.Label) is null || MajorOf(v.Label) == topMajor).ToList();
 		if (versions.Footer is { } footer)
 			items.Add(new IdentityMenuItem(footer.Title, footer.Url));
-		var group = new IdentityMenuGroup(versions.Label, items);
+		// The current major stays in the list; every older major is one row that opens its versions.
+		var folds = all
+			.Where(v => MajorOf(v.Label) is { } major && major != topMajor)
+			.GroupBy(v => MajorOf(v.Label)!.Value)
+			.OrderByDescending(g => g.Key)
+			.Select(g => new IdentityMenuFold($"{g.Key}.x", [.. g]))
+			.ToList();
+		var group = new IdentityMenuGroup(versions.Label, items) { Folds = folds };
 		return this with { Chip = versions.TriggerText, Groups = [group, .. Groups] };
 	}
 }

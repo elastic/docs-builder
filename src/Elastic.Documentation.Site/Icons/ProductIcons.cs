@@ -142,5 +142,14 @@ public static class ProductIcons
 		return Aliases.TryGetValue(key, out var canonical) && Icons.TryGetValue(canonical, out svg) ? svg : null;
 	}
 
+	/// <summary>The mark for a section named like a product ("Kibana", "Elastic Stack"), for pages that do not name their product in frontmatter.</summary>
+	public static string? ForTitle(string? title)
+	{
+		if (string.IsNullOrWhiteSpace(title))
+			return null;
+		var slug = title.Trim().ToLowerInvariant().Replace(' ', '-');
+		return Get(slug) ?? (slug.StartsWith("elastic-", StringComparison.Ordinal) ? Get(slug["elastic-".Length..]) : null);
+	}
+
 	public static string Initials(string? key) => string.IsNullOrWhiteSpace(key) ? "?" : char.ToUpperInvariant(key[0]).ToString();
 }

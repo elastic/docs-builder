@@ -4,6 +4,7 @@
 
 using Elastic.Documentation.Configuration.Toc;
 using Elastic.Documentation.Site.Components.Navigation.IdentityMenu;
+using Elastic.Documentation.Site.Icons;
 using Elastic.Documentation.Site.Navigation;
 
 namespace Elastic.Documentation.Site.Components.Navigation.RailHead;
@@ -24,6 +25,8 @@ public static class RailHeads
 			Title = title,
 			Url = titled ? TitleUrl(nav) : nav.CurrentTopLevelUrl,
 			Icon = SectionIdentity.TryIconFor(title),
+			// A section named like a product shows the product's mark, as its tile on the directory page does.
+			IconSvg = SectionIdentity.TryIconFor(title) is null ? ProductIcons.ForTitle(title) : null,
 			// An island keeps the colour of the section it sits in, so a reader sees which part of the docs they are in.
 			Tone = SectionIdentity.ToneFor(nav.CurrentTopLevelNavigationTitle),
 			Groups = Siblings(nav),
@@ -31,10 +34,7 @@ public static class RailHeads
 		};
 	}
 
-	/// <summary>
-	/// The page a titled tree's heading leads to: the index its Overview row stands for. The tree leaves that row out, because the
-	/// heading is its link, so this and <c>_NavSide</c> must agree.
-	/// </summary>
+	/// <summary>The page a titled tree's heading leads to when the head has no menu to be a button: the index its Overview row also leads to.</summary>
 	public static string? TitleUrl(NavigationRenderModel nav)
 	{
 		if (nav.TreeHeading is null)

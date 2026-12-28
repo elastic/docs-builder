@@ -278,6 +278,7 @@ public static class StyleGuideTokens
 		new("--fx-ribbon", "The slowly turning ribbon behind the aurora"),
 		new("--fx-ribbon-opacity", "How strongly the ribbon shows"),
 		new("--fx-lines", "Large contour lines far behind everything"),
+		new("--fx-lines-2", "A second, wider tile of lines drifting at its own pace, so the pair does not visibly repeat"),
 		new("--fx-lines-opacity", "How strongly the lines show, lighter on a light page"),
 		new("--fx-tone-1", "Section tone, blue", true),
 		new("--fx-tone-2", "Section tone, teal", true),

@@ -103,6 +103,27 @@
 							}
 						</a>
 					}
+					@foreach (var fold in group.Folds)
+					{
+						<details class="rail-head__fold"@(fold.Open ? new HtmlString(" open") : HtmlString.Empty)>
+							<summary class="rail-head__item rail-head__fold-summary">
+								<span class="rail-head__item-label">@fold.Label</span>
+								@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "chevron_single_down", Size = IconSize.Small }))
+							</summary>
+							<div class="rail-head__fold-items">
+								@foreach (var item in fold.Items)
+								{
+									<a class="rail-head__item" href="@item.Url"@(item.Selected ? new HtmlString(" aria-current=\"true\"") : HtmlString.Empty)>
+										<span class="rail-head__item-label">@item.Label</span>
+										@if (item.Selected)
+										{
+											@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "check", Size = IconSize.Small }))
+										}
+									</a>
+								}
+							</div>
+						</details>
+					}
 				</div>
 			}
 		</div>

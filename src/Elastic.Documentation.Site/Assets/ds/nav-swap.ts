@@ -70,6 +70,24 @@ function responseText(detail: BeforeSwapDetail): string {
 }
 
 let retargeted = false
+let incomingHead: Element | null = null
+
+// The head of the rail is the page's own: its version chip and menu come from the page's versioning, which differs between pages of
+// one section. The sidebar stays, so the row and the menu are replaced by the response's; the find field and the levels stay.
+export function syncRailHead(live: ParentNode, incoming: ParentNode | null) {
+    if (!incoming) return
+    const keep = live.querySelector('.rail-head__current')
+    const fresh = incoming.querySelector('.rail-head__current')
+    if (keep && fresh) keep.replaceWith(fresh.cloneNode(true))
+    const menu = live.querySelector('.rail-head__menu')
+    const freshMenu = incoming.querySelector('.rail-head__menu')
+    if (menu && freshMenu) menu.replaceWith(freshMenu.cloneNode(true))
+    else if (menu) menu.remove()
+    else if (freshMenu)
+        live.querySelector('.rail-head__current')?.after(
+            freshMenu.cloneNode(true)
+        )
+}
 
 function onBeforeSwap(event: Event) {
     retargeted = false
@@ -93,6 +111,9 @@ function onBeforeSwap(event: Event) {
     detail.target = target
     detail.selectOverride = `#${plan.id}`
     retargeted = true
+    incomingHead = new DOMParser()
+        .parseFromString(html, 'text/html')
+        .querySelector('#pages-nav .rail-head')
 }
 
 // The sidebar stayed, so its current mark moves here. The drawer a phone opened from the rail closes on navigation, as it
@@ -100,6 +121,9 @@ function onBeforeSwap(event: Event) {
 function onAfterSettle() {
     if (!retargeted) return
     retargeted = false
+    const head = document.querySelector('#pages-nav .rail-head')
+    if (head) syncRailHead(head, incomingHead)
+    incomingHead = null
     document
         .querySelectorAll<HTMLElement>('#pages-nav [data-nav-side]')
         .forEach(refreshNav)

@@ -9,7 +9,7 @@
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	gap: var(--space-3);
+	gap: var(--space-2);
 	font-family: var(--font-body);
 }
 
@@ -43,7 +43,7 @@
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	height: 2.125rem;
+	height: 1.75rem;
 	padding: 0 var(--space-2);
 	border-radius: var(--radius-md);
 	color: var(--color-text-muted);
@@ -56,8 +56,7 @@
 }
 
 .rail-head__level:not(:last-child) {
-	border-bottom: var(--border-width) solid
-		color-mix(in oklab, var(--color-border) 55%, transparent);
+	border-bottom: var(--border-width) solid var(--color-border-strong);
 	border-end-start-radius: 0;
 	border-end-end-radius: 0;
 }
@@ -97,8 +96,8 @@
 	align-items: center;
 	gap: var(--space-3);
 	width: 100%;
-	min-height: 3rem;
-	padding: var(--space-2);
+	min-height: 2.5rem;
+	padding: var(--space-1) var(--space-2);
 	border: 0;
 	border-radius: var(--radius-lg);
 	background: transparent;
@@ -125,7 +124,7 @@ button.rail-head__current[aria-expanded='true'] {
 
 /* The version: a small caps line over the title. */
 .rail-head__chip {
-	margin-bottom: var(--space-1);
+	margin-bottom: 0.125rem;
 	color: var(--color-text-muted);
 	font-family: var(--font-mono);
 	font-size: var(--text-xs);
@@ -150,16 +149,20 @@ button.rail-head__current[aria-expanded='true'] .rail-head__chevron {
 /* A hairline between the head and the find field. */
 .rail-head__rule {
 	height: var(--border-width);
-	background: color-mix(in oklab, var(--color-border) 70%, transparent);
+	background: color-mix(
+		in oklab,
+		var(--color-border-strong) 60%,
+		transparent
+	);
 }
 
 .rail-head__tile {
 	display: grid;
 	flex: none;
 	place-items: center;
-	width: 2rem;
-	height: 2rem;
-	border-radius: var(--radius-lg);
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-md);
 	background: linear-gradient(
 		160deg,
 		color-mix(in oklab, var(--rail-tone) 88%, var(--color-surface)),
@@ -305,4 +308,23 @@ a.rail-head__title:hover {
 .rail-head__menu--open {
 	position: static;
 	width: auto;
+}
+
+/* An older major: one row that opens its versions in place. */
+.rail-head__fold-summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.rail-head__fold-summary::-webkit-details-marker {
+	display: none;
+}
+
+.rail-head__fold[open] > .rail-head__fold-summary > .icon {
+	rotate: 180deg;
+}
+
+.rail-head__fold-items {
+	display: grid;
+	padding-inline-start: var(--space-3);
 }

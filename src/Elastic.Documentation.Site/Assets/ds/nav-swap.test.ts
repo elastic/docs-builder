@@ -1,4 +1,10 @@
-import { initNavSwap, layoutKind, navSurfaceKey, planSwap } from './nav-swap'
+import {
+    initNavSwap,
+    layoutKind,
+    navSurfaceKey,
+    planSwap,
+    syncRailHead,
+} from './nav-swap'
 
 const page = (
     kind: string,
@@ -195,5 +201,36 @@ describe('initNavSwap', () => {
         )
         expect(document.getElementById('pages-nav')).toBe(nav)
         expect(toggle.checked).toBe(false)
+    })
+})
+
+describe('syncRailHead', () => {
+    const head = (chip: string, menu: string) => {
+        const root = document.createElement('div')
+        root.innerHTML = `<div class="rail-head"><button class="rail-head__current"><span class="rail-head__chip">${chip}</span></button>${menu}<div class="finder" id="keep"></div></div>`
+        return root.firstElementChild as HTMLElement
+    }
+
+    it("replaces the row and the menu with the response's and keeps the find field", () => {
+        const live = head('9.0', '<div class="rail-head__menu">old</div>')
+        const keep = live.querySelector('#keep')
+        syncRailHead(
+            live,
+            head('8.19', '<div class="rail-head__menu">new</div>')
+        )
+        expect(live.querySelector('.rail-head__chip')!.textContent).toBe('8.19')
+        expect(live.querySelector('.rail-head__menu')!.textContent).toBe('new')
+        expect(live.querySelector('#keep')).toBe(keep)
+    })
+
+    it('removes a menu the next page does not have and adds one it does', () => {
+        const live = head('9.0', '<div class="rail-head__menu">old</div>')
+        syncRailHead(live, head('9.0', ''))
+        expect(live.querySelector('.rail-head__menu')).toBeNull()
+        syncRailHead(
+            live,
+            head('9.0', '<div class="rail-head__menu">back</div>')
+        )
+        expect(live.querySelector('.rail-head__menu')!.textContent).toBe('back')
     })
 })
