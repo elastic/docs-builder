@@ -59,4 +59,31 @@ public class SchemaAnalysisCacheTests
 		second.Should().BeSameAs(first);
 		first.Should().Equal("child");
 	}
+
+	[Test]
+	public async Task GetTypeInfo_AnalyzersSharingACache_ClassifyTheSchemaOnce()
+	{
+		var document = await TestSpecs.LoadSpecAsync(Spec);
+		var cache = new SchemaAnalysisCache();
+		var child = document.Components!.Schemas!["Child"];
+
+		var first = new SchemaAnalyzer(document, analysisCache: cache).GetTypeInfo(child);
+		var second = new SchemaAnalyzer(document, analysisCache: cache).GetTypeInfo(child);
+
+		second.Should().BeSameAs(first);
+	}
+
+	[Test]
+	public async Task GetTypeInfo_AnalyzerOfATypePage_DoesNotShareWhatItClassified()
+	{
+		var document = await TestSpecs.LoadSpecAsync(Spec);
+		var cache = new SchemaAnalysisCache();
+		var child = document.Components!.Schemas!["Child"];
+
+		var onTypePage = new SchemaAnalyzer(document, "Child", analysisCache: cache).GetTypeInfo(child);
+		var elsewhere = new SchemaAnalyzer(document, analysisCache: cache).GetTypeInfo(child);
+
+		elsewhere.Should().NotBeSameAs(onTypePage);
+		cache.TypeInfos.Should().ContainSingle();
+	}
 }
