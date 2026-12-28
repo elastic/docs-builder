@@ -223,7 +223,7 @@ public class DiagnosticLinkInlineParser : LinkInlineParser
 	{
 		var url = link.Url;
 		if (url != null)
-			context.Build.Collector.EmitCrossLink(url);
+			context.Build.EmitCrossLink(url);
 
 		var resolution = context.CrossLinkResolver.Resolve(uri);
 		if (resolution is LinkResolutionUnavailable)

@@ -195,7 +195,7 @@ internal static class DirectiveLinkValidator
 			return original;
 		}
 
-		context.Build.Collector.EmitCrossLink(original);
+		context.Build.EmitCrossLink(original);
 		var resolution = resolver.Resolve(uri);
 		if (resolution is LinkResolutionUnavailable)
 			return original;
