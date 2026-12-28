@@ -32,6 +32,7 @@ public class CodexCloneService(
 	private readonly ICodexGitRepositoryFactory _gitFactory = gitFactory ?? new CodexGitRepositoryFactory(logFactory);
 	private readonly IEnvironmentVariables _environment = environment ?? SystemEnvironmentVariables.Instance;
 
+	private const int MaxConcurrentClones = 32;
 	private const string LinkRegistrySnapshotFileName = "link-index.snapshot.json";
 	private static readonly string[] DocsetSearchPaths = ["docs/docset.yml", "docs/_docset.yml", "docset.yml", "_docset.yml"];
 
@@ -137,20 +138,26 @@ public class CodexCloneService(
 
 		_logger.LogInformation("Cloning {Count} documentation sets to {Directory}", repoEntries.Count, checkoutDir.FullName);
 
-		await Parallel.ForEachAsync(repoEntries, new ParallelOptions
-		{
-			MaxDegreeOfParallelism = Environment.ProcessorCount,
-			CancellationToken = ctx
-		}, async (entry, c) =>
-		{
-			var checkout = CloneRepository(context, entry, fetchLatest, assumeCloned);
-			if (checkout != null)
-			{
-				lock (checkouts)
-					checkouts.Add(checkout);
-			}
-			await Task.CompletedTask;
-		});
+		// Each clone runs blocking git processes whose output readers need thread-pool threads, so running them
+		// on the pool starves it: the first batch of repos stalls ~10s while the pool slowly injects threads.
+		// Dedicated threads keep the pool free, and git is network/IO bound so more than one per core is fine.
+		var results = new CodexCheckout?[repoEntries.Count];
+		await Parallel.ForEachAsync(
+			Enumerable.Range(0, repoEntries.Count),
+			new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentClones, CancellationToken = ctx },
+			async (index, c) => results[index] = await Task
+				.Factory
+				.StartNew(
+					() => CloneRepository(context, repoEntries[index], fetchLatest, assumeCloned),
+					c,
+					TaskCreationOptions.LongRunning,
+					TaskScheduler.Default
+				)
+				.ConfigureAwait(false)
+		);
+
+		// Registry order, so the result does not depend on which clone finished first.
+		checkouts.AddRange(results.OfType<CodexCheckout>());
 
 		if (Path.IsPathRooted(LinkRegistrySnapshotFileName))
 			throw new InvalidOperationException($"Snapshot file name '{LinkRegistrySnapshotFileName}' must be a relative path.");
