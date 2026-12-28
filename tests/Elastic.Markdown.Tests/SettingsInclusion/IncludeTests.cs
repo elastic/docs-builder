@@ -144,7 +144,7 @@ groups:
 			"""
 			<h2 id="example">Example</h2>
 			<dl>
-				<dt id="xpack-legacy-example">xpack.legacy.example
+				<dt id="xpack-legacy-example"><code>xpack.legacy.example</code>
 				</dt>
 				<dd>
 					<p>Example code:</p>
@@ -326,7 +326,7 @@ groups:
 			"""
 		<h2 id="example">Example</h2>
 		<dl>
-			<dt id="ech-explicit-setting">ech.explicit.setting
+			<dt id="ech-explicit-setting"><code>ech.explicit.setting</code>
 				<span class="applies applies-inline">
 				</span>
 			</dt>
@@ -340,7 +340,7 @@ groups:
 				</p>
 				<p>ECH is explicitly listed as ga.</p>
 			</dd>
-			<dt id="no-applies-to-setting">no.applies.to.setting
+			<dt id="no-applies-to-setting"><code>no.applies.to.setting</code>
 			</dt>
 			<dd>
 				<p>No applies_to at all — universally available.</p>
@@ -551,7 +551,7 @@ groups:
 			"""
 		<h2 id="example">Example</h2>
 		<dl>
-			<dt id="xpack-sample-versioned">xpack.sample.versioned
+			<dt id="xpack-sample-versioned"><code>xpack.sample.versioned</code>
 			</dt>
 			<dd>
 				<p>Behavior depends on version:</p>
@@ -616,7 +616,7 @@ groups:
 			"""
 		<h2 id="example">Example</h2>
 		<dl>
-			<dt id="i18n-defaultlocale">i18n.defaultLocale
+			<dt id="i18n-defaultlocale"><code>i18n.defaultLocale</code>
 				<span class="applies applies-inline">
 					<applies-to-popover badge-key="Stack" badge-lifecycle-text="Planned" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned&quot;,&quot;lifecycleDescription&quot;:&quot;We plan to add this functionality in a future Elastic Stack update. Subject to changes.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
 				</span>
@@ -667,7 +667,7 @@ groups:
 			"""
 		<h2 id="example">Example</h2>
 		<dl>
-			<dt id="xpack-sample-released">xpack.sample.released
+			<dt id="xpack-sample-released"><code>xpack.sample.released</code>
 				<span class="applies applies-inline">
 					<applies-to-popover badge-key="Stack" badge-version="7.0+" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="true" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available since 7.0&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
 				</span>
@@ -726,7 +726,7 @@ groups:
 			"""
 		<h2 id="example">Example</h2>
 		<dl>
-			<dt id="xpack-sample-mixed">xpack.sample.mixed
+			<dt id="xpack-sample-mixed"><code>xpack.sample.mixed</code>
 				<span class="applies applies-inline">
 					<applies-to-popover badge-key="Stack" badge-version="7.0+" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="true" show-version="true" has-multiple-lifecycles="true" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned for deprecation&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is planned to be deprecated in a future Elastic Stack update. Subject to changes.&quot;},{&quot;text&quot;:&quot;Generally available since 7.0&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
 				</span>
