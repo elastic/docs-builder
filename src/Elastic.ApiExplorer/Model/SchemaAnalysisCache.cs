@@ -19,6 +19,9 @@ public sealed class SchemaAnalysisCache
 
 	public ConcurrentDictionary<IOpenApiSchema, IReadOnlyList<string>> EnumValues { get; } = new(ReferenceEqualityComparer.Instance);
 
+	/// <summary>Type information of schemas read from a page that is not a type page; a type page links differently, so it keeps its own.</summary>
+	public ConcurrentDictionary<IOpenApiSchema, TypeInfo> TypeInfos { get; } = new(ReferenceEqualityComparer.Instance);
+
 	public ConcurrentDictionary<IOpenApiSchema, string[]> PropertyNames { get; } = new(ReferenceEqualityComparer.Instance);
 
 	public ConcurrentDictionary<IOpenApiSchema, Dictionary<string, string>> ConstantFields { get; } = new(

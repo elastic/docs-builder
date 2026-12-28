@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using Elastic.ApiExplorer.Operations;
 using Microsoft.OpenApi;
 
@@ -32,6 +33,12 @@ public class SchemaAnalyzer(
 {
 	// Shared by the pages of one unit when supplied; otherwise this instance keeps its own, as before.
 	private readonly SchemaAnalysisCache _analysis = analysisCache ?? new();
+
+	// What a schema classifies as depends on the page only through which type page it is on, so the pages that are not
+	// type pages share one map and a type page keeps its own. The same schemas are asked about thousands of times a page.
+	[field: AllowNull, MaybeNull]
+	private ConcurrentDictionary<IOpenApiSchema, TypeInfo> TypeInfos =>
+		currentPageSchemaId is null ? _analysis.TypeInfos : field ??= new(ReferenceEqualityComparer.Instance);
 
 	// Per-unit schema resolve cache; shared (by reference) across all pages that use the same ApiRenderContext.
 	// Falls back to a fresh per-instance dict when no external cache is provided.
@@ -580,6 +587,18 @@ public class SchemaAnalyzer(
 	/// Gets comprehensive type information for a schema.
 	/// </summary>
 	public TypeInfo GetTypeInfo(IOpenApiSchema? schema)
+	{
+		if (schema is null)
+			return ComputeTypeInfo(schema);
+		if (TypeInfos.TryGetValue(schema, out var cached))
+			return cached;
+
+		var info = ComputeTypeInfo(schema);
+		TypeInfos[schema] = info;
+		return info;
+	}
+
+	private TypeInfo ComputeTypeInfo(IOpenApiSchema? schema)
 	{
 		var info = ClassifyType(schema);
 		var enumValues = GetEnumValues(schema);
