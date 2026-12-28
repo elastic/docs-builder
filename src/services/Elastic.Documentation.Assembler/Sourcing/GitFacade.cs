@@ -16,7 +16,9 @@ public interface IGitRepository
 	void GitAddOrigin(string origin);
 	bool IsInitialized();
 	bool Pull(string branch);
-	bool Fetch(string reference);
+	/// <param name="reference">The commit or branch to fetch, one commit deep.</param>
+	/// <param name="omitBlobs">Fetch trees and commits only; the files a checkout needs are fetched when it checks them out.</param>
+	bool Fetch(string reference, bool omitBlobs = false);
 	void EnableSparseCheckout(string[] folders);
 	void DisableSparseCheckout();
 	void Checkout(string reference);
@@ -93,20 +95,24 @@ public class SingleCommitOptimizedGitRepository(
 			"origin",
 			branch
 		);
-	public bool Fetch(string reference) =>
-		ExecInWithRetry(
-			EnvironmentVars,
-			_networkRetry,
-			"git",
+	public bool Fetch(string reference, bool omitBlobs = false)
+	{
+		var args = new List<string>
+		{
 			"fetch",
 			"--no-tags",
 			"--prune",
 			"--no-recurse-submodules",
 			"--depth",
-			"1",
-			"origin",
-			reference
-		);
+			"1"
+		};
+		if (omitBlobs)
+			args.Add("--filter=blob:none");
+		args.Add("origin");
+		args.Add(reference);
+		return ExecInWithRetry(EnvironmentVars, _networkRetry, "git", [.. args]);
+	}
+
 	public void EnableSparseCheckout(string[] folders) =>
 		ExecIn(EnvironmentVars, "git", ["sparse-checkout", "set", "--no-cone", .. folders]);
 

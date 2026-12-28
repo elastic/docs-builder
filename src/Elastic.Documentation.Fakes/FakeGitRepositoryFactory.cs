@@ -21,6 +21,9 @@ public sealed class FakeGitRepositoryFactory(FakeSiteContent siteContent) : IGit
 	/// <summary>The origins the repositories were given, by working directory.</summary>
 	public ConcurrentDictionary<string, string> Origins { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>Whether the last fetch of a repository, by working directory, left out the file contents.</summary>
+	public ConcurrentDictionary<string, bool> FetchedWithoutBlobs { get; } = new(StringComparer.Ordinal);
+
 	public IGitRepository Create(IDiagnosticsCollector collector, IDirectoryInfo workingDirectory, TimeSpan? cloneTimeout = null) =>
 		new FakeGitRepository(this, workingDirectory);
 
@@ -42,7 +45,11 @@ public sealed class FakeGitRepositoryFactory(FakeSiteContent siteContent) : IGit
 
 		public bool Pull(string branch) => true;
 
-		public bool Fetch(string reference) => true;
+		public bool Fetch(string reference, bool omitBlobs = false)
+		{
+			factory.FetchedWithoutBlobs[directory.FullName] = omitBlobs;
+			return true;
+		}
 
 		public void EnableSparseCheckout(string[] folders) { }
 

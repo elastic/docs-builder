@@ -88,7 +88,12 @@ public class AssemblerRepositorySourcer(
 
 		var linkRegistry = await (linkIndexReader ?? Aws3LinkIndexReader.CreateAnonymous()).GetRegistry(ctx);
 
-		await Parallel.ForEachAsync(Configuration.AvailableRepositories, new ParallelOptions
+		// Full checkouts fetch whole repositories, so they start first: queued last they would be the tail of the step.
+		var repositories = Configuration
+			.AvailableRepositories
+			.OrderBy(static r => r.Value.CheckoutStrategy == CheckoutStrategy.Full ? 0 : 1)
+			.ToList();
+		await Parallel.ForEachAsync(repositories, new ParallelOptions
 		{
 			CancellationToken = ctx,
 			MaxDegreeOfParallelism = MaxConcurrentClones
@@ -316,7 +321,9 @@ public class RepositorySourcer(
 
 	private static bool FetchAndCheckout(IGitRepository git, Repository repository, string gitRef)
 	{
-		if (!git.Fetch(gitRef))
+		// A partial checkout keeps a few folders of a repository, so it fetches no file contents up front: the checkout
+		// below fetches those of the sparse paths. A large repository is a few hundred MB of files the build never reads.
+		if (!git.Fetch(gitRef, omitBlobs: repository.CheckoutStrategy == CheckoutStrategy.Partial))
 			return false;
 		switch (repository.CheckoutStrategy)
 		{
