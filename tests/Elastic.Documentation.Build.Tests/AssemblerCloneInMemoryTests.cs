@@ -9,6 +9,7 @@ using Elastic.Documentation.Assembler.Sourcing;
 using Elastic.Documentation.Configuration.Loading;
 using Elastic.Documentation.Fakes;
 using Elastic.Documentation.FileSystems;
+using Elastic.Documentation.Publishing;
 using Elastic.Documentation.Testing.Worlds;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -65,5 +66,10 @@ public class AssemblerCloneInMemoryTests
 					.Should()
 					.BeTrue($"{repository}/{path}");
 		git.Origins.Should().NotBeEmpty();
+		cloned
+			.Checkouts
+			.Should()
+			.OnlyContain(c => git.FetchedWithoutBlobs[c.Directory.FullName] == (c.Repository.CheckoutStrategy == CheckoutStrategy.Partial));
+		cloned.Checkouts.Should().Contain(c => c.Repository.CheckoutStrategy == CheckoutStrategy.Partial);
 	}
 }
