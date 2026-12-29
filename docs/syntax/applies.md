@@ -62,6 +62,13 @@ applies_to:
 ---
 ```
 
+The page's `applies_to` is also written to the HTML `<head>`, one `<meta>` tag per key, with the value in the syntax authors write. Pages without `applies_to` get no tags.
+
+```html
+<meta name="docs:applies-to:stack" content="ga 9.1+"/>
+<meta name="docs:applies-to:serverless.elasticsearch" content="ga"/>
+```
+
 
 
 ### Section level
