@@ -223,8 +223,8 @@ public static class MarkdownCompare
 
 			::::{applies-switch}
 
-			:::{applies-item} serverless: ga
-			Content for Serverless.
+			:::{applies-item} stack: preview 9.1+
+			Content for the preview.
 			:::
 
 			:::{applies-item} stack: ga 9.0+
@@ -517,7 +517,6 @@ public static class MarkdownCompare
 
 			```{applies_to}
 			stack: ga 9.0
-			serverless: ga
 			```
 
 			A line with {applies_to}`stack: preview 9.1` inline.
