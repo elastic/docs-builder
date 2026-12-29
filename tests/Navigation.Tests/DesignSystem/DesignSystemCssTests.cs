@@ -254,6 +254,37 @@ public partial class DesignSystemCssTests
 	}
 
 	[Test]
+	[Arguments(".agent-skill,")]
+	[Arguments(".mermaid-container,")]
+	[Arguments(".image__img,")]
+	public void MarkdownPanels_TakeTheSurfaceRadius(string selector)
+	{
+		var rule = Rules()
+			.Matches(GlassCss())
+			.Select(m => m.Value)
+			.First(r => r.Contains(selector, StringComparison.Ordinal) || r.Contains(selector.TrimEnd(','), StringComparison.Ordinal));
+
+		rule.Should().Contain(
+			"border-radius: var(--surface-radius)",
+			$"{selector} is a panel, so its corners come from the surface role and not a one-off radius"
+		);
+	}
+
+	[Test]
+	[Arguments(".agent-skill-button")]
+	[Arguments(".mermaid-btn")]
+	[Arguments(".carousel__button")]
+	public void MarkdownButtons_ReadTheControlRadius(string selector)
+	{
+		var rules = Rules().Matches(GlassCss()).Select(m => m.Value).Where(r => r.Contains(selector, StringComparison.Ordinal)).ToList();
+
+		rules.Should().Contain(
+			r => r.Contains("border-radius: var(--control-radius-", StringComparison.Ordinal),
+			$"{selector} reads the control radius"
+		);
+	}
+
+	[Test]
 	public void MotionTokens_AreZeroUnderReducedMotion()
 	{
 		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "tokens", "scales.css"));

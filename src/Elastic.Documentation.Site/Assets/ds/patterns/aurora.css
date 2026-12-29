@@ -356,13 +356,20 @@
 }
 
 [data-family='aurora']
-	:is(.card, .pager__link, .empty-state--boxed, .filter-bar) {
+	:is(
+		.card,
+		.pager__link,
+		.page-card,
+		.disclosure,
+		.empty-state--boxed,
+		.filter-bar
+	) {
 	border-color: var(--surface-edge);
 	border-radius: var(--surface-radius);
 	box-shadow: var(--surface-light);
 }
 
-[data-family='aurora'] :is(.card, .pager__link) {
+[data-family='aurora'] :is(.card, .pager__link, .page-card) {
 	position: relative;
 	overflow: hidden;
 	background: var(--color-surface);
@@ -379,7 +386,7 @@
 }
 
 /* ::after on a card is free: its stretched link uses .card__link::after. */
-[data-family='aurora'] :is(.card, .pager__link)::after {
+[data-family='aurora'] :is(.card, .pager__link, .page-card)::after {
 	content: '';
 	position: absolute;
 	inset: 0;
@@ -389,12 +396,12 @@
 	transition: opacity var(--duration-base) var(--ease-standard);
 }
 
-[data-family='aurora'] :is(.card, .pager__link):hover {
+[data-family='aurora'] :is(.card, .pager__link, .page-card, .disclosure):hover {
 	border-color: var(--surface-hover-edge);
 	box-shadow: var(--surface-light), var(--surface-lift);
 }
 
-[data-family='aurora'] :is(.card, .pager__link):hover::after {
+[data-family='aurora'] :is(.card, .pager__link, .page-card):hover::after {
 	opacity: 1;
 }
 
