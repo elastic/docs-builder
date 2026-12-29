@@ -305,6 +305,8 @@ public static class InMemoryAssemblerSite
 				ctx
 			);
 		_ = await service.BuildAll(collector, options, buildFileSystem, ctx);
+		// a build that stops at its first errors returns before it stops the collector: what was emitted is still in the channel
+		await collector.StopAsync(ctx);
 
 		var outputFileSystem = readBack ?? fileSystem;
 		var files = !outputFileSystem.Directory.Exists(outputRoot)
