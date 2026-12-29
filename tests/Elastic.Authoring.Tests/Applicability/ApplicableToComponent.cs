@@ -401,6 +401,8 @@ public class ServerlessIndividualProjects : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--beta applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Serverless Observability</span>
@@ -422,6 +424,8 @@ public class ServerlessIndividualProjects : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--preview applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Serverless Security</span>
@@ -697,6 +701,8 @@ public class ApmAgentsFutureVersions : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--beta applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">APM Agent Java</span>
@@ -721,6 +727,8 @@ public class ApmAgentsFutureVersions : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--preview applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">APM Agent Python</span>
@@ -790,6 +798,8 @@ public class EdotAgentsFutureVersions : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--beta applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">EDOT Java</span>
@@ -814,6 +824,8 @@ public class EdotAgentsFutureVersions : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--preview applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">EDOT Python</span>
@@ -1159,6 +1171,8 @@ public class ComplexMixedScenario : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--preview applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Serverless Observability</span>
@@ -1180,6 +1194,8 @@ public class ComplexMixedScenario : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Stack</span>
@@ -1205,6 +1221,8 @@ public class ComplexMixedScenario : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--beta applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECK</span>
@@ -1229,6 +1247,8 @@ public class ComplexMixedScenario : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECE</span>
@@ -1253,6 +1273,8 @@ public class ComplexMixedScenario : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">APM Agent .NET</span>
@@ -1277,6 +1299,8 @@ public class ComplexMixedScenario : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--beta applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">APM Agent Java</span>
@@ -1347,6 +1371,8 @@ public class StackAndEceFutureVersions : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECE</span>
@@ -1458,6 +1484,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 						<p class="applies-popover__info">Serverless interfaces and procedures might differ from classic Elastic Stack deployments.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Stack</span>
@@ -1483,6 +1511,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECH</span>
@@ -1504,6 +1534,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECK</span>
@@ -1528,6 +1560,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECE</span>
@@ -1552,6 +1586,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">Self-managed</span>
@@ -1576,6 +1612,8 @@ public class AllProductsFutureVersionCoverage : MarkdownTest
 							for changes.</p>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product"></span>
@@ -2426,6 +2464,8 @@ public class CloudAndEceApplicability : MarkdownTest
 						</ul>
 					</div>
 				</div>
+				<span class="sr-only">,
+				</span>
 				<div class="applies-popover" data-applies-popover="">
 					<button type="button" class="applies-badge applies-badge--ga applies-badge--block applies-popover__trigger" tabindex="0" data-applies-trigger="">
 						<span class="applies-badge__product">ECE</span>

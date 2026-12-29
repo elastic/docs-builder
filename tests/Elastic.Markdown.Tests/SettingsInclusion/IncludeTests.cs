@@ -351,6 +351,8 @@ groups:
 									</span>
 								</span>
 							</span>
+							<span class="sr-only">,
+							</span>
 							<span class="applies-popover applies-popover--inline" data-applies-popover="">
 								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
 									<span class="applies-badge__product">Self-managed</span>
@@ -817,6 +819,8 @@ groups:
 									</span>
 								</span>
 							</span>
+							<span class="sr-only">,
+							</span>
 							<span class="applies-popover applies-popover--inline" data-applies-popover="">
 								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
 									<span class="applies-badge__product">Self-managed</span>
@@ -939,6 +943,8 @@ groups:
 										</span>
 									</span>
 								</span>
+							</span>
+							<span class="sr-only">,
 							</span>
 							<span class="applies-popover applies-popover--inline" data-applies-popover="">
 								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
