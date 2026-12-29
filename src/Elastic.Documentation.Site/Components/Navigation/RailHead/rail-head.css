@@ -148,9 +148,11 @@ button.rail-head__current[aria-expanded='true'] .rail-head__chevron {
 /* A hairline between the head and the find field. */
 .rail-head__rule {
 	height: var(--border-width);
-	background: color-mix(
-		in oklab,
-		var(--color-border-strong) 60%,
+	background: linear-gradient(
+		90deg,
+		transparent,
+		var(--surface-edge, var(--color-border)) 12%,
+		var(--surface-edge, var(--color-border)) 88%,
 		transparent
 	);
 }

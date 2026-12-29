@@ -51,14 +51,13 @@ public static class DirectoryEntries
 	public static string? ApiUrl(TopNavRenderModel? topNav) =>
 		topNav?.Items.OfType<TopNavLinkItem>().FirstOrDefault(link => link.Title == "APIs")?.Url;
 
-	/// <summary>The sections under a tile. Nested islands are the products and areas a reader looks for, so they replace plain folders when there are any.</summary>
+	/// <summary>The sections under a tile. Nested islands are the products and areas a reader looks for, so they come first and the other sections follow them.</summary>
 	private static IReadOnlyList<DirectoryChild> ChildrenOf(INavigationItem item)
 	{
 		if (item is not INodeNavigationItem<INavigationModel, INavigationItem> node)
 			return [];
 		var visible = node.NavigationItems.Where(child => !child.Hidden && child.Url != node.Url).ToList();
-		var islands = visible.Where(child => child.IsIsland).ToList();
-		return [.. (islands.Count > 0 ? islands : visible).Select(child => new DirectoryChild(child.NavigationTitle, child.Url))];
+		return [.. visible.OrderBy(child => child.IsIsland ? 0 : 1).Select(child => new DirectoryChild(child.NavigationTitle, child.Url))];
 	}
 
 	private static string? DescriptionOf(INavigationItem item) => item switch

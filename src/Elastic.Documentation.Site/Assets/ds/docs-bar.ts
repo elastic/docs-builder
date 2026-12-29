@@ -29,6 +29,31 @@ function moveCurrentMark(next: ParentNode) {
     })
 }
 
+// One glass pill glides under the current tab. It is the list's ::before, placed by these properties, so the tabs keep their markup. In the
+// sheet the tabs are rows and keep their own mark. The first placement does not animate; moves after it do (see docs-bar CSS).
+export function placeGlide() {
+    const list = document.querySelector<HTMLElement>(
+        '.docs-bar__inner > .docs-bar__list'
+    )
+    if (!list) return
+    const current = list.querySelector<HTMLElement>(
+        '.docs-bar__link[aria-current="page"]'
+    )
+    if (!current || current.offsetWidth === 0) {
+        delete list.dataset.glide
+        return
+    }
+    const placed = list.dataset.glide !== undefined
+    list.style.setProperty('--glide-x', `${current.offsetLeft}px`)
+    list.style.setProperty('--glide-y', `${current.offsetTop}px`)
+    list.style.setProperty('--glide-w', `${current.offsetWidth}px`)
+    list.style.setProperty('--glide-h', `${current.offsetHeight}px`)
+    if (!placed) {
+        list.dataset.glide = 'placing'
+        requestAnimationFrame(() => (list.dataset.glide = 'ready'))
+    }
+}
+
 export function syncDocsBar(html: string): boolean {
     const current = document.getElementById('docs-bar')
     if (!current) return false
@@ -38,6 +63,7 @@ export function syncDocsBar(html: string): boolean {
     if (!next) return false
     if (barLinks(document) === barLinks(page)) {
         moveCurrentMark(page)
+        placeGlide()
         initDocsBarTitle()
         return true
     }
@@ -142,9 +168,12 @@ export function placeDocsBar() {
         if (list.parentElement !== inner) inner.append(list)
         if (actions && actions.parentElement !== inner) inner.append(actions)
     }
+    placeGlide()
     if (listening) return
     listening = true
     window.matchMedia(NARROW).addEventListener('change', placeDocsBar)
+    window.addEventListener('resize', placeGlide)
+    void document.fonts?.ready.then(placeGlide)
 }
 
 let observer: IntersectionObserver | undefined

@@ -30,6 +30,12 @@
 	margin-block: var(--space-2);
 	padding: var(--space-1) var(--space-3);
 	border-radius: var(--radius-pill);
+
+	/* The bar stays when a boosted link moves the current mark, so the pill fades from one tab to the next. */
+	transition:
+		background var(--motion-fade),
+		box-shadow var(--motion-fade),
+		color var(--motion-fade);
 }
 
 [data-family='aurora'] .docs-bar__link[aria-current='page'] {
@@ -38,6 +44,71 @@
 		0 1px 3px var(--aurora-pill-shadow),
 		inset 0 0 0 1px var(--aurora-glass-edge);
 	color: var(--color-heading);
+}
+
+/*
+ * The bar's tabs: one glass pill glides under the current tab (ds/docs-bar.ts places it, the list's ::before draws it), with a small
+ * spring. Without the script the current tab keeps its own pill above. Hover washes a tab in the accent tint and lifts its icon.
+ */
+[data-family='aurora'] .docs-bar__inner > .docs-bar__list[data-glide] {
+	position: relative;
+}
+
+[data-family='aurora'] .docs-bar__inner > .docs-bar__list[data-glide]::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--glide-w);
+	height: var(--glide-h);
+	border-radius: var(--radius-pill);
+	background: var(--aurora-pill);
+	box-shadow:
+		0 1px 3px var(--aurora-pill-shadow),
+		inset 0 0 0 1px var(--aurora-glass-edge);
+	translate: var(--glide-x) var(--glide-y);
+	pointer-events: none;
+}
+
+[data-family='aurora']
+	.docs-bar__inner
+	> .docs-bar__list[data-glide='ready']::before {
+	transition:
+		translate var(--motion-slide) var(--motion-spring),
+		width var(--motion-slide) var(--motion-spring);
+}
+
+[data-family='aurora']
+	.docs-bar__inner
+	> .docs-bar__list[data-glide]
+	.docs-bar__link {
+	position: relative;
+}
+
+[data-family='aurora']
+	.docs-bar__inner
+	> .docs-bar__list[data-glide]
+	.docs-bar__link[aria-current='page'] {
+	background: transparent;
+	box-shadow: none;
+}
+
+[data-family='aurora'] .docs-bar__link:hover:not([aria-current='page']) {
+	background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+	color: var(--color-heading);
+}
+
+[data-family='aurora'] .docs-bar__link > svg {
+	transition:
+		translate var(--motion-lift) var(--motion-spring),
+		scale var(--motion-lift) var(--motion-spring),
+		color var(--motion-fade);
+}
+
+[data-family='aurora'] .docs-bar__link:hover > svg {
+	color: var(--color-accent);
+	translate: 0 -1px;
+	scale: 1.15;
 }
 
 /*
@@ -741,6 +812,11 @@
 [data-family='aurora']
 	.theme-group:has(.theme-group__more[aria-expanded='true'])::after {
 	opacity: 0.9;
+}
+
+/* The theme switch wakes up with its glass fill only: no edge. */
+[data-family='aurora'] .theme-group::after {
+	display: none;
 }
 
 [data-family='aurora']
