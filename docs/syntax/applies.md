@@ -62,6 +62,8 @@ applies_to:
 ---
 ```
 
+The page's `applies_to` is also written to the HTML `<head>` as `<meta name="docs:applies-to">`. Its `content` is a JSON array with one `{type, sub_type, lifecycle, version}` object per entry, the same shape the search index stores. Pages without `applies_to` get no tag.
+
 
 
 ### Section level

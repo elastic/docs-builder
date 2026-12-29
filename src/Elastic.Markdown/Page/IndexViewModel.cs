@@ -179,4 +179,5 @@ public class VersionDropDownItemViewModel
 }
 
 [JsonSerializable(typeof(VersionDropDownItemViewModel[]))]
+[JsonSerializable(typeof(ApplicableTo))]
 public partial class ViewModelSerializerContext : JsonSerializerContext;

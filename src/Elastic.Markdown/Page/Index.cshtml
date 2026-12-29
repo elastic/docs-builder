@@ -76,6 +76,10 @@
 			<meta data-pagefind-meta="title[content]" content="@Model.Title"/>
 			<meta data-pagefind-meta="breadcrumbs[content]" content="@Model.StructuredBreadcrumbsJson"/>
 		}
+		if (name == GlobalSections.Head && Model.AppliesTo is not null)
+		{
+			<meta name="docs:applies-to" content="@JsonSerializer.Serialize(Model.AppliesTo, ViewModelSerializerContext.Default.ApplicableTo)"/>
+		}
 		if (name == GlobalSections.Head && Model.Products is { Count: > 0 })
 		{
 			var products = string.Join(",", Model.Products.Select(p => p.DisplayName));
