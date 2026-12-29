@@ -5,7 +5,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
-using Nullean.Snapshots;
+using Elastic.Documentation;
+using Nullean.Snapshots.Json;
 
 namespace Elastic.Authoring.Tests.FrontMatter;
 
