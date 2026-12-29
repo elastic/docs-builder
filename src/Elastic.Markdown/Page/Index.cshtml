@@ -80,7 +80,8 @@
 		{
 			foreach (var entry in Model.AppliesTo.Entries)
 			{
-				<meta name="@entry.MetaName" content="@entry.MetaContent"/>
+				@* Lifecycle names and version specs hold no quote, ampersand or angle bracket, so the raw value is safe and the source keeps `+` readable. *@
+				<meta name="@entry.MetaName" content="@(new HtmlString(entry.MetaContent))"/>
 			}
 		}
 		if (name == GlobalSections.Head && Model.Products is { Count: > 0 })
