@@ -114,6 +114,7 @@
    floating.ts places beside it. Without script the panel shows under the badge while the badge has focus. */
 @layer components {
 	.applies-popover__panel {
+		--applies-collapsible: 1;
 		@apply border-grey-20 rounded-md border-[1px] bg-white p-4 text-left text-sm font-normal text-nowrap;
 		width: max-content;
 		max-width: min(420px, calc(100vw - 16px));
@@ -288,5 +289,49 @@
 	.applies-popover--inline .applies-popover__info,
 	.applies-popover--inline .applies-popover__note {
 		display: block;
+	}
+
+	/* script folds an inline item: the name takes the summary's look and its description hides until the name is pressed. */
+	.applies-popover__item:has(> .applies-popover__item-name[role='button']) {
+		padding-left: 0;
+	}
+
+	.applies-popover__item-name[role='button'] {
+		display: flex;
+		align-items: center;
+		padding: 4px 0;
+		cursor: pointer;
+		font-weight: 500;
+		color: var(--color-blue-elastic, #0077cc);
+
+		&::before {
+			content: '';
+			display: inline-block;
+			width: 6px;
+			height: 6px;
+			margin-right: 8px;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+			transform: rotate(-45deg);
+			transition: transform 0.15s ease;
+		}
+
+		&[aria-expanded='true']::before {
+			transform: rotate(45deg);
+		}
+
+		&:hover {
+			color: var(--color-blue-hover, #005fa3);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-blue-elastic);
+			outline-offset: 2px;
+		}
+	}
+
+	.applies-popover__item[data-collapsed]
+		> .applies-popover__item-description {
+		display: none;
 	}
 }

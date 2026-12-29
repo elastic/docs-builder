@@ -345,4 +345,74 @@ describe('applies-to popovers', () => {
             expect(isOpen()).toBe(true)
         })
     })
+
+    describe('folding an inline item', () => {
+        const inline = `
+<span class="applies-popover applies-popover--inline" data-applies-popover>
+  <button type="button" data-applies-trigger>Stack 9.1+</button>
+  <span data-applies-panel>
+    <span class="applies-popover__item">
+      <span class="applies-popover__item-name">Generally available</span>
+      <span class="applies-popover__item-description">Ready for production.</span>
+    </span>
+    <span class="applies-popover__item">
+      <span class="applies-popover__item-name">No description</span>
+    </span>
+  </span>
+</span>`
+        const item = () =>
+            document.querySelector<HTMLElement>('.applies-popover__item')!
+        const name = () =>
+            item().querySelector<HTMLElement>('.applies-popover__item-name')!
+
+        const render = (collapsible: boolean) => {
+            document.body.innerHTML = inline
+            if (collapsible)
+                document
+                    .querySelector<HTMLElement>('[data-applies-panel]')!
+                    .style.setProperty('--applies-collapsible', '1')
+            initAppliesPopovers()
+        }
+
+        it('does nothing unless the theme opts in', () => {
+            render(false)
+
+            expect(name().hasAttribute('role')).toBe(false)
+            expect(item().hasAttribute('data-collapsed')).toBe(false)
+        })
+
+        it('starts folded and toggles on a click', () => {
+            render(true)
+
+            expect(name().getAttribute('role')).toBe('button')
+            expect(name().tabIndex).toBe(0)
+            expect(item().hasAttribute('data-collapsed')).toBe(true)
+            expect(name().getAttribute('aria-expanded')).toBe('false')
+
+            name().click()
+            expect(item().hasAttribute('data-collapsed')).toBe(false)
+            expect(name().getAttribute('aria-expanded')).toBe('true')
+
+            name().click()
+            expect(item().hasAttribute('data-collapsed')).toBe(true)
+        })
+
+        it('toggles from the keyboard', () => {
+            render(true)
+
+            name().dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+            )
+            expect(item().hasAttribute('data-collapsed')).toBe(false)
+        })
+
+        it('leaves an item with no description as plain text', () => {
+            render(true)
+            const plain = document.querySelectorAll<HTMLElement>(
+                '.applies-popover__item-name'
+            )[1]
+
+            expect(plain.hasAttribute('role')).toBe(false)
+        })
+    })
 })
