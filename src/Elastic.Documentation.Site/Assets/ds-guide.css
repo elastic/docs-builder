@@ -244,6 +244,11 @@
 		gap: var(--space-4);
 	}
 
+	/* The Markdown components page pairs the guide's example (first) with the real rendering (second) in two columns. */
+	section[id^='compare-'] .sg-examples {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.sg-example {
 		display: flex;
 		flex-direction: column;

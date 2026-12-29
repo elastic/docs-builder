@@ -1207,6 +1207,134 @@
 	background: var(--color-success);
 }
 
+/* The agent-skill button and the button directive are .btn buttons: same lift, sheen and press as the guide's buttons. */
+:root[data-family='aurora']
+	:is(
+		.agent-skill-button,
+		.button-directive--primary a,
+		.button-directive--secondary a,
+		.button-directive--neutral a
+	) {
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+	transition:
+		transform var(--motion-lift) var(--motion-spring),
+		box-shadow var(--motion-fade) var(--motion-ease),
+		background var(--motion-fade),
+		border-color var(--motion-fade),
+		color var(--motion-fade),
+		filter var(--motion-fade);
+}
+
+:root[data-family='aurora']
+	:is(
+		.agent-skill-button,
+		.button-directive--primary a,
+		.button-directive--secondary a,
+		.button-directive--neutral a
+	)::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: var(--glass-sheen);
+	translate: -120% 0;
+	transition: translate var(--motion-sweep) var(--motion-ease);
+}
+
+:root[data-family='aurora']
+	:is(
+		.agent-skill-button,
+		.button-directive--primary a,
+		.button-directive--secondary a,
+		.button-directive--neutral a
+	):hover::before {
+	translate: 120% 0;
+}
+
+:root[data-family='aurora']
+	:is(
+		.button-directive--primary,
+		.button-directive--secondary,
+		.button-directive--neutral
+	)
+	a {
+	height: var(--control-height-md);
+	padding-inline: var(--space-4);
+	border-radius: var(--control-radius-md);
+}
+
+:root[data-family='aurora'] .button-directive--primary a {
+	border-color: transparent;
+	background: var(--action-fill);
+	color: var(--color-on-action);
+	box-shadow: var(--action-shadow);
+}
+
+:root[data-family='aurora'] .button-directive--primary a:hover {
+	background: var(--action-fill-hover);
+	box-shadow: var(--action-shadow-hover);
+}
+
+:root[data-family='aurora'] .button-directive--primary a:active {
+	background: var(--action-fill);
+	box-shadow: var(--action-shadow-press);
+}
+
+:root[data-family='aurora']
+	:is(.button-directive--secondary, .button-directive--neutral)
+	a {
+	border: var(--border-width) solid transparent;
+	background:
+		linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
+		linear-gradient(135deg, var(--glass-edge), var(--glass-edge)) border-box;
+	color: var(--color-heading);
+	box-shadow: var(--glass-lit), var(--glass-drop);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+}
+
+:root[data-family='aurora']
+	:is(.button-directive--secondary, .button-directive--neutral)
+	a:hover {
+	border-color: transparent;
+	background:
+		linear-gradient(
+				135deg,
+				color-mix(
+					in srgb,
+					var(--color-accent) 7%,
+					var(--glass-fill-hover)
+				),
+				var(--glass-fill-hover)
+			)
+			padding-box,
+		var(--aurora-gradient) border-box;
+	color: var(--color-heading);
+	box-shadow:
+		var(--glass-lit),
+		0 10px 22px -10px
+			color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+:root[data-family='aurora']
+	:is(.button-directive--secondary, .button-directive--neutral)
+	a:active {
+	box-shadow: var(--glass-press);
+}
+
+:root[data-family='aurora']
+	:is(
+		.button-directive--primary,
+		.button-directive--secondary,
+		.button-directive--neutral
+	)
+	a:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring), var(--glass-lit);
+}
+
 /* Diagram, carousel and lightbox buttons are small glass controls. */
 :root[data-family='aurora'] .mermaid-controls {
 	border-color: transparent;
@@ -1632,6 +1760,27 @@
 @media (prefers-reduced-motion: no-preference) {
 	:root[data-family='aurora'][data-motion='full'] .btn:hover:not(:disabled) {
 		transform: translateY(-1px);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(
+			.agent-skill-button,
+			.button-directive--primary a,
+			.button-directive--secondary a,
+			.button-directive--neutral a
+		):hover {
+		transform: translateY(-1px);
+	}
+
+	:root[data-family='aurora'][data-motion='full']
+		:is(
+			.agent-skill-button,
+			.button-directive--primary a,
+			.button-directive--secondary a,
+			.button-directive--neutral a
+		):active {
+		transform: translateY(1px) scale(0.97);
+		transition-duration: var(--motion-press);
 	}
 
 	:root[data-family='aurora'][data-motion='full'] .btn:active:not(:disabled) {

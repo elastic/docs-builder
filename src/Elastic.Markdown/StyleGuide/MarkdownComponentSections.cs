@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.Components.Admonition;
 using Elastic.Markdown.Components.AppliesSwitch;
@@ -22,7 +23,11 @@ namespace Elastic.Markdown.StyleGuide;
 public static class MarkdownComponentSections
 {
 	/// <summary>Adds the sections to the style guide's component pages. Safe to call more than once.</summary>
-	public static void Register() =>
+	/// <param name="template">The running site's context. With it, the Markdown components page also renders the real components.</param>
+	public static void Register(BuildContext? template = null)
+	{
+		if (template is not null)
+			MarkdownCompare.Register(template);
 		StyleGuideCatalog.Add(
 			"content",
 			AdmonitionExamples.Admonitions,
@@ -38,4 +43,5 @@ public static class MarkdownComponentSections
 			ImageExamples.Images,
 			ListingExamples.Listings
 		);
+	}
 }
