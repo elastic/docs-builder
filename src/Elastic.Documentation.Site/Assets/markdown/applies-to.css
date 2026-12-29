@@ -112,7 +112,9 @@
 
 /* The popover: a card of what the badge stands for. ds/applies-popover.ts makes the panel a [popover] that the badge opens and
    floating.ts places beside it. Without script the panel shows under the badge while the badge has focus. */
-@layer components {
+/* Not in a layer: list.css and the other prose rules are unlayered, so a layered rule would lose to .markdown-content li and p whatever
+   its specificity. Everything below hangs off .applies-popover, which out-ranks those one-class rules. */
+.applies-popover {
 	.applies-popover__panel {
 		--applies-collapsible: 1;
 		@apply border-grey-20 rounded-md border-[1px] bg-white p-4 text-left text-sm font-normal text-nowrap;
@@ -134,7 +136,7 @@
 		}
 	}
 
-	.applies-popover:not([data-applies-bound]) {
+	&:not([data-applies-bound]) {
 		position: relative;
 
 		&:focus-within {
@@ -176,6 +178,11 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+
+		& > li {
+			margin: 0;
+			padding: 0;
+		}
 	}
 
 	.applies-popover__item {
@@ -289,10 +296,10 @@
 		}
 	}
 
-	.applies-popover--inline .applies-popover__description,
-	.applies-popover--inline .applies-popover__heading,
-	.applies-popover--inline .applies-popover__info,
-	.applies-popover--inline .applies-popover__note {
+	&.applies-popover--inline .applies-popover__description,
+	&.applies-popover--inline .applies-popover__heading,
+	&.applies-popover--inline .applies-popover__info,
+	&.applies-popover--inline .applies-popover__note {
 		display: block;
 	}
 
