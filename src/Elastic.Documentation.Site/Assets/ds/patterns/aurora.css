@@ -743,6 +743,11 @@
 	opacity: 0.9;
 }
 
+/* The theme switch wakes up with its glass fill only: no edge. */
+[data-family='aurora'] .theme-group::after {
+	display: none;
+}
+
 [data-family='aurora']
 	:is(
 		.deployment__trigger,

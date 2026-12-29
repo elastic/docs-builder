@@ -254,13 +254,14 @@
 
 .home__label {
 	align-self: start;
+	padding-top: var(--space-4);
 	position: sticky;
 	top: calc(var(--header-height) + var(--space-6));
 }
 
 .home__heading {
 	margin: 0;
-	color: var(--color-text-muted);
+	color: var(--color-accent);
 	font-family: var(--font-body);
 	font-size: var(--text-xs);
 	font-weight: var(--weight-semibold);

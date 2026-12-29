@@ -250,7 +250,7 @@
 	display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 861px) {
 	:root[data-family='aurora'][data-motion='full']:has(
 			:is(.home, .codex-landing)
 		)
@@ -360,15 +360,9 @@
 }
 
 :root[data-family='aurora'] :is(.icon-box, .home__api-icon, .codex-card__icon) {
-	border: 1px solid var(--landing-glass-edge);
-	background: linear-gradient(
-		160deg,
-		var(--landing-glass-fill-hi),
-		var(--landing-glass-fill)
-	);
-	box-shadow:
-		inset 0 1px 0 var(--landing-glass-edge),
-		var(--landing-glass-shadow-icon);
+	border: 0;
+	background: none;
+	box-shadow: none;
 }
 
 /* A group's title sits on the page without a tint, so it reads as part of it and not as a band across it. */
@@ -460,8 +454,7 @@
 
 :root[data-family='aurora'] :is(.icon-box, .home__api-icon, .codex-card__icon) {
 	transition:
-		background var(--duration-base) var(--ease-standard),
-		box-shadow var(--duration-base) var(--ease-standard),
+		filter var(--duration-base) var(--ease-standard),
 		color var(--duration-base) var(--ease-standard);
 }
 
@@ -471,11 +464,8 @@
 		:focus-visible
 	)
 	:is(.icon-box, .home__api-icon, .codex-card__icon) {
-	background: color-mix(in oklab, var(--row-tone) 13%, var(--color-surface));
-	box-shadow:
-		0 0 0 6px color-mix(in oklab, var(--row-tone) 12%, transparent),
-		0 10px 22px -8px var(--row-tone);
 	color: var(--row-tone);
+	filter: drop-shadow(0 0 0.5rem var(--row-tone));
 }
 
 :root[data-family='aurora']
