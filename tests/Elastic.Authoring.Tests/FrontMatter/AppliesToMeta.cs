@@ -32,8 +32,11 @@ public partial class AppliesToFrontMatterInHtml : AuthoringTest
 		var match = AppliesToMetaRegex().Match(result.Html);
 
 		match.Success.Should().BeTrue("the page head should carry the docs:applies-to meta tag");
-		WebUtility.HtmlDecode(match.Groups["content"].Value).Should().MatchInlineJsonSnapshot(
-			"""
+		WebUtility
+			.HtmlDecode(match.Groups["content"].Value)
+			.Should()
+			.MatchInlineJsonSnapshot(
+				"""
 			[
 			  {
 			    "type": "stack",
@@ -43,7 +46,7 @@ public partial class AppliesToFrontMatterInHtml : AuthoringTest
 			  }
 			]
 			"""
-		);
+			);
 	}
 
 	[GeneratedRegex("""<meta name="docs:applies-to" content="(?<content>[^"]*)"\s*/>""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
@@ -53,13 +56,11 @@ public partial class AppliesToFrontMatterInHtml : AuthoringTest
 public class NoAppliesToFrontMatterInHtml : AuthoringTest
 {
 	protected override Scenario Scenario =>
-		Setup.Document(
-			"""
+		Setup.Document("""
 			# Test Page
 
 			This is a test page without applies_to frontmatter.
-			"""
-		);
+			""");
 
 	[Test, DisplayName("does not write the meta tag when the page has no applies_to")]
 	public async Task OmitsAppliesToMetaTag()
