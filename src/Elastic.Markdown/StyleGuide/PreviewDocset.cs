@@ -42,6 +42,9 @@ public sealed record PreviewDocsetOptions
 
 	/// <summary>Extra pages by name, each written to <c>extra/{name}.md</c>, so a page can show one snippet of Markdown on its own.</summary>
 	public IReadOnlyDictionary<string, string> ExtraPages { get; init; } = new Dictionary<string, string>();
+
+	/// <summary>Files the extra pages refer to, such as images, a CSV or a snippet, by path under <c>extra/</c>.</summary>
+	public IReadOnlyDictionary<string, string> ExtraFiles { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>
@@ -89,6 +92,8 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		Write(fileSystem, docs, "guides/deploy/cloud/aws/networking/private-link.md", PreviewSamples.DeployPrivateLink);
 		foreach (var (name, markdown) in options.ExtraPages)
 			Write(fileSystem, docs, $"extra/{name}.md", markdown);
+		foreach (var (path, content) in options.ExtraFiles)
+			Write(fileSystem, docs, $"extra/{path}", content);
 
 		var configuration = new ConfigurationContext
 		{
