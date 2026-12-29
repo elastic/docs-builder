@@ -6,8 +6,22 @@ Tabbed content is created using the `tab-set` directive with individual `tab-ite
 
 ### Example
 
-#### Syntax
+::::::{tab-set}
+:::::{tab-item} Output
+::::{tab-set}
 
+:::{tab-item} Tab #1 title
+This is where the content for tab #1 goes.
+:::
+
+:::{tab-item} Tab #2 title
+This is where the content for tab #2 goes.
+:::
+
+::::
+:::::
+
+:::::{tab-item} Markdown
 ```markdown
 ::::{tab-set}
 
@@ -21,21 +35,8 @@ This is where the content for tab #2 goes.
 
 ::::
 ```
-
-#### Example
-
-::::{tab-set}
-
-:::{tab-item} Tab #1 title
-This is where the content for tab #1 goes.
-:::
-
-:::{tab-item} Tab #2 title
-This is where the content for tab #2 goes.
-:::
-
-::::
-
+:::::
+::::::
 
 ## Tab Groups
 
