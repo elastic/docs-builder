@@ -266,7 +266,7 @@
 		font-size: 12px;
 		color: var(--color-grey-70, #535966);
 
-		/* A ring around a handwritten i, painted as a mask so it takes the link blue. */
+		/* The usual info mark: a ring, a round dot and a straight stem. Painted as a mask so it takes the link blue. */
 		&::before {
 			content: '';
 			position: absolute;
@@ -275,7 +275,7 @@
 			width: 16px;
 			height: 16px;
 			background: var(--color-blue-elastic, #0077cc);
-			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7.5' fill='none' stroke='%23000'/%3E%3Ccircle cx='8.9' cy='4.8' r='1.05'/%3E%3Cpath d='M8.5 6.9 7.3 10.3Q7 11.3 7.9 11.2 8.8 11.1 9.6 10' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10.25' stroke-width='1.5'/%3E%3Cpath d='M12 16.6V11.2' stroke-width='2'/%3E%3Ccircle cx='12' cy='7.5' r='1.2' fill='%23000' stroke='none'/%3E%3C/svg%3E")
 				center / contain no-repeat;
 		}
 
