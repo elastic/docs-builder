@@ -2,6 +2,7 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
+using System.Collections.Concurrent;
 using AwesomeAssertions;
 using CsCheck;
 using Elastic.Documentation.OpenApi;
@@ -122,23 +123,24 @@ public class VersionIndexAutoTests
 	[Test]
 	public void HostileIndexes_BreakEveryRuleAndSomeBreakNone()
 	{
-		var broken = new HashSet<string?>();
+		// Sample runs the callback on several threads, so the shared state must be concurrent-safe.
+		var broken = new ConcurrentDictionary<string, byte>();
 		var legal = 0;
 		Hostile.Sample(
 			index =>
 			{
 				var violations = VersionIndex.Constraints.Report(index).Violations;
 				foreach (var v in violations)
-					_ = broken.Add(v.ConstraintId);
+					_ = broken.TryAdd(v.ConstraintId ?? string.Empty, 0);
 				if (violations.Count == 0)
-					legal++;
+					_ = Interlocked.Increment(ref legal);
 				return true;
 			},
 			seed: RunSeed.Value,
 			iter: 5_000
 		);
 
-		broken.Should().BeEquivalentTo(["version-moniker-main-or-major", "version-key-matches-version"]);
+		broken.Keys.Should().BeEquivalentTo(["version-moniker-main-or-major", "version-key-matches-version"]);
 		legal.Should().BeGreaterThan(0);
 	}
 
