@@ -4,7 +4,7 @@
 	var item = Model.Item;
 	var rowClass = Model.IsVariant ? "home__row home__row--variant" : "home__row";
 }
-<a class="@rowClass" data-glow href="@item.Url">
+<a class="@rowClass" href="@item.Url">
 	@if (Model.IsVariant)
 	{
 		<span class="home__variant-icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "cloud", Size = IconSize.Medium }))</span>

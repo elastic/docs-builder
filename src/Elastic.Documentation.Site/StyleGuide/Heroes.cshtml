@@ -31,7 +31,7 @@
 						</div>
 						<p class="home__quick"><a href="#">Primary action</a><a href="#">Secondary action</a><a href="#">Tertiary action</a></p>
 					</div>
-					<article class="home__slab" data-glow>
+					<article class="home__slab">
 						<div class="home__slab-head">
 							<span class="home__tag">New</span>
 							<h2 class="home__slab-title"><a class="home__slab-link" href="#">Consectetur adipiscing elit</a></h2>
@@ -138,7 +138,7 @@
 
 <section class="sg-section">
 	<h2>Landing sections</h2>
-	<p>The sections that stack below a hero: a sticky label beside whole-row links, tiles, wide references, promos and the close. Rows, tiles, references, promos and cards are frosted glass over the page and carry <code>data-glow</code>, so a light follows the pointer across them. The icon of a row or tile takes the next tone of the cycle and plays when you hover it.</p>
+	<p>The sections that stack below a hero: a sticky label beside whole-row links, tiles, wide references, promos and the close. Rows, tiles, references, promos and cards are frosted glass over the page. They carry no pointer light: that is kept for the clickable cards in a hero. The icon of a row or tile takes the next tone of the cycle and plays when you hover it.</p>
 
 	<h3 class="sg-variant">Rows and references</h3>
 	<div class="sg-frame sg-frame--wash">
@@ -153,7 +153,7 @@
 						<div class="home__rows">
 							@foreach (var (name, icon) in new[] { ("Lorem ipsum", "search"), ("Dolor sit", "database"), ("Amet elit", "code"), ("Tempor", "documentation"), ("Magna", "wrench"), ("Aliqua", "plus") })
 							{
-								<a class="home__row" href="#" data-glow>
+								<a class="home__row" href="#">
 									<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = icon, Size = IconSize.Medium }))</span>
 									<span class="home__row-text"><strong>@name</strong><span>Consectetur adipiscing elit sed do eiusmod tempor.</span></span>
 									@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -163,7 +163,7 @@
 						<div class="grid grid--2 home__references">
 							@foreach (var name in new[] { "Lorem ipsum", "Dolor sit" })
 							{
-								<a class="home__reference" href="#" data-glow>
+								<a class="home__reference" href="#">
 									<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "code", Size = IconSize.Medium }))</span>
 									<span class="home__reference-name">@name</span>
 									@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -182,13 +182,13 @@
 			<div class="home__inner">
 				<p class="home__pills"><a href="#">Lorem hub</a><a href="#">Ipsum hub</a><a href="#">All dolor docs</a></p>
 				<div class="grid grid--2 home__promos">
-					<a class="home__promo" href="#" data-glow>
+					<a class="home__promo" href="#">
 						<span class="home__eyebrow">Lorem</span>
 						<strong class="home__promo-title">Ipsum dolor sit amet</strong>
 						<span>Consectetur adipiscing elit sed do eiusmod.</span>
 						<span class="home__promo-cta">Join now @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
 					</a>
-					<a class="home__promo" href="#" data-glow>
+					<a class="home__promo" href="#">
 						<span class="home__eyebrow">Ipsum</span>
 						<strong class="home__promo-title">Tempor incididunt?</strong>
 						<span>Ut labore et dolore magna aliqua ut enim.</span>
@@ -207,7 +207,7 @@
 					@foreach (var name in new[] { "Lorem ipsum", "Dolor sit", "Amet elit" })
 					{
 						<li>
-							<a class="home__tile" href="#" data-glow>
+							<a class="home__tile" href="#">
 								<span class="home__api-icon" aria-hidden="true">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "documentation", Size = IconSize.Medium }))</span>
 								<strong>@name</strong>
 								<span class="home__tile-text">Sed do eiusmod tempor incididunt ut labore.</span>
@@ -242,7 +242,7 @@
 						<div class="grid grid--2 codex-grid">
 							@foreach (var name in new[] { "Dolor sit", "Amet elit", "Tempor" })
 							{
-								<a class="codex-card" href="#" data-glow>
+								<a class="codex-card" href="#">
 									<span class="icon-box codex-card__icon">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "search", Size = IconSize.Medium }))</span>
 									<span class="codex-card__title">@name</span>
 									<span class="codex-card__go" aria-hidden="true">Open →</span>
@@ -279,7 +279,7 @@
 			<tr><td>Fluid</td><td>Four blobs of the <code>--fx-blob-*</code> colours drift on registered properties, and a blurred ribbon (<code>--fx-ribbon</code>) turns once in 70 seconds, in place of the fixed wash.</td></tr>
 			<tr><td>Lines</td><td>Large contour lines (<code>--fx-lines</code>) far behind everything, drifting over 140 seconds and swaying over 60.</td></tr>
 			<tr><td>Icons</td><td>Rows, tiles and cards take a tone from <code>--fx-tone-1</code> to <code>--fx-tone-6</code>. On hover the icon lifts and wiggles, the arrow moves, the title is underlined and a row is washed with its tone.</td></tr>
-			<tr><td>Spot</td><td>An element with <code>data-glow</code> is lit under the pointer. <code>ds/pointer-glow.ts</code> sets <code>--mx</code> and <code>--my</code>; touch and reduced motion leave it still.</td></tr>
+			<tr><td>Spot</td><td>A clickable card in a hero, such as the callout, carries <code>data-glow</code> and is lit under the pointer. Cards further down the page do not. <code>ds/pointer-glow.ts</code> sets <code>--mx</code> and <code>--my</code>; touch and reduced motion leave it still.</td></tr>
 			<tr><td>Glass</td><td>The header, the docs bar, cards, tiles, pills and icon tiles use the <code>--glass-*</code> roles over the moving background. Any page can wear them.</td></tr>
 		</tbody>
 	</table>
