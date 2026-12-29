@@ -32,8 +32,29 @@
 			@apply border-l-grey-20 ml-2 gap-1.5 self-stretch border-l-[1px] pl-2;
 		}
 
+		/* The markup holds a text ellipsis for readers without styles; the pill draws it as three centred dots. */
 		.applies-badge__more {
-			@apply bg-grey-20 text-grey-50 rounded-md px-0.5 leading-none;
+			@apply bg-grey-20 self-center rounded-md;
+			width: 20px;
+			height: 12px;
+			overflow: hidden;
+			font-size: 0;
+			background-image:
+				radial-gradient(
+					circle at 4px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				),
+				radial-gradient(
+					circle at 10px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				),
+				radial-gradient(
+					circle at 16px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				);
 		}
 
 		/* A badge with a popover is a button: no pointer on desktop, where hovering opens it like a tooltip. */
