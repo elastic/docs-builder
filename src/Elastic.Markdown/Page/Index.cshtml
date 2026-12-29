@@ -78,7 +78,10 @@
 		}
 		if (name == GlobalSections.Head && Model.AppliesTo is not null)
 		{
-			<meta name="docs:applies-to" content="@JsonSerializer.Serialize(Model.AppliesTo, ViewModelSerializerContext.Default.ApplicableTo)"/>
+			foreach (var entry in Model.AppliesTo.Entries)
+			{
+				<meta name="@entry.MetaName" content="@entry.MetaContent"/>
+			}
 		}
 		if (name == GlobalSections.Head && Model.Products is { Count: > 0 })
 		{

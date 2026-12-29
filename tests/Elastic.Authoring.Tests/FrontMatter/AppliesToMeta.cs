@@ -2,11 +2,10 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Elastic.Documentation;
-using Nullean.Snapshots.Json;
+using Nullean.Snapshots;
 
 namespace Elastic.Authoring.Tests.FrontMatter;
 
@@ -25,31 +24,18 @@ public partial class AppliesToFrontMatterInHtml : AuthoringTest
 			"""
 		);
 
-	[Test, DisplayName("writes the page applies_to as a JSON meta tag")]
-	public async Task WritesAppliesToMetaTag()
+	[Test, DisplayName("writes one meta tag per applies_to key in the syntax authors write")]
+	public async Task WritesOneMetaTagPerKey()
 	{
 		var result = await Docs.Converts("index.md").Inner;
-		var match = AppliesToMetaRegex().Match(result.Html);
+		var tags = AppliesToMetaRegex().Matches(result.Html).Select(m => $"{m.Groups["name"].Value} = {m.Groups["content"].Value}");
 
-		match.Success.Should().BeTrue("the page head should carry the docs:applies-to meta tag");
-		WebUtility
-			.HtmlDecode(match.Groups["content"].Value)
-			.Should()
-			.MatchInlineJsonSnapshot(
-				"""
-			[
-			  {
-			    "type": "stack",
-			    "sub_type": "stack",
-			    "lifecycle": "ga",
-			    "version": "9.1+"
-			  }
-			]
-			"""
-			);
+		string.Join("\n", tags).Should().MatchInlineSnapshot("""
+			docs:applies-to:stack = ga 9.1+
+			""");
 	}
 
-	[GeneratedRegex("""<meta name="docs:applies-to" content="(?<content>[^"]*)"\s*/>""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
+	[GeneratedRegex("""<meta name="(?<name>docs:applies-to:[^"]+)" content="(?<content>[^"]*)"\s*/>""", RegexOptions.None, RegexTimeouts.MatchTimeoutMilliseconds)]
 	private static partial Regex AppliesToMetaRegex();
 }
 
@@ -62,8 +48,8 @@ public class NoAppliesToFrontMatterInHtml : AuthoringTest
 			This is a test page without applies_to frontmatter.
 			""");
 
-	[Test, DisplayName("does not write the meta tag when the page has no applies_to")]
-	public async Task OmitsAppliesToMetaTag()
+	[Test, DisplayName("does not write a meta tag when the page has no applies_to")]
+	public async Task OmitsAppliesToMetaTags()
 	{
 		var result = await Docs.Converts("index.md").Inner;
 		result.Html.Should().NotContain("docs:applies-to");

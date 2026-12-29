@@ -14,6 +14,15 @@ public sealed record ApplicabilityEntry(string Group, string Key, string WireNam
 {
 	/// <summary>The <c>type</c> of the Elasticsearch document: the products group is <c>product</c> there.</summary>
 	public string WireType => ApplicabilityKeys.WireType(Group);
+
+	/// <summary>
+	/// The name of the page's <c>&lt;meta&gt;</c> tag for the key: <c>docs:applies-to:stack</c>, <c>docs:applies-to:deployment.ece</c>.
+	/// The wire name follows the type unless it repeats it.
+	/// </summary>
+	public string MetaName => WireName == WireType ? $"docs:applies-to:{WireType}" : $"docs:applies-to:{WireType}.{WireName}";
+
+	/// <summary>The value of the page's <c>&lt;meta&gt;</c> tag for the key in the syntax authors write: <c>ga 9.1+</c>, or <c>deprecated 9.2+, ga 9.0-9.1</c>.</summary>
+	public string MetaContent => string.Join(", ", Items.Select(i => i.ToString() is "all" ? "ga" : i.ToString()));
 }
 
 /// <summary>The declaration of one key of <see cref="ApplicableTo"/>. The one table of these is <see cref="ApplicabilityKeys.All"/>.</summary>
