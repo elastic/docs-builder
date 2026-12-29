@@ -54,7 +54,7 @@
 					<a href="@Model.Link("/deploy-manage/upgrade")">Upgrade guide</a>
 				</p>
 			</div>
-			<article class="home__slab" data-glow>
+			<article class="home__slab">
 				<div class="home__slab-head">
 					<span class="home__tag">New</span>
 					<h2 class="home__slab-title"><a class="home__slab-link" href="@Model.Link("/solutions/vector-database/vector-full-text-search")">Build with Elasticsearch Vector Database</a></h2>
@@ -84,13 +84,13 @@
 				<div class="home__rows">
 					@foreach (var solution in solutions)
 					{
-						<a class="home__row" data-glow href="@Model.Link(solution.Path)">
+						<a class="home__row" href="@Model.Link(solution.Path)">
 							<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = solution.Icon, Size = IconSize.Medium }))</span>
 							<span class="home__row-text"><strong>@solution.Name</strong><span>@solution.Description</span></span>
 							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
 						</a>
 					}
-					<a class="home__row home__row--more" data-glow href="@Model.Link("/solutions")">
+					<a class="home__row home__row--more" href="@Model.Link("/solutions")">
 						<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "ellipsis", Size = IconSize.Medium }))</span>
 						<span class="home__row-text"><strong>And much more: browse all solutions</strong></span>
 						@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -114,7 +114,7 @@
 				<div class="home__rows">
 					@foreach (var guide in guides)
 					{
-						<a class="home__row" data-glow href="@Model.Link(guide.Path)">
+						<a class="home__row" href="@Model.Link(guide.Path)">
 							<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = guide.Icon, Size = IconSize.Medium }))</span>
 							<span class="home__row-text"><strong>@guide.Name</strong><span>@guide.Description</span></span>
 							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -132,7 +132,7 @@
 				<div class="grid grid--2 home__references">
 					@foreach (var reference in references)
 					{
-						<a class="home__reference" data-glow href="@reference.Url"@(reference.External ? new HtmlString(" target=\"_blank\" rel=\"noopener noreferrer\"") : HtmlString.Empty)>
+						<a class="home__reference" href="@reference.Url"@(reference.External ? new HtmlString(" target=\"_blank\" rel=\"noopener noreferrer\"") : HtmlString.Empty)>
 							<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = reference.Icon, Size = IconSize.Medium }))</span>
 							<span class="home__reference-name">@reference.Name</span>
 							@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -140,7 +140,7 @@
 					}
 				</div>
 				<div class="home__rows home__rows--after">
-					<a class="home__row home__row--more" data-glow href="@Model.Link("/reference")">
+					<a class="home__row home__row--more" href="@Model.Link("/reference")">
 						<span class="icon-box">@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "ellipsis", Size = IconSize.Medium }))</span>
 						<span class="home__row-text"><strong>And more reference docs</strong></span>
 						@await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))
@@ -166,13 +166,13 @@
 					}
 				</p>
 				<div class="grid grid--2 home__promos">
-					<a class="home__promo" data-glow href="https://discuss.elastic.co">
+					<a class="home__promo" href="https://discuss.elastic.co">
 						<span class="home__eyebrow">Community</span>
 						<strong class="home__promo-title">Welcome to our community of developers</strong>
 						<span>Learn from your peers and share code examples.</span>
 						<span class="home__promo-cta">Join now @await RenderPartialAsync(_Icon.Create(new IconModel { Name = "arrow_right", Size = IconSize.Small }))</span>
 					</a>
-					<a class="home__promo" data-glow href="https://www.elastic.co/events/elasticon">
+					<a class="home__promo" href="https://www.elastic.co/events/elasticon">
 						<span class="home__eyebrow">Events</span>
 						<strong class="home__promo-title">Looking for more?</strong>
 						<span>We'll show you how to solve toughest challenges with Search AI. Join us at an Elastic{ON} event near you!</span>

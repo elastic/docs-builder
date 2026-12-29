@@ -37,7 +37,7 @@
 			@foreach (var entry in entries)
 			{
 				<li>
-					<div class="home__tile" data-glow>
+					<div class="home__tile">
 						<a class="home__tile-main" href="@entry.Url">
 							<span class="home__api-icon" aria-hidden="true">@(new HtmlString(entry.IconSvg ?? EuiSvgIcons.GetIcon("documentation", "icon") ?? ""))</span>
 							<strong>@entry.Title</strong>
