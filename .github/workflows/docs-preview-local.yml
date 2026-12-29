@@ -291,6 +291,8 @@ jobs:
           env.MATCH == 'true'
           && needs.check.outputs.any_modified != 'false'
           && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          FEATURE_NAVIGATION_PREVIEW: 'true'
         run: |
           dotnet run --project src/tooling/docs-builder -- --strict --path-prefix "${PATH_PREFIX}"
 
