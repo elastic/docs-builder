@@ -94,30 +94,32 @@ Second switch - Serverless
 	public void EachAppliesSwitchHasUniqueIds() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<div class="applies-switch">
-			<input class="applies-switch-input" checked="checked" id="applies-switch-item-2000-0" name="applies-switch-set-2000" type="radio" tabindex="0">
-			<label class="applies-switch-label" data-sync-id="applies-B70B4596" data-sync-group="applies-switches" for="applies-switch-item-2000-0">
-				<span class="applies applies-item">
-					<applies-to-popover badge-key="Stack" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="" show-popover="false" is-inline="true"></applies-to-popover>
-				</span>
-			</label>
-			<div class="applies-switch-content" tabindex="0">
-				<p>First switch - Stack</p>
+			<div class="applies-switch">
+				<input class="applies-switch-input" checked="checked" id="applies-switch-item-2000-0" name="applies-switch-set-2000" type="radio" tabindex="0">
+				<label class="applies-switch-label" data-sync-id="applies-B70B4596" data-sync-group="applies-switches" for="applies-switch-item-2000-0">
+					<span class="applies applies-item">
+						<span class="applies-badge applies-badge--ga">
+							<span class="applies-badge__product">Stack</span>
+						</span>
+					</span>
+				</label>
+				<div class="applies-switch-content" tabindex="0">
+					<p>First switch - Stack</p>
+				</div>
 			</div>
-		</div>
-		<p>Some content between.</p>
-		<div class="applies-switch">
-			<input class="applies-switch-input" checked="checked" id="applies-switch-item-2008-0" name="applies-switch-set-2008" type="radio" tabindex="0">
-			<label class="applies-switch-label" data-sync-id="applies-E100A717" data-sync-group="applies-switches" for="applies-switch-item-2008-0">
-				<span class="applies applies-item">
-					<span class="applies-switch-fallback">serverless:</span>
-				</span>
-			</label>
-			<div class="applies-switch-content" tabindex="0">
-				<p>Second switch - Serverless</p>
+			<p>Some content between.</p>
+			<div class="applies-switch">
+				<input class="applies-switch-input" checked="checked" id="applies-switch-item-2008-0" name="applies-switch-set-2008" type="radio" tabindex="0">
+				<label class="applies-switch-label" data-sync-id="applies-E100A717" data-sync-group="applies-switches" for="applies-switch-item-2008-0">
+					<span class="applies applies-item">
+						<span class="applies-switch-fallback">serverless:</span>
+					</span>
+				</label>
+				<div class="applies-switch-content" tabindex="0">
+					<p>Second switch - Serverless</p>
+				</div>
 			</div>
-		</div>
-		""",
+			""",
 			DocsHtml.Body()
 		);
 }

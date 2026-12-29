@@ -187,7 +187,9 @@ public class ScreenshotClassInsideListInAppliesSwitch : MarkdownTest
 				<input class="applies-switch-input" checked="checked" id="applies-switch-item-1-0" name="applies-switch-set-1" type="radio" tabindex="0">
 				<label class="applies-switch-label" data-sync-id="applies-54C48F79" data-sync-group="applies-switches" for="applies-switch-item-1-0">
 					<span class="applies applies-item">
-						<applies-to-popover badge-key="Serverless" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="" show-popover="false" is-inline="true"></applies-to-popover>
+						<span class="applies-badge applies-badge--ga">
+							<span class="applies-badge__product">Serverless</span>
+						</span>
 					</span>
 				</label>
 				<div class="applies-switch-content" tabindex="0">

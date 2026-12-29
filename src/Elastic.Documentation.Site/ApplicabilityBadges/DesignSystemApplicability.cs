@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Html;
 
 namespace Elastic.Documentation.Site.ApplicabilityBadges;
 
-/// <summary>Maps the applicability data the legacy element receives as JSON onto the design-system badge.</summary>
+/// <summary>Maps an applicability item onto the design-system badge model.</summary>
 internal static class DesignSystemApplicability
 {
 	/// <summary>The dimension a badge belongs to, which groups the page-level row: Elastic Stack, serverless projects, deployments or products.</summary>

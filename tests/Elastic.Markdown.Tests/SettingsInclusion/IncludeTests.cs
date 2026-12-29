@@ -243,12 +243,12 @@ groups:
 			}
 		};
 
-		viewModel.RenderStackRowBadges(appliesTo).Should().NotContain("badge-key=\"Stack\"");
+		viewModel.RenderStackRowBadges(appliesTo).Should().NotContain("applies-badge__product\">Stack<");
 		viewModel.RenderSupportedOnBadges(appliesTo).Should().Contain("Self-managed");
 		viewModel.RenderSupportedOnBadges(appliesTo).Should().NotContain("ECH");
 
-		Html.Should().Contain("badge-key=\"Self-managed\"");
-		Html.Should().NotContain("badge-key=\"ECH\"");
+		Html.Should().Contain("applies-badge__product\">Self-managed<");
+		Html.Should().NotContain("applies-badge__product\">ECH<");
 		Html.Should().NotContain("Unavailable");
 	}
 }
@@ -324,29 +324,64 @@ groups:
 	public void GeneratesHtml() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<h2 id="example">Example</h2>
-		<dl>
-			<dt id="ech-explicit-setting">ech.explicit.setting
-				<span class="applies applies-inline">
-				</span>
-			</dt>
-			<dd>
-				<p class="settings-supported-on">
-					<strong>Supported on:</strong>
+			<h2 id="example">Example</h2>
+			<dl>
+				<dt id="ech-explicit-setting">ech.explicit.setting
 					<span class="applies applies-inline">
-						<applies-to-popover badge-key="ECH" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003EElastic Cloud Hosted\u003C/strong\u003E lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:false,&quot;versionNote&quot;:null}" show-popover="true" is-inline="true"></applies-to-popover>
-						<applies-to-popover badge-key="Self-managed" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003ESelf-managed\u003C/strong\u003E deployments are Elastic Stack deployments managed without the assistance of an orchestrator.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
 					</span>
-				</p>
-				<p>ECH is explicitly listed as ga.</p>
-			</dd>
-			<dt id="no-applies-to-setting">no.applies.to.setting
-			</dt>
-			<dd>
-				<p>No applies_to at all — universally available.</p>
-			</dd>
-		</dl>
-		""",
+				</dt>
+				<dd>
+					<p class="settings-supported-on">
+						<strong>Supported on:</strong>
+						<span class="applies applies-inline">
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">ECH</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Elastic Cloud Hosted</strong>
+										lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+								</span>
+							</span>
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">Self-managed</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Self-managed</strong>
+										deployments are Elastic Stack deployments managed without the assistance of an orchestrator.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+									<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+										<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+										for changes.</span>
+								</span>
+							</span>
+						</span>
+					</p>
+					<p>ECH is explicitly listed as ga.</p>
+				</dd>
+				<dt id="no-applies-to-setting">no.applies.to.setting
+				</dt>
+				<dd>
+					<p>No applies_to at all — universally available.</p>
+				</dd>
+			</dl>
+			""",
 			DocsHtml.Body()
 		);
 }
@@ -549,29 +584,73 @@ groups:
 	public void RendersAppliesToRoleAsBadgeNotLiteralText() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<h2 id="example">Example</h2>
-		<dl>
-			<dt id="xpack-sample-versioned">xpack.sample.versioned
-			</dt>
-			<dd>
-				<p>Behavior depends on version:</p>
-				<ul>
-					<li>
-						<span class="applies applies-inline">
-							<applies-to-popover badge-key="Stack" badge-lifecycle-text="Planned" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned&quot;,&quot;lifecycleDescription&quot;:&quot;We plan to add this functionality in a future Elastic Stack update. Subject to changes.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
-						</span>
-						Defaults to
-						<code>model-a</code>.</li>
-					<li>
-						<span class="applies applies-inline">
-							<applies-to-popover badge-key="Stack" badge-lifecycle-text="Planned" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned&quot;,&quot;lifecycleDescription&quot;:&quot;We plan to add this functionality in a future Elastic Stack update. Subject to changes.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
-						</span>
-						Defaults to
-						<code>model-b</code>.</li>
-				</ul>
-			</dd>
-		</dl>
-		""",
+			<h2 id="example">Example</h2>
+			<dl>
+				<dt id="xpack-sample-versioned">xpack.sample.versioned
+				</dt>
+				<dd>
+					<p>Behavior depends on version:</p>
+					<ul>
+						<li>
+							<span class="applies applies-inline">
+								<span class="applies-popover applies-popover--inline" data-applies-popover="">
+									<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+										<span class="applies-badge__product">Stack</span>
+										<span class="applies-badge__status">
+											Planned</span>
+									</button>
+									<span class="applies-popover__panel" data-applies-panel="">
+										<span class="applies-popover__description">The
+											<strong>Elastic Stack</strong>
+											includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.</span>
+										<span class="applies-popover__heading">Availability</span>
+										<span class="applies-popover__availability" role="list">
+											<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+												<span class="applies-popover__item-name">Planned</span>
+												<span class="applies-popover__item-description">We plan to add this functionality in a future Elastic Stack update. Subject to changes.</span>
+											</span>
+										</span>
+										<span class="applies-popover__info">Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.</span>
+										<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+											<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+											for changes.</span>
+									</span>
+								</span>
+							</span>
+							Defaults to
+							<code>model-a</code>.</li>
+						<li>
+							<span class="applies applies-inline">
+								<span class="applies-popover applies-popover--inline" data-applies-popover="">
+									<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+										<span class="applies-badge__product">Stack</span>
+										<span class="applies-badge__status">
+											Planned</span>
+									</button>
+									<span class="applies-popover__panel" data-applies-panel="">
+										<span class="applies-popover__description">The
+											<strong>Elastic Stack</strong>
+											includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.</span>
+										<span class="applies-popover__heading">Availability</span>
+										<span class="applies-popover__availability" role="list">
+											<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+												<span class="applies-popover__item-name">Planned</span>
+												<span class="applies-popover__item-description">We plan to add this functionality in a future Elastic Stack update. Subject to changes.</span>
+											</span>
+										</span>
+										<span class="applies-popover__info">Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.</span>
+										<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+											<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+											for changes.</span>
+									</span>
+								</span>
+							</span>
+							Defaults to
+							<code>model-b</code>.</li>
+					</ul>
+				</dd>
+			</dl>
+			""",
 			DocsHtml.Body()
 		);
 }
@@ -614,18 +693,40 @@ groups:
 	public void GeneratesHtml() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<h2 id="example">Example</h2>
-		<dl>
-			<dt id="i18n-defaultlocale">i18n.defaultLocale
-				<span class="applies applies-inline">
-					<applies-to-popover badge-key="Stack" badge-lifecycle-text="Planned" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned&quot;,&quot;lifecycleDescription&quot;:&quot;We plan to add this functionality in a future Elastic Stack update. Subject to changes.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
-				</span>
-			</dt>
-			<dd>
-				<p>Locale setting planned for a future stack version.</p>
-			</dd>
-		</dl>
-		""",
+			<h2 id="example">Example</h2>
+			<dl>
+				<dt id="i18n-defaultlocale">i18n.defaultLocale
+					<span class="applies applies-inline">
+						<span class="applies-popover applies-popover--inline" data-applies-popover="">
+							<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+								<span class="applies-badge__product">Stack</span>
+								<span class="applies-badge__status">
+									Planned</span>
+							</button>
+							<span class="applies-popover__panel" data-applies-panel="">
+								<span class="applies-popover__description">The
+									<strong>Elastic Stack</strong>
+									includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.</span>
+								<span class="applies-popover__heading">Availability</span>
+								<span class="applies-popover__availability" role="list">
+									<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+										<span class="applies-popover__item-name">Planned</span>
+										<span class="applies-popover__item-description">We plan to add this functionality in a future Elastic Stack update. Subject to changes.</span>
+									</span>
+								</span>
+								<span class="applies-popover__info">Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.</span>
+								<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+									<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+									for changes.</span>
+							</span>
+						</span>
+					</span>
+				</dt>
+				<dd>
+					<p>Locale setting planned for a future stack version.</p>
+				</dd>
+			</dl>
+			""",
 			DocsHtml.Body()
 		);
 }
@@ -665,25 +766,83 @@ groups:
 	public void RendersSupportedOnLineWithBothBadges() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<h2 id="example">Example</h2>
-		<dl>
-			<dt id="xpack-sample-released">xpack.sample.released
-				<span class="applies applies-inline">
-					<applies-to-popover badge-key="Stack" badge-version="7.0+" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="true" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available since 7.0&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
-				</span>
-			</dt>
-			<dd>
-				<p class="settings-supported-on">
-					<strong>Supported on:</strong>
+			<h2 id="example">Example</h2>
+			<dl>
+				<dt id="xpack-sample-released">xpack.sample.released
 					<span class="applies applies-inline">
-						<applies-to-popover badge-key="ECH" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003EElastic Cloud Hosted\u003C/strong\u003E lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:false,&quot;versionNote&quot;:null}" show-popover="true" is-inline="true"></applies-to-popover>
-						<applies-to-popover badge-key="Self-managed" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003ESelf-managed\u003C/strong\u003E deployments are Elastic Stack deployments managed without the assistance of an orchestrator.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
+						<span class="applies-popover applies-popover--inline" data-applies-popover="">
+							<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+								<span class="applies-badge__product">Stack</span>
+								<span class="applies-badge__status">
+									<span class="applies-badge__version">7.0+</span>
+								</span>
+							</button>
+							<span class="applies-popover__panel" data-applies-panel="">
+								<span class="applies-popover__description">The
+									<strong>Elastic Stack</strong>
+									includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.</span>
+								<span class="applies-popover__heading">Availability</span>
+								<span class="applies-popover__availability" role="list">
+									<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+										<span class="applies-popover__item-name">Generally available since 7.0</span>
+										<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+									</span>
+								</span>
+								<span class="applies-popover__info">Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.</span>
+								<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+									<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+									for changes.</span>
+							</span>
+						</span>
 					</span>
-				</p>
-				<p>A setting that has been GA since 7.0.</p>
-			</dd>
-		</dl>
-		""",
+				</dt>
+				<dd>
+					<p class="settings-supported-on">
+						<strong>Supported on:</strong>
+						<span class="applies applies-inline">
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">ECH</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Elastic Cloud Hosted</strong>
+										lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+								</span>
+							</span>
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">Self-managed</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Self-managed</strong>
+										deployments are Elastic Stack deployments managed without the assistance of an orchestrator.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+									<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+										<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+										for changes.</span>
+								</span>
+							</span>
+						</span>
+					</p>
+					<p>A setting that has been GA since 7.0.</p>
+				</dd>
+			</dl>
+			""",
 			DocsHtml.Body()
 		);
 }
@@ -724,25 +883,89 @@ groups:
 	public void RendersSupportedOnLine() =>
 		Html.Should().MatchInlineHtmlSnapshot(
 			"""
-		<h2 id="example">Example</h2>
-		<dl>
-			<dt id="xpack-sample-mixed">xpack.sample.mixed
-				<span class="applies applies-inline">
-					<applies-to-popover badge-key="Stack" badge-version="7.0+" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="true" show-version="true" has-multiple-lifecycles="true" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Planned for deprecation&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is planned to be deprecated in a future Elastic Stack update. Subject to changes.&quot;},{&quot;text&quot;:&quot;Generally available since 7.0&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
-				</span>
-			</dt>
-			<dd>
-				<p class="settings-supported-on">
-					<strong>Supported on:</strong>
+			<h2 id="example">Example</h2>
+			<dl>
+				<dt id="xpack-sample-mixed">xpack.sample.mixed
 					<span class="applies applies-inline">
-						<applies-to-popover badge-key="ECH" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003EElastic Cloud Hosted\u003C/strong\u003E lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:false,&quot;versionNote&quot;:null}" show-popover="true" is-inline="true"></applies-to-popover>
-						<applies-to-popover badge-key="Self-managed" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;\u003Cstrong\u003ESelf-managed\u003C/strong\u003E deployments are Elastic Stack deployments managed without the assistance of an orchestrator.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:null,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="true"></applies-to-popover>
+						<span class="applies-popover applies-popover--inline" data-applies-popover="">
+							<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+								<span class="applies-badge__product">Stack</span>
+								<span class="applies-badge__status">
+									<span class="applies-badge__lifecycle">GA</span>
+									<span class="applies-badge__version">7.0+</span>
+									<span class="applies-badge__more" aria-label="More lifecycles">…</span>
+								</span>
+							</button>
+							<span class="applies-popover__panel" data-applies-panel="">
+								<span class="applies-popover__description">The
+									<strong>Elastic Stack</strong>
+									includes Elastic's core products such as Elasticsearch, Kibana, Logstash, and Beats.</span>
+								<span class="applies-popover__heading">Availability</span>
+								<span class="applies-popover__availability" role="list">
+									<span class="applies-popover__item applies-popover__item--deprecated" role="listitem">
+										<span class="applies-popover__item-name">Planned for deprecation</span>
+										<span class="applies-popover__item-description">This functionality is planned to be deprecated in a future Elastic Stack update. Subject to changes.</span>
+									</span>
+									<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+										<span class="applies-popover__item-name">Generally available since 7.0</span>
+										<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+									</span>
+								</span>
+								<span class="applies-popover__info">Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.</span>
+								<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+									<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+									for changes.</span>
+							</span>
+						</span>
 					</span>
-				</p>
-				<p>GA since an existing version, scheduled for deprecation in a future version.</p>
-			</dd>
-		</dl>
-		""",
+				</dt>
+				<dd>
+					<p class="settings-supported-on">
+						<strong>Supported on:</strong>
+						<span class="applies applies-inline">
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">ECH</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Elastic Cloud Hosted</strong>
+										lets you manage and configure one or more deployments of the versioned Elastic Stack, hosted on Elastic Cloud.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+								</span>
+							</span>
+							<span class="applies-popover applies-popover--inline" data-applies-popover="">
+								<button type="button" class="applies-badge applies-badge--ga applies-popover__trigger" tabindex="0" data-applies-trigger="">
+									<span class="applies-badge__product">Self-managed</span>
+								</button>
+								<span class="applies-popover__panel" data-applies-panel="">
+									<span class="applies-popover__description">
+										<strong>Self-managed</strong>
+										deployments are Elastic Stack deployments managed without the assistance of an orchestrator.</span>
+									<span class="applies-popover__heading">Availability</span>
+									<span class="applies-popover__availability" role="list">
+										<span class="applies-popover__item applies-popover__item--ga" role="listitem">
+											<span class="applies-popover__item-name">Generally available</span>
+											<span class="applies-popover__item-description">This functionality is generally available and ready for production usage.</span>
+										</span>
+									</span>
+									<span class="applies-popover__note">This documentation corresponds to the latest patch available for each minor version. If you're not using the latest patch, check the
+										<a href="https://www.elastic.co/docs/release-notes">release notes</a>
+										for changes.</span>
+								</span>
+							</span>
+						</span>
+					</p>
+					<p>GA since an existing version, scheduled for deprecation in a future version.</p>
+				</dd>
+			</dl>
+			""",
 			DocsHtml.Body()
 		);
 }

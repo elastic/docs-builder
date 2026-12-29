@@ -37,7 +37,7 @@ public class OperationStateBadgeRenderingTests(ApiExplorerFixture fixture)
 
 		var property = Slice(html, "<dt id=\"req-legacy_size\"", "</dt>");
 		property.Should().Contain("<span class=\"applies applies-inline\">");
-		property.Should().Contain("lifecycle-name=\"Deprecated\"");
+		property.Should().Contain("<span class=\"applies-badge__lifecycle\">Deprecated</span>");
 		property.Should().Contain("Deprecated since 7.0");
 	}
 
@@ -48,7 +48,7 @@ public class OperationStateBadgeRenderingTests(ApiExplorerFixture fixture)
 		var html = await fixture.RenderAsync(nav);
 
 		html.Should().Contain("Get a document by id");
-		html.Should().NotContain("applies-to-popover");
+		html.Should().NotContain("applies-badge");
 	}
 
 	[Test]

@@ -6,6 +6,7 @@ import { changesPageChrome } from './api-navigation'
 import { initAppliesSwitch } from './applies-switch'
 import { config } from './config'
 import { initCopyButton } from './copybutton'
+import { initAppliesPopovers } from './ds/applies-popover'
 import { initFloating } from './floating'
 import { initHighlight, preloadHighlight } from './hljs'
 import { initImageCarousel } from './image-carousel'
@@ -72,6 +73,7 @@ document.addEventListener('htmx:load', function () {
         ['initAgentSkillCopy', initAgentSkillCopy],
         ['initTabs', initTabs],
         ['initAppliesSwitch', initAppliesSwitch],
+        ['initAppliesPopovers', initAppliesPopovers],
         ['initMath', initMath],
         ['initMermaid', initMermaid],
         ['initNav', initNav],

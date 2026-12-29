@@ -31,7 +31,6 @@ const slowPaths = new Set(['/api'])
 const ownComponents = [
     'filterable-table',
     'version-dropdown',
-    'applies-to-popover',
     'page-feedback',
     'navigation-search',
     'vector-sizing-calculator',

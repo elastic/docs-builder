@@ -21,6 +21,8 @@ The exporter generates:
 - **`docs/api/llms.txt`** — a hub index of those same API landing pages. The assembler writes this file next to the API catalog when the flag is on.
 - **`llm.zip`** — a compressed archive containing `llms.txt` and all per-page Markdown files for bulk download.
 
+Each page is also served as Markdown on its own: append `.md` to the page URL, or send `Accept: text/markdown`. The generated `llms.txt` says so, so an agent that reads it learns how to ask for the Markdown version.
+
 ## What changes from source
 
 The LLM Markdown is not the raw source — it is a rendered, simplified representation:

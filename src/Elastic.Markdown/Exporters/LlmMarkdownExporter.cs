@@ -53,6 +53,8 @@ public class LlmMarkdownExporter(bool branded = false, DocumentationWriteFileSys
 		* [**Extend and contribute**](https://www.elastic.co/docs/extend): How to contribute to or integrate with Elastic, from open source to plugins to integrations.
 		* [**Release notes**](https://www.elastic.co/docs/release-notes): Contains release notes and changelogs for each new release.
 		* [**Reference**](https://www.elastic.co/docs/reference): Reference material for core tasks and manuals for optional products.
+
+		Every documentation page is also available as Markdown. Append `.md` to the page URL, or request the page with the header `Accept: text/markdown`.
 		""";
 
 	public ValueTask StartAsync(Cancel ctx = default) => ValueTask.CompletedTask;
