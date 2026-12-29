@@ -249,6 +249,11 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
+	/* Components are full width in a page, so their stage is a block, not a row that shrinks them to their content. */
+	section[id^='compare-'] .sg-example__stage {
+		display: block;
+	}
+
 	.sg-example {
 		display: flex;
 		flex-direction: column;

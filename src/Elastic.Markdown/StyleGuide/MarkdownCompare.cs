@@ -4,13 +4,17 @@
 
 using Elastic.Documentation.Configuration;
 using Elastic.Documentation.Site.Components;
+using Elastic.Documentation.Site.Components.Primitives.Kbd;
 using Elastic.Documentation.Site.StyleGuide;
 using Elastic.Markdown.Components.Admonition;
+using Elastic.Markdown.Components.AppliesSwitch;
 using Elastic.Markdown.Components.ButtonGroup;
 using Elastic.Markdown.Components.CodeBlock;
 using Elastic.Markdown.Components.Disclosure;
 using Elastic.Markdown.Components.PageCard;
+using Elastic.Markdown.Components.Prose;
 using Elastic.Markdown.Components.Stepper;
+using Elastic.Markdown.Components.Table;
 using Elastic.Markdown.Components.Tabs;
 using Elastic.Markdown.Components.VectorSizing;
 
@@ -83,6 +87,8 @@ public static class MarkdownCompare
 			StepperExamples.Steppers,
 			"""
 			# Stepper
+
+			## Set up
 
 			::::{stepper}
 
@@ -168,6 +174,104 @@ public static class MarkdownCompare
 			"""
 		),
 		new(
+			"callouts",
+			"Code callouts",
+			"A code block with numbered callouts and the list that explains them. The guide's code example has callouts too.",
+			CodeBlockExamples.CodeBlocks,
+			"""
+			# Callouts
+
+			```json
+			{
+			  "query": {
+			    "match": { "title": "lorem" } <1>
+			  },
+			  "size": 10 <2>
+			}
+			```
+			1. Match the title field.
+			2. Return ten hits.
+			"""
+		),
+		new(
+			"table",
+			"Table",
+			"A table in a card.",
+			TableExamples.Tables,
+			"""
+			# Table
+
+			| Setting | Default | Notes |
+			| --- | --- | --- |
+			| `number_of_shards` | 1 | Fixed at index creation. |
+			| `number_of_replicas` | 1 | Can change at any time. |
+			| `refresh_interval` | 1s | Set to `-1` to turn refresh off. |
+			"""
+		),
+		new(
+			"applies-switch",
+			"Applies switch",
+			"Content that changes with the deployment or version.",
+			AppliesSwitchExamples.Switches,
+			"""
+			# Applies switch
+
+			::::{applies-switch}
+
+			:::{applies-item} serverless: ga
+			Content for Serverless.
+			:::
+
+			:::{applies-item} stack: ga 9.0+
+			Content for the Stack.
+			:::
+
+			::::
+			"""
+		),
+		new(
+			"kbd",
+			"Keyboard keys",
+			"The kbd role.",
+			KbdExamples.Keys,
+			"""
+			# Keys
+
+			Press {kbd}`enter` to submit, or {kbd}`cmd+shift+enter` to run all.
+			"""
+		),
+		new(
+			"prose",
+			"Prose",
+			"Headings, lists, quotes and definition lists.",
+			ProseExamples.Articles,
+			"""
+			# Prose
+
+			## Index a document
+
+			Send a `PUT` request to add a document. The [index API](index.md) creates the index if it does not exist.
+
+			* Documents are JSON.
+			* Each document has an **id**.
+			  * You can set it yourself.
+
+			1. Create the index.
+			2. Add documents.
+			3. Search.
+
+			> Mappings define how fields are stored and indexed.
+
+			### Settings
+
+			Shard
+			:   A unit of storage and search.
+
+			- [x] Done
+			- [ ] To do
+			"""
+		),
+		new(
 			"page-card",
 			"Page card",
 			"A card that links to a page.",
@@ -177,6 +281,9 @@ public static class MarkdownCompare
 
 			:::{page-card} [Admonitions](index.md)
 			Callout boxes for notes, warnings and tips.
+			:::
+
+			:::{page-card} [Release notes](index.md)
 			:::
 			"""
 		),
@@ -253,7 +360,7 @@ public static class MarkdownCompare
 		var result = new Dictionary<string, string>();
 		foreach (var row in Rows)
 			result[row.Key] =
-				$"""<article class="prose">{await docset.RenderArticleAsync($"extra/{row.Key}.md", Cancel.None).ConfigureAwait(false)}</article>""";
+				$"""<article class="prose" data-highlight>{await docset.RenderArticleAsync($"extra/{row.Key}.md", Cancel.None).ConfigureAwait(false)}</article>""";
 		return result;
 	}
 }

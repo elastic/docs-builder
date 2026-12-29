@@ -46,3 +46,13 @@
 .page-card > .icon {
 	flex: none;
 }
+
+/* Prose underlines every link in an article; a card keeps its own colours and underlines only its title on hover. */
+.prose .page-card {
+	color: var(--color-text-muted);
+	text-decoration: none;
+}
+
+.prose .page-card__description p {
+	margin: 0;
+}

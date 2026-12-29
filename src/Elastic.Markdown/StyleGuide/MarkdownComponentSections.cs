@@ -14,6 +14,7 @@ using Elastic.Markdown.Components.Listing;
 using Elastic.Markdown.Components.PageCard;
 using Elastic.Markdown.Components.Prose;
 using Elastic.Markdown.Components.Stepper;
+using Elastic.Markdown.Components.Table;
 using Elastic.Markdown.Components.Tabs;
 using Elastic.Markdown.Components.VectorSizing;
 
@@ -37,6 +38,7 @@ public static class MarkdownComponentSections
 			AppliesSwitchExamples.Switches,
 			ButtonDirectiveExamples.Buttons,
 			CodeBlockExamples.CodeBlocks,
+			TableExamples.Tables,
 			ProseExamples.Articles,
 			VectorSizingExamples.Calculators,
 			PageCardExamples.Cards,

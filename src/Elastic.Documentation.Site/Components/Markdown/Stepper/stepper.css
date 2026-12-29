@@ -45,10 +45,41 @@
 	background: var(--color-border);
 }
 
-.stepper__title {
+/* A step title is a heading of the level its place in the page gives it. A real heading takes the size prose gives that level; the
+   div form (:toc: false) is sized by the same scale below. The step's own padding spaces the steps, so a title adds no top margin. */
+.stepper .stepper__title {
 	margin: 0 0 var(--space-2);
 	padding-top: var(--space-1);
-	font-size: var(--text-lg);
+	line-height: var(--leading-tight);
+}
+
+.stepper__title--h1 {
+	font-size: var(--text-4xl);
+	font-weight: var(--weight-semibold);
+}
+
+.stepper__title--h2 {
+	font-size: var(--text-3xl);
+	font-weight: var(--weight-bold);
+}
+
+.stepper__title--h3 {
+	font-size: var(--text-2xl);
+	font-weight: var(--weight-bold);
+}
+
+.stepper__title--h4 {
+	font-size: var(--text-xl);
+	font-weight: var(--weight-bold);
+}
+
+.stepper__title--h5 {
+	font-size: var(--text-base);
+	font-weight: var(--weight-bold);
+}
+
+.stepper__title--h6 {
+	font-size: var(--text-sm);
 	font-weight: var(--weight-bold);
 }
 
@@ -56,6 +87,6 @@
 	color: var(--color-heading);
 }
 
-.stepper__step > :last-child {
+.stepper .stepper__step > :last-child {
 	margin-bottom: 0;
 }
