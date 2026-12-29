@@ -1,4 +1,4 @@
-import { placeDocsBar, syncDocsBar } from './docs-bar'
+import { placeDocsBar, placeGlide, syncDocsBar } from './docs-bar'
 
 const bar = (current: string) =>
     `<nav id="docs-bar"><a class="docs-bar__link" href="/a" ${current === 'a' ? 'aria-current="page"' : ''}>A</a><a class="docs-bar__link" href="/b" ${current === 'b' ? 'aria-current="page"' : ''}>B</a></nav>`
@@ -141,5 +141,49 @@ describe('docs bar on a phone', () => {
         placeDocsBar()
         expect(sheet.querySelector('.docs-bar__list')).toBeNull()
         expect(sheet.querySelector('.docs-bar__actions')).toBeNull()
+    })
+})
+
+describe('placeGlide', () => {
+    const sizes = {
+        offsetWidth: 80,
+        offsetHeight: 32,
+        offsetLeft: 120,
+        offsetTop: 8,
+    }
+
+    beforeEach(() => {
+        for (const [name, value] of Object.entries(sizes))
+            Object.defineProperty(HTMLElement.prototype, name, {
+                configurable: true,
+                get: () => value,
+            })
+        document.body.innerHTML = `<div class="docs-bar"><div class="docs-bar__inner"><ul class="docs-bar__list"><li><a class="docs-bar__link" href="/a">A</a></li><li><a class="docs-bar__link" href="/b" aria-current="page">B</a></li></ul></div></div>`
+    })
+
+    afterEach(() => {
+        for (const name of Object.keys(sizes))
+            delete (
+                HTMLElement.prototype as unknown as Record<string, unknown>
+            )[name]
+    })
+
+    it('puts the pill under the current tab', () => {
+        placeGlide()
+        const list = document.querySelector<HTMLElement>('.docs-bar__list')!
+        expect(list.style.getPropertyValue('--glide-x')).toBe('120px')
+        expect(list.style.getPropertyValue('--glide-w')).toBe('80px')
+        expect(list.dataset.glide).toBe('placing')
+    })
+
+    it('leaves a bar without a current tab alone', () => {
+        document
+            .querySelector('[aria-current]')!
+            .removeAttribute('aria-current')
+        placeGlide()
+        expect(
+            document.querySelector<HTMLElement>('.docs-bar__list')!.dataset
+                .glide
+        ).toBeUndefined()
     })
 })

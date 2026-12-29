@@ -298,7 +298,8 @@
 	:is(.codex-hero__bar, .site-header, .docs-bar)
 	:is(a, button, .theme-group__toggle, .theme-group__more):not(
 		:hover,
-		[aria-expanded='true']
+		[aria-expanded='true'],
+		[aria-current='page']
 	) {
 	border-color: transparent;
 	background: transparent;
