@@ -83,8 +83,10 @@
 	font-weight: var(--weight-bold);
 }
 
-.stepper__title a {
+/* Prose colours and underlines every link in an article; a step title links to itself and keeps the heading's look. */
+.stepper .stepper__title a {
 	color: var(--color-heading);
+	text-decoration: none;
 }
 
 .stepper .stepper__step > :last-child {

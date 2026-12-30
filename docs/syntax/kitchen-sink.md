@@ -262,6 +262,269 @@ steps:
 :::{vector-sizing-calculator}
 :::
 
+## Options that change how things look
+
+Most directives take options that change their appearance. This section shows them, one after another.
+
+### Admonitions and dropdowns
+
+:::{admonition} Several paragraphs and a list
+Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+
+* Sed do eiusmod tempor
+* Incididunt ut labore
+
+A closing paragraph with `inline code` and a [link](links.md).
+:::
+
+:::{note}
+A note holding a nested tip.
+
+::::{tip}
+Nested admonitions keep their own tone.
+::::
+:::
+
+:::{dropdown} A dropdown that starts open
+:open:
+
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.
+:::
+
+### Tabs with code and shared selection
+
+::::{tab-set}
+:::{tab-item} curl
+:sync: kitchen-curl
+
+```sh
+curl -X GET "localhost:9200/_search?pretty"
+```
+:::
+:::{tab-item} Python
+:sync: kitchen-python
+
+```python
+print("hello")
+```
+:::
+:::{tab-item} JavaScript
+:sync: kitchen-js
+
+```javascript
+console.log('hello')
+```
+:::
+::::
+
+### Steps without headings in the outline
+
+:::::{stepper}
+:toc: false
+
+::::{step} Prepare the project
+Install the dependencies before you build.
+::::
+
+::::{step} Build the project
+Run the production build.
+::::
+:::::
+
+### Buttons
+
+:::{button}
+:type: secondary
+
+[A secondary button](index.md)
+:::
+
+:::{button}
+:type: neutral
+
+[A neutral button](index.md)
+:::
+
+:::{button}
+:align: center
+
+[A centered button](index.md)
+:::
+
+:::{button}
+:align: right
+
+[A right-aligned button](index.md)
+:::
+
+::::{button-group}
+:align: center
+
+:::{button}
+[One](index.md)
+:::
+
+:::{button}
+:type: neutral
+
+[Two](index.md)
+:::
+::::
+
+### Code
+
+```json callouts=false
+{ "size": 10 <1> }
+```
+
+```console
+GET /_search
+{
+  "query": { "match_all": {} }
+}
+```
+
+```yaml
+cluster.name: docs <1>
+node.roles: [ data ] <2>
+```
+1. The cluster name.
+2. The roles of the node.
+
+```shell
+bin/elasticsearch-plugin install analysis-icu
+```
+
+### Tables
+
+|                   |         |
+|-------------------|---------|
+| **Country**       | Austria |
+| **Capital**       | Vienna  |
+
+| Left | Centered | Right |
+|:-----|:--------:|------:|
+| a    | b        | c     |
+
+:::{table}
+:widths: description
+
+| Term | Description |
+| --- | --- |
+| `index` | The name of the index. |
+| `shards` | How many primary shards the index has. |
+:::
+
+:::{table}
+:matrix:
+
+| Team | Sprint 1 | Sprint 2 | Sprint 3 |
+|------|----------|----------|----------|
+| Falcon | 34 | 38 | 41 |
+| Nimbus | 28 | 31 | 27 |
+| Orbit | 45 | 42 | 48 |
+:::
+
+:::{table}
+:filterable:
+
+| Component | Type | Support status |
+|-----------|----------|----------------|
+| filelogreceiver | Receiver | Core |
+| apachereceiver | Receiver | Extended |
+| batchprocessor | Processor | Core |
+| otlpexporter | Exporter | Core |
+:::
+
+### Images
+
+:::{image} images/apm.png
+:alt: A screenshot with a shadow
+:screenshot:
+:::
+
+:::{image} images/apm.png
+:alt: A centered image with a width
+:width: 400px
+:::
+
+::::{carousel}
+:id: kitchen-sink-carousel-medium
+:max-height: medium
+
+:::{image} images/apm.png
+:alt: First medium image
+:title: First image title
+:::
+
+:::{image} images/applies.png
+:alt: Second medium image
+:title: Second image title
+:::
+::::
+
+### Applies to
+
+A line with {applies_to}`stack: ga 9.0` and {applies_to}`stack: beta 8.12` and {applies_to}`stack: deprecated 7.0` and {applies_to}`stack: ga 7.7-9.1, deprecated 9.2+` in it.
+
+### Cards and heroes
+
+::::{card-group}
+:title: Three across
+:id: kitchen-sink-solutions
+:variant: solutions
+
+:::{link-card}
+title: One
+link: /syntax/tabs.md
+description: The first card.
+:::
+
+:::{link-card}
+title: Two
+link: /syntax/tabs.md
+description: The second card.
+:::
+
+:::{link-card}
+title: Three
+link: /syntax/tabs.md
+description: The third card.
+:::
+::::
+
+:::{link-card}
+title: A card with links
+link: /syntax/tabs.md
+description: Author a page, add links, and preview it locally.
+links:
+  - label: Pages and links
+    url: /syntax/links.md
+  - label: Syntax guide
+    url: /syntax/index.md
+:::
+
+:::{hero}
+:icon: kibana
+:title: A hero with three actions
+:description: The UI for the Elasticsearch platform.
+:primary-action: [Primary](/syntax/hero.md)
+:secondary-action: [Secondary](/syntax/hero.md)
+:tertiary-action: [Tertiary](/syntax/hero.md)
+:::
+
+### Icons, keys and math
+
+* {icon}`check` Done
+* {icon}`cross` Not done
+* {icon}`user` A person
+* {icon}`gear` Settings
+
+Press {kbd}`enter`, {kbd}`esc`, {kbd}`ctrl+c` or {kbd}`cmd+shift+enter`.
+
+:::{csv-include} /_snippets/sample-data.csv
+:::
+
 ## Not shown here
 
 Some directives need data or a layout of their own, so they live on their pages: [hero](hero.md) and [on this page](on-this-page.md) for hub layouts, [list sub-pages](list-sub-pages.md), [related learning](related-learning.md), [changelog](changelog.md), [what's new](whats-new.md), [schemas](schemas.md), [automated settings](automated_settings.md), [storybook](storybook.md) and [contributors](contributors.md).
