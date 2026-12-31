@@ -1109,6 +1109,44 @@
 	color: var(--color-heading);
 }
 
+/* One raised pill glides under the current tab (ds/tab-glide.ts places it, the set's ::before draws it), as under the docs bar's tabs.
+   Without the script the current tab keeps its own raised look above. */
+[data-family='aurora'] .tab-set[data-glide] {
+	position: relative;
+}
+
+[data-family='aurora'] .tab-set[data-glide]::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--glide-w);
+	height: var(--glide-h);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+	box-shadow: var(--shadow-slab-sm);
+	translate: var(--glide-x) var(--glide-y);
+	pointer-events: none;
+}
+
+[data-family='aurora'] .tab-set[data-glide='moving']::before {
+	transition:
+		translate var(--motion-slide) var(--motion-spring),
+		width var(--motion-slide) var(--motion-spring);
+}
+
+[data-family='aurora'] .tab-set[data-glide] > .tab-set__tab {
+	position: relative;
+}
+
+[data-family='aurora']
+	.tab-set[data-glide]
+	> .tab-set__input:checked
+	+ .tab-set__tab {
+	background: transparent;
+	box-shadow: none;
+}
+
 [data-family='aurora'] .tab-set__input:focus-visible + .tab-set__tab {
 	outline-offset: 0;
 }

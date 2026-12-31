@@ -138,6 +138,12 @@ public static class StyleGuideCatalog
 			"The components behind MyST directives: admonitions, dropdowns, steppers, tabs and buttons."
 		),
 		new(
+			"markdown-compare",
+			"Markdown components",
+			"Components",
+			"Each Markdown component as the design guide draws it, beside the same component written in Markdown and rendered by the real pipeline."
+		),
+		new(
 			"chrome",
 			"Header and footer",
 			"Components",
@@ -212,6 +218,7 @@ public static class StyleGuideCatalog
 			SectionLinksExamples.Bars
 		],
 		["content"] = [],
+		["markdown-compare"] = [],
 		["chrome"] =
 		[
 			SiteHeaderExamples.Headers,

@@ -285,6 +285,22 @@ public partial class DesignSystemCssTests
 	}
 
 	[Test]
+	[Arguments(".agent-skill-button")]
+	[Arguments(".button-directive--primary a")]
+	[Arguments(".button-directive--secondary a")]
+	public void MarkdownButtons_SweepAndLiftLikeTheGuideButtons(string selector)
+	{
+		var rules = Rules().Matches(GlassCss()).Select(m => m.Value).Where(r => r.Contains(selector, StringComparison.Ordinal)).ToList();
+
+		rules.Should().Contain(
+			r => r.Contains("::before", StringComparison.Ordinal) && r.Contains("var(--glass-sheen)", StringComparison.Ordinal)
+		);
+		rules.Should().Contain(
+			r => r.Contains("data-motion='full'", StringComparison.Ordinal) && r.Contains("translateY(-1px)", StringComparison.Ordinal)
+		);
+	}
+
+	[Test]
 	public void MotionTokens_AreZeroUnderReducedMotion()
 	{
 		var css = File.ReadAllText(Path.Join(DesignSystemFiles.SiteDirectory, "Assets", "ds", "tokens", "scales.css"));

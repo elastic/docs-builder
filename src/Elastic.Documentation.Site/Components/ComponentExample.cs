@@ -13,13 +13,13 @@ namespace Elastic.Documentation.Site.Components;
 /// </summary>
 public sealed class ComponentExample
 {
-	private readonly Func<RazorSlice> _create;
+	private readonly Func<Cancel, Task<string>> _render;
 
-	private ComponentExample(string title, string modelCode, Func<RazorSlice> create)
+	private ComponentExample(string title, string modelCode, Func<Cancel, Task<string>> render)
 	{
 		Title = title;
 		ModelCode = modelCode;
-		_create = create;
+		_render = render;
 	}
 
 	public string Title { get; }
@@ -35,12 +35,18 @@ public sealed class ComponentExample
 		Func<TModel, RazorSlice<TModel>> create,
 		TModel model,
 		[CallerArgumentExpression(nameof(model))] string modelCode = ""
-	) => new(title, modelCode, () => create(model));
+	) => new(title, modelCode, ctx => RenderSliceAsync(create(model), ctx));
 
-	public async Task<string> RenderAsync(Cancel ctx = default)
+	/// <summary>An example whose HTML is written by something other than one slice, such as the Markdown renderer.</summary>
+	/// <param name="code">What the guide shows under Code in place of a model expression.</param>
+	public static ComponentExample FromHtml(string title, string code, Func<Cancel, Task<string>> render) => new(title, code, render);
+
+	public Task<string> RenderAsync(Cancel ctx = default) => _render(ctx);
+
+	private static async Task<string> RenderSliceAsync(RazorSlice slice, Cancel ctx)
 	{
 		using var writer = new StringWriter();
-		await _create().RenderAsync(writer, cancellationToken: ctx);
+		await slice.RenderAsync(writer, cancellationToken: ctx);
 		return writer.ToString().Trim();
 	}
 }

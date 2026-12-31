@@ -127,55 +127,65 @@ toc:
       - file: index.md
       - file: quick-ref.md
       - file: directives.md
-      - file: headings.md
-      - file: admonitions.md
-      - file: agent-skill.md
-      - file: applies.md
-      - file: applies-switch.md
-      - file: automated_settings.md
-      - file: buttons.md
-      - file: card-group.md
-      - file: changelog.md
-      - file: code.md
-      - file: comments.md
-      - file: contributors.md
-      - file: csv-include.md
-      - file: dropdowns.md
-      - file: definition-lists.md
-      - file: explore.md
-      - file: file_inclusion.md
-      - file: footnotes.md
-      - file: frontmatter.md
-      - file: get-started.md
-      - file: hero.md
+      - file: kitchen-sink.md
+      - file: text-and-structure.md
+        children:
+          - file: headings.md
+          - file: titles.md
+          - file: lists.md
+          - file: task-lists.md
+          - file: definition-lists.md
+          - file: line_breaks.md
+          - file: links.md
+          - file: footnotes.md
+          - file: kbd.md
+          - file: icons.md
+          - file: tables.md
+          - file: comments.md
+          - file: sundries.md
+      - file: components.md
+        children:
+          - file: admonitions.md
+          - file: dropdowns.md
+          - file: tabs.md
+          - file: stepper.md
+          - file: buttons.md
+          - file: code.md
+          - file: agent-skill.md
+          - file: vector-sizing-calculator.md
+          - file: page-card.md
+          - file: applies-switch.md
+      - file: media-and-data.md
+        children:
+          - file: images.md
+          - file: videos.md
+          - file: diagrams.md
+          - file: math.md
+          - file: csv-include.md
+          - file: schemas.md
+          - file: automated_settings.md
+          - file: storybook.md
+      - file: reuse-and-versions.md
+        children:
+          - file: file_inclusion.md
+          - file: substitutions.md
+          - file: version-variables.md
+          - file: applies.md
+          - file: frontmatter.md
+          - file: contributors.md
+          - file: related-learning.md
+          - file: changelog.md
       - file: hub-pages.md
-      - file: directory-pages.md
-      - file: icons.md
-      - file: images.md
-      - file: videos.md
-      - file: kbd.md
-      - file: link-card.md
-      - file: math.md
-      - file: on-this-page.md
-      - file: vector-sizing-calculator.md
-      - file: diagrams.md
-      - file: lists.md
-      - file: task-lists.md
-      - file: line_breaks.md
-      - file: storybook.md
-      - file: schemas.md
-      - file: links.md
-      - file: list-sub-pages.md
-      - file: page-card.md
-      - file: related-learning.md
-      - file: stepper.md
-      - file: substitutions.md
-      - file: version-variables.md
-      - file: sundries.md
-      - file: tables.md
-      - file: tabs.md
-      - file: titles.md
-      - file: whats-new.md
+        children:
+          - file: hero.md
+          - file: explore.md
+          - file: get-started.md
+          - file: on-this-page.md
+          - file: card-group.md
+          - file: link-card.md
+          - file: whats-new.md
+          - file: list-sub-pages.md
+          - file: directory-pages.md
 
   # Examples
   - folder: examples
