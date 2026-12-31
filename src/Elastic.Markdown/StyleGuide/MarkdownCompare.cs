@@ -672,7 +672,7 @@ public static class MarkdownCompare
 			var data = "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
 			html = Regex.Replace(
 				html,
-				"(data-src|src)=\"[^\"]*" + Regex.Escape(name) + "\"",
+				"(data-src|src|href)=\"[^\"]*" + Regex.Escape(name) + "\"",
 				$"$1=\"{data}\"",
 				RegexOptions.None,
 				RegexTimeouts.MatchTimeout
