@@ -40,8 +40,11 @@ export function initializeOtel(options: OtelConfigOptions = {}): boolean {
             // the batches grow past what the WAF accepts without a 403.
             disableInstrumentations: ['resource-timing'],
             // The SDK always ignores its own export URLs. This is the API availability
-            // check the search feature polls, which would otherwise be traced.
-            ignoreFetchUrls: [/_api\/v1\/?$/],
+            // check the search feature polls, which would otherwise be traced. The second
+            // pattern keeps requests to other origins out: the AWS WAF SDK's token calls and
+            // the marketing scripts' beacons made up about 94% of all spans on prod, and a
+            // trace of them says nothing about the docs.
+            ignoreFetchUrls: [/_api\/v1\/?$/, otherOriginUrls()],
         })
         return true
     } catch (error) {
@@ -49,6 +52,13 @@ export function initializeOtel(options: OtelConfigOptions = {}): boolean {
         isInitialized = false
         return false
     }
+}
+
+// Matches an absolute URL that does not start with this page's origin. The SDK tests the
+// resolved URL, so a same-origin request always starts with the origin and is never ignored.
+function otherOriginUrls(): RegExp {
+    const origin = window.location.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`^(?!${origin}/)https?://`)
 }
 
 const EXPORT_HEADERS = { 'X-Docs-Session': 'active' }

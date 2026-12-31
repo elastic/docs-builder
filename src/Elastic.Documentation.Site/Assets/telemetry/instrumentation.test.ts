@@ -44,6 +44,30 @@ describe('initializeOtel', () => {
     const mockUserAgent = (userAgent: string) =>
         vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
 
+    it('traces requests to the docs origin and ignores other origins', () => {
+        mockUserAgent('Mozilla/5.0 Chrome/120.0.0.0')
+        initializeOtel()
+
+        const patterns = startBrowserSdk.mock.calls[0][0]
+            ?.ignoreFetchUrls as RegExp[]
+        const ignored = (url: string) => patterns.some((p) => p.test(url))
+        const origin = window.location.origin
+
+        // Third-party calls that filled the traces on prod
+        expect(
+            ignored(
+                'https://33d8ddf078ac.edge.sdk.awswaf.com/33d8ddf078ac/mp_verify'
+            )
+        ).toBe(true)
+        expect(ignored('https://api.userled.io/x')).toBe(true)
+        // An origin that merely starts like ours is another origin
+        expect(ignored(`${origin}.evil.example/docs/_api/v1/search`)).toBe(true)
+        // The docs' own calls stay traced, and the availability check stays ignored
+        expect(ignored(`${origin}/docs/_api/v1/search?q=a`)).toBe(false)
+        expect(ignored(`${origin}/docs/_api/v1/ask-ai/stream`)).toBe(false)
+        expect(ignored(`${origin}/docs/_api/v1/`)).toBe(true)
+    })
+
     it('skips initialization for Elastic Synthetics traffic', () => {
         mockUserAgent('Mozilla/5.0 Chrome/120.0.0.0 Elastic/Synthetics')
 
