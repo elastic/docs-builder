@@ -25,7 +25,7 @@ public class ProductHubLinksTests
 	{
 		var links = ProductHubLinks.For([Kibana], BuildType.Assembler, "/docs", "/docs/reference/kibana/settings");
 
-		links.Should().Equal(new ProductHubLink("Kibana", "/docs/products/kibana"));
+		links.Should().Equal(new ProductHubLink("kibana", "Kibana", "/docs/products/kibana"));
 	}
 
 	[Test]
@@ -33,7 +33,7 @@ public class ProductHubLinksTests
 	{
 		var links = ProductHubLinks.For([Kibana], BuildType.Isolated, "/elastic/kibana/pull/1", "/elastic/kibana/pull/1/settings");
 
-		links.Should().Equal(new ProductHubLink("Kibana", "https://www.elastic.co/docs/products/kibana"));
+		links.Should().Equal(new ProductHubLink("kibana", "Kibana", "https://www.elastic.co/docs/products/kibana"));
 	}
 
 	[Test]

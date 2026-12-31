@@ -2,6 +2,7 @@
 @using Elastic.Documentation
 @using Elastic.Documentation.Configuration
 @using Elastic.Documentation.Site
+@using Elastic.Documentation.Site.Icons
 @using Elastic.Markdown
 @using Elastic.Markdown.Layout
 @using Elastic.Documentation.Site.ApplicabilityBadges
@@ -84,10 +85,15 @@
 		}
 		return Task.CompletedTask;
 	}
-
-	private async Task RenderAppliesTo()
+}
+<section id="elastic-docs-v3">
+	@* A hub page carries its title and identity in {hero}, so the page-level heading and the
+	   applies-to badge are suppressed. Rendering them would duplicate the hero's H1. *@
+	@if (Model.CurrentDocument.YamlFrontMatter?.Layout != MarkdownPageLayout.Hub)
 	{
-		if (Model.AppliesTo is not null)
+		@* This way it's correctly rendered as <h1>text</h1> instead of <h1><p>text</p></h1> *@
+		@(new HtmlString(Markdown.ToHtml("# " + Model.TitleRaw)))
+		@if (Model.AppliesTo is not null)
 		{
 			var appliesView = new ApplicableToViewModel
 			{
@@ -110,38 +116,26 @@
 			</p>
 			}
 		}
-	}
-}
-<section id="elastic-docs-v3">
-	@* A hub page carries its title and identity in {hero}, so the page-level heading and the
-	   applies-to badge are suppressed. Rendering them would duplicate the hero's H1. *@
-	@if (Model.CurrentDocument.YamlFrontMatter?.Layout != MarkdownPageLayout.Hub)
-	{
-		@* This way it's correctly rendered as <h1>text</h1> instead of <h1><p>text</p></h1> *@
-		@(new HtmlString(Markdown.ToHtml("# " + Model.TitleRaw)))
 		@if (Model.ProductHubs.Count > 0)
 		{
-			@* The hub links share the applies-to row, so the row keeps one divider under the title. *@
-			<div class="page-meta">
-				@{ await RenderAppliesTo(); }
-				<ul class="product-hubs" aria-label="Product documentation hubs">
+			<nav class="product-hubs" aria-labelledby="product-hubs-label">
+				<span class="product-hubs__label" id="product-hubs-label">Explore all product docs:</span>
+				<ul class="product-hubs__list">
 					@foreach (var hub in Model.ProductHubs)
 					{
+						var icon = ProductIcons.Get(hub.ProductId);
 						<li>
 							<a class="product-hub-link" href="@hub.Url">
-								<span>@hub.ProductName docs</span>
-								<svg class="product-hub-link__arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-									<path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-								</svg>
+								@if (icon is not null)
+								{
+									<span class="product-hub-link__icon">@(new HtmlString(icon))</span>
+								}
+								@hub.ProductName
 							</a>
 						</li>
 					}
 				</ul>
-			</div>
-		}
-		else
-		{
-			await RenderAppliesTo();
+			</nav>
 		}
 	}
 	@(new HtmlString(Model.MarkdownHtml))

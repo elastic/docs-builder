@@ -1,44 +1,39 @@
-/* Links to the documentation hubs of a page's products. They share the row under the title with the applies-to badges,
-   pushed to its end, and read as quiet text links so they are not taken for one more badge.
+/* Links to the documentation hubs of a page's products, on one quiet line after the title and its applies-to badges.
+   Grey text with small product marks reads as page metadata, one step below the badges.
    Unlayered and scoped to .markdown-content, like typography.css and list.css, whose link and list rules they replace. */
-.markdown-content .page-meta {
-	@apply border-b-grey-20 flex flex-wrap items-center gap-x-6 gap-y-2 border-b-1 pb-4;
-
-	/* The row draws the divider, so the badges inside it drop their own. */
-	.applies.applies-block {
-		@apply m-0 border-b-0 pb-0;
-	}
+.markdown-content .product-hubs {
+	@apply text-ink-light mt-3 mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-xs;
 }
 
-.markdown-content .product-hubs {
-	@apply ms-auto flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0;
-	margin-top: 0;
-	margin-bottom: 0;
-
-	/* Alone in the row, the links start where the title starts. */
-	&:only-child {
-		@apply ms-0;
-	}
+.markdown-content .product-hubs__list {
+	@apply m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0;
 
 	li {
-		@apply m-0 p-0;
+		@apply m-0 inline-flex items-center gap-x-2 p-0;
+	}
+
+	/* The dot only separates. The empty alternative text keeps screen readers from announcing it. */
+	li + li::before {
+		@apply text-grey-40;
+		content: '·';
+		content: '·' / '';
 	}
 }
 
 .markdown-content a.product-hub-link {
-	@apply text-ink-light hover:text-blue-elastic inline-flex items-center gap-1 font-sans text-sm whitespace-nowrap no-underline;
-
-	.product-hub-link__arrow {
-		@apply size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-150;
-	}
-
-	&:hover .product-hub-link__arrow {
-		@apply motion-safe:translate-x-0.5;
-	}
+	@apply text-ink-light decoration-grey-30 hover:text-blue-elastic hover:decoration-blue-elastic inline-flex items-center gap-1 whitespace-nowrap underline underline-offset-3;
 
 	&:focus-visible {
 		@apply rounded-sm;
 		outline: 2px solid var(--color-blue-elastic);
 		outline-offset: 2px;
+	}
+}
+
+.markdown-content .product-hub-link__icon {
+	@apply inline-flex size-3.5 shrink-0;
+
+	svg {
+		@apply size-full;
 	}
 }

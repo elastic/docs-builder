@@ -8,7 +8,7 @@ using Elastic.Documentation.Catalog;
 namespace Elastic.Markdown.Page;
 
 /// <summary>A link from a page to the documentation hub of one of its products.</summary>
-public sealed record ProductHubLink(string ProductName, string Url);
+public sealed record ProductHubLink(string ProductId, string ProductName, string Url);
 
 public static class ProductHubLinks
 {
@@ -33,7 +33,7 @@ public static class ProductHubLinks
 		return products
 			.Where(p => p.Hub is not null)
 			.OrderBy(p => p.DisplayName, StringComparer.Ordinal)
-			.Select(p => new ProductHubLink(p.DisplayName, $"{root}/{p.Hub}"))
+			.Select(p => new ProductHubLink(p.Id, p.DisplayName, $"{root}/{p.Hub}"))
 			.Where(l => !l.Url.Equals(current, StringComparison.OrdinalIgnoreCase))
 			.ToList();
 	}
