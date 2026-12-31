@@ -41,6 +41,15 @@ describe('tab glide', () => {
         expect(set.style.getPropertyValue('--glide-w')).toBe('60px')
     })
 
+    it('animates only a choice the reader makes', () => {
+        expect(set.dataset.glide).toBe('ready')
+        const second = document.getElementById('b') as HTMLInputElement
+        second.checked = true
+        second.dispatchEvent(new Event('change', { bubbles: true }))
+
+        expect(set.dataset.glide).toBe('moving')
+    })
+
     it('leaves a set without a size unplaced', () => {
         size(labels[0], 0, 0)
         const second = document.getElementById('a') as HTMLInputElement

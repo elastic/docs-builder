@@ -1129,7 +1129,7 @@
 	pointer-events: none;
 }
 
-[data-family='aurora'] .tab-set[data-glide='ready']::before {
+[data-family='aurora'] .tab-set[data-glide='moving']::before {
 	transition:
 		translate var(--motion-slide) var(--motion-spring),
 		width var(--motion-slide) var(--motion-spring);
