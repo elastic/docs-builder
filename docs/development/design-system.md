@@ -50,6 +50,8 @@ Set the flag through the environment when you run the server:
 FEATURE_NAVIGATION_PREVIEW=true dotnet run --project src/tooling/docs-builder -- serve
 ```
 
+The in-repo docs preview turns the flag on too, so `https://docs-v3-preview.elastic.dev/elastic/docs-builder/tree/main` and each pull request's preview show the design system: the build step in `.github/workflows/docs-preview-local.yml` sets `FEATURE_NAVIGATION_PREVIEW=true`.
+
 When the flag is on, the page head loads `ds-layers.css`, `ds.css` and `ds.js` and nothing else: not `styles.css`, `main.js` or the build-type stylesheets.
 `ds.js` carries its own runtime in `Assets/ds/runtime.ts`, the framework-free parts of `main.ts`: htmx navigation, telemetry, code highlighting, math, diagrams and tables.
 `Assets/ds/bundle.test.ts` fails when anything in the `ds.ts` import graph pulls in React, EUI or Emotion.
