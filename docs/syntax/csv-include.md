@@ -33,11 +33,21 @@ The CSV file directive supports several options to customize the table rendering
 
 Add a descriptive caption above the table:
 
+:::::{tab-set}
+::::{tab-item} Output
+:::{csv-include} /_snippets/sample-data.csv
+:caption: Sample user data from the database
+:::
+::::
+
+::::{tab-item} Markdown
 ```markdown
 :::{csv-include} _snippets/sample-data.csv
 :caption: Sample user data from the database
 :::
 ```
+::::
+:::::
 
 ### Custom separator
 

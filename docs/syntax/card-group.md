@@ -6,6 +6,27 @@ See the [docs-builder documentation hub](../examples/products/docs-builder.md) f
 
 ## Basic
 
+::::::{tab-set}
+:::::{tab-item} Output
+::::{card-group}
+:title: Install and administer
+:id: install
+
+:::{link-card}
+title: Self-managed
+link: /getting-started/installation.md
+description: Run on your own infrastructure.
+:::
+
+:::{link-card}
+title: Serve locally
+link: /getting-started/serve.md
+description: Preview the site while you write.
+:::
+::::
+:::::
+
+:::::{tab-item} Markdown
 ```markdown
 ::::{card-group}
 :title: Install and administer
@@ -24,6 +45,8 @@ description: Preview the site while you write.
 :::
 ::::
 ```
+:::::
+::::::
 
 The outer fence uses **four** colons, so the inner three-colon fences are not read as a closing fence. Add as many extra colons to the outer fence as the nesting needs.
 

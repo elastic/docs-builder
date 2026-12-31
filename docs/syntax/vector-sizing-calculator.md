@@ -4,17 +4,21 @@ The `{vector-sizing-calculator}` directive embeds an interactive calculator for 
 
 ## Usage
 
+No body content or options are required. Configuration happens in the widget UI.
+
+:::::{tab-set}
+::::{tab-item} Output
+:::{vector-sizing-calculator}
+:::
+::::
+
+::::{tab-item} Markdown
 ```markdown
 :::{vector-sizing-calculator}
 :::
 ```
-
-No body content or options are required. Configuration happens in the widget UI.
-
-## Live preview
-
-:::{vector-sizing-calculator}
-:::
+::::
+:::::
 
 ## Requirements
 

@@ -29,20 +29,39 @@ List one or more catalog IDs as the directive argument. Display order matches th
 
 Separate IDs with commas. Order is the order of the list.
 
+:::::{tab-set}
+::::{tab-item} Output
+:::{related-learning} index-basics, data-types-and-mappings
+:::
+::::
+
+::::{tab-item} Markdown
 ```markdown
 :::{related-learning} index-basics, data-types-and-mappings
 :::
 ```
+::::
+:::::
 
 ## Custom heading
 
 `:heading:` is optional. The default is `Related learning`. A custom heading also changes the **On this page** slug (the default heading uses the slug `related-learning-heading`).
 
+:::::{tab-set}
+::::{tab-item} Output
+:::{related-learning} elastic-agent
+:heading: Learn Elastic Agent
+:::
+::::
+
+::::{tab-item} Markdown
 ```markdown
 :::{related-learning} elastic-agent
 :heading: Learn Elastic Agent
 :::
 ```
+::::
+:::::
 
 ## Argument and options
 

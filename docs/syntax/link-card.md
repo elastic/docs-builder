@@ -6,6 +6,21 @@ See the [docs-builder documentation hub](../examples/products/docs-builder.md) f
 
 ## Basic
 
+:::::{tab-set}
+::::{tab-item} Output
+:::{link-card}
+title: Writing content
+link: /getting-started/writing-content.md
+description: Author a page, add links, and preview it locally.
+links:
+  - label: Pages and links
+    url: /getting-started/pages-and-links.md
+  - label: Syntax guide
+    url: /syntax/index.md
+:::
+::::
+
+::::{tab-item} Markdown
 ```markdown
 :::{link-card}
 title: Writing content
@@ -18,6 +33,8 @@ links:
     url: /syntax/index.md
 :::
 ```
+::::
+:::::
 
 The body is **YAML, not markdown**. The directive expects a fixed schema and renders it, so an author fills in fields rather than writing markup. A missing `title` or invalid YAML fails the build.
 
