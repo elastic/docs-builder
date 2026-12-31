@@ -130,3 +130,122 @@ public class DocsetProductsMerging : AuthoringTest
 		);
 	}
 }
+
+public class ProductHubLinksUnderTheTitle : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		Setup.Document(
+			"""
+			---
+			products:
+			  - id: logstash
+			  - id: kibana
+			  - id: ecctl
+			---
+			# Test Page
+
+			Body.
+			"""
+		);
+
+	[Test, DisplayName("links to the hub of each product that has one, in display-name order")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+			<nav class="product-hubs" aria-labelledby="product-hubs-label">
+				<span class="product-hubs__label" id="product-hubs-label">View more docs about:</span>
+				<ul class="product-hubs__list">
+					<li>
+						<a class="product-hub-link" href="https://www.elastic.co/docs/products/kibana" title="View all Kibana docs" aria-label="View all Kibana docs">
+							<span class="product-hub-link__icon">
+								<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 24.935 31.991" aria-hidden="true">
+									<g fill="none" fill-rule="evenodd" transform="translate(4)">
+										<polygon fill="#F04E98" points="0 0 0 28.789 24.935 .017"></polygon>
+										<path class="euiIcon__fillNegative" d="M0,12 L0,28.789 L11.906,15.051 C8.368,13.115 4.317,12 0,12"></path>
+										<path fill="#00BFB3" d="M14.4785,16.664 L2.2675,30.754 L1.1945,31.991 L24.3865,31.991 C23.1345,25.699 19.5035,20.272 14.4785,16.664"></path>
+									</g>
+								</svg>
+							</span>
+							Kibana
+						</a>
+					</li>
+					<li>
+						<a class="product-hub-link" href="https://www.elastic.co/docs/products/logstash" title="View all Logstash docs" aria-label="View all Logstash docs">
+							<span class="product-hub-link__icon">
+								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+									<g transform="translate(3)">
+										<polygon fill="#3EBEB0" points="16 32 27 32 27 20 16 20"></polygon>
+										<path fill="#FEC514" d="M1,0 L0,0 L0,20 L13,20 L13,12 C13,5.373 7.627,0 1,0"></path>
+										<path class="euiIcon__fillNegative" d="M0,20 L0,20 C0,26.627 5.373,32 12,32 L13,32 L13,20 L0,20 Z"></path>
+									</g>
+								</svg>
+							</span>
+							Logstash
+						</a>
+					</li>
+				</ul>
+			</nav>
+			<p>Body.</p>
+			"""
+		);
+}
+
+public class ProductHubLinksAfterAppliesTo : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		Setup.Document(
+			"""
+			---
+			products:
+			  - id: kibana
+			applies_to:
+			  stack: ga
+			---
+			# Test Page
+
+			Body.
+			"""
+		);
+
+	[Test, DisplayName("follows the applies-to badges on their own line")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+			<p class="applies applies-block">
+				<applies-to-popover badge-key="Stack" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="false"></applies-to-popover>
+			</p>
+			<nav class="product-hubs" aria-labelledby="product-hubs-label">
+				<span class="product-hubs__label" id="product-hubs-label">View more docs about:</span>
+				<ul class="product-hubs__list">
+					<li>
+						<a class="product-hub-link" href="https://www.elastic.co/docs/products/kibana" title="View all Kibana docs" aria-label="View all Kibana docs">
+							<span class="product-hub-link__icon">
+								<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 24.935 31.991" aria-hidden="true">
+									<g fill="none" fill-rule="evenodd" transform="translate(4)">
+										<polygon fill="#F04E98" points="0 0 0 28.789 24.935 .017"></polygon>
+										<path class="euiIcon__fillNegative" d="M0,12 L0,28.789 L11.906,15.051 C8.368,13.115 4.317,12 0,12"></path>
+										<path fill="#00BFB3" d="M14.4785,16.664 L2.2675,30.754 L1.1945,31.991 L24.3865,31.991 C23.1345,25.699 19.5035,20.272 14.4785,16.664"></path>
+									</g>
+								</svg>
+							</span>
+							Kibana
+						</a>
+					</li>
+				</ul>
+			</nav>
+			<p>Body.</p>
+			"""
+		);
+}
+
+public class NoProductHubLinksWithoutAHub : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		FrontMatterHelper.WithYaml("""
+			products:
+			  - id: elasticsearch
+			""");
+
+	[Test, DisplayName("renders no hub links when no product has a hub")]
+	public async Task RendersNoHubLinks() => await Docs.DoesNotConvertToContainingHtml("product-hubs");
+}

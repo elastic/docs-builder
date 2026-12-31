@@ -2,6 +2,7 @@
 @using Elastic.Documentation
 @using Elastic.Documentation.Configuration
 @using Elastic.Documentation.Site
+@using Elastic.Documentation.Site.Icons
 @using Elastic.Markdown
 @using Elastic.Markdown.Layout
 @using Elastic.Documentation.Site.ApplicabilityBadges
@@ -114,6 +115,28 @@
 			@await RenderPartialAsync(ApplicableToComponent.Create(appliesView))
 			</p>
 			}
+		}
+		@if (Model.ProductHubs.Count > 0)
+		{
+			<nav class="product-hubs" aria-labelledby="product-hubs-label">
+				<span class="product-hubs__label" id="product-hubs-label">View more docs about:</span>
+				<ul class="product-hubs__list">
+					@foreach (var hub in Model.ProductHubs)
+					{
+						var icon = ProductIcons.Get(hub.ProductId);
+						<li>
+							@* The link shows only the product name, so the tooltip and the accessible name say where it goes. *@
+							<a class="product-hub-link" href="@hub.Url" title="View all @hub.ProductName docs" aria-label="View all @hub.ProductName docs">
+								@if (icon is not null)
+								{
+									<span class="product-hub-link__icon">@(new HtmlString(icon))</span>
+								}
+								@hub.ProductName
+							</a>
+						</li>
+					}
+				</ul>
+			</nav>
 		}
 	}
 	@(new HtmlString(Model.MarkdownHtml))

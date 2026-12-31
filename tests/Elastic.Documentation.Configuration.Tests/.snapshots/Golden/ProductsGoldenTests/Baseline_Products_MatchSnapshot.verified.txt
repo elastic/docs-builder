@@ -10,6 +10,7 @@ model:
       IsVersionless: True
     Repository: "agent-skills"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -25,6 +26,7 @@ model:
       IsVersionless: False
     Repository: "apm"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -40,6 +42,7 @@ model:
       IsVersionless: True
     Repository: "apm-agent"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -55,6 +58,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-dotnet"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -70,6 +74,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-go"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -85,6 +90,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-java"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -100,6 +106,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-node"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -115,6 +122,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-php"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -130,6 +138,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-python"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -145,6 +154,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-ruby"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -160,6 +170,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-rum-js"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -175,6 +186,7 @@ model:
       IsVersionless: False
     Repository: "apm-aws-lambda"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -190,6 +202,7 @@ model:
       IsVersionless: False
     Repository: "apm-k8s-attacher"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -205,6 +218,7 @@ model:
       IsVersionless: False
     Repository: "apm-server"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -220,6 +234,7 @@ model:
       IsVersionless: False
     Repository: "auditbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -235,6 +250,7 @@ model:
       IsVersionless: False
     Repository: "beats"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -250,6 +266,7 @@ model:
       IsVersionless: False
     Repository: "cloud-control-ecctl"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -265,6 +282,7 @@ model:
       IsVersionless: True
     Repository: "cloud-defend"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -280,6 +298,7 @@ model:
       IsVersionless: False
     Repository: "private-repo-2"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -295,6 +314,7 @@ model:
       IsVersionless: True
     Repository: "private-repo-2"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -310,6 +330,7 @@ model:
       IsVersionless: False
     Repository: "cloud-kubernetes"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -325,6 +346,7 @@ model:
       IsVersionless: True
     Repository: "private-repo-2"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -340,6 +362,7 @@ model:
       IsVersionless: False
     Repository: "cloud-terraform"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -355,6 +378,7 @@ model:
       IsVersionless: True
     Repository: "cloudbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -370,6 +394,7 @@ model:
       IsVersionless: False
     Repository: "connectors"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -385,6 +410,7 @@ model:
       IsVersionless: False
     Repository: "curator"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -400,6 +426,7 @@ model:
       IsVersionless: True
     Repository: "docs-builder"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -415,6 +442,7 @@ model:
       IsVersionless: False
     Repository: "ecs"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -430,6 +458,7 @@ model:
       IsVersionless: False
     Repository: "ecs-dotnet"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -445,6 +474,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -460,6 +490,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-go-logrus"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -475,6 +506,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-go-zap"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -490,6 +522,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-go-zerolog"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -505,6 +538,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-java"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -520,6 +554,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-nodejs"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -535,6 +570,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-php"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -550,6 +586,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-python"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -565,6 +602,7 @@ model:
       IsVersionless: False
     Repository: "ecs-logging-ruby"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -580,6 +618,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-android"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -595,6 +634,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-rum-js"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -610,6 +650,7 @@ model:
       IsVersionless: False
     Repository: "edot-cf"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -625,6 +666,7 @@ model:
       IsVersionless: False
     Repository: "edot-cf-aws"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -640,6 +682,7 @@ model:
       IsVersionless: False
     Repository: "edot-cf-azure"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -655,6 +698,7 @@ model:
       IsVersionless: False
     Repository: "edot-cf-gcp"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -670,6 +714,7 @@ model:
       IsVersionless: False
     Repository: "edot-collector"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -685,6 +730,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-dotnet"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -700,6 +746,7 @@ model:
       IsVersionless: False
     Repository: "apm-agent-ios"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -715,6 +762,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-java"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -730,6 +778,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-node"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -745,6 +794,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-php"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -760,6 +810,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-python"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -775,6 +826,7 @@ model:
       IsVersionless: False
     Repository: "elastic-otel-react-native"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -790,6 +842,7 @@ model:
       IsVersionless: True
     Repository: "edot-sdk"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -805,6 +858,7 @@ model:
       IsVersionless: False
     Repository: "eland"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -820,6 +874,7 @@ model:
       IsVersionless: False
     Repository: "elastic-agent"
     DraArtifact: "elastic-agent-core"
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -835,6 +890,7 @@ model:
       IsVersionless: False
     Repository: "elastic-agent"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -850,6 +906,7 @@ model:
       IsVersionless: False
     Repository: "elastic-agent"
     DraArtifact: "elastic-agent-package"
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -865,6 +922,7 @@ model:
       IsVersionless: False
     Repository: "elastic-defend"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -880,6 +938,7 @@ model:
       IsVersionless: True
     Repository: "docs-content"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -895,6 +954,7 @@ model:
       IsVersionless: False
     Repository: "elastic-maps-server"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -910,6 +970,7 @@ model:
       IsVersionless: True
     Repository: "package-registry"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -925,6 +986,7 @@ model:
       IsVersionless: False
     Repository: "elastic-serverless-forwarder"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -940,6 +1002,7 @@ model:
       IsVersionless: False
     Repository: "elastic-stack"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -955,6 +1018,7 @@ model:
       IsVersionless: True
     Repository: "elastic-stack-installers"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -970,6 +1034,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -985,6 +1050,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-client"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1000,6 +1066,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-net"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1015,6 +1082,7 @@ model:
       IsVersionless: False
     Repository: "go-elasticsearch"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1030,6 +1098,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-java"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1045,6 +1114,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-js"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1060,6 +1130,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-php"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1075,6 +1146,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-py"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1090,6 +1162,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-ruby"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1105,6 +1178,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-rs"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1120,6 +1194,7 @@ model:
       IsVersionless: False
     Repository: "elasticsearch-hadoop"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -1135,6 +1210,7 @@ model:
       IsVersionless: True
     Repository: "elasticsearch-sql-odbc"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -1150,6 +1226,7 @@ model:
       IsVersionless: True
     Repository: "ems-server"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -1165,6 +1242,7 @@ model:
       IsVersionless: True
     Repository: "endpoint-dev"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -1180,6 +1258,7 @@ model:
       IsVersionless: True
     Repository: "enterprise-search"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -1195,6 +1274,7 @@ model:
       IsVersionless: True
     Repository: "ess"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1210,6 +1290,7 @@ model:
       IsVersionless: False
     Repository: "filebeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1225,6 +1306,7 @@ model:
       IsVersionless: False
     Repository: "fleet"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1240,6 +1322,7 @@ model:
       IsVersionless: False
     Repository: "fleet-server"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -1255,6 +1338,7 @@ model:
       IsVersionless: False
     Repository: "heartbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1270,6 +1354,7 @@ model:
       IsVersionless: False
     Repository: "integrations"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1285,6 +1370,7 @@ model:
       IsVersionless: False
     Repository: "kibana"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -1300,6 +1386,7 @@ model:
       IsVersionless: False
     Repository: "logstash"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: DailyReleasableArtifacts
@@ -1315,6 +1402,7 @@ model:
       IsVersionless: False
     Repository: "machine-learning"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1330,6 +1418,7 @@ model:
       IsVersionless: False
     Repository: "metricbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1345,6 +1434,7 @@ model:
       IsVersionless: True
     Repository: "ml-cpp"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -1360,6 +1450,7 @@ model:
       IsVersionless: False
     Repository: "observability"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1375,6 +1466,7 @@ model:
       IsVersionless: False
     Repository: "packetbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1390,6 +1482,7 @@ model:
       IsVersionless: False
     Repository: "painless"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1405,6 +1498,7 @@ model:
       IsVersionless: True
     Repository: "private-repo-3"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -1420,6 +1514,7 @@ model:
       IsVersionless: True
     Repository: "private-repo-4"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -1435,6 +1530,7 @@ model:
       IsVersionless: True
     Repository: "private-repo-5"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -1450,6 +1546,7 @@ model:
       IsVersionless: True
     Repository: "prodfiler"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: DailyReleasableArtifacts
@@ -1465,6 +1562,7 @@ model:
       IsVersionless: False
     Repository: "search-ui"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1480,6 +1578,7 @@ model:
       IsVersionless: False
     Repository: "security"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1495,6 +1594,7 @@ model:
       IsVersionless: False
     Repository: "self"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1510,6 +1610,7 @@ model:
       IsVersionless: True
     Repository: "serverless-elasticsearch"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1525,6 +1626,7 @@ model:
       IsVersionless: True
     Repository: "serverless-observability"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1540,6 +1642,7 @@ model:
       IsVersionless: True
     Repository: "serverless-security"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1555,6 +1658,7 @@ model:
       IsVersionless: True
     Repository: "serverless-vector-database"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1570,6 +1674,7 @@ model:
       IsVersionless: True
     Repository: "synthetics-recorder"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: None
@@ -1585,6 +1690,7 @@ model:
       IsVersionless: False
     Repository: "terraform-google-edot-cf"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease
@@ -1600,6 +1706,7 @@ model:
       IsVersionless: True
     Repository: "elastic-transport-go"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: False
       ReleaseNotes: OnRelease
@@ -1615,6 +1722,7 @@ model:
       IsVersionless: False
     Repository: "winlogbeat"
     DraArtifact: null
+    Hub: null
     Features <ProductFeatures>:
       PublicReference: True
       ReleaseNotes: OnRelease

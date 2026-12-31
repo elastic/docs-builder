@@ -105,6 +105,26 @@ public static class AuthoringConfiguration
 					DisplayName = "Elastic Cloud Control ECCTL",
 					VersioningSystem = versionsConfig.GetVersioningSystem(VersioningSystemId.Ecctl)
 				}
+			},
+			{
+				"kibana",
+				new Product
+				{
+					Id = "kibana",
+					DisplayName = "Kibana",
+					VersioningSystem = versionsConfig.GetVersioningSystem(VersioningSystemId.Stack),
+					Hub = "products/kibana"
+				}
+			},
+			{
+				"logstash",
+				new Product
+				{
+					Id = "logstash",
+					DisplayName = "Logstash",
+					VersioningSystem = versionsConfig.GetVersioningSystem(VersioningSystemId.Stack),
+					Hub = "products/logstash"
+				}
 			}
 		};
 		return new ProductCatalog { Products = products.ToFrozenDictionary() };

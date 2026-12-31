@@ -211,6 +211,69 @@ public class ProductsConfigurationTests
 		config.Products["my-library"].VersioningSystem.Should().BeSameAs(system);
 	}
 
+	[Test]
+	public void Hub_SlashesAroundThePath_AreDropped()
+	{
+		var config = ParseProducts(
+			"""
+			products:
+			  kibana:
+			    display: Kibana
+			    versioning: stack
+			    hub: '/products/kibana/'
+			"""
+		);
+
+		config.Products["kibana"].Hub.Should().Be("products/kibana");
+	}
+
+	[Test]
+	public void Hub_Omitted_IsNull()
+	{
+		var config = ParseProducts(
+			"""
+			products:
+			  kibana:
+			    display: Kibana
+			    versioning: stack
+			"""
+		);
+
+		config.Products["kibana"].Hub.Should().BeNull();
+	}
+
+	[Test]
+	public void Hub_AbsoluteUrl_Throws()
+	{
+		var act =
+			() => ParseProducts(
+				"""
+			products:
+			  kibana:
+			    display: Kibana
+			    versioning: stack
+			    hub: 'https://www.elastic.co/docs/products/kibana'
+			"""
+			);
+
+		act.Should().Throw<InvalidOperationException>().WithMessage("*'kibana'*'hub'*products/kibana*");
+	}
+
+	[Test]
+	public void Hub_ActualConfiguration_LinksElasticsearchKibanaAndLogstashToTheirHubs()
+	{
+		var config = LoadActualProductsConfiguration();
+
+		var hubs = config.Products.Values.Where(p => p.Hub is not null).ToDictionary(p => p.Id, p => p.Hub);
+
+		hubs.Should().BeEquivalentTo(new Dictionary<string, string?>
+		{
+			["elasticsearch"] = "products/elasticsearch",
+			["kibana"] = "products/kibana",
+			["logstash"] = "products/logstash"
+		});
+	}
+
 	private static ProductCatalog ParseProducts(string yaml)
 	{
 		var provider = new ConfigurationFileProvider(new NullLoggerFactory(), new ConfigurationFileSystem());

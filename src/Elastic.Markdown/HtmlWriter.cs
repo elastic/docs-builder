@@ -273,6 +273,9 @@ public class HtmlWriter(
 			LegacyPages = legacyPages?.ToArray(),
 			VersionDropdownItems = VersionDropDownItemViewModel.FromLegacyPageMappings(legacyPages?.ToArray()),
 			Products = pageProducts,
+			ProductHubs = DocumentationSet.Configuration.Branding is null
+				? ProductHubLinks.For(pageProducts, DocumentationSet.Context.BuildType, markdown.UrlPathPrefix, current.Url)
+				: [],
 			VersioningSystem = pageVersioning,
 			VersionsConfig = DocumentationSet.Context.Catalog.VersioningSystems,
 			StructuredBreadcrumbsJson = structuredBreadcrumbsJsonString,

@@ -69,6 +69,9 @@ public class IndexViewModel
 
 	public required HashSet<Product> Products { get; init; }
 
+	/// <summary>Links to the documentation hubs of the page's products, shown under the title.</summary>
+	public IReadOnlyList<ProductHubLink> ProductHubs { get; init; } = [];
+
 	public required VersioningSystem VersioningSystem { get; init; }
 	public required VersioningSystemCatalog VersionsConfig { get; init; }
 

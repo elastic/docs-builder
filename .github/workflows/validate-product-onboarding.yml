@@ -3,7 +3,9 @@ name: validate-product-onboarding
 # A pull request that adds or changes a product in config/products.yml must leave the product's repository
 # ready for release notes: the changelog configuration and the workflow files. The check builds docs-builder
 # from the pull request and reads the pull request's own config, so a new versioning system id is known.
-# It validates only the products the pull request adds or changes. Other products may still lack files.
+# It validates only the products the pull request adds, or whose release notes fields it changes: `features`
+# and `repository`, the only fields the validation reads. A change to `display`, `versioning` or `hub` alone
+# does not run it. Other products may still lack files.
 
 on:
   pull_request:
@@ -31,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Find the products this pull request adds or changes
+      - name: Find the products this pull request adds or whose release notes fields it changes
         id: products
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -41,7 +43,10 @@ jobs:
           base=$(git show "FETCH_HEAD:config/products.yml" | yq -o=json '.products')
           head=$(yq -o=json '.products' config/products.yml)
           ids=$(jq -rn --argjson base "$base" --argjson head "$head" \
-            '[$head | to_entries[] | select($base[.key] != .value) | .key] | join(",")')
+            'def onboarding: {repository, features};
+             [$head | to_entries[]
+               | select(($base[.key] // null | if . then onboarding else null end) != (.value | onboarding))
+               | .key] | join(",")')
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "Products added or changed: ${ids:-none}"
 

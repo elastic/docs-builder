@@ -1,0 +1,48 @@
+/* Links to the documentation hubs of a page's products, on one quiet line after the title and its applies-to badges, inside the page header.
+   Grey text with small product marks reads as page metadata, one step below the badges.
+   Unlayered and scoped to .markdown-content, like typography.css and list.css, whose link and list rules they replace. */
+.markdown-content .product-hubs {
+	@apply text-ink-light mt-3 mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-xs;
+}
+
+/* The line belongs to the page header, so the divider that closes the badges moves to the end of the line. */
+.markdown-content .applies.applies-block:has(+ .product-hubs) {
+	@apply border-b-0 pb-0;
+}
+
+.markdown-content .applies.applies-block + .product-hubs {
+	@apply border-b-grey-20 border-b-1 pb-4;
+}
+
+.markdown-content .product-hubs__list {
+	@apply m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0;
+
+	li {
+		@apply m-0 inline-flex items-center gap-x-2 p-0;
+	}
+
+	/* The dot only separates. The empty alternative text keeps screen readers from announcing it. */
+	li + li::before {
+		@apply text-grey-40;
+		content: '·';
+		content: '·' / '';
+	}
+}
+
+.markdown-content a.product-hub-link {
+	@apply text-ink-light decoration-grey-30 hover:text-blue-elastic hover:decoration-blue-elastic inline-flex items-center gap-1 whitespace-nowrap underline underline-offset-3;
+
+	&:focus-visible {
+		@apply rounded-sm;
+		outline: 2px solid var(--color-blue-elastic);
+		outline-offset: 2px;
+	}
+}
+
+.markdown-content .product-hub-link__icon {
+	@apply inline-flex size-3.5 shrink-0;
+
+	svg {
+		@apply size-full;
+	}
+}
