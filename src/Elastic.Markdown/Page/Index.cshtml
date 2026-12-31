@@ -119,13 +119,14 @@
 		@if (Model.ProductHubs.Count > 0)
 		{
 			<nav class="product-hubs" aria-labelledby="product-hubs-label">
-				<span class="product-hubs__label" id="product-hubs-label">Explore all product docs:</span>
+				<span class="product-hubs__label" id="product-hubs-label">This page includes content about:</span>
 				<ul class="product-hubs__list">
 					@foreach (var hub in Model.ProductHubs)
 					{
 						var icon = ProductIcons.Get(hub.ProductId);
 						<li>
-							<a class="product-hub-link" href="@hub.Url">
+							@* The link shows only the product name, so the tooltip and the accessible name say where it goes. *@
+							<a class="product-hub-link" href="@hub.Url" title="View all @hub.ProductName docs" aria-label="View all @hub.ProductName docs">
 								@if (icon is not null)
 								{
 									<span class="product-hub-link__icon">@(new HtmlString(icon))</span>
