@@ -14,6 +14,11 @@ body {
 	line-height: var(--leading-normal);
 }
 
+/* A heading a link jumps to stops below the sticky header, with the same gap the legacy styles leave. */
+* {
+	scroll-margin-top: calc(var(--layout-offset) + var(--space-5));
+}
+
 /* The page body grows to fill the screen, which keeps the footer at the bottom of short pages. */
 body > #main-container {
 	flex: 1 0 auto;
