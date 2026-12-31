@@ -42,11 +42,25 @@ internal static class ProductExtensions
 				VersioningSystem = versioningSystem,
 				Repository = kvp.Value.Repository ?? kvp.Key,
 				DraArtifact = kvp.Value.DraArtifact,
+				Hub = NormalizeHub(kvp.Key, kvp.Value.Hub),
 				Features = features
 			};
 		});
 
 		return new ProductCatalog { Products = products.ToFrozenDictionary() };
+	}
+
+	// A hub is a path inside the site, so a page can prefix it with the site's own path. Slashes around it are dropped.
+	private static string? NormalizeHub(string productId, string? hub)
+	{
+		if (hub is null)
+			return null;
+		var path = hub.Trim().Trim('/');
+		if (path.Length == 0 || path.Contains("://", StringComparison.Ordinal))
+			throw new InvalidOperationException(
+				$"Product '{productId}' has invalid 'hub' value '{hub}'. Use a path relative to the site root, such as 'products/{productId}'."
+			);
+		return path;
 	}
 
 	private static VersioningSystem? ResolveVersioningSystem(VersioningSystemCatalog versionsConfiguration, string id) =>
@@ -149,6 +163,10 @@ public sealed record ProductDto
 	/// repository name.
 	/// </summary>
 	public string? DraArtifact { get; set; }
+
+	/// <summary>Path of the product's documentation hub, relative to the site root, such as <c>products/kibana</c>.</summary>
+	[YamlPropertyName("hub")]
+	public string? Hub { get; set; }
 
 	/// <summary>
 	/// Feature values are strings so <c>release-notes</c> accepts both the historical booleans and

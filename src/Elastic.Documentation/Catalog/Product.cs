@@ -176,5 +176,11 @@ public sealed record Product
 	/// </summary>
 	public string? DraArtifact { get; init; }
 
+	/// <summary>
+	/// Path of the product's documentation hub, relative to the site root, such as <c>products/kibana</c>.
+	/// Pages that belong to the product link to it under their title. Null when the product has no hub.
+	/// </summary>
+	public string? Hub { get; init; }
+
 	public ProductFeatures Features { get; init; } = ProductFeatures.All;
 }

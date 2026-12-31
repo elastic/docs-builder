@@ -130,3 +130,102 @@ public class DocsetProductsMerging : AuthoringTest
 		);
 	}
 }
+
+public class ProductHubLinksUnderTheTitle : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		Setup.Document(
+			"""
+			---
+			products:
+			  - id: logstash
+			  - id: kibana
+			  - id: ecctl
+			---
+			# Test Page
+
+			Body.
+			"""
+		);
+
+	[Test, DisplayName("links to the hub of each product that has one, in display-name order")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+		<div class="page-meta">
+			<ul class="product-hubs" aria-label="Product documentation hubs">
+				<li>
+					<a class="product-hub-link" href="https://www.elastic.co/docs/products/kibana">
+						<span>Kibana docs</span>
+						<svg class="product-hub-link__arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+						</svg>
+					</a>
+				</li>
+				<li>
+					<a class="product-hub-link" href="https://www.elastic.co/docs/products/logstash">
+						<span>Logstash docs</span>
+						<svg class="product-hub-link__arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+						</svg>
+					</a>
+				</li>
+			</ul>
+		</div>
+		<p>Body.</p>
+		"""
+		);
+}
+
+public class ProductHubLinksBesideAppliesTo : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		Setup.Document(
+			"""
+			---
+			products:
+			  - id: kibana
+			applies_to:
+			  stack: ga
+			---
+			# Test Page
+
+			Body.
+			"""
+		);
+
+	[Test, DisplayName("shares the applies-to row")]
+	public async Task RendersHtml() =>
+		await Docs.ConvertsToHtml(
+			"""
+		<div class="page-meta">
+			<p class="applies applies-block">
+				<applies-to-popover badge-key="Stack" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="{&quot;productDescription&quot;:&quot;The \u003Cstrong\u003EElastic Stack\u003C/strong\u003E includes Elastic\u0027s core products such as Elasticsearch, Kibana, Logstash, and Beats.&quot;,&quot;availabilityItems&quot;:[{&quot;text&quot;:&quot;Generally available&quot;,&quot;lifecycleDescription&quot;:&quot;This functionality is generally available and ready for production usage.&quot;}],&quot;additionalInfo&quot;:&quot;Unless stated otherwise on the page, this functionality is available when your Elastic Stack is deployed on Elastic Cloud Hosted, Elastic Cloud Enterprise, Elastic Cloud on Kubernetes, and self-managed environments.&quot;,&quot;showVersionNote&quot;:true,&quot;versionNote&quot;:&quot;This documentation corresponds to the latest patch available for each minor version. If you\u0027re not using the latest patch, check the \u003Ca href=\u0022https://www.elastic.co/docs/release-notes\u0022\u003Erelease notes\u003C/a\u003E for changes.&quot;}" show-popover="true" is-inline="false"></applies-to-popover>
+			</p>
+			<ul class="product-hubs" aria-label="Product documentation hubs">
+				<li>
+					<a class="product-hub-link" href="https://www.elastic.co/docs/products/kibana">
+						<span>Kibana docs</span>
+						<svg class="product-hub-link__arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+						</svg>
+					</a>
+				</li>
+			</ul>
+		</div>
+		<p>Body.</p>
+		"""
+		);
+}
+
+public class NoProductHubLinksWithoutAHub : AuthoringTest
+{
+	protected override Scenario Scenario =>
+		FrontMatterHelper.WithYaml("""
+			products:
+			  - id: elasticsearch
+			""");
+
+	[Test, DisplayName("renders no hub links when no product has a hub")]
+	public async Task RendersNoHubLinks() => await Docs.DoesNotConvertToContainingHtml("product-hubs");
+}

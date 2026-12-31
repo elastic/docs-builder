@@ -101,7 +101,7 @@ public class ProductsGoldenTests
 			.MatchInlineSnapshot(
 				"""
 				throws
-				YamlException: {config-runtime}/products.yml: (Lin: 4, Col: 4, Chr: 60) - (Lin: 4, Col: 12, Chr: 68): (5,5) Unknown key 'colour' in $.products.apm. Valid keys: display, dra_artifact, features, repository, versioning.
+				YamlException: {config-runtime}/products.yml: (Lin: 4, Col: 4, Chr: 60) - (Lin: 4, Col: 12, Chr: 68): (5,5) Unknown key 'colour' in $.products.apm. Valid keys: display, dra_artifact, features, hub, repository, versioning.
 				"""
 			);
 
@@ -146,6 +146,7 @@ public class ProductsGoldenTests
 				        IsVersionless: False
 				      Repository: "apm"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -194,6 +195,7 @@ public class ProductsGoldenTests
 				        IsVersionless: False
 				      Repository: "APM"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -209,6 +211,7 @@ public class ProductsGoldenTests
 				        IsVersionless: False
 				      Repository: "apm"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -246,6 +249,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: False
 				        ReleaseNotes: OnRelease
@@ -272,6 +276,7 @@ public class ProductsGoldenTests
 				        IsVersionless: False
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -298,6 +303,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "some-repo"
 				      DraArtifact: "some-artifact"
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -335,6 +341,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -405,6 +412,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: False
 				        ReleaseNotes: OnRelease
@@ -442,6 +450,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: DailyReleasableArtifacts
@@ -468,6 +477,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: DailyReleasableArtifacts
@@ -494,6 +504,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: None
@@ -520,6 +531,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: OnRelease
@@ -546,6 +558,7 @@ public class ProductsGoldenTests
 				        IsVersionless: True
 				      Repository: "x"
 				      DraArtifact: null
+				      Hub: null
 				      Features <ProductFeatures>:
 				        PublicReference: True
 				        ReleaseNotes: DailyReleasableArtifacts

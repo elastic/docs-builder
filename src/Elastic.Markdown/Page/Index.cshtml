@@ -84,15 +84,10 @@
 		}
 		return Task.CompletedTask;
 	}
-}
-<section id="elastic-docs-v3">
-	@* A hub page carries its title and identity in {hero}, so the page-level heading and the
-	   applies-to badge are suppressed. Rendering them would duplicate the hero's H1. *@
-	@if (Model.CurrentDocument.YamlFrontMatter?.Layout != MarkdownPageLayout.Hub)
+
+	private async Task RenderAppliesTo()
 	{
-		@* This way it's correctly rendered as <h1>text</h1> instead of <h1><p>text</p></h1> *@
-		@(new HtmlString(Markdown.ToHtml("# " + Model.TitleRaw)))
-		@if (Model.AppliesTo is not null)
+		if (Model.AppliesTo is not null)
 		{
 			var appliesView = new ApplicableToViewModel
 			{
@@ -114,6 +109,39 @@
 			@await RenderPartialAsync(ApplicableToComponent.Create(appliesView))
 			</p>
 			}
+		}
+	}
+}
+<section id="elastic-docs-v3">
+	@* A hub page carries its title and identity in {hero}, so the page-level heading and the
+	   applies-to badge are suppressed. Rendering them would duplicate the hero's H1. *@
+	@if (Model.CurrentDocument.YamlFrontMatter?.Layout != MarkdownPageLayout.Hub)
+	{
+		@* This way it's correctly rendered as <h1>text</h1> instead of <h1><p>text</p></h1> *@
+		@(new HtmlString(Markdown.ToHtml("# " + Model.TitleRaw)))
+		@if (Model.ProductHubs.Count > 0)
+		{
+			@* The hub links share the applies-to row, so the row keeps one divider under the title. *@
+			<div class="page-meta">
+				@{ await RenderAppliesTo(); }
+				<ul class="product-hubs" aria-label="Product documentation hubs">
+					@foreach (var hub in Model.ProductHubs)
+					{
+						<li>
+							<a class="product-hub-link" href="@hub.Url">
+								<span>@hub.ProductName docs</span>
+								<svg class="product-hub-link__arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+									<path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+								</svg>
+							</a>
+						</li>
+					}
+				</ul>
+			</div>
+		}
+		else
+		{
+			await RenderAppliesTo();
 		}
 	}
 	@(new HtmlString(Model.MarkdownHtml))

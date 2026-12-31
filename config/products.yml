@@ -219,6 +219,7 @@ products:
     versioning: 'esf'
   elastic-stack:
     display: 'Elastic Stack'
+    hub: 'products/elastic-stack'
     versioning: 'stack'
   elastic-transport-net:
     display: 'Elastic Transport .NET'
@@ -226,6 +227,7 @@ products:
       release-notes: on-release
   elasticsearch:
     display: 'Elasticsearch'
+    hub: 'products/elasticsearch'
     versioning: 'stack'
     features:
       release-notes: dra
@@ -297,11 +299,13 @@ products:
     versioning: 'stack'
   kibana:
     display: 'Kibana'
+    hub: 'products/kibana'
     versioning: 'stack'
     features:
       release-notes: dra
   logstash:
     display: 'Logstash'
+    hub: 'products/logstash'
     versioning: 'stack'
     features:
       release-notes: dra

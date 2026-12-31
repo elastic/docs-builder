@@ -355,6 +355,72 @@
 	margin-top: var(--space-3);
 }
 
+/* Links to the documentation hubs of a page's products. They share the applies-to row under the title, pushed to its end,
+   and read as quiet text links so they are not taken for one more badge. */
+.prose .page-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-5);
+	margin-top: var(--space-3);
+}
+
+.prose .page-meta > .applies-block {
+	margin-top: 0;
+}
+
+.prose .product-hubs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-4);
+	margin: 0 0 0 auto;
+	padding: 0;
+	list-style: none;
+}
+
+/* Alone in the row, the links start where the title starts. */
+.prose .product-hubs:only-child {
+	margin-left: 0;
+}
+
+.prose .product-hubs li {
+	margin: 0;
+}
+
+.prose a.product-hub-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	color: var(--color-text-muted);
+	font-size: var(--text-sm);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.prose a.product-hub-link:hover {
+	color: var(--color-accent);
+}
+
+.prose .product-hub-link__arrow {
+	width: 0.875rem;
+	height: 0.875rem;
+	flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:root:not([data-motion='reduce']) .prose .product-hub-link__arrow {
+		transition: transform var(--duration-fast) var(--ease-standard);
+	}
+
+	:root:not([data-motion='reduce'])
+		.prose
+		a.product-hub-link:hover
+		.product-hub-link__arrow {
+		transform: translateX(2px);
+	}
+}
+
 .prose .applies-inline {
 	display: inline;
 }

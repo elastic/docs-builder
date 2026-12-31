@@ -1,3 +1,9 @@
+---
+products:
+  - id: kibana
+  - id: elasticsearch
+---
+
 # `products.yml`
 
 The [`products.yml`](https://github.com/elastic/docs-builder/blob/main/config/products.yml) file specifies metadata regarding the projects in the organization that use the V3 docs system.
@@ -11,6 +17,10 @@ products:
     display: 'Elastic Agent'
     versioning: 'stack'
     repository: 'elastic-edot-collector'
+  kibana:
+    display: 'Kibana'
+    versioning: 'stack'
+    hub: 'products/kibana'
   docs-builder:
     display: 'Elastic Docs Builder'
     repository: 'docs-builder'
@@ -26,6 +36,7 @@ products:
 * `display`: A friendly name for the product.
 * `versioning`: The versioning system used by the project. The value for this field must match one of the versioning systems defined in [`versions.yml`](https://github.com/elastic/docs-builder/blob/main/config/versions.yml). Optional for products that only participate in release notes.
 * `repository`: The repository name for the product. It's optional and primarily intended for handling edge cases where there is a mismatch between the repository name and the product identifier.
+* `hub`: Optional. The path of the product's documentation hub, relative to the site root, such as `products/kibana`. Each page of the product links to the hub under the page title, next to the `applies_to` badges. A page has the products named in its `products` frontmatter and its docset's `products`, plus any product that docs-builder infers from the repository, `applies_to`, or `mapped_pages`. In an isolated build, the link points to the published hub on `www.elastic.co`, and a codex build shows no link. This page lists Kibana and Elasticsearch in its frontmatter, so it shows both links.
 * `features`: An optional mapping that controls which docs-builder subsystems the product participates in. When omitted, all features are enabled (backward compatible). When present, all features default to `true` and individual features can be opted out by setting them to `false`. The available features are:
   * `public-reference`: The product can be referenced in `applies_to` blocks, page frontmatter `products`, and gets `{{ product.<id> }}` substitutions. This is what "being a documentation product" means today.
   * `release-notes`: The product's participation in the changelog and release notes system, and which onboarding path it follows (see the [release-notes onboarding decision flowchart](https://github.com/elastic/docs-eng-team/blob/main/docs/rfcs/release-notes-onboarding.md#decision-flowchart)). Accepts booleans and path names:
