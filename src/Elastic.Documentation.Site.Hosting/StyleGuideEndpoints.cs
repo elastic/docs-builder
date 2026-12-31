@@ -24,7 +24,7 @@ public static class StyleGuideEndpoints
 	public static void MapStyleGuide(this IEndpointRouteBuilder app, BuildContext context, Func<string, IResult>? respond = null)
 	{
 		respond ??= html => Results.Content(html, "text/html; charset=utf-8");
-		MarkdownComponentSections.Register();
+		MarkdownComponentSections.Register(context);
 		var hashes = new StaticFileContentHashProvider(new EmbeddedOrPhysicalFileProvider(context));
 
 		string StaticUrl(string path) => hashes.GetUrl(path, string.Empty);

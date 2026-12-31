@@ -39,6 +39,12 @@ public sealed record PreviewDocsetOptions
 	public string? Title { get; init; }
 
 	public string? Description { get; init; }
+
+	/// <summary>Extra pages by name, each written to <c>extra/{name}.md</c>, so a page can show one snippet of Markdown on its own.</summary>
+	public IReadOnlyDictionary<string, string> ExtraPages { get; init; } = new Dictionary<string, string>();
+
+	/// <summary>Files the extra pages refer to, such as images, a CSV or a snippet, by path under <c>extra/</c>.</summary>
+	public IReadOnlyDictionary<string, string> ExtraFiles { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>
@@ -68,7 +74,7 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		// A bare .git folder anchors the checkout, and the git information is made up so the header has a deployment to show.
 		_ = fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(root.FullName, ".git"));
 		var docs = fileSystem.Path.Combine(root.FullName, "docs");
-		Write(fileSystem, docs, "docset.yml", PreviewSamples.DocSet(options.Branded));
+		Write(fileSystem, docs, "docset.yml", PreviewSamples.DocSet(options.Branded) + ExtraToc(options.ExtraPages.Keys));
 		Write(fileSystem, docs, "index.md", PreviewSamples.IndexPage(options.Title, options.Description));
 		Write(fileSystem, docs, "kitchen-sink.md", PreviewSamples.KitchenSink);
 		Write(fileSystem, docs, "product.md", PreviewSamples.Product);
@@ -84,6 +90,10 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		Write(fileSystem, docs, "guides/deploy/cloud/aws/index.md", PreviewSamples.DeployAwsIndex);
 		Write(fileSystem, docs, "guides/deploy/cloud/aws/networking/index.md", PreviewSamples.DeployNetworkingIndex);
 		Write(fileSystem, docs, "guides/deploy/cloud/aws/networking/private-link.md", PreviewSamples.DeployPrivateLink);
+		foreach (var (name, markdown) in options.ExtraPages)
+			Write(fileSystem, docs, $"extra/{name}.md", markdown);
+		foreach (var (path, content) in options.ExtraFiles)
+			Write(fileSystem, docs, $"extra/{path}", content);
 
 		var configuration = new ConfigurationContext
 		{
@@ -125,6 +135,11 @@ public sealed partial class PreviewDocset : IAsyncDisposable
 		await generator.ResolveDirectoryTree(ctx);
 		return new PreviewDocset(fileSystem, generator);
 	}
+
+	private static string ExtraToc(IEnumerable<string> names) =>
+		names.ToArray() is { Length: > 0 } pages
+			? "\n  - folder: extra\n    children:\n" + string.Join('\n', pages.Select(name => $"      - file: {name}.md"))
+			: string.Empty;
 
 	private static void Write(IFileSystem fileSystem, string docs, string relative, string content)
 	{

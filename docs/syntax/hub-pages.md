@@ -75,3 +75,15 @@ layout: hub
 :description: The distributed search and analytics engine at the heart of the Elastic platform.
 :::
 ```
+
+## Directives and pages for hubs
+
+* [Hero](hero.md)
+* [Explore](explore.md)
+* [Get started](get-started.md)
+* [On this page](on-this-page.md)
+* [Card group](card-group.md)
+* [Link card](link-card.md)
+* [What's new](whats-new.md)
+* [List sub-pages](list-sub-pages.md)
+* [Directory pages](directory-pages.md)

@@ -280,3 +280,8 @@ filterable-table {
 		display: none;
 	}
 }
+
+/* A setting name is one token; it scrolls with the table rather than breaking in the middle. */
+.table-wrapper code {
+	white-space: nowrap;
+}

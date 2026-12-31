@@ -1,9 +1,14 @@
 ## a11y
 url: {origin}/
 > violations: 3
-> [serious] aria-hidden-focus: Content hidden with aria-hidden must not be focusable (33 nodes)
+> [serious] aria-hidden-focus: Content hidden with aria-hidden must not be focusable (38 nodes)
 >   - input#F75783B9
 >   - input#2C2179F7
+>   - input#EB4294A8
+>   - input#3744F90D
+>   - input#D7E34B6F
+>   - input#5E6F88C1
+>   - input#22F2E412
 >   - input#78CF72A0
 >   - input#10BED9BD
 >   - input#4E0FAA17

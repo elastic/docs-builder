@@ -33,6 +33,7 @@ import './ds/runtime'
 import { bindSearchShortcut, initSearch } from './ds/search'
 import { initSearchPage } from './ds/search-page'
 import { initSiteHeaderSync } from './ds/site-header-sync'
+import { initTabGlides } from './ds/tab-glide'
 import { initTabSync } from './ds/tabs'
 import { initToc } from './ds/toc'
 import { initVectorSizing } from './ds/vector-sizing'
@@ -82,6 +83,7 @@ function init(scope: ParentNode = document) {
     initAskAi(scope)
     initLightboxes(scope)
     initCarousels(scope)
+    initTabGlides(scope)
     void loadFilterableTables(scope)
     void loadStorybookStories(scope)
 }

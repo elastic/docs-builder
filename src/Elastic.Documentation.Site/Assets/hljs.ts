@@ -48,7 +48,7 @@ export async function highlightCodeBlocks(root: ParentNode): Promise<void> {
 
 export async function initHighlight(): Promise<void> {
     const roots = document.querySelectorAll(
-        '#markdown-content, #api-examples-panel'
+        '#markdown-content, #api-examples-panel, [data-highlight]'
     )
     for (const root of roots) await highlightCodeBlocks(root)
 }

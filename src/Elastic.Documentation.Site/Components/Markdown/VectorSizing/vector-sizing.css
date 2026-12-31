@@ -168,3 +168,31 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Prose styles headings and definition lists by tag, at a higher weight than the classes above; the calculator keeps its own scale. */
+.calc .calc__title {
+	margin: 0;
+	font-size: var(--text-lg);
+}
+
+.calc .calc__details {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.calc .calc__details dt,
+.calc .calc__details dd {
+	margin: 0;
+}
+
+.calc .calc__details dd {
+	text-align: right;
+}
+
+.calc .calc__details dt {
+	color: var(--color-text-muted);
+	font-weight: var(--weight-regular);
+}
+
+.calc .calc__ratio {
+	font-size: var(--text-sm);
+}
