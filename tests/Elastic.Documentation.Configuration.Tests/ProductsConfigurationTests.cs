@@ -260,7 +260,7 @@ public class ProductsConfigurationTests
 	}
 
 	[Test]
-	public void Hub_ActualConfiguration_LinksTheStackProductsToTheirHubs()
+	public void Hub_ActualConfiguration_LinksElasticsearchKibanaAndLogstashToTheirHubs()
 	{
 		var config = LoadActualProductsConfiguration();
 
@@ -268,7 +268,6 @@ public class ProductsConfigurationTests
 
 		hubs.Should().BeEquivalentTo(new Dictionary<string, string?>
 		{
-			["elastic-stack"] = "products/elastic-stack",
 			["elasticsearch"] = "products/elasticsearch",
 			["kibana"] = "products/kibana",
 			["logstash"] = "products/logstash"

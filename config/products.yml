@@ -219,7 +219,6 @@ products:
     versioning: 'esf'
   elastic-stack:
     display: 'Elastic Stack'
-    hub: 'products/elastic-stack'
     versioning: 'stack'
   elastic-transport-net:
     display: 'Elastic Transport .NET'
