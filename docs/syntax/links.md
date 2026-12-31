@@ -125,6 +125,10 @@ If an endpoint no longer exists in the current API docs, point the link at the v
 
 API pages moved from `/docs/api/doc/<api>/...` to `/docs/api/<api>/...` when the API Explorer replaced bump.sh on `www.elastic.co`. Write new links in the `/docs/api/<api>/...` form. Most existing `/docs/api/doc/...` links keep working, because the edge redirects them to the new path, and the build shows a hint with the new URL for each one. You can silence that hint with `ApiLinkLegacyPrefix` under [`suppress`](../documentation/isolated/configure/index.md#suppress). A few have no new page, such as links to `/docs/api/doc/observability-serverless/...`. For those the build shows the missing-page hint instead, which `ApiLinkMissingPage` silences, so point the link at a page that exists.
 
+### Double slashes in links to the docs site
+
+The build fails when the path of a link to `www.elastic.co` contains a double slash, such as `https://www.elastic.co/docs/api/kibana//operation/operation-search`. The site doesn't find the page, or it redirects the link. This happens most often when a substitution for a base URL already ends in a slash and the link adds another one after it. Write `{{kib-apis}}operation/operation-search`, not `{{kib-apis}}/operation/operation-search`. The check covers inline links, bare URLs and directive links. It doesn't cover the query string, the fragment or links to other hosts, including other `elastic.co` hosts such as `discuss.elastic.co`.
+
 ### Linked images
 
 Wrap an image in a link to make the image itself clickable. Combine the image syntax with the link syntax:

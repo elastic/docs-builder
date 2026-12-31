@@ -54,3 +54,18 @@ public class LinkCardApiLinkTests() : DirectiveTest<LinkCardBlock>(
 	[Test]
 	public void DoesNotHintForTheExistingTarget() => Collector.HasNoApiHintFor("operation-exists");
 }
+
+[InheritsTests]
+public class HeroDuplicateSlashLinkTests() : DirectiveTest<HeroBlock>(
+	"""
+	:::{hero}
+	:title: Kibana
+	:description: Start with the [saved objects API](https://www.elastic.co/docs/api/kibana//operation/operation-exists).
+	:primary-action: [Existing](https://www.elastic.co/docs/api/kibana/operation/operation-exists)
+	:::
+	"""
+)
+{
+	[Test]
+	public void FailsTheBuildForADoubleSlash() => Collector.HasOneDoubleSlashError("kibana//operation/operation-exists");
+}

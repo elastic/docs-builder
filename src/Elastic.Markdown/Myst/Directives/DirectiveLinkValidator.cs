@@ -93,6 +93,8 @@ internal static class DirectiveLinkValidator
 
 		if (IsExternal(trimmed))
 		{
+			if (DuplicateSlashCheck.GetError(trimmed) is { } error)
+				block.EmitError(error);
 			if (
 				ApiLinkCheck.GetHint(
 					context.CrossLinkResolver,

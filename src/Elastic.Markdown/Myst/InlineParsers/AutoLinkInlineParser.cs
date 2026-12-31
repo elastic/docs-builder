@@ -98,7 +98,11 @@ public class AutoLinkInlineParser : InlineParser
 		processor.Inline = linkInline;
 
 		if (CheckApiLinks && processor.Block is not CommentBlock)
+		{
+			if (!context.SkipValidation && DuplicateSlashCheck.GetError(url) is { } error)
+				processor.EmitError(linkInline, error);
 			DiagnosticLinkInlineParser.CheckApiLink(context, url, line, column);
+		}
 
 		// Emit hint for elastic.co/docs URLs (after setting Inline so position is correct)
 		if (url.Contains("elastic.co/docs", StringComparison.OrdinalIgnoreCase))
