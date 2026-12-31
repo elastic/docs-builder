@@ -59,7 +59,7 @@ public class EuidEnrichmentTests : IAsyncInitializer, IAsyncDisposable
 			{
 				var stream = new MemoryStream(Encoding.UTF8.GetBytes("data: test\n\n"));
 				mockStreams.Add(stream);
-				return Task.FromResult(new AskAiGatewayResponse(stream, GeneratedConversationId: Guid.NewGuid()));
+				return Task.FromResult(new AskAiGatewayResponse(stream));
 			});
 			services.AddSingleton(mockAskAiGateway);
 
@@ -67,9 +67,8 @@ public class EuidEnrichmentTests : IAsyncInitializer, IAsyncDisposable
 			var mockTransformer = A.Fake<IStreamTransformer>();
 			A.CallTo(() => mockTransformer.AgentProvider).Returns("test-provider");
 			A.CallTo(() => mockTransformer.AgentId).Returns("test-agent");
-			A.CallTo(() => mockTransformer.TransformAsync(A<Stream>._, A<Guid?>._, A<Activity?>._, A<Cancel>._)).ReturnsLazily((
+			A.CallTo(() => mockTransformer.TransformAsync(A<Stream>._, A<Activity?>._, A<Cancel>._)).ReturnsLazily((
 				Stream s,
-				Guid? _,
 				Activity? activity,
 				Cancel _
 			) =>

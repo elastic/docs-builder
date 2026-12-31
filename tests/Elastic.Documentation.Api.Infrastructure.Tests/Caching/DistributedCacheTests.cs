@@ -8,7 +8,6 @@ using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using AwesomeAssertions;
 using Elastic.Documentation.Api.Caching;
-using Elastic.Documentation.Api.Gcp;
 using FakeItEasy;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -260,68 +259,5 @@ public class DynamoDbDistributedCacheTests
 
 		// Assert
 		result.Should().BeNull("should handle missing table gracefully");
-	}
-}
-
-public class GcpIdTokenProviderCachingIntegrationTests
-{
-	[Test]
-	public async Task GenerateIdTokenAsyncUsesCachedTokenWhenValid()
-	{
-		// Arrange
-		// Use HttpMessageHandler directly with method name matching to verify ExchangeJwtForIdToken was not called
-		// See: https://fakeiteasy.github.io/docs/8.1.0/Recipes/faking-http-client/
-		var fakeHandler = A.Fake<HttpMessageHandler>();
-		using var httpClient = new HttpClient(fakeHandler);
-		var fakeHttpClientFactory = A.Fake<IHttpClientFactory>();
-		A.CallTo(() => fakeHttpClientFactory.CreateClient(A<string>._)).Returns(httpClient);
-
-		var cache = new InMemoryDistributedCache();
-
-		var provider = new GcpIdTokenProvider(fakeHttpClientFactory, cache);
-		const string targetAudience = "https://test-audience.googleapis.com";
-
-		// Pre-populate cache with valid token (TTL of 45 minutes - matches cache expiry logic)
-		const string cachedToken = "fake-cached-token";
-		var cacheKey = CacheKey.Create("idtoken", targetAudience);
-		await cache.SetAsync(cacheKey, cachedToken, TimeSpan.FromMinutes(45), CancellationToken.None);
-
-		// Act
-		var result = await provider.GenerateIdTokenAsync("{}", targetAudience, CancellationToken.None);
-
-		// Assert
-		result.Should().Be("fake-cached-token", "should return cached token without calling Google OAuth");
-		// Verify that ExchangeJwtForIdToken was not called (PostAsync -> SendAsync)
-		// Using method name matching since SendAsync is protected
-		A
-			.CallTo(fakeHandler)
-			.WithReturnType<Task<HttpResponseMessage>>()
-			.Where(call => call.Method.Name == "SendAsync")
-			.MustNotHaveHappened();
-	}
-
-	[Test]
-	public async Task GenerateIdTokenAsyncIgnoresExpiredCachedToken()
-	{
-		// Arrange
-		var cache = new InMemoryDistributedCache();
-		const string targetAudience = "https://test.com";
-
-		// Pre-populate cache with token that has very short TTL (will expire quickly)
-		// InMemoryDistributedCache will remove it when expired
-		const string expiredToken = "expired-token";
-		var cacheKey = CacheKey.Create("idtoken", targetAudience);
-		await cache.SetAsync(cacheKey, expiredToken, TimeSpan.FromMilliseconds(10), CancellationToken.None);
-
-		// Wait for expiration
-		await Task.Delay(50, CancellationToken.None);
-
-		// Act - Try to get the expired token
-		var cachedValue = await cache.GetAsync(cacheKey, CancellationToken.None);
-
-		// Assert - Expired cache entry should return null
-		// GcpIdTokenProvider checks `if (cachedToken != null)` - when cache returns null,
-		// it will generate a new token, effectively ignoring the expired cached token
-		cachedValue.Should().BeNull("expired cache entries should return null, allowing provider to generate new token");
 	}
 }

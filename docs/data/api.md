@@ -57,17 +57,9 @@ The response has `totalHits` and `results`. Each result has its `operation`, plu
 
 The API operations resources report errors like every other endpoint; see [Errors](#errors).
 
-## Ask AI provider
+## Ask AI backend
 
-Each deployment of the API server picks its Ask AI provider with the `DOCUMENTATION_ASK_AI_PROVIDER` setting. A request can't change it.
-
-| Value | Provider |
-|-------|----------|
-| Unset or empty | LLM Gateway (the default) |
-| `LlmGateway` | LLM Gateway |
-| `AgentBuilder` | Agent Builder |
-
-The value is case-insensitive. Any other value stops the Ask AI service with a configuration error. LLM Gateway needs `LLM_GATEWAY_FUNCTION_URL` and `LLM_GATEWAY_SERVICE_ACCOUNT`. Agent Builder needs `DOCUMENTATION_KIBANA_URL` and `DOCUMENTATION_KIBANA_APIKEY`. A deployment that uses Agent Builder, such as Codex, must set `DOCUMENTATION_ASK_AI_PROVIDER=AgentBuilder`.
+Ask AI answers through Elastic Agent Builder, using the `docs-agent` agent and its tool over the documentation. The API server needs `DOCUMENTATION_KIBANA_URL` and `DOCUMENTATION_KIBANA_APIKEY` to reach it, and stops the Ask AI service with a configuration error when either is missing.
 
 ## Errors
 
