@@ -31,7 +31,7 @@ public class ApplicableToViewModel
 
 	public ApplicabilityBadgePlacement BadgePlacement { get; init; } = ApplicabilityBadgePlacement.Combined;
 
-	/// <summary>Renders the badge with the design-system component instead of the legacy React element. Set when NAVIGATION_PREVIEW is on.</summary>
+	/// <summary>Groups the page-level row by dimension (stack, serverless, deployments, products). Set when NAVIGATION_PREVIEW is on; the badge itself is the design-system component either way.</summary>
 	public bool DesignSystem { get; init; }
 
 	private static readonly Dictionary<Func<DeploymentApplicability, AppliesCollection?>, ApplicabilityMappings.ApplicabilityDefinition> DeploymentMappings = new()

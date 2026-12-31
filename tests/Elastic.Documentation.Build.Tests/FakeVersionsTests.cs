@@ -36,8 +36,8 @@ public class FakeVersionsTests
 			// page 4 of a product says "deprecated 9.1"
 			pages[random] = site.Read("reference/alpha-000/page-04/index.html");
 		}
-		pages[false].Should().Contain("badge-lifecycle-text=\"Deprecation planned\"", "at 9.0.0 the deprecation in 9.1 is still to come");
-		pages[true].Should().Contain("badge-version=\"9.1&#x2B;\"", "at 9.4 it is in force");
+		pages[false].Should().Contain("Deprecation planned", "at 9.0.0 the deprecation in 9.1 is still to come");
+		pages[true].Should().Contain("<span class=\"applies-badge__version\">9.1&#x2B;</span>", "at 9.4 it is in force");
 		pages[true].Should().NotContain("Deprecation planned");
 	}
 

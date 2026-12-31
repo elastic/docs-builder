@@ -14,6 +14,12 @@ export const CLOSE_DELAY_MS = 150
 const ROOT = '[data-applies-popover]'
 const TRIGGER = '[data-applies-trigger]'
 const PANEL = '[data-applies-panel]'
+const ITEM = '.applies-popover__item'
+const ITEM_NAME = '.applies-popover__item-name'
+const ITEM_DESCRIPTION = '.applies-popover__item-description'
+// A theme opts in to folding an inline item's description by setting this custom property to 1 on the panel. The inline form is
+// phrasing content, so it cannot hold the `<details>` the block form folds with; the descriptions stay in the HTML and script folds them.
+const COLLAPSIBLE = '--applies-collapsible'
 
 type State = {
     open: boolean
@@ -179,6 +185,11 @@ function onFocusOut(event: FocusEvent) {
 /** A click or Enter pins the badge open, and a second one closes it. The button's own `popovertarget` toggle is cancelled. */
 function onClick(event: MouseEvent) {
     if (!(event.target instanceof Element)) return
+    const name = foldingName(event.target)
+    if (name) {
+        toggleItem(name)
+        return
+    }
     const trigger = event.target.closest<HTMLElement>(TRIGGER)
     const root = trigger ? rootAt(trigger) : null
     if (!root) return
@@ -192,7 +203,40 @@ function onClick(event: MouseEvent) {
     state.pinned = true
 }
 
+/** Gives each inline item that has a description a name that folds it. */
+function makeItemsCollapsible(panel: HTMLElement) {
+    if (getComputedStyle(panel).getPropertyValue(COLLAPSIBLE).trim() !== '1')
+        return
+    panel.querySelectorAll<HTMLElement>(ITEM).forEach((item) => {
+        const name = item.querySelector<HTMLElement>(`:scope > ${ITEM_NAME}`)
+        if (!name || !item.querySelector(`:scope > ${ITEM_DESCRIPTION}`)) return
+        name.setAttribute('role', 'button')
+        name.tabIndex = 0
+        name.setAttribute('aria-expanded', 'false')
+        item.setAttribute('data-collapsed', '')
+    })
+}
+
+function toggleItem(name: HTMLElement) {
+    const item = name.closest<HTMLElement>(ITEM)
+    if (!item) return
+    const collapsed = item.hasAttribute('data-collapsed')
+    item.toggleAttribute('data-collapsed', !collapsed)
+    name.setAttribute('aria-expanded', String(collapsed))
+}
+
+const foldingName = (target: EventTarget | null) =>
+    target instanceof Element
+        ? target.closest<HTMLElement>(`${ITEM_NAME}[role="button"]`)
+        : null
+
 function onKeyDown(event: KeyboardEvent) {
+    const name = foldingName(event.target)
+    if (name && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        toggleItem(name)
+        return
+    }
     if (event.key !== 'Escape' || openRoots.size === 0) return
     // Escape closes the topmost thing: the badge first, then whatever it sits in.
     event.stopPropagation()
@@ -239,6 +283,7 @@ export function initAppliesPopovers(scope: ParentNode = document) {
             panel.setAttribute('aria-labelledby', trigger.id)
             // Focusable, so a press inside it keeps focus in the badge and does not read as leaving it.
             panel.tabIndex = -1
+            makeItemsCollapsible(panel)
             trigger.setAttribute('popovertarget', panel.id)
             trigger.setAttribute('aria-controls', panel.id)
             trigger.setAttribute('aria-expanded', 'false')

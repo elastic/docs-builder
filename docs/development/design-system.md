@@ -180,7 +180,7 @@ These replace React components built on EUI. Each renders complete markup on the
 
 | Piece | Replaces | How it works |
 |---|---|---|
-| Applies-to badge | `applies-to-popover` | A button and a panel. `Assets/ds/applies-popover.ts` gives the panel an id and makes it a popover the button opens, in the browser's top layer, so no ancestor can clip it. Unbound, the panel shows while the button has focus |
+| Applies-to badge | `applies-to-popover` | A button and a panel. `Assets/ds/applies-popover.ts` gives the panel an id and makes it a popover the button opens, in the browser's top layer, so no ancestor can clip it. Unbound, the panel shows while the button has focus. With `NAVIGATION_PREVIEW` off the page renders the same markup, so the badge text is in the HTML for readers that run no script, and `Assets/markdown/applies-to.css` draws it as the original pill |
 | Search | The inline docs search (`Finder`, source `site`) in the docs bar, the header and the landing heroes | No search of ours is modal. `/` focuses the field. On an assembled site `Ctrl+K` and the 404 page's search button hand off to the elastic.co masthead's site search; elsewhere they focus the field. Isolated builds query the Pagefind index and assembled builds query the search API. Results are drawn from a template, and highlights are built from text nodes |
 | Page feedback | `page-feedback` | The server renders the whole widget, hidden. Script reveals it, keeps a draft in `sessionStorage` and sends the same payload as before |
 | Version and section pickers | `version-dropdown` | A link menu: a button that opens a popover of plain links |

@@ -515,4 +515,48 @@ describe('filterable-table', () => {
         expect(rebuilt.value).toBe('Receiver')
         expect(visibleRows()).toHaveLength(2)
     })
+
+    describe('applies_to badges', () => {
+        const badge = (label: string) => `
+          <span data-applies-popover>
+            <button type="button" data-applies-trigger>${label}</button>
+            <span data-applies-panel>The Elastic Stack includes Elasticsearch, Kibana, and Beats. Unreleased boilerplate.</span>
+          </span>`
+
+        beforeEach(() => {
+            document.body.innerHTML = `
+              <filterable-table>
+                <table>
+                  <thead><tr><th>Name</th><th>Availability</th></tr></thead>
+                  <tbody>
+                    <tr><td>a</td><td>${badge('GA')}</td></tr>
+                    <tr><td>b</td><td>${badge('Beta')}</td></tr>
+                    <tr><td>c</td><td>${badge('GA')}</td></tr>
+                  </tbody>
+                </table>
+              </filterable-table>`
+            customElements.upgrade(document.body)
+        })
+
+        it('builds the dropdown from the badge labels, not the popover text', () => {
+            const options = Array.from(
+                document.querySelectorAll('.filterable-table-facet option')
+            ).map((o) => o.textContent)
+
+            expect(options).toEqual(['All', 'Beta', 'GA'])
+        })
+
+        it('does not match free-text search against the popover text', () => {
+            const search = document.querySelector<HTMLInputElement>(
+                '.filterable-table-search'
+            )!
+            search.value = 'boilerplate'
+            search.dispatchEvent(new Event('input'))
+            expect(visibleRows()).toHaveLength(0)
+
+            search.value = 'beta'
+            search.dispatchEvent(new Event('input'))
+            expect(visibleRows()).toHaveLength(1)
+        })
+    })
 })

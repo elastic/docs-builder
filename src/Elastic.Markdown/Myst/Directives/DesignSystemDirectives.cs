@@ -347,7 +347,7 @@ internal static class DesignSystemDirectives
 		);
 	}
 
-	/// <summary>The applies-to badge is still the legacy component until the popover moves to the design system.</summary>
+	/// <summary>The applies-to badge, rendered by <see cref="ApplicableToComponent"/> like the rest of the site.</summary>
 	[SuppressMessage("Reliability", "CA2012:Use ValueTasks correctly")]
 	private static IHtmlContent? AppliesToBadge(AdmonitionBlock block, bool showTooltip)
 	{

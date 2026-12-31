@@ -80,27 +80,33 @@ public class AppliesSwitchWithItsOwnGroupAndPerItemSync : MarkdownTest
 	public async Task RendersHtml() =>
 		await Docs.ConvertsToHtml(
 			"""
-		<div class="applies-switch">
-			<input class="applies-switch-input" checked="checked" id="applies-switch-item-1-0" name="applies-switch-set-1" type="radio" tabindex="0">
-			<label class="applies-switch-label" data-sync-id="serverless" data-sync-group="deployment" for="applies-switch-item-1-0">
-				<span class="applies applies-item">
-					<applies-to-popover badge-key="Serverless" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="" show-popover="false" is-inline="true"></applies-to-popover>
-				</span>
-			</label>
-			<div class="applies-switch-content" tabindex="0">
-				<p>serverless body</p>
+			<div class="applies-switch">
+				<input class="applies-switch-input" checked="checked" id="applies-switch-item-1-0" name="applies-switch-set-1" type="radio" tabindex="0">
+				<label class="applies-switch-label" data-sync-id="serverless" data-sync-group="deployment" for="applies-switch-item-1-0">
+					<span class="applies applies-item">
+						<span class="applies-badge applies-badge--ga">
+							<span class="applies-badge__product">Serverless</span>
+						</span>
+					</span>
+				</label>
+				<div class="applies-switch-content" tabindex="0">
+					<p>serverless body</p>
+				</div>
+				<input class="applies-switch-input" id="applies-switch-item-1-1" name="applies-switch-set-1" type="radio" tabindex="0">
+				<label class="applies-switch-label" data-sync-id="self-managed" data-sync-group="deployment" for="applies-switch-item-1-1">
+					<span class="applies applies-item">
+						<span class="applies-badge applies-badge--ga">
+							<span class="applies-badge__product">Stack</span>
+							<span class="applies-badge__status">
+								Planned</span>
+						</span>
+					</span>
+				</label>
+				<div class="applies-switch-content" tabindex="0">
+					<p>self-managed body</p>
+				</div>
 			</div>
-			<input class="applies-switch-input" id="applies-switch-item-1-1" name="applies-switch-set-1" type="radio" tabindex="0">
-			<label class="applies-switch-label" data-sync-id="self-managed" data-sync-group="deployment" for="applies-switch-item-1-1">
-				<span class="applies applies-item">
-					<applies-to-popover badge-key="Stack" badge-lifecycle-text="Planned" lifecycle-class="ga" lifecycle-name="GA" show-lifecycle-name="false" show-version="false" has-multiple-lifecycles="false" popover-data="" show-popover="false" is-inline="true"></applies-to-popover>
-				</span>
-			</label>
-			<div class="applies-switch-content" tabindex="0">
-				<p>self-managed body</p>
-			</div>
-		</div>
-		"""
+			"""
 		);
 
 	[Test, DisplayName("has no errors")]

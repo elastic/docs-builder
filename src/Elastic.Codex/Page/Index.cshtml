@@ -94,14 +94,15 @@
 	@(new HtmlString(Markdown.ToHtml("# " + Model.TitleRaw)))
 	@if (Model.AppliesTo is not null)
 	{
-		<p class="applies applies-block">
+		@* A div, not a paragraph: the popover panels hold blocks, and a block start tag would close a paragraph. *@
+		<div class="applies applies-block">
 		@await RenderPartialAsync(ApplicableToComponent.Create(new ApplicableToViewModel
 		{
 			AppliesTo = Model.AppliesTo,
 			Inline = false,
 			VersionsConfig = Model.VersionsConfig
 		}))
-		</p>
+		</div>
 	}
 	@(new HtmlString(Model.MarkdownHtml))
 </section>

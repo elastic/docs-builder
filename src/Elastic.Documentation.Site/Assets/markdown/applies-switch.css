@@ -19,11 +19,13 @@
 			&:hover {
 				@apply text-inherit;
 			}
-			.applicable-info {
+			.applicable-info,
+			.applies-badge {
 				@apply cursor-pointer;
 			}
 			.applicable-name,
-			.applicable-meta {
+			.applies-badge__product,
+			.applies-badge__status {
 				@apply text-xs;
 			}
 		}

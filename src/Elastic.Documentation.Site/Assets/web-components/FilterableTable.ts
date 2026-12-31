@@ -12,14 +12,18 @@
 // Columns with at most this many distinct values become dropdown filters.
 const FACET_MAX_DISTINCT = 12
 
-// Sibling web components render their own text lazily - an `applies_to` badge
-// column is empty markup until AppliesToPopover loads - so the values this
+// Sibling web components can render their own text lazily, so the values this
 // element reads on upgrade can still be blank. Re-derive the dropdowns once the
 // table has stopped changing for this long.
 const SETTLE_MS = 150
 
 // ...and stop watching after this, so later reader interaction (badge popovers,
 // htmx swaps) can never trigger a rebuild while someone is using the filters.
+
+// An `applies_to` badge holds its popover panel (product descriptions, lifecycle
+// explanations, release-note boilerplate) next to its label. The panel is not
+// the cell's value, so neither the dropdowns nor the search read it.
+const BADGE_PANEL = '[data-applies-panel]'
 const WATCH_CEILING_MS = 5000
 
 type Facet = { colIndex: number; select: HTMLSelectElement }
@@ -77,9 +81,9 @@ class FilterableTableElement extends HTMLElement {
         this.allRows = Array.from(tbody.rows)
         const candidates = this.allRows.filter((r) => this.isSectionRow(r))
         // If every row looks like a heading, none of them is: the data columns
-        // are probably still empty because sibling components (for example
-        // `applies_to` badges) render them late. The observer re-reads once
-        // they fill, and the real headings separate out then.
+        // are probably still empty because sibling components render them
+        // late. The observer re-reads once they fill, and the real headings
+        // separate out then.
         this.sectionRows =
             candidates.length < this.allRows.length
                 ? new Set(candidates)
@@ -113,7 +117,11 @@ class FilterableTableElement extends HTMLElement {
      * inside other markup (`**Core[^1]**`) is skipped at any depth.
      */
     private cellText(cell: Element | undefined): string {
-        if (!cell) return ''
+        return cell ? this.textOf(cell, `.footnote-ref, ${BADGE_PANEL}`) : ''
+    }
+
+    /** The text under `root`, leaving out every element that matches `skip`, at any depth. */
+    private textOf(root: Element, skip: string): string {
         let text = ''
         const collect = (node: Node): void => {
             if (node.nodeType === Node.TEXT_NODE) {
@@ -122,12 +130,12 @@ class FilterableTableElement extends HTMLElement {
             }
             if (
                 node.nodeType === Node.ELEMENT_NODE &&
-                (node as Element).classList.contains('footnote-ref')
+                (node as Element).matches(skip)
             )
                 return
             for (const child of Array.from(node.childNodes)) collect(child)
         }
-        collect(cell)
+        collect(root)
         return text.trim()
     }
 
@@ -302,7 +310,7 @@ class FilterableTableElement extends HTMLElement {
             }
             const matchesQuery =
                 query === '' ||
-                (row.textContent?.toLowerCase().includes(query) ?? false)
+                this.textOf(row, BADGE_PANEL).toLowerCase().includes(query)
             const matchesFacets = activeFacets.every((f) =>
                 this.cellValues(row.cells[f.colIndex]).includes(f.value)
             )

@@ -4,108 +4,346 @@
 
 		@apply text-subdued;
 
-		applies-to-popover {
-			display: contents;
-		}
-
+		/* The title badges of an API page are plain spans in the legacy markup. */
 		.applicable-info {
 			@apply border-grey-20 inline-flex cursor-default rounded-full border-[1px] bg-white pt-1.5 pr-3 pb-1.5 pl-3;
 		}
 
-		.applicable-info--clickable {
-			/* Desktop: tooltip-like behavior, no pointer cursor or hover state */
-			@apply cursor-default;
+		.applicable-name {
+			@apply text-xs text-nowrap;
+		}
+
+		/* The badge is the design-system markup (_AppliesPopover); this draws it as the pill the site has always had:
+		   the product, a rule, then the status. */
+		.applies-popover {
+			@apply inline-flex;
+		}
+
+		.applies-badge {
+			@apply border-grey-20 inline-flex cursor-default items-center rounded-full border-[1px] bg-white pt-1.5 pr-3 pb-1.5 pl-3 text-left font-[inherit] text-[inherit];
+		}
+
+		.applies-badge__product,
+		.applies-badge__status {
+			@apply inline-flex items-center text-xs text-nowrap;
+		}
+
+		.applies-badge__status {
+			@apply border-l-grey-20 ml-2 gap-1.5 self-stretch border-l-[1px] pl-2;
+		}
+
+		/* The markup holds a text ellipsis for readers without styles; the pill draws it as three centred dots. */
+		.applies-badge__more {
+			@apply bg-grey-20 self-center rounded-md;
+			width: 20px;
+			height: 12px;
+			overflow: hidden;
+			font-size: 0;
+			background-image:
+				radial-gradient(
+					circle at 4px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				),
+				radial-gradient(
+					circle at 10px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				),
+				radial-gradient(
+					circle at 16px 50%,
+					var(--color-grey-50) 2px,
+					transparent 2.5px
+				);
+		}
+
+		/* A badge with a popover is a button: no pointer on desktop, where hovering opens it like a tooltip. */
+		.applies-popover__trigger {
+			@apply appearance-none;
 
 			&:focus {
 				outline: none;
 			}
 
-			/* Desktop: no focus-visible outline for tooltip behavior */
-			@media (hover: hover) and (pointer: fine) {
-				&:focus-visible {
-					outline: none;
-				}
+			&:focus-visible {
+				outline: 2px solid var(--color-blue-elastic);
+				outline-offset: 2px;
 			}
 
-			/* Mobile/touch: show focus outline for accessibility */
 			@media (hover: none), (pointer: coarse) {
 				@apply cursor-pointer;
-
-				&:focus-visible {
-					outline: 2px solid var(--color-blue-elastic);
-					outline-offset: 2px;
-				}
 			}
 		}
 
-		/* Desktop: no pinned state styling */
-		@media (hover: hover) and (pointer: fine) {
-			.applicable-info--pinned {
-				@apply border-grey-20 bg-white;
-			}
-		}
-
-		/* Mobile/touch: show pinned state */
-		@media (hover: none), (pointer: coarse) {
-			.applicable-info--pinned {
+		.applies-popover__trigger[aria-expanded='true'] {
+			@media (hover: none), (pointer: coarse) {
 				@apply border-blue-elastic bg-grey-10;
 			}
-		}
-
-		.applicable-meta {
-			@apply inline-flex gap-1.5;
-		}
-
-		.applicable-name,
-		.applicable-meta {
-			@apply text-xs text-nowrap;
-		}
-
-		.applicable-separator {
-			@apply bg-grey-20 mx-2 self-stretch;
-			mix-blend-mode: multiply;
-			width: 1px;
 		}
 	}
 
 	.applies.applies-block {
-		@apply border-b-grey-20 flex flex-wrap gap-2 border-b-1 pb-4;
-
-		/* display:contents collapses hosts without a badge; a box lets several wrap. */
-		applies-to-popover:not(:has(.applicable-info)) {
-			display: inline-block;
-			min-height: 30px;
-			min-width: 47px;
-		}
+		@apply border-b-grey-20 mt-4 flex flex-wrap gap-2 border-b-1 pb-4;
 	}
 
 	.applies.applies-inline {
 		display: inline-block;
 		vertical-align: bottom;
 
-		applies-to-popover {
-			display: inline-flex;
+		.applies-popover {
 			vertical-align: bottom;
 		}
 
-		.applicable-separator {
-			margin-left: calc(var(--spacing) * 1.5);
-			margin-right: calc(var(--spacing) * 1.5);
-		}
-		.applicable-info {
+		.applicable-info,
+		.applies-badge {
 			@apply rounded-sm pt-1 pr-1.5 pb-1 pl-1.5;
 		}
+		.applies-badge__status {
+			margin-left: calc(var(--spacing) * 1.5);
+			padding-left: calc(var(--spacing) * 1.5);
+		}
 		.applicable-name,
-		.applicable-meta {
+		.applies-badge__product,
+		.applies-badge__status {
 			font-size: 0.65em;
 		}
 	}
+}
 
-	.applicable-ellipsis {
-		@apply bg-grey-20 inline-flex h-full items-center gap-0.5 rounded-md px-0.5 py-1;
+/* The popover: a card of what the badge stands for. ds/applies-popover.ts makes the panel a [popover] that the badge opens and
+   floating.ts places beside it. Without script the panel shows under the badge while the badge has focus. */
+/* Not in a layer: list.css and the other prose rules are unlayered, so a layered rule would lose to .markdown-content li and p whatever
+   its specificity. Everything below hangs off .applies-popover, which out-ranks those one-class rules. */
+.applies-popover {
+	.applies-popover__panel {
+		--applies-collapsible: 1;
+		@apply border-grey-20 rounded-md border-[1px] bg-white p-4 text-left text-sm font-normal text-nowrap;
+		width: max-content;
+		max-width: min(420px, calc(100vw - 16px));
+		max-height: var(--floating-available-height, none);
+		overflow-y: auto;
+		color: var(--color-grey-100, #1a1c21);
+		line-height: 1.5;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+		white-space: normal;
+
+		&:focus {
+			outline: none;
+		}
+
+		:where(p) {
+			margin: 0;
+		}
 	}
 
-	.applicable-ellipsis__dot {
-		@apply bg-grey-50 size-1 rounded-full;
+	&:not([data-applies-bound]) {
+		position: relative;
+
+		&:focus-within {
+			z-index: 40;
+		}
+
+		& > .applies-popover__panel {
+			position: absolute;
+			z-index: 40;
+			top: calc(100% + 4px);
+			left: 0;
+			display: none;
+		}
+
+		&:focus-within > .applies-popover__panel {
+			display: block;
+		}
+	}
+
+	.applies-popover__description {
+		margin-bottom: 16px;
+		color: var(--color-grey-80, #343741);
+
+		strong {
+			display: inline;
+			font-weight: 700;
+			color: var(--color-grey-100, #1a1c21);
+		}
+	}
+
+	.applies-popover__heading {
+		margin-bottom: 4px;
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--color-grey-100, #1a1c21);
+	}
+
+	.applies-popover__availability {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		& > li {
+			margin: 0;
+			padding: 0;
+		}
+	}
+
+	.applies-popover__item {
+		display: block;
+		margin: 0 0 4px;
+		padding: 4px 0 4px 16px;
+		color: var(--color-grey-80, #343741);
+	}
+
+	/* A lifecycle description folds under its item. */
+	details.applies-popover__item {
+		padding: 0;
+
+		& > summary {
+			display: flex;
+			align-items: center;
+			padding: 4px 0;
+			cursor: pointer;
+			list-style: none;
+			font-weight: 500;
+			color: var(--color-blue-elastic, #0077cc);
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+
+			&::before {
+				content: '';
+				display: inline-block;
+				width: 6px;
+				height: 6px;
+				margin-right: 8px;
+				border-right: 2px solid currentColor;
+				border-bottom: 2px solid currentColor;
+				transform: rotate(-45deg);
+				transition: transform 0.15s ease;
+			}
+
+			&:hover {
+				color: var(--color-blue-hover, #005fa3);
+			}
+		}
+
+		&[open] > summary::before {
+			transform: rotate(45deg);
+		}
+
+		& > p {
+			margin: 4px 0 8px 16px;
+			padding: 8px 12px;
+			border-radius: 4px;
+			background: var(--color-grey-5, #f5f7fa);
+			font-size: 13px;
+			color: var(--color-grey-80, #343741);
+		}
+	}
+
+	/* The inline form is phrasing content, so its items are spans and their descriptions always show. */
+	.applies-popover__item-name {
+		display: block;
+	}
+
+	.applies-popover__item-description {
+		display: block;
+		margin: 4px 0 8px;
+		padding: 8px 12px;
+		border-radius: 4px;
+		background: var(--color-grey-5, #f5f7fa);
+		font-size: 13px;
+		color: var(--color-grey-80, #343741);
+	}
+
+	.applies-popover__info {
+		margin-top: 12px;
+		padding-top: 12px;
+		border-top: 1px solid var(--color-grey-15, #e0e5ee);
+		font-size: 13px;
+		color: var(--color-grey-70, #535966);
+	}
+
+	/* The icon hangs in the left padding, so the text wraps under itself in the block and inline forms alike. */
+	.applies-popover__note {
+		position: relative;
+		margin-top: 12px;
+		padding: 8px 12px 8px 36px;
+		border-radius: 4px;
+		background: var(--color-grey-5, #f5f7fa);
+		font-size: 12px;
+		color: var(--color-grey-70, #535966);
+
+		/* The usual info mark: a ring, a round dot and a straight stem. Painted as a mask so it takes the link blue. */
+		&::before {
+			content: '';
+			position: absolute;
+			top: 8px;
+			left: 12px;
+			width: 16px;
+			height: 16px;
+			background: var(--color-blue-elastic, #0077cc);
+			mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10.25' stroke-width='1.5'/%3E%3Cpath d='M12 16.6V11.2' stroke-width='2'/%3E%3Ccircle cx='12' cy='7.5' r='1.2' fill='%23000' stroke='none'/%3E%3C/svg%3E")
+				center / contain no-repeat;
+		}
+
+		a {
+			color: var(--color-blue-elastic, #0077cc);
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+	}
+
+	&.applies-popover--inline .applies-popover__description,
+	&.applies-popover--inline .applies-popover__heading,
+	&.applies-popover--inline .applies-popover__info,
+	&.applies-popover--inline .applies-popover__note {
+		display: block;
+	}
+
+	/* script folds an inline item: the name takes the summary's look and its description hides until the name is pressed. */
+	.applies-popover__item:has(> .applies-popover__item-name[role='button']) {
+		padding-left: 0;
+	}
+
+	.applies-popover__item-name[role='button'] {
+		display: flex;
+		align-items: center;
+		padding: 4px 0;
+		cursor: pointer;
+		font-weight: 500;
+		color: var(--color-blue-elastic, #0077cc);
+
+		&::before {
+			content: '';
+			display: inline-block;
+			width: 6px;
+			height: 6px;
+			margin-right: 8px;
+			border-right: 2px solid currentColor;
+			border-bottom: 2px solid currentColor;
+			transform: rotate(-45deg);
+			transition: transform 0.15s ease;
+		}
+
+		&[aria-expanded='true']::before {
+			transform: rotate(45deg);
+		}
+
+		&:hover {
+			color: var(--color-blue-hover, #005fa3);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-blue-elastic);
+			outline-offset: 2px;
+		}
+	}
+
+	.applies-popover__item[data-collapsed]
+		> .applies-popover__item-description {
+		display: none;
 	}
 }

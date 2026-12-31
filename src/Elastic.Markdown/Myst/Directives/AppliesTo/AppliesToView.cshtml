@@ -1,14 +1,7 @@
 @using Elastic.Documentation.Site.ApplicabilityBadges
 @inherits RazorSlice<ApplicableToViewModel>
 
-@if (Model.DesignSystem)
-{
-	@* A div, not a paragraph: the panels hold blocks, and a block start tag would close a paragraph and strand the badges outside it. *@
-	<div class="applies applies-block">
-	@await RenderPartialAsync(ApplicableToComponent.Create(Model))
-	</div>
-	return;
-}
-<p class="applies applies-block">
+@* A div, not a paragraph: the popover panels hold blocks, and a block start tag would close a paragraph and strand the badges outside it. *@
+<div class="applies applies-block">
 @await RenderPartialAsync(ApplicableToComponent.Create(Model))
-</p>
+</div>
